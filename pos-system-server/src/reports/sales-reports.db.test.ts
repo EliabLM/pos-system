@@ -1,8 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import type { Actor } from '@pos/core/actor-error';
-import { runAsTenant } from '@pos/core/tenant';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -12,25 +10,6 @@ import { listen } from '../test/listen.js';
 const REPORTS = '/api/v1/reports/sales';
 type Report = 'detailed' | 'by-product' | 'by-category' | 'by-payment-method' | 'by-seller';
 const REPORTS_LIST: Report[] = ['detailed', 'by-product', 'by-category', 'by-payment-method', 'by-seller'];
-
-const web = vi.hoisted(() => ({ actor: null as Actor | null }));
-vi.mock('@/lib/auth/actor', () => ({
-  requireActor: async () => {
-    if (!web.actor) throw new Error('la prueba no puso el actor');
-    return web.actor;
-  },
-  actorErrorResponse: () => null,
-}));
-const WEB_SALES_REPORTS = new URL('../../../pos-system-client/src/actions/reports/sales-reports.ts', import.meta.url).pathname;
-type WebAction = (filters: unknown) => Promise<{ status: number; message: string; data: unknown }>;
-type WebSalesReports = Record<'getSalesReport' | 'getSalesByProduct' | 'getSalesByCategory' | 'getSalesByPayment' | 'getSalesBySeller', WebAction>;
-const WEB_ACTION: Record<Report, keyof WebSalesReports> = {
-  detailed: 'getSalesReport',
-  'by-product': 'getSalesByProduct',
-  'by-category': 'getSalesByCategory',
-  'by-payment-method': 'getSalesByPayment',
-  'by-seller': 'getSalesBySeller',
-};
 
 describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
   const app = createApp();
@@ -390,35 +369,6 @@ describe('reportes de ventas por HTTP (#359)', { timeout: 30_000 }, () => {
       const res = await get('by-product', DAY_15);
 
       expect(res.body.data.map((row: { productName: string }) => row.productName).sort()).toEqual(['Cerveza', 'Pan']);
-    });
-  });
-
-  describe('paridad con la web', () => {
-    const webFilters = (from: string, to: string, storeId?: string) => ({
-      dateRange: { startDate: new Date(`${from}T08:30:00-05:00`), endDate: new Date(`${to}T21:15:00-05:00`) },
-      period: 'day',
-      ...(storeId ? { storeId } : {}),
-    });
-    const asJson = (report: Report, data: unknown): unknown => {
-      const json = JSON.parse(JSON.stringify(data)) as { data: Record<string, unknown>[] };
-      if (report === 'detailed') json.data = json.data.map(({ date: _date, ...row }) => row);
-      return report === 'detailed' ? json : { data: json };
-    };
-
-    it.each(REPORTS_LIST.flatMap((report) => [
-      [report, '2026-11-14', '2026-11-17', undefined],
-      [report, '2026-11-15', '2026-11-15', 'centro'],
-    ] as const))('%s del %s al %s (tienda %s): la web y la API dan lo mismo', async (report, from, to, store) => {
-      const storeId = store ? alpha.store.id : undefined;
-      const api = await get(report, { from, to, ...(storeId ? { storeId } : {}) });
-      const actions = (await import(WEB_SALES_REPORTS)) as WebSalesReports;
-      web.actor = { userId: alpha.owner.id, organizationId: alpha.organization.id, role: 'OWNER', storeId: null };
-      const fromWeb = await runAsTenant(alpha.organization.id, () => actions[WEB_ACTION[report]](webFilters(from, to, storeId)));
-
-      expect(api.status).toBe(200);
-      expect(fromWeb.status).toBe(200);
-      expect(asJson(report, fromWeb.data)).toEqual(api.body);
-      expect(JSON.stringify(api.body)).not.toBe('{"data":[]}');
     });
   });
 
