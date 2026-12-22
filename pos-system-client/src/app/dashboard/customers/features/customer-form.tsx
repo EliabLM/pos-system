@@ -3,6 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,9 +146,12 @@ const CustomerForm = ({
     } catch (error) {
       console.error('Error al guardar el cliente:', error);
       toast.error(
-        itemSelected
-          ? 'Ha ocurrido un error actualizando el cliente'
-          : 'Ha ocurrido un error creando el cliente'
+        saveErrorMessage(
+          error,
+          itemSelected
+            ? 'Ha ocurrido un error actualizando el cliente'
+            : 'Ha ocurrido un error creando el cliente'
+        )
       );
     } finally {
       setIsLoading(false);

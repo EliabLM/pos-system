@@ -3,6 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -135,7 +136,14 @@ const NewPaymentMethod = ({
       setItemSelected(null);
     } catch (error) {
       console.error('🚀 ~ onSubmit ~ error:', error);
-      toast.error('Ha ocurrido un error creando el método de pago');
+      toast.error(
+        saveErrorMessage(
+          error,
+          itemSelected
+            ? 'Ha ocurrido un error actualizando el método de pago'
+            : 'Ha ocurrido un error creando el método de pago'
+        )
+      );
     } finally {
       setIsLoading(false);
     }
