@@ -1,13 +1,14 @@
 'use client';
 
 import { type AppColumnDef } from '@/lib/table-features';
-import { format, formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { StockMovementRow } from '@/hooks/useStockMovement';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MovementTypeBadge } from './movement-type-badge';
 import { StockChangeIndicator } from './stock-change-indicator';
 import { MovementActions } from './movement-actions';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 export type StockMovementWithRelations = StockMovementRow & {
   store?: {
@@ -59,9 +60,7 @@ export const getColumns = (): AppColumnDef<StockMovementWithRelations>[] => {
           addSuffix: true,
           locale: es,
         });
-        const absoluteTime = format(date, "d 'de' MMM, yyyy HH:mm", {
-          locale: es,
-        });
+        const absoluteTime = formatBusinessDateTime(date, 'numericDateTime');
 
         return (
           <div className="flex flex-col gap-0.5">

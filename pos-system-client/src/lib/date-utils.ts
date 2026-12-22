@@ -1,3 +1,5 @@
+import { BUSINESS_TIME_ZONE } from '@/lib/time';
+
 export function parseLocalDateTime(dateTimeLocalString: string): Date {
   if (!dateTimeLocalString) {
     throw new Error('dateTimeLocalString es requerido');
@@ -54,4 +56,55 @@ export function formatDate(date: Date): string {
     month: '2-digit',
     day: '2-digit',
   });
+}
+
+const BUSINESS_DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const DAY = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
+const TIME = { hour: 'numeric', minute: '2-digit' } as const;
+
+const BUSINESS_FORMATS = {
+  numericDay: DAY,
+  shortDay: { day: '2-digit', month: 'short', year: 'numeric' },
+  longDay: { day: 'numeric', month: 'long', year: 'numeric' },
+  time: TIME,
+  numericDateTime: { ...DAY, ...TIME },
+  shortDateTime: { dateStyle: 'short', timeStyle: 'short' },
+  longDateTime: { day: 'numeric', month: 'long', year: 'numeric', ...TIME },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+export type BusinessDateStyle = keyof typeof BUSINESS_FORMATS;
+
+const DAY_STYLE: Record<BusinessDateStyle, BusinessDateStyle> = {
+  numericDay: 'numericDay',
+  shortDay: 'shortDay',
+  longDay: 'longDay',
+  time: 'numericDay',
+  numericDateTime: 'numericDay',
+  shortDateTime: 'numericDay',
+  longDateTime: 'longDay',
+};
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(style: BusinessDateStyle, timeZone: string): Intl.DateTimeFormat {
+  const key = `${timeZone}|${style}`;
+  const cached = formatters.get(key);
+  if (cached) return cached;
+  const created = new Intl.DateTimeFormat('es-CO', { ...BUSINESS_FORMATS[style], timeZone });
+  formatters.set(key, created);
+  return created;
+}
+
+export function formatBusinessDateTime(
+  value: Date | string | null | undefined,
+  style: BusinessDateStyle
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string' && BUSINESS_DAY_ONLY.test(value)) {
+    return formatterFor(DAY_STYLE[style], 'UTC').format(new Date(`${value}T12:00:00Z`));
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return formatterFor(style, BUSINESS_TIME_ZONE).format(date);
 }

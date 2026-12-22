@@ -1,8 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   IconPackage,
   IconAlertCircleFilled,
@@ -29,6 +27,7 @@ import { useDeleteStockMovement, useStockMovementById } from '@/hooks/useStockMo
 import { MovementDeletion } from './movement-deletion';
 import { MovementTypeBadge } from './movement-type-badge';
 import { StockChangeIndicator } from './stock-change-indicator';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface MovementDetailDialogProps {
   open: boolean;
@@ -122,11 +121,7 @@ export function MovementDetailDialog({
     );
   }
 
-  const formattedDate = format(
-    new Date(movement.createdAt),
-    "d 'de' MMMM, yyyy 'a las' HH:mm",
-    { locale: es }
-  );
+  const formattedDate = formatBusinessDateTime(movement.createdAt, 'longDateTime');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

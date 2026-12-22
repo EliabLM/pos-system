@@ -34,6 +34,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProductWithIncludes } from '@/interfaces';
 import { StockAdjustmentDialog } from '@/components/products/stock-adjustment-dialog';
 import { BelowCostAlert, BelowCostBadge } from './below-cost';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface ProductDetailDialogProps {
   open: boolean;
@@ -401,14 +402,7 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                         Fecha de Creación
                       </p>
                       <p className="font-medium">
-                        {new Date(product.createdAt).toLocaleDateString(
-                          'es-ES',
-                          {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                          }
-                        )}
+                        {formatBusinessDateTime(product.createdAt, 'longDay')}
                       </p>
                     </div>
                   </div>
@@ -420,14 +414,7 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                         Última Actualización
                       </p>
                       <p className="font-medium">
-                        {new Date(product.updatedAt).toLocaleDateString(
-                          'es-ES',
-                          {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                          }
-                        )}
+                        {formatBusinessDateTime(product.updatedAt, 'longDay')}
                       </p>
                     </div>
                   </div>
@@ -476,7 +463,7 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                             </div>
                           </div>
                           <p className="text-muted-foreground text-xs">
-                            {new Date(movement.createdAt).toLocaleDateString()}
+                            {formatBusinessDateTime(movement.createdAt, 'numericDay')}
                           </p>
                         </div>
                       ))}

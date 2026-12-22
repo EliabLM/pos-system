@@ -13,6 +13,7 @@ import { useMyOpenShift } from '@/hooks/useShifts';
 import { useStore } from '@/store';
 import { canManageSalePayments } from '@/lib/rbac';
 import { SalePaymentFormDialog, type EditablePayment } from './sale-payment-form-dialog';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 type SectionPayment = Sale['payments'][number];
 
@@ -131,11 +132,7 @@ export function SalePaymentsSection({
                 <div className="min-w-0 space-y-0.5">
                   <p className="font-medium text-sm">{payment.paymentMethod.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(payment.paymentDate).toLocaleDateString('es-ES', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    {formatBusinessDateTime(payment.paymentDate, 'shortDay')}
                     {payment.reference ? ` · Ref. ${payment.reference}` : ''}
                   </p>
                   {canManage && lock && (

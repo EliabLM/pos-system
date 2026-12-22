@@ -1,7 +1,5 @@
 "use client"
 
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
 import {
   Dialog,
   DialogContent,
@@ -21,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { usePurchaseById, type PurchaseRow } from "@/hooks/usePurchases"
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface PurchaseDetailDialogProps {
   purchaseId: string
@@ -161,14 +160,14 @@ export default function PurchaseDetailDialog({
                 <div>
                   <p className="text-muted-foreground">Fecha de Compra</p>
                   <p className="font-medium">
-                    {format(new Date(purchase.purchaseDate), "dd/MM/yyyy", { locale: es })}
+                    {formatBusinessDateTime(purchase.purchaseDate, "numericDateTime")}
                   </p>
                 </div>
                 {purchase.receivedDate && (
                   <div>
                     <p className="text-muted-foreground">Fecha de Recepción</p>
                     <p className="font-medium">
-                      {format(new Date(purchase.receivedDate), "dd/MM/yyyy HH:mm", { locale: es })}
+                      {formatBusinessDateTime(purchase.receivedDate, "numericDateTime")}
                     </p>
                   </div>
                 )}
@@ -209,13 +208,13 @@ export default function PurchaseDetailDialog({
                 <div>
                   <p className="text-muted-foreground">Fecha de Creación</p>
                   <p className="font-medium">
-                    {format(new Date(purchase.createdAt), "dd/MM/yyyy HH:mm", { locale: es })}
+                    {formatBusinessDateTime(purchase.createdAt, "numericDateTime")}
                   </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Última Actualización</p>
                   <p className="font-medium">
-                    {format(new Date(purchase.updatedAt), "dd/MM/yyyy HH:mm", { locale: es })}
+                    {formatBusinessDateTime(purchase.updatedAt, "numericDateTime")}
                   </p>
                 </div>
               </div>

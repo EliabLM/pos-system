@@ -9,8 +9,7 @@ import {
   IconChartBar,
   IconPackage,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -32,6 +31,7 @@ import { useExport } from '@/hooks/useExport';
 import type { DateRangeFilter } from '@/interfaces/reports';
 import { buildMovementsChartData } from './chart-data';
 import { formatDailyAverage } from './daily-average';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 export default function StockMovementsReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
@@ -252,7 +252,7 @@ export default function StockMovementsReportPage(): React.ReactElement {
                         {getTypeBadge(movement.type)}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {format(new Date(movement.date), "dd MMM yyyy 'a las' HH:mm", { locale: es })} •
+                        {formatBusinessDateTime(movement.date, 'longDateTime')} •
                         Por: {movement.userName}
                       </p>
                       {movement.reason && (

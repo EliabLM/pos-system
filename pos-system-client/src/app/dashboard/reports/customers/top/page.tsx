@@ -9,8 +9,7 @@ import {
   IconMail,
   IconCalendar,
 } from '@tabler/icons-react';
-import { subDays, format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { subDays } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -37,6 +36,7 @@ import { ReportFilters } from '@/app/dashboard/reports/components/report-filters
 import { useTopCustomers, useCustomerSummary } from '@/hooks/useCustomerReports';
 import { useExport } from '@/hooks/useExport';
 import type { DateRangeFilter } from '@/interfaces/reports';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 const CHART_COLOR = 'hsl(220, 90%, 56%)';
 
@@ -261,7 +261,7 @@ export default function TopCustomersReportPage(): React.ReactElement {
                         <div className="flex items-center justify-end gap-1">
                           <IconCalendar className="size-3 text-muted-foreground" />
                           <span className="text-xs">
-                            {format(new Date(customer.lastPurchaseDate), 'dd/MM/yyyy', { locale: es })}
+                            {formatBusinessDateTime(customer.lastPurchaseDate, 'numericDay')}
                           </span>
                         </div>
                       </TableCell>

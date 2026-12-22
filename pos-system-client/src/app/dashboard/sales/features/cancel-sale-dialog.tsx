@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useCancelSale, useSaleById } from '@/hooks/useSales';
 import { shownSaleStatus } from './sale-status';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 interface CancelSaleDialogProps {
   open: boolean;
@@ -159,11 +160,7 @@ export function CancelSaleDialog({
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">Fecha</p>
               <p className="text-sm font-medium">
-                {new Date(sale.saleDate).toLocaleDateString('es-ES', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                {formatBusinessDateTime(sale.saleDate, 'shortDay')}
               </p>
             </div>
             <div className="flex items-center justify-between">

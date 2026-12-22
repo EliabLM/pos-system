@@ -72,6 +72,7 @@ import {
 import type { SaleSummary } from '@pos/dto-types';
 import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -212,17 +213,10 @@ const getColumns = (): AppColumnDef<SaleSummary>[] => {
         return (
           <div className="flex flex-col">
             <span className="font-medium">
-              {date.toLocaleDateString('es-ES', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              })}
+              {formatBusinessDateTime(date, 'shortDay')}
             </span>
             <span className="text-xs text-muted-foreground">
-              {date.toLocaleTimeString('es-ES', {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {formatBusinessDateTime(date, 'time')}
             </span>
           </div>
         );

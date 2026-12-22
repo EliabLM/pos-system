@@ -9,8 +9,6 @@ import {
   useTable,
 } from "@tanstack/react-table"
 import { features, type AppColumnDef } from "@/lib/table-features"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +33,7 @@ import type { PurchaseRow } from "@/hooks/usePurchases"
 
 type PurchaseStatus = PurchaseRow["status"]
 import PurchaseActions from "./purchase-actions"
+import { formatBusinessDateTime } from '@/lib/date-utils';
 
 type PurchaseWithRelations = PurchaseRow
 
@@ -112,7 +111,7 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       header: "Fecha de compra",
       cell: ({ row }) => {
         const date = row.getValue("purchaseDate") as string
-        return format(new Date(date), "dd/MM/yyyy", { locale: es })
+        return formatBusinessDateTime(date, "numericDay")
       },
     },
     {
@@ -137,7 +136,7 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       cell: ({ row }) => {
         const date = row.getValue("receivedDate") as string | null
         if (!date) return "-"
-        return format(new Date(date), "dd/MM/yyyy", { locale: es })
+        return formatBusinessDateTime(date, "numericDay")
       },
     },
     {
