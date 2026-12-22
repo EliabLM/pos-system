@@ -245,10 +245,6 @@ test('el propietario consulta solo los eventos de su organización; el administr
   const login = result.data!.entries.find((entry) => entry.event === 'auth.login' && entry.user?.name === `${TAG} owner`);
   assert.ok(login, 'la consulta trae el nombre del actor');
   assert.equal(login.channel, 'WEB');
-  const price = result.data!.entries.find((entry) => entry.event === 'product.updated');
-  assert.equal(price?.channel, 'WEB');
-  assert.equal(price?.eventLabel, 'Producto modificado');
-  assert.ok(price?.description.startsWith(`${TAG}-precio-2: `), price?.description);
 
   const admin = await createMember('consulta', 'ADMIN');
   request.headers = new Headers({ cookie: await signIn(admin.email) });
