@@ -284,6 +284,19 @@ describe('escrituras de productos en /api/v1', () => {
       });
     });
 
+    it('un producto sin categoría, marca ni unidad se crea y se le edita el precio', async () => {
+      const created = await create(alpha.owner.email, body({ categoryId: null, brandId: null, unitMeasureId: null }));
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject({ category: null, brand: null, unitMeasure: null });
+
+      const res = await update(alpha.owner.email, created.body.id, { salePrice: 3100 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ salePrice: 3100, category: null, brand: null, unitMeasure: null });
+      const stored = await fixtures.db.product.findUniqueOrThrow({ where: { id: created.body.id } });
+      expect([stored.categoryId, stored.brandId, stored.unitMeasureId]).toEqual([null, null, null]);
+    });
+
     it('cada cambio de precio queda en la auditoría, con el anterior y el nuevo', async () => {
       const product = await existing(alpha);
 
