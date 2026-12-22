@@ -38,6 +38,8 @@ const member = component(
       .describe('Tienda asignada; `null` para el propietario o sin tienda'),
     lastLoginAt: z.string().nullable().describe('Último ingreso (ISO 8601); `null` si nunca entró'),
     createdAt: z.string().describe('Alta de la cuenta (ISO 8601)'),
+    updatedAt: z.string().describe('Último cambio de la cuenta (ISO 8601)'),
+    passwordChangedAt: z.string().nullable().describe('Último cambio de contraseña (ISO 8601); `null` si nunca cambió'),
   }),
   'Persona de la organización: su cuenta y su membresía. Nunca trae la contraseña',
 );
@@ -98,6 +100,8 @@ const toMember = (user: UserWithTenancy): z.output<typeof member> => {
     store: user.store ? { id: user.store.id, name: user.store.name } : null,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+    passwordChangedAt: user.passwordChangedAt?.toISOString() ?? null,
   };
 };
 

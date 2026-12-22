@@ -41,10 +41,10 @@ export function buildActorResolver(ports: ActorPorts) {
     return (await requireActiveSession(headers)).userId;
   }
 
-  async function requireOnboardingUser(headers: HeadersSource): Promise<{ userId: string }> {
-    const userId = await requireSessionUserId(headers);
+  async function requireOnboardingUser(headers: HeadersSource): Promise<{ userId: string; channel: EntryChannel }> {
+    const { userId, channel } = await requireActiveSession(headers);
     if (await ports.hasMembership(userId)) throw new ActorError('FORBIDDEN');
-    return { userId };
+    return { userId, channel };
   }
 
   async function blockedMembershipReason(headers: HeadersSource): Promise<BlockedMembershipReason> {

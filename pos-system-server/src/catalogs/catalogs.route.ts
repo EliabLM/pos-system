@@ -4,6 +4,7 @@ import type { ActorResolver } from '@pos/core/actor';
 import {
   listBrands,
   listCashRegisters,
+  findOwnSeller,
   listCategories,
   listPaymentMethods,
   listSellers,
@@ -80,6 +81,19 @@ export const createCatalogRoutes = (actors: ActorResolver) => [
     const { cursor, limit, ...filters } = validate(pageQuerySchema.extend(catalogQuery.shape), req.query);
     const page = await listPaymentMethods(prisma, actor, filters, { cursor, limit });
     return { status: 200, body: { data: page.data, pageInfo: { nextCursor: page.nextCursor } } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/sellers/me',
+    operationId: 'getOwnSeller',
+    tag: TAG,
+    summary: 'El vendedor propio de la persona de la sesión. 404 si no tiene uno activo',
+    access: 'session',
+    problems: [404],
+    responses: { 200: { description: 'El vendedor propio', schema: seller } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    return { status: 200, body: await findOwnSeller(prisma, actor) };
   }),
   defineRoute({
     method: 'get',

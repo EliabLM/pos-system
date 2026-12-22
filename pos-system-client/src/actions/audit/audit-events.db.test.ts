@@ -4,7 +4,9 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import { auth } from '../../../test/api-auth';
 import { getAuditLogs } from './audit.actions';
-import { softDeleteUser, updateUser } from '../user/user.actions';
+import { removeMember, updateMember, type MemberChanges } from '@pos/core/users';
+import { requireActor } from '@/lib/auth/actor';
+import { prisma } from '../utils';
 import { ownerDb } from '../../../test/db-clients';
 
 const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
@@ -13,6 +15,24 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1', 'localhost'].includes(url.
 }
 
 const db = ownerDb();
+
+async function updateUser(userId: string, changes: MemberChanges) {
+  try {
+    await updateMember(prisma, await requireActor({ roles: ['OWNER'] }), userId, changes);
+    return { status: 200, message: '' };
+  } catch (error) {
+    return { status: 500, message: String(error) };
+  }
+}
+
+async function softDeleteUser(userId: string) {
+  try {
+    await removeMember(prisma, await requireActor({ roles: ['OWNER'] }), userId);
+    return { status: 200, message: '' };
+  } catch (error) {
+    return { status: 500, message: String(error) };
+  }
+}
 const BASE_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const TAG = `ci-27-${Date.now()}`;
 const PASSWORD = 'Auditoria#2026';

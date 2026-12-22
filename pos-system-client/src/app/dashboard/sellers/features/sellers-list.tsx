@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-import type { Seller } from '@pos/core/prisma/browser';
+import type { Seller } from '@pos/dto-types';
 import { useSellers } from '@/hooks/useSellers';
 
 import { ActionComponent } from './action-component';
@@ -86,7 +86,7 @@ const SellersList = () => {
                         <TableCell>
                           <div className='flex items-center gap-2'>
                             <span className='font-medium'>{seller.name}</span>
-                            {seller.userId && (
+                            {seller.hasAccount && (
                               <Badge variant='outline'>Cuenta</Badge>
                             )}
                           </div>
@@ -97,7 +97,7 @@ const SellersList = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {seller.userId ? (
+                          {seller.hasAccount ? (
                             <span className='text-xs text-muted-foreground'>
                               Solo lectura
                             </span>

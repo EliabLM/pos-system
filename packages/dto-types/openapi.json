@@ -1520,6 +1520,82 @@
         }
       }
     },
+    "/api/v1/sellers/me": {
+      "get": {
+        "operationId": "getOwnSeller",
+        "tags": [
+          "Catálogo"
+        ],
+        "summary": "El vendedor propio de la persona de la sesión. 404 si no tiene uno activo",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El vendedor propio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seller"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sellers": {
       "get": {
         "operationId": "listSellers",
@@ -14715,6 +14791,81 @@
         }
       }
     },
+    "/api/v1/invitations/{id}/preview": {
+      "get": {
+        "operationId": "previewInvitation",
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Ver a qué organización y tienda invita un enlace, sin sesión: el id secreto del enlace es la credencial. 404 si venció, se revocó o ya se usó",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la invitación",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La invitación vigente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations/{id}": {
       "delete": {
         "operationId": "cancelInvitation",
@@ -20038,6 +20189,34 @@
           "store",
           "expiresAt",
           "url"
+        ]
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Correo con el que hay que entrar para aceptar"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "storeName": {
+            "description": "Tienda que operará; `null` si ya no está disponible",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "organizationName",
+          "storeName"
         ]
       },
       "InvitationList": {
@@ -26117,6 +26296,17 @@
           "createdAt": {
             "type": "string",
             "description": "Alta de la cuenta (ISO 8601)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio de la cuenta (ISO 8601)"
+          },
+          "passwordChangedAt": {
+            "description": "Último cambio de contraseña (ISO 8601); `null` si nunca cambió",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -26128,7 +26318,9 @@
           "emailVerified",
           "store",
           "lastLoginAt",
-          "createdAt"
+          "createdAt",
+          "updatedAt",
+          "passwordChangedAt"
         ]
       },
       "UpdateMemberRequest": {

@@ -51,3 +51,13 @@ Tercer módulo de la web que pasa a la API. Los hooks `useCustomers` y `useSuppl
 
 - **La API ganó lo que la web usaba:** los filtros `city` y `department` en `GET /customers` y `GET /suppliers`, y en cada cliente de la lista y del detalle, `address`, `city`, `department`, `createdAt` y `updatedAt`. Cambios aditivos al contrato.
 - **Despliegue (Ops):** API primero, luego la web. No hay migración ni variables nuevas. Una web nueva con la API anterior no filtra por ciudad ni departamento y no muestra las fechas de un cliente.
+
+## Equipo, invitaciones y alta del negocio (#676)
+
+Los hooks `useUsers`, `useSellers`, `useInvitations` y `useOrganizations` llaman a `/api/v1/users`, `/sellers`, `/invitations` y `/organizations` con `@pos/api-client` (`src/lib/api/team.ts` mapea la persona de la API a lo que ya pintaban las pantallas); conservan sus `queryKey` e invalidaciones. Se borraron las server actions `user`, `seller`, `invitation` y `organization` con sus pruebas de base y de acceso. Editar a una persona con contraseña son dos llamadas: `PATCH /users/{id}` y `POST /users/{id}/password`.
+
+- **La página de invitación** (`/invitacion/{id}`) ya no lee la base ni la sesión en el servidor de Next: pide `GET /invitations/{id}/preview` (pública, el `id` secreto es la credencial) y la sesión con el cliente de Better Auth.
+- **El alta del negocio** toma el canal de la sesión (Web o App) en `POST /organizations`; antes la API la registraba siempre como App. La Bitácora de `organization.created` sale como «Web» si se creó desde la web.
+- **La API ganó:** `GET /sellers/me`, `GET /invitations/{id}/preview` y, en cada persona de `/users`, `updatedAt` y `passwordChangedAt`. Cambios aditivos al contrato.
+- **Despliegue (Ops):** API primero, luego la web. No hay migración ni variables nuevas. Una web nueva con la API anterior no abre las invitaciones ni muestra el vendedor propio en la venta rápida.
+

@@ -77,10 +77,10 @@ export const createOrganizationRoute = (actors: ActorResolver) => {
     problems: [409, 503],
     responses: { 201: { description: 'La organización creada', schema: organization } },
   }).handle(async (req) => {
-    const { userId } = await actors.requireOnboardingUser(fromNodeHeaders(req.headers));
+    const { userId, channel } = await actors.requireOnboardingUser(fromNodeHeaders(req.headers));
     const input = validate(createRequest, req.body);
     countCreation(userId, req.ip ?? '');
-    const created = await createOrganization(userId, input, { kind: 'APP' });
+    const created = await createOrganization(userId, input, { kind: channel });
     const { id, name, email, nit, phone, address, city, department, taxId } = created;
     return {
       status: 201,

@@ -1,31 +1,43 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UpdateMemberRequest } from '@pos/dto-types';
+import { api } from '@/lib/api/client';
+import { callCatalogApi as call, CATALOG_PAGE_SIZE, fetchAllPages } from '@/lib/api/catalog';
 import {
-  updateUser,
-  getUsers,
-  getUserById,
-  toggleUserStatus,
-  softDeleteUser,
-} from '@/actions/user';
+  newestFirst,
+  toUserStatus,
+  toWebUser,
+  type UpdateUserInput,
+  type UserFilters,
+  type WebUser,
+} from '@/lib/api/team';
 import { useStore } from '@/store';
-import { MembershipRole } from '@pos/core/prisma/browser';
-import type { UpdateUserInput } from '@/actions/user/user.actions';
-
-interface UserFilters {
-  isActive?: boolean;
-  role?: MembershipRole;
-  storeId?: string;
-  search?: string;
-}
 
 interface UserStatusToggleParams {
   userId: string;
   isActive: boolean;
 }
 
-export const useUsers = (
-  filters?: UserFilters,
-  includeDeleted: boolean = false
-) => {
+type UserStatus = 'active' | 'inactive' | 'deleted' | undefined;
+
+const fetchUsers = (filters: UserFilters | undefined, status: UserStatus): Promise<WebUser[]> =>
+  fetchAllPages((cursor) =>
+    call(
+      api.GET('/api/v1/users', {
+        params: {
+          query: {
+            status,
+            role: filters?.role,
+            storeId: filters?.storeId,
+            search: filters?.search || undefined,
+            cursor,
+            limit: CATALOG_PAGE_SIZE,
+          },
+        },
+      }),
+    ),
+  ).then((members) => members.map(toWebUser));
+
+export const useUsers = (filters?: UserFilters, includeDeleted: boolean = false) => {
   const user = useStore((state) => state.user);
 
   return useQuery({
@@ -36,13 +48,11 @@ export const useUsers = (
         throw new Error('Usuario no tiene organización asignada');
       }
 
-      const response = await getUsers(filters, includeDeleted);
+      const status = toUserStatus(filters?.isActive);
+      if (!includeDeleted) return newestFirst(await fetchUsers(filters, status));
 
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      const [live, removed] = await Promise.all([fetchUsers(filters, status), fetchUsers(filters, 'deleted')]);
+      return newestFirst([...live, ...removed]);
     },
     enabled: !!user?.organizationId,
     staleTime: 5 * 60 * 1000,
@@ -58,18 +68,27 @@ export const useUserById = (userId: string) => {
         throw new Error('ID de usuario requerido');
       }
 
-      const response = await getUserById(userId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toWebUser(await call(api.GET('/api/v1/users/{id}', { params: { path: { id: userId } } })));
     },
     enabled: !!userId,
     staleTime: 3 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
   });
+};
+
+const updateMember = async (userId: string, updateData: UpdateUserInput): Promise<WebUser> => {
+  const { password, ...changes } = updateData;
+  const path = { id: userId };
+  const body: UpdateMemberRequest = changes;
+  let member =
+    Object.keys(changes).length > 0
+      ? await call(api.PATCH('/api/v1/users/{id}', { params: { path }, body }))
+      : await call(api.GET('/api/v1/users/{id}', { params: { path } }));
+  if (password) {
+    await call(api.POST('/api/v1/users/{id}/password', { params: { path }, body: { password } }));
+    member = await call(api.GET('/api/v1/users/{id}', { params: { path } }));
+  }
+  return toWebUser(member);
 };
 
 export const useUpdateUser = () => {
@@ -88,13 +107,7 @@ export const useUpdateUser = () => {
         throw new Error('Usuario no autenticado');
       }
 
-      const response = await updateUser(userId, updateData);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return updateMember(userId, updateData);
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
@@ -120,13 +133,9 @@ export const useToggleUserStatus = () => {
         throw new Error('Usuario no autenticado');
       }
 
-      const response = await toggleUserStatus(userId, isActive);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
+      return toWebUser(
+        await call(api.PATCH('/api/v1/users/{id}', { params: { path: { id: userId } }, body: { isActive } })),
+      );
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
@@ -152,13 +161,7 @@ export const useSoftDeleteUser = () => {
         throw new Error('Usuario no autenticado');
       }
 
-      const response = await softDeleteUser(userId);
-
-      if (response.status !== 200) {
-        throw new Error(response.message);
-      }
-
-      return response;
+      await call(api.DELETE('/api/v1/users/{id}', { params: { path: { id: userId } } }));
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({

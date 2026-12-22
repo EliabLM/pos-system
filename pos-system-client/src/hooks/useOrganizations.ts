@@ -1,6 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { createOrganization } from '@/actions/organization';
-import type { CreateOrganizationInput } from '@/actions/organization/organization.action';
+import type { CreateOrganizationRequest } from '@pos/dto-types';
+import { callCatalogApi as call } from '@/lib/api/catalog';
+import { api } from '@/lib/api/client';
+
+export type CreateOrganizationInput = Omit<CreateOrganizationRequest, 'businessType' | 'nit'> & { nit: string | null };
 
 export const useCreateOrganization = () => {
   return useMutation({
@@ -9,16 +12,13 @@ export const useCreateOrganization = () => {
       businessType,
     }: {
       organizationData: CreateOrganizationInput;
-      businessType?: 'liquor_store' | 'shoe_store' | null;
-    }) => {
-      const response = await createOrganization(organizationData, businessType);
-
-      if (response.status !== 201) {
-        throw new Error(response.message);
-      }
-
-      return response.data;
-    },
+      businessType: CreateOrganizationRequest['businessType'];
+    }) =>
+      call(
+        api.POST('/api/v1/organizations', {
+          body: { ...organizationData, nit: organizationData.nit ?? '', businessType },
+        }),
+      ),
     onError: (error) => {
       console.error('Error creando la organización:', error.message);
     },

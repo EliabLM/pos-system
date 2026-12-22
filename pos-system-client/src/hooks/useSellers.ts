@@ -1,15 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  createSeller,
-  deleteSeller,
-  getActiveSellers,
-  getMySeller,
-  getSellers,
-  updateSeller,
-} from '@/actions/seller';
+import { api } from '@/lib/api/client';
+import { callCatalogApi as call, CATALOG_PAGE_SIZE, fetchAllPages, toStatusQuery } from '@/lib/api/catalog';
 import { useStore } from '@/store';
-import type { Seller } from '@pos/core/prisma/browser';
 
 interface SellerFilters {
   search?: string;
@@ -31,6 +24,22 @@ const invalidateSellers = (queryClient: ReturnType<typeof useQueryClient>, organ
   queryClient.invalidateQueries({ queryKey: ['sellers', 'active', organizationId] });
 };
 
+const fetchSellers = (filters: SellerFilters | undefined) =>
+  fetchAllPages((cursor) =>
+    call(
+      api.GET('/api/v1/sellers', {
+        params: {
+          query: {
+            status: toStatusQuery(filters?.isActive),
+            search: filters?.search || undefined,
+            cursor,
+            limit: CATALOG_PAGE_SIZE,
+          },
+        },
+      }),
+    ),
+  );
+
 export const useSellers = (filters?: SellerFilters, pagination?: SellerPagination) => {
   const user = useStore((state) => state.user);
 
@@ -38,9 +47,10 @@ export const useSellers = (filters?: SellerFilters, pagination?: SellerPaginatio
     queryKey: ['sellers', user?.organizationId, filters, pagination],
     queryFn: async () => {
       if (!user?.organizationId) throw new Error('Usuario no tiene organización asignada');
-      const response = await getSellers(filters, pagination);
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data;
+      const all = await fetchSellers(filters);
+      const page = pagination?.page ?? 1;
+      const limit = pagination?.limit ?? 200;
+      return { sellers: all.slice((page - 1) * limit, page * limit), total: all.length };
     },
     enabled: !!user?.organizationId,
     staleTime: 3 * 60 * 1000,
@@ -48,33 +58,29 @@ export const useSellers = (filters?: SellerFilters, pagination?: SellerPaginatio
   });
 };
 
-export const useActiveSellers = () => {
+export const useActiveSellers = (options?: { enabled?: boolean }) => {
   const user = useStore((state) => state.user);
 
   return useQuery({
     queryKey: ['sellers', 'active', user?.organizationId],
     queryFn: async () => {
-      const response = await getActiveSellers();
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data;
+      return fetchSellers({ isActive: true });
     },
-    enabled: !!user?.organizationId,
+    enabled: !!user?.organizationId && (options?.enabled ?? true),
     staleTime: 3 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
   });
 };
 
-export const useMySeller = () => {
+export const useMySeller = (options?: { enabled?: boolean }) => {
   const user = useStore((state) => state.user);
 
   return useQuery({
     queryKey: ['sellers', 'me', user?.organizationId, user?.id],
     queryFn: async () => {
-      const response = await getMySeller();
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data;
+      return call(api.GET('/api/v1/sellers/me'));
     },
-    enabled: !!user?.organizationId && !!user?.id,
+    enabled: !!user?.organizationId && !!user?.id && (options?.enabled ?? true),
     staleTime: 3 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: false,
@@ -87,9 +93,7 @@ export const useCreateSeller = () => {
 
   return useMutation({
     mutationFn: async (data: { name: string }) => {
-      const response = await createSeller(data);
-      if (response.status !== 201) throw new Error(response.message);
-      return response.data;
+      return call(api.POST('/api/v1/sellers', { body: data }));
     },
     onSuccess: () => {
       invalidateSellers(queryClient, user?.organizationId);
@@ -108,9 +112,7 @@ export const useUpdateSeller = () => {
 
   return useMutation({
     mutationFn: async ({ sellerId, sellerData }: UpdateSellerParams) => {
-      const response = await updateSeller(sellerId, sellerData);
-      if (response.status !== 200) throw new Error(response.message);
-      return response.data as Seller;
+      return call(api.PATCH('/api/v1/sellers/{id}', { params: { path: { id: sellerId } }, body: sellerData }));
     },
     onSuccess: (data) => {
       invalidateSellers(queryClient, user?.organizationId);
@@ -130,9 +132,7 @@ export const useDeleteSeller = () => {
 
   return useMutation({
     mutationFn: async (sellerId: string) => {
-      const response = await deleteSeller(sellerId);
-      if (response.status !== 200) throw new Error(response.message);
-      return response;
+      await call(api.DELETE('/api/v1/sellers/{id}', { params: { path: { id: sellerId } } }));
     },
     onSuccess: () => {
       invalidateSellers(queryClient, user?.organizationId);

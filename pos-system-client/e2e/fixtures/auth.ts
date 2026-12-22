@@ -12,7 +12,13 @@ export const TURNO: Credentials = { email: 'turno@pos.test', password: 'Turno123
 
 export const isSessionCookie = (name: string): boolean => /(^|\.)session_token$/.test(name);
 
+export async function ownClientIp(page: Page): Promise<void> {
+  const octet = (): number => 1 + Math.floor(Math.random() * 254);
+  await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': `10.${octet()}.${octet()}.${octet()}` });
+}
+
 export async function loginUI(page: Page, creds: Credentials, expectedPath = '/dashboard'): Promise<void> {
+  await ownClientIp(page);
   await page.goto('/auth/login');
 
   await page.getByLabel(/correo electrónico/i).fill(creds.email);
@@ -29,6 +35,7 @@ export async function loginUI(page: Page, creds: Credentials, expectedPath = '/d
 }
 
 export async function loginAs(page: Page, creds: Credentials): Promise<void> {
+  await ownClientIp(page);
   const all = await page.context().cookies();
   const existing = all.filter((c) => isSessionCookie(c.name));
   if (existing.length > 0 && existing[0].value) {

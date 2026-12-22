@@ -7,6 +7,7 @@ import { APP_HEADERS, createTenantFixtures, signIn, type Member, type Tenant } f
 
 const INVITATIONS = '/api/v1/invitations';
 const INVITATION = '/api/v1/invitations/{id}';
+const PREVIEW = '/api/v1/invitations/{id}/preview';
 const ACCEPT = '/api/auth/organization/accept-invitation';
 const ME = '/api/v1/me';
 
@@ -294,6 +295,54 @@ describe('invitaciones por HTTP', () => {
       expect((await cancel('', id)).status).toBe(401);
       expect((await cancel(owner, 'no-es-uuid')).status).toBe(422);
       await expect(statusOf(id)).resolves.toBe('pending');
+    });
+  });
+
+  describe('GET /invitations/{id}/preview', () => {
+    const preview = async (id: string) => {
+      const res = await request(app).get(PREVIEW.replace('{id}', id));
+      assertMatchesContract(contract, res, 'get', PREVIEW);
+      return res;
+    };
+
+    it('sin sesión muestra la organización, el correo y la tienda de una invitación vigente', async () => {
+      const { id } = await invited(owner, 'vista-676@pos.test', alpha.store.id);
+
+      const res = await preview(id);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        id,
+        email: 'vista-676@pos.test',
+        organizationName: alpha.organization.name,
+        storeName: alpha.store.name,
+      });
+    });
+
+    it('revocada, vencida, ya usada o con un id que no existe, 404 con el mismo aviso', async () => {
+      const revoked = await invited(owner, 'revocada-676@pos.test', alpha.store.id);
+      await cancel(owner, revoked.id);
+      const expired = await invited(owner, 'vencida-676@pos.test', alpha.store.id);
+      await db.invitation.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      const used = await invited(owner, 'usada-676@pos.test', alpha.store.id);
+      await db.invitation.update({ where: { id: used.id }, data: { status: 'accepted' } });
+
+      for (const id of [revoked.id, expired.id, used.id, '0b9a4c2e-6a7f-4d61-9a39-2f1f0c6f4d2a']) {
+        const res = await preview(id);
+        expect(res.status).toBe(404);
+        expect(res.body.detail).toBe('Esta invitación ya no es válida. Venció, fue revocada o ya se usó');
+      }
+      expect((await preview('no-es-uuid')).status).toBe(422);
+    });
+
+    it('si la tienda ya no está disponible, no la muestra', async () => {
+      const store = await db.store.create({
+        data: { organizationId: alpha.organization.id, name: 'Tienda cerrada 676', address: 'Calle 9' },
+      });
+      const { id } = await invited(owner, 'sin-tienda-676@pos.test', store.id);
+      await db.store.update({ where: { id: store.id }, data: { isActive: false } });
+
+      expect((await preview(id)).body.storeName).toBeNull();
     });
   });
 

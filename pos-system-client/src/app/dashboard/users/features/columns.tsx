@@ -1,7 +1,7 @@
 'use client';
 
 import { type AppColumnDef } from '@/lib/table-features';
-import type { UserWithTenancy as User } from '@/actions/user/user.actions';
+import type { WebUser as User } from '@/lib/api/team';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import {

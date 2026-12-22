@@ -355,6 +355,27 @@ describe('catálogos de venta por HTTP', () => {
     });
   });
 
+  describe('GET /sellers/me', () => {
+    it('devuelve el vendedor propio de quien tiene la sesión', async () => {
+      const res = await list(`${SELLERS}/me`, alpha.admin.email);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ id: expect.any(String), name: 'Prueba alfa-administrador', isActive: true, hasAccount: true });
+    });
+
+    it('404 si el vendedor propio está desactivado', async () => {
+      await db.seller.updateMany({ where: { userId: alpha.admin.id }, data: { isActive: false } });
+      try {
+        const res = await list(`${SELLERS}/me`, alpha.admin.email);
+
+        expect(res.status).toBe(404);
+        expect(res.body.detail).toBe('Tu usuario no tiene un vendedor propio. Pide al propietario que lo cree');
+      } finally {
+        await db.seller.updateMany({ where: { userId: alpha.admin.id }, data: { isActive: true } });
+      }
+    });
+  });
+
   it('la paginación por cursor recorre toda la lista sin repetir ni saltar', async () => {
     const epsilon = await fixtures.createTenant('epsilon');
     const created = await Promise.all(

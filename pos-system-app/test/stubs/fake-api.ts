@@ -1762,6 +1762,8 @@ export const member = (id: string, name: string, overrides: Partial<Member> = {}
   store: null,
   lastLoginAt: null,
   createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  passwordChangedAt: null,
   ...overrides,
 });
 
