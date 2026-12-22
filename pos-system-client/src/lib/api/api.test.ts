@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiClientError, createApiClient } from '@pos/api-client';
-import { apiErrorMessage } from './errors';
+import { apiErrorMessage, saveErrorMessage } from './errors';
 import { IdempotencyKeys } from './idempotency';
 import { fetchCurrentUser, userFromMe, waitForCurrentUser } from './current-user';
 
@@ -23,6 +23,34 @@ test('el aviso de un error de la API es su detalle en español (RFC 9457), como 
 test('un fallo que no es de la API da el aviso genérico de hoy', () => {
   assert.equal(apiErrorMessage(new TypeError('Failed to fetch')), 'Ha ocurrido un error inesperado, intente nuevamente o consulte con soporte.');
   assert.equal(apiErrorMessage(undefined), 'Ha ocurrido un error inesperado, intente nuevamente o consulte con soporte.');
+});
+
+test('al guardar, el aviso es el motivo de la API cuando lo da', () => {
+  assert.equal(
+    saveErrorMessage(problem(409, 'Ya existe un cliente con ese documento'), 'Ha ocurrido un error creando el cliente'),
+    'Ya existe un cliente con ese documento'
+  );
+});
+
+test('al guardar, el aviso de un error interno de la API es el que ella redacta', () => {
+  assert.equal(saveErrorMessage(problem(500, 'Ocurrió un error inesperado'), 'Ha ocurrido un error creando la marca'), 'Ocurrió un error inesperado');
+});
+
+test('al guardar, un mensaje en español de un Error propio de la app se muestra', () => {
+  assert.equal(saveErrorMessage(new Error('Usuario no tiene organización asignada'), 'Ha ocurrido un error creando la marca'), 'Usuario no tiene organización asignada');
+});
+
+test('al guardar sin motivo de la API sale el texto de crear o el de actualizar', () => {
+  assert.equal(saveErrorMessage(problem(400, '   '), 'Ha ocurrido un error creando el cliente'), 'Ha ocurrido un error creando el cliente');
+  assert.equal(saveErrorMessage(problem(400, ''), 'Ha ocurrido un error actualizando el cliente'), 'Ha ocurrido un error actualizando el cliente');
+});
+
+test('al guardar, un error de red nunca muestra su detalle técnico', () => {
+  const fallback = 'Ha ocurrido un error actualizando la marca';
+  assert.equal(saveErrorMessage(new TypeError('Failed to fetch'), fallback), fallback);
+  assert.equal(saveErrorMessage(new DOMException('The operation was aborted', 'AbortError'), fallback), fallback);
+  assert.equal(saveErrorMessage(undefined, fallback), fallback);
+  assert.equal(saveErrorMessage(problem(500, ''), fallback), fallback);
 });
 
 test('la clave de idempotencia se repite al reintentar lo mismo y cambia con otra operación o tras el éxito', () => {

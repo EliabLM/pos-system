@@ -85,7 +85,7 @@ test('P0 imágenes: si el producto no se guarda, la foto recién subida se desca
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     const { key } = (await (await upload).json()) as { key: string };
     expect((await discard).status()).toBe(204);
-    await expect(page.getByText('Ha ocurrido un error creando el producto')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Ya existe un producto con ese SKU en la organización')).toBeVisible({ timeout: 30_000 });
 
     expect((await page.request.get(`/api/images/${key}`)).status()).toBe(404);
   } finally {

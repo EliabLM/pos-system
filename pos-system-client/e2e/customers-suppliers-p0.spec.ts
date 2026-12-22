@@ -86,6 +86,42 @@ test('P0 — el propietario crea, edita, desactiva, reactiva y elimina un client
   expect(events.map((row) => (row.metadata as { channel: string }).channel)).toEqual(Array(5).fill('WEB'));
 });
 
+test('P0 — un documento repetido muestra el motivo de la API al crear y al editar un cliente, y el formulario sigue abierto', async ({ page }) => {
+  const DOCUMENT = `${STAMP}`.slice(-9);
+  const FIRST = `${CUSTOMER} Doc A`;
+  const SECOND = `${CUSTOMER} Doc B`;
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/customers');
+
+  const fill = async (name: string, document: string) => {
+    const form = page.getByRole('dialog', { name: /cliente/i });
+    await form.getByPlaceholder('Juan', { exact: true }).fill(name);
+    await form.getByPlaceholder('Pérez', { exact: true }).fill('Prueba');
+    await form.getByPlaceholder('123456789', { exact: true }).fill(document);
+    await form.getByRole('button', { name: 'Guardar cambios' }).click();
+    return form;
+  };
+
+  await page.getByRole('button', { name: 'Crear nuevo cliente' }).click();
+  await fill(FIRST, DOCUMENT);
+  await expect(page.getByText('Cliente creado exitosamente')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Crear nuevo cliente' }).click();
+  const creating = await fill(SECOND, DOCUMENT);
+  await expect(page.getByText('Ya existe un cliente con ese documento')).toBeVisible();
+  await expect(creating.getByPlaceholder('Juan', { exact: true })).toHaveValue(SECOND);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Crear nuevo cliente' }).click();
+  await fill(SECOND, `${DOCUMENT}1`);
+  await expect(page.getByText('Cliente creado exitosamente')).toBeVisible();
+
+  await openMenu(page, SECOND, 'Editar');
+  const editing = await fill(SECOND, DOCUMENT);
+  await expect(page.getByText('Ya existe otro cliente con ese documento')).toBeVisible();
+  await expect(editing.getByPlaceholder('123456789', { exact: true })).toHaveValue(DOCUMENT);
+});
+
 test('P0 — el propietario crea, edita, desactiva y elimina un proveedor, y ve su historial vacío', async ({ page }) => {
   await loginUI(page, OWNER);
   await page.goto('/dashboard/suppliers');

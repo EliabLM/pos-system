@@ -3,6 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -126,11 +127,12 @@ const SupplierForm = ({
     } catch (error) {
       console.error('Error al guardar el proveedor:', error);
       toast.error(
-        error instanceof Error && error.message.trim()
-          ? error.message
-          : itemSelected
+        saveErrorMessage(
+          error,
+          itemSelected
             ? 'Ha ocurrido un error actualizando el proveedor'
             : 'Ha ocurrido un error creando el proveedor'
+        )
       );
     } finally {
       setIsLoading(false);

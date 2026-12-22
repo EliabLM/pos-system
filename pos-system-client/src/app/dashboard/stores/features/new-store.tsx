@@ -3,6 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -125,7 +126,14 @@ const NewStore = ({
       setItemSelected(null);
     } catch (error) {
       console.error('🚀 ~ onSubmit ~ error:', error);
-      toast.error('Ha ocurrido un error creando la tienda');
+      toast.error(
+        saveErrorMessage(
+          error,
+          itemSelected
+            ? 'Ha ocurrido un error actualizando la tienda'
+            : 'Ha ocurrido un error creando la tienda'
+        )
+      );
     } finally {
       setIsLoading(false);
     }

@@ -4,6 +4,7 @@ import * as yup from 'yup';
 import { footwearFields } from '@/lib/footwear-fields';
 import { useForm, Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 import { NumberFormatValues, NumericFormat } from 'react-number-format';
 import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 
@@ -349,7 +350,14 @@ const NewProduct = ({
         await discardUploadedProductImage(imageUrl);
       }
 
-      toast.error('Ha ocurrido un error creando el producto');
+      toast.error(
+        saveErrorMessage(
+          error,
+          itemSelected
+            ? 'Ha ocurrido un error actualizando el producto'
+            : 'Ha ocurrido un error creando el producto'
+        )
+      );
     } finally {
       setIsLoading(false);
     }

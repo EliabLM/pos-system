@@ -3,6 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { saveErrorMessage } from '@/lib/api/errors';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -94,7 +95,14 @@ const NewBrand = ({
       setItemSelected(null);
     } catch (error) {
       console.error('🚀 ~ onSubmit ~ error:', error);
-      toast.error('Ha ocurrido un error creando la marca');
+      toast.error(
+        saveErrorMessage(
+          error,
+          itemSelected
+            ? 'Ha ocurrido un error actualizando la marca'
+            : 'Ha ocurrido un error creando la marca'
+        )
+      );
     } finally {
       setIsLoading(false);
     }
