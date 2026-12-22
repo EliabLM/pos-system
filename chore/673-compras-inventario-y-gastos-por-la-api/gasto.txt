@@ -1,0 +1,7 @@
+Consulta: SELECT e.amount, e.notes, c.name AS categoria, e.expense_date FROM expenses e JOIN expense_categories c ON c.id=e.category_id WHERE e.notes='Arriendo de diciembre'
+
+  amount  |         notes         | categoria | expense_date 
+----------+-----------------------+-----------+--------------
+ 45000.00 | Arriendo de diciembre | Arriendo  | 2026-12-21
+(1 row)
+
