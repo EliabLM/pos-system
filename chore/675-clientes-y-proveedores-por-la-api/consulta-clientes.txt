@@ -1,0 +1,7 @@
+Consulta: SELECT c.first_name, c.last_name, c.city, c.is_active, c.is_deleted FROM customers c JOIN organizations o ON o.id = c.organization_id WHERE c.first_name = 'Marcela' ORDER BY c.created_at
+
+ first_name | last_name |   city   | is_active | is_deleted 
+------------+-----------+----------+-----------+------------
+ Marcela    | Ortiz     | Medellín | f         | f
+(1 row)
+
