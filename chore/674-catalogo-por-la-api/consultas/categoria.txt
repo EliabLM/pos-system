@@ -1,0 +1,7 @@
+Consulta: select name, description, is_active from categories where name = 'Frutas frescas'
+
+      name      |    description     | is_active 
+----------------+--------------------+-----------
+ Frutas frescas | Fruta de temporada | t
+(1 row)
+
