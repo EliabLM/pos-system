@@ -1,0 +1,9 @@
+Consulta: SELECT a.created_at, a.metadata->>'event' AS evento, a.metadata->>'channel' AS canal, a.new_values->>'report' AS reporte, a.new_values->'filters' AS filtros FROM audit_logs a JOIN organizations o ON o.id = a.organization_id WHERE a.metadata->>'event' = 'report.exported' AND o.name = 'Pos Demo Org' ORDER BY 1
+
+         created_at         |     evento      | canal |       reporte       |                           filtros                           
+----------------------------+-----------------+-------+---------------------+-------------------------------------------------------------
+ 2026-12-22 09:45:12.36-05  | report.exported | WEB   | sales.detailed      | {"to": "2026-12-22", "from": "2026-11-22", "period": "day"}
+ 2026-12-22 09:45:18.887-05 | report.exported | WEB   | inventory.valuation | {}
+ 2026-12-22 09:45:23.92-05  | report.exported | WEB   | customers.top       | {"to": "2026-12-22", "from": "2026-11-22"}
+(3 rows)
+
