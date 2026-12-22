@@ -1,0 +1,9 @@
+Consulta: SELECT metadata->>'event' AS evento, metadata->>'channel' AS canal, theme FROM audit_logs WHERE metadata->>'event' IN ('purchase.created','purchase.received','expense.created') ORDER BY sequence
+
+      evento       | canal |   theme   
+-------------------+-------+-----------
+ purchase.created  | WEB   | PURCHASES
+ purchase.received | WEB   | PURCHASES
+ expense.created   | WEB   | EXPENSES
+(3 rows)
+
