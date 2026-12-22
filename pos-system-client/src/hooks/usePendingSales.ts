@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { PendingSale } from '@pos/dto-types';
-import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/lib/schemas/sale.schemas';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
 import { callApi as call } from '@/lib/api/call';

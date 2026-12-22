@@ -54,7 +54,7 @@ import { useStore } from '@/store';
 import { isAdmin } from '@/lib/rbac';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
 import type { StockShortage } from '@/interfaces';
-import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/lib/schemas/sale.schemas';
 import { StockApprovalDialog } from '@/components/stock-approval-dialog';
 import { adjustCartToStock, shortLines, STOCK_REJECTION_NOTICE } from '@/lib/sale-cart';
 import { StockLeftBadge } from '@/components/stock-left-badge';

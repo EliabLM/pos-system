@@ -54,7 +54,7 @@ import { useStores } from '@/hooks/useStores';
 import { useActiveProducts } from '@/hooks/useProducts';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { SaleStockError, useCreateSale } from '@/hooks/useSales';
-import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/lib/schemas/sale.schemas';
 import { useActiveSellers } from '@/hooks/useSellers';
 import type { StockShortage } from '@/interfaces';
 import { missingLabel, shortLines } from '@/lib/sale-cart';

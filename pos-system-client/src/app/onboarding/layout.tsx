@@ -1,33 +1,16 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ActorError, blockedMembershipReason, getActor, requireOnboardingUser } from '@/lib/auth/actor';
-
-async function onboardingRedirect(): Promise<string | null> {
-  try {
-    await getActor();
-    return '/dashboard';
-  } catch (error) {
-    if (!(error instanceof ActorError)) throw error;
-    if (error.code === 'UNAUTHENTICATED') return '/auth/login';
-  }
-  try {
-    await requireOnboardingUser();
-    return null;
-  } catch (error) {
-    if (error instanceof ActorError && error.code === 'FORBIDDEN') {
-      return `/auth/login?motivo=${await blockedMembershipReason()}`;
-    }
-    if (error instanceof ActorError) return '/auth/login';
-    throw error;
-  }
-}
+import { RateLimitedNotice } from '@/components/rate-limited-notice';
+import { currentAccess, landingFor } from '@/lib/api/access';
 
 export default async function OnboardingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const target = await onboardingRedirect();
-  if (target) redirect(target);
+  const access = await currentAccess(await headers());
+  if (access.kind === 'busy') return <RateLimitedNotice />;
+  if (access.kind !== 'onboarding') redirect(landingFor(access) ?? '/auth/login');
 
   return <>{children}</>;
 }

@@ -9,7 +9,7 @@ import {
   type SaleListFilters,
 } from '@/lib/api/sales';
 import { useStore } from '@/store';
-import type { CreateSaleInput } from '@/actions/sale/sale.schemas';
+import type { CreateSaleInput } from '@/lib/schemas/sale.schemas';
 
 export { SaleStockError };
 

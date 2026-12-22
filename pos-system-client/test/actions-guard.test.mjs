@@ -5,124 +5,112 @@ import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const ACTIONS_DIR = join(ROOT, 'src', 'actions');
-const GUARDS = new Set(['getActor', 'requireActor']);
+const SRC = join(ROOT, 'src');
 
-const PENDING = {};
-
-const PUBLIC = {
-};
-
-const ONBOARDING = {};
-const ONBOARDING_GUARD = 'requireOnboardingUser';
+const SERVER_ONLY_CORE = new Set([
+  'db',
+  'prisma-client',
+  'prisma/client',
+  'tenant-db',
+  'actor',
+  'idempotency',
+  'images',
+]);
+const SERVER_PACKAGES = /^(@prisma\/|pg$|pg\/|prisma$|bcrypt$|exceljs$|@aws-sdk\/)/;
+const SERVER_ENV = /\b(DATABASE_URL|DIRECT_URL|UPLOADS_DIR|S3_[A-Z_]+)\b/;
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return walk(path);
-    return /\.tsx?$/.test(name) && !/\.test\./.test(name) ? [path] : [];
+    if (statSync(path).isDirectory()) return name === 'generated' ? [] : walk(path);
+    return /\.tsx?$/.test(name) ? [path] : [];
   });
 }
 
-function hasUseServer(source) {
-  const first = source.statements[0];
-  return !!first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) && first.expression.text === 'use server';
+export function hasUseServer(text, fileName = 'file.ts') {
+  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  return source.statements.some(
+    (statement) =>
+      ts.isExpressionStatement(statement) && ts.isStringLiteral(statement.expression) && statement.expression.text === 'use server',
+  );
 }
 
-function callsGuard(node, guards = GUARDS) {
-  let found = false;
-  const visit = (n) => {
-    if (found) return;
-    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && guards.has(n.expression.text)) found = true;
-    else ts.forEachChild(n, visit);
+export function serverImports(text, fileName = 'file.ts') {
+  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found = [];
+  const check = (specifier) => {
+    if (SERVER_PACKAGES.test(specifier)) found.push(specifier);
+    const core = /^@pos\/core\/(.+)$/.exec(specifier);
+    if (core && SERVER_ONLY_CORE.has(core[1])) found.push(specifier);
   };
-  visit(node);
+  const visit = (node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+      check(node.moduleSpecifier.text);
+    }
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [first] = node.arguments;
+      if (first && ts.isStringLiteral(first)) check(first.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
   return found;
 }
 
-const isExported = (node) => !!ts.getModifiers?.(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+const files = () =>
+  walk(SRC)
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .map((file) => ({ rel: relative(SRC, file).split(sep).join('/'), text: readFileSync(file, 'utf8') }));
 
-export function findUnguardedActions(text, fileName = 'action.ts', onboarding = []) {
-  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  if (!hasUseServer(source)) return [];
-  const unguarded = [];
-  for (const statement of source.statements) {
-    const guardsFor = (name) => (onboarding.includes(name) ? new Set([ONBOARDING_GUARD]) : GUARDS);
-    if (ts.isFunctionDeclaration(statement) && isExported(statement)) {
-      const name = statement.name?.text ?? 'default';
-      if (!callsGuard(statement, guardsFor(name))) unguarded.push(name);
-    } else if (ts.isVariableStatement(statement) && isExported(statement)) {
-      for (const decl of statement.declarationList.declarations) {
-        const init = decl.initializer;
-        if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) && !callsGuard(init, guardsFor(decl.name.getText(source)))) {
-          unguarded.push(decl.name.getText(source));
-        }
-      }
-    } else if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
-      unguarded.push('export {...}');
-    }
-  }
-  return unguarded;
-}
-
-const moduleOf = (rel) => rel.split('/')[0];
-
-function scan() {
-  const results = [];
-  for (const file of walk(ACTIONS_DIR)) {
-    const rel = relative(ACTIONS_DIR, file).split(sep).join('/');
-    const text = readFileSync(file, 'utf8');
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-    if (!hasUseServer(source)) continue;
-    results.push({ rel, module: moduleOf(rel), unguarded: findUnguardedActions(text, file, ONBOARDING[rel] ?? []), text });
-  }
-  return results;
-}
-
-test('guardián: el detector marca una action sin getActor/requireActor', () => {
-  const bad = `'use server';\nimport { prisma } from '../utils';\nexport const getSaleById = async (id: string, orgId: string) => prisma.sale.findFirst({ where: { id, organizationId: orgId } });\nexport async function other() { return 1; }`;
-  assert.deepEqual(findUnguardedActions(bad), ['getSaleById', 'other']);
-  const good = `'use server';\nimport { requireActor } from '@/lib/auth/actor';\nexport const getSaleById = async (id: string) => { const actor = await requireActor(); return actor; };\nexport type X = string;`;
-  assert.deepEqual(findUnguardedActions(good), []);
-  assert.deepEqual(findUnguardedActions(`export const helper = async () => 1;`), [], 'sin use server no es action');
-  assert.deepEqual(findUnguardedActions(`'use server';\nexport { leak } from './x';`), ['export {...}']);
-  assert.deepEqual(findUnguardedActions(`'use server';\nexport type { X } from './x';`), ['export {...}']);
+test('guardián: el detector reconoce un use server y un import de Prisma de servidor', () => {
+  assert.equal(hasUseServer(`'use server';\nexport async function a() {}`), true);
+  assert.equal(hasUseServer(`"use server"\nexport const a = 1;`), true);
+  assert.equal(hasUseServer(`export const a = 'use server';`), false);
+  assert.deepEqual(serverImports(`import { prisma } from '@pos/core/db';`), ['@pos/core/db']);
+  assert.deepEqual(serverImports(`import { Prisma } from '@pos/core/prisma/client';`), ['@pos/core/prisma/client']);
+  assert.deepEqual(serverImports(`import { PrismaClient } from '@prisma/client';`), ['@prisma/client']);
+  assert.deepEqual(serverImports(`const x = await import('@pos/core/actor');`), ['@pos/core/actor']);
+  assert.deepEqual(serverImports(`import { MembershipRole } from '@pos/core/prisma/browser';`), []);
+  assert.deepEqual(serverImports(`import { ActorError } from '@pos/core/actor-error';`), []);
 });
 
-test('guardián: toda action exportada fuera de pendientes/públicas llama a getActor o requireActor', () => {
-  const offenders = scan()
-    .filter((r) => !PENDING[r.module] && !PUBLIC[r.rel])
-    .filter((r) => r.unguarded.length > 0)
-    .map((r) => `${r.rel}: ${r.unguarded.join(', ')}`);
-  assert.deepEqual(offenders, [], 'Actions sin verificación de sesión central (usa requireActor de @/lib/auth/actor)');
+test('guardián: la web no tiene ningún use server ni la carpeta de actions', () => {
+  assert.equal(existsSync(join(SRC, 'actions')), false, 'src/actions no debe existir: la web habla con la API');
+  const offenders = files().filter(({ rel, text }) => hasUseServer(text, rel)).map(({ rel }) => rel);
+  assert.deepEqual(offenders, [], 'la web no abre otra puerta a la base: usa @pos/api-client');
 });
 
-test('guardián: listas de pendientes y públicas al día', () => {
-  const results = scan();
-  for (const rel of Object.keys(PUBLIC)) assert.ok(existsSync(join(ACTIONS_DIR, rel)), `PUBLIC obsoleto: ${rel}`);
-  for (const [mod, issue] of Object.entries(PENDING)) {
-    const files = results.filter((r) => r.module === mod);
-    assert.ok(files.length > 0, `PENDING obsoleto: ${mod} (${issue}) ya no tiene actions`);
-    const migrated = files.every((r) => r.unguarded.length === 0);
-    assert.ok(!migrated, `${mod} ya usa el actor central: sácalo de PENDING (${issue})`);
-  }
-  for (const rel of Object.keys(ONBOARDING)) assert.ok(existsSync(join(ACTIONS_DIR, rel)), `ONBOARDING obsoleto: ${rel}`);
+test('guardián: la web no importa Prisma de servidor ni el acceso a la base del núcleo', () => {
+  const offenders = files()
+    .map(({ rel, text }) => [rel, serverImports(text, rel)])
+    .filter(([, imports]) => imports.length > 0)
+    .map(([rel, imports]) => `${rel}: ${imports.join(', ')}`);
+  assert.deepEqual(offenders, [], 'de @pos/core la web solo importa tipos, enums y funciones puras');
 });
 
-test('guardián: requireOnboardingUser solo en las acciones de onboarding', () => {
-  const misuse = scan()
-    .filter((r) => !ONBOARDING[r.rel] && r.text.includes(ONBOARDING_GUARD))
-    .map((r) => r.rel);
-  assert.deepEqual(misuse, [], 'requireOnboardingUser no autoriza datos de una organización');
-  const onlyOnboarding = `'use server';\nexport const createOrganization = async () => { await requireActor(); };`;
-  assert.deepEqual(findUnguardedActions(onlyOnboarding, 'x.ts', ['createOrganization']), ['createOrganization']);
+test('guardián: el código de la web no lee variables de la base ni del almacenamiento', () => {
+  const offenders = files()
+    .filter(({ text }) => SERVER_ENV.test(text))
+    .map(({ rel }) => rel);
+  assert.deepEqual(offenders, []);
+});
+
+test('guardián: la imagen de la web no recibe variables de la base ni del almacenamiento', () => {
+  const compose = readFileSync(join(ROOT, '..', 'docker-compose.yml'), 'utf8');
+  const client = /^ {2}client:\n([\s\S]*?)(?=^ {2}\S|^\S)/m.exec(compose)?.[1] ?? '';
+  assert.notEqual(client, '', 'el servicio client existe en docker-compose.yml');
+  assert.doesNotMatch(client, SERVER_ENV);
+  assert.doesNotMatch(client, /uploads/);
+  const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('#'))
+    .join('\n');
+  assert.doesNotMatch(dockerfile, /prisma generate|pos-system-server\/prisma|UPLOADS_DIR/);
 });
 
 test('guardián: no quedan comprobaciones legadas que reciben la organización o el userId del cliente', () => {
-  const SRC = join(ROOT, 'src');
-  const offenders = walk(SRC)
-    .filter((file) => !file.includes(`${sep}generated${sep}`))
-    .filter((file) => /\b(checkAdminRole|checkAdminOrSellerRole|checkOrgId|emptyOrgIdResponse)\b/.test(readFileSync(file, 'utf8')))
-    .map((file) => relative(SRC, file));
-  assert.deepEqual(offenders, [], 'usa requireActor({ roles }) de @/lib/auth/actor');
+  const offenders = files()
+    .filter(({ text }) => /\b(checkAdminRole|checkAdminOrSellerRole|checkOrgId|emptyOrgIdResponse)\b/.test(text))
+    .map(({ rel }) => rel);
+  assert.deepEqual(offenders, []);
 });

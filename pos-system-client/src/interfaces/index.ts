@@ -1,15 +1,5 @@
-import type { Prisma, Product } from "@pos/core/prisma/client";
+import type { Product } from "@pos/core/prisma/browser";
 import type { WebProduct } from "@/lib/api/catalog";
-
-export type Serialized<T> = T extends Prisma.Decimal
-  ? number
-  : T extends Date
-    ? T
-    : T extends Array<infer U>
-      ? Serialized<U>[]
-      : T extends object
-        ? { [K in keyof T]: Serialized<T[K]> }
-        : T;
 
 export interface TempUser {
   username: string;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiClientError, createApiClient } from '@pos/api-client';
 import { apiErrorMessage } from './errors';
 import { IdempotencyKeys } from './idempotency';
-import { fetchCurrentUser, userFromMe } from './current-user';
+import { fetchCurrentUser, userFromMe, waitForCurrentUser } from './current-user';
 
 const ME = {
   user: { id: 'u-1', name: 'Dueña Inventada', email: 'duena@pos.test' },
@@ -78,4 +78,34 @@ test('fetchCurrentUser: 200 trae el usuario; 401 es sin sesión; 403 es sin orga
 test('fetchCurrentUser: otro error de la API se lanza para que la pantalla avise', async () => {
   const broken = apiAnswering(500, { type: 'x', title: 'Error', status: 500, detail: 'Error interno del servidor' });
   await assert.rejects(fetchCurrentUser(broken.api), ApiClientError);
+});
+
+test('un 429 en /me no es una sesión perdida: se avisa y se reintenta hasta que responde', async () => {
+  const answers = [429, 429, 200];
+  const api = createApiClient({
+    baseUrl: 'https://pos.example.test',
+    fetch: async () => {
+      const status = answers.shift() ?? 200;
+      const body = status === 200 ? ME : { type: 'x', title: 'Espera', status, detail: 'Espera un momento antes de volver a intentar' };
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  const waits: number[] = [];
+  let notices = 0;
+
+  const current = await waitForCurrentUser(api, {
+    sleep: async (ms) => void waits.push(ms),
+    onBusy: () => void notices++,
+    delays: [10, 20, 30],
+  });
+
+  assert.deepEqual(current, { status: 'ok', user: userFromMe(ME) });
+  assert.deepEqual(waits, [10, 20]);
+  assert.equal(notices, 2);
+});
+
+test('si el 429 no cede tras los reintentos la pantalla recibe busy, no unauthenticated', async () => {
+  const api = apiAnswering(429, { type: 'x', title: 'Espera', status: 429, detail: 'Espera' }).api;
+  const current = await waitForCurrentUser(api, { sleep: async () => undefined, delays: [1, 1] });
+  assert.deepEqual(current, { status: 'busy' });
 });

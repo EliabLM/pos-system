@@ -81,7 +81,7 @@ export function LoginForm({
 
       toast.success('Inicio de sesión exitoso');
 
-      window.location.href = returnTo ?? (current.status === 'ok' ? '/dashboard' : '/onboarding');
+      window.location.href = returnTo ?? (current.status === 'no-organization' ? '/onboarding' : '/dashboard');
     } catch (error) {
       if (error && typeof error === 'object' && 'digest' in error) {
         throw error;
