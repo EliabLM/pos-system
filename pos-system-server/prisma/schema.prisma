@@ -244,6 +244,7 @@ model Session {
   ipAddress String? @map("ip_address")
   userAgent String? @map("user_agent")
   deviceId  String? @map("device_id") // Fingerprint del dispositivo
+  channel   SessionChannel @default(APP)
 
   // Metadata adicional
   lastActivityAt DateTime @default(now()) @map("last_activity_at") @db.Timestamptz
@@ -949,6 +950,13 @@ model LegacyIdMap {
 
   @@id([entity, legacyId])
   @@map("legacy_id_map")
+}
+
+enum SessionChannel {
+  WEB
+  APP
+
+  @@map("session_channel")
 }
 
 enum MembershipRole {

@@ -12,6 +12,10 @@ export interface Actor {
 
 export type EntryChannel = 'WEB' | 'APP';
 
+export function sessionChannel(value: unknown): EntryChannel {
+  return value === 'WEB' ? 'WEB' : 'APP';
+}
+
 export type ActorChannel = { kind: EntryChannel } | AssistantChannel;
 
 export interface AssistantChannel {

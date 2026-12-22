@@ -292,6 +292,7 @@ const READS_AND_LOCKS = new Set([
   'auth/env:assertAuthEnv',
   'auth/options:assertAuthEnv',
   'auth/options:buildAuthOptions',
+  'auth/options:channelFromOrigin',
   'auth/options:secureCookiesFromEnv',
   'business-config:getBusinessConfig',
   'business-config:getBusinessType',

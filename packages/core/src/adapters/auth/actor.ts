@@ -1,27 +1,29 @@
 import { buildActorResolver, type ActorResolver } from '../../application/resolve-actor.js';
-import type { EntryChannel } from '../../domain/actor.js';
+import { sessionChannel } from '../../domain/actor.js';
 import { systemDb } from '../prisma/db.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
 
 export type { ActorResolver, HeadersSource } from '../../application/resolve-actor.js';
 
 export interface SessionApi {
-  entryChannel?: EntryChannel | undefined;
   api: {
     getSession: (input: { headers: Headers }) => Promise<{
       user: { id: string };
-      session: { activeOrganizationId?: string | null | undefined };
+      session: { activeOrganizationId?: string | null | undefined; channel?: unknown };
     } | null>;
   };
 }
 
 export function createActorResolver(auth: SessionApi): ActorResolver {
   return buildActorResolver({
-    channel: auth.entryChannel,
     readSession: async (headers) => {
       const session = await auth.api.getSession({ headers });
       if (!session) return null;
-      return { userId: session.user.id, activeOrganizationId: session.session.activeOrganizationId ?? null };
+      return {
+        userId: session.user.id,
+        activeOrganizationId: session.session.activeOrganizationId ?? null,
+        channel: sessionChannel(session.session.channel),
+      };
     },
     isActiveUser: async (userId) => {
       const user = await systemDb.user.findFirst({

@@ -1,8 +1,9 @@
 import bcrypt from 'bcrypt';
 import type { BetterAuthOptions } from 'better-auth';
-import { APIError, createAuthMiddleware, getIP, isAPIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getIP, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { organization } from 'better-auth/plugins/organization';
 import { createAccessControl } from 'better-auth/plugins/access';
+import { sessionChannel, type EntryChannel } from '../../domain/actor.js';
 import { SIGN_IN_DENIED_CODE } from '../../domain/auth-messages.js';
 import {
   InvalidEmailError,
@@ -27,23 +28,28 @@ export interface AuthOptionsInput {
   signInMaxAttempts: number;
   signUpMaxAttempts?: number;
   generateId: false | 'uuid';
-  canSignIn: (userId: string) => Promise<SignInDenial | null>;
+  channelOf: (headers: Headers | undefined) => EntryChannel;
+  canSignIn: (userId: string, channel: EntryChannel) => Promise<SignInDenial | null>;
   activeOrganizationFor: (userId: string) => Promise<string | null>;
   canAcceptInvitation: (input: { userId: string; organizationId: string }) => Promise<SignInDenial | null>;
-  onInvitationAccepted?: (input: {
-    memberId: string;
-    invitationId: string;
-    inviterId: string;
-  }) => Promise<void>;
+  onInvitationAccepted?: (input: AcceptedInvitation) => Promise<void>;
   onSessionCreated?: (session: AuthSessionInfo) => Promise<void>;
   onSignInFailed?: (attempt: FailedSignIn) => Promise<void>;
   onSignOut?: (session: AuthSessionInfo) => Promise<void>;
+}
+
+export interface AcceptedInvitation {
+  memberId: string;
+  invitationId: string;
+  inviterId: string;
+  channel: EntryChannel;
 }
 
 export interface AuthSessionInfo {
   id: string;
   userId: string;
   activeOrganizationId?: unknown;
+  channel?: unknown;
   ipAddress?: string | null | undefined;
   userAgent?: string | null | undefined;
 }
@@ -53,11 +59,31 @@ export type SignInFailure = 'INVALID_CREDENTIALS' | 'ACCESS_DENIED';
 export interface FailedSignIn {
   email: string;
   failure: SignInFailure;
+  channel: EntryChannel;
   ipAddress: string | null;
   userAgent: string | null;
 }
 
 const SIGN_IN_PATH = '/sign-in/email';
+const ACCEPT_INVITATION_PATH = '/organization/accept-invitation';
+
+export function channelFromOrigin(webOrigins: readonly string[]): (headers: Headers | undefined) => EntryChannel {
+  const origins = new Set(webOrigins.map((origin) => new URL(origin).origin));
+  return (headers) => {
+    const origin = headers?.get('origin');
+    return origin && origins.has(origin) ? 'WEB' : 'APP';
+  };
+}
+
+function acceptedInvitation(returned: unknown): { memberId: string; invitationId: string; inviterId: string } | null {
+  if (typeof returned !== 'object' || returned === null || isAPIError(returned)) return null;
+  const { invitation, member } = returned as { invitation?: unknown; member?: unknown };
+  if (typeof invitation !== 'object' || invitation === null || typeof member !== 'object' || member === null) return null;
+  const { id: invitationId, inviterId } = invitation as { id?: unknown; inviterId?: unknown };
+  const { id: memberId } = member as { id?: unknown };
+  if (typeof invitationId !== 'string' || typeof inviterId !== 'string' || typeof memberId !== 'string') return null;
+  return { memberId, invitationId, inviterId };
+}
 
 function failedSignIn(returned: unknown): SignInFailure | null {
   if (!isAPIError(returned)) return null;
@@ -84,11 +110,11 @@ export const ORGANIZATION_ROLES = {
   ADMIN: accessControl.newRole({ invitation: [] }),
 };
 
-const HTTP_ORGANIZATION_PATHS = new Set(['/organization/accept-invitation']);
+const HTTP_ORGANIZATION_PATHS = new Set([ACCEPT_INVITATION_PATH]);
 const SERVER_ORGANIZATION_PATHS = new Set([
   '/organization/invite-member',
   '/organization/cancel-invitation',
-  '/organization/accept-invitation',
+  ACCEPT_INVITATION_PATH,
 ]);
 
 function checkOrganizationPath(path: string, fromHttp: boolean): void {
@@ -135,6 +161,9 @@ export function buildAuthOptions(input: AuthOptionsInput) {
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: 24 * 60 * 60,
+      additionalFields: {
+        channel: { type: 'string', required: false, input: false },
+      },
     },
     user: {
       additionalFields: {
@@ -149,11 +178,12 @@ export function buildAuthOptions(input: AuthOptionsInput) {
       window: SIGN_IN_WINDOW_SECONDS,
       max: 100,
       customRules: {
+        '/get-session': false,
         '/sign-in/email': { window: SIGN_IN_WINDOW_SECONDS, max: input.signInMaxAttempts },
         ...(input.signUpMaxAttempts === undefined
           ? {}
           : { '/sign-up/email': { window: SIGN_UP_WINDOW_SECONDS, max: input.signUpMaxAttempts } }),
-      } as Record<string, { window: number; max: number }>,
+      } as Record<string, { window: number; max: number } | false>,
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -161,6 +191,13 @@ export function buildAuthOptions(input: AuthOptionsInput) {
         if (ctx.path === '/sign-up/email') checkSignUp(ctx.body);
       }),
       after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === ACCEPT_INVITATION_PATH) {
+          const accepted = acceptedInvitation(ctx.context.returned);
+          if (!accepted || !input.onInvitationAccepted) return;
+          const session = await getSessionFromCtx(ctx);
+          await input.onInvitationAccepted({ ...accepted, channel: sessionChannel(session?.session.channel) });
+          return;
+        }
         if (ctx.path !== SIGN_IN_PATH || !input.onSignInFailed) return;
         const failure = failedSignIn(ctx.context.returned);
         const { email } = (ctx.body ?? {}) as Record<string, unknown>;
@@ -169,6 +206,7 @@ export function buildAuthOptions(input: AuthOptionsInput) {
         await input.onSignInFailed({
           email,
           failure,
+          channel: input.channelOf(ctx.request?.headers ?? ctx.headers),
           ipAddress: headers ? getIP(headers, ctx.context.options) : null,
           userAgent: ctx.headers?.get('user-agent') ?? null,
         });
@@ -177,11 +215,12 @@ export function buildAuthOptions(input: AuthOptionsInput) {
     databaseHooks: {
       session: {
         create: {
-          before: async (session: { userId: string }) => {
-            const denial = await input.canSignIn(session.userId);
+          before: async (session: { userId: string }, ctx) => {
+            const channel = input.channelOf(ctx?.request?.headers ?? ctx?.headers);
+            const denial = await input.canSignIn(session.userId, channel);
             if (denial) throw new APIError(denial.status, { code: SIGN_IN_DENIED_CODE, message: denial.message });
             const activeOrganizationId = await input.activeOrganizationFor(session.userId);
-            return { data: { ...session, activeOrganizationId } };
+            return { data: { ...session, activeOrganizationId, channel } };
           },
           after: async (session: AuthSessionInfo, ctx) => {
             await ctx?.context.internalAdapter.updateUser(session.userId, { lastLoginAt: new Date() });
@@ -229,13 +268,6 @@ export function buildAuthOptions(input: AuthOptionsInput) {
           beforeAcceptInvitation: async ({ invitation, user }) => {
             const denial = await input.canAcceptInvitation({ userId: user.id, organizationId: invitation.organizationId });
             if (denial) throw new APIError(denial.status, { message: denial.message });
-          },
-          afterAcceptInvitation: async ({ invitation, member }) => {
-            await input.onInvitationAccepted?.({
-              memberId: member.id,
-              invitationId: invitation.id,
-              inviterId: invitation.inviterId,
-            });
           },
         },
       }),

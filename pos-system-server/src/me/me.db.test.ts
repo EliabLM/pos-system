@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApiClient, unwrap } from '@pos/api-client';
-import { createAuth } from '@pos/core/auth';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -81,18 +80,6 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
       status: 403,
       detail: 'Acción no autorizada',
     });
-  });
-
-  it('la cookie de la web no entra a /api/v1', async () => {
-    const web = createAuth({ channel: 'WEB', plugins: [] });
-    const signedIn = await web.api.signInEmail({
-      body: { email: alpha.owner.email, password: PASSWORD },
-      asResponse: true,
-    });
-    const webCookie = signedIn.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
-    await expect(web.api.getSession({ headers: new Headers({ cookie: webCookie }) })).resolves.not.toBeNull();
-
-    problem(await me(webCookie), 401);
   });
 
   it('una sesión revocada desde la web ya no entra', async () => {

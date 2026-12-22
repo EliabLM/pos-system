@@ -300,6 +300,23 @@ export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
 }
 
+export type EnumSessionChannelFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionChannel | Prisma.EnumSessionChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel> | $Enums.SessionChannel
+}
+
+export type EnumSessionChannelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionChannel | Prisma.EnumSessionChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionChannelWithAggregatesFilter<$PrismaModel> | $Enums.SessionChannel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel>
+}
+
 export type EnumAuditActionFilter<$PrismaModel = never> = {
   equals?: $Enums.AuditAction | Prisma.EnumAuditActionFieldRefInput<$PrismaModel>
   in?: $Enums.AuditAction[] | Prisma.ListEnumAuditActionFieldRefInput<$PrismaModel>
@@ -908,6 +925,23 @@ export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumSessionChannelFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionChannel | Prisma.EnumSessionChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel> | $Enums.SessionChannel
+}
+
+export type NestedEnumSessionChannelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionChannel | Prisma.EnumSessionChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionChannelWithAggregatesFilter<$PrismaModel> | $Enums.SessionChannel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSessionChannelFilter<$PrismaModel>
 }
 
 export type NestedEnumAuditActionFilter<$PrismaModel = never> = {

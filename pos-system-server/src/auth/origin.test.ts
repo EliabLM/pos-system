@@ -11,7 +11,7 @@ vi.hoisted(() => {
 const { createApp } = await import('../app.js');
 
 describe('origen de las peticiones a /api/auth', () => {
-  const app = createApp({ checkDatabase: async () => undefined });
+  const app = createApp({ checkDatabase: async () => undefined, webUrl: 'https://pos.web.test' });
   const signOutFrom = (headers: Record<string, string>) =>
     request(app)
       .post('/api/auth/sign-out')
@@ -22,7 +22,8 @@ describe('origen de las peticiones a /api/auth', () => {
     expect((await signOutFrom({ 'expo-origin': 'possystemapp://' })).status).toBe(200);
   });
 
-  it('rechaza el de otra app y el de otra página', async () => {
+  it('acepta la web y rechaza el de otra app y el de otra página', async () => {
+    expect((await signOutFrom({ origin: 'https://pos.web.test' })).status).toBe(200);
     expect((await signOutFrom({ 'expo-origin': 'otraapp://' })).status).toBe(403);
     expect((await signOutFrom({ origin: 'https://otra.example' })).status).toBe(403);
   });

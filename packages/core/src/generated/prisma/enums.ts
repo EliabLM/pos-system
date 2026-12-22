@@ -19,6 +19,14 @@ export const PendingSaleStatus = {
 export type PendingSaleStatus = (typeof PendingSaleStatus)[keyof typeof PendingSaleStatus]
 
 
+export const SessionChannel = {
+  WEB: 'WEB',
+  APP: 'APP'
+} as const
+
+export type SessionChannel = (typeof SessionChannel)[keyof typeof SessionChannel]
+
+
 export const MembershipRole = {
   OWNER: 'OWNER',
   ADMIN: 'ADMIN'

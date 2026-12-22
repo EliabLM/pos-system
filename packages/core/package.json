@@ -65,6 +65,7 @@
     "./sales": "./dist/adapters/prisma/sales.js",
     "./sales-day": "./dist/adapters/prisma/sales-day.js",
     "./sales-reports": "./dist/adapters/prisma/sales-reports.js",
+    "./session-cookie": "./dist/domain/session-cookie.js",
     "./shift-cash": "./dist/adapters/prisma/shift-cash.js",
     "./shift-close": "./dist/adapters/prisma/shift-close.js",
     "./shift-history": "./dist/adapters/prisma/shift-history.js",
