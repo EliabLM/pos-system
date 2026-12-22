@@ -1,0 +1,8 @@
+Consulta: SELECT ps.status, ps.reason, ps.total, u.name AS pidio FROM pending_sales ps JOIN users u ON u.id = ps.requested_by_id ORDER BY ps.created_at
+
+  status   |            reason            |    total    |      pidio       
+-----------+------------------------------+-------------+------------------
+ CANCELLED | Turno cerrado sin aprobación | 37500000.00 | Tina Turnos
+ PENDING   |                              | 90000000.00 | Connor Conflicto
+(2 rows)
+
