@@ -74,12 +74,21 @@ export const toSupplierPaymentView = (row: SupplierPaymentRow): SupplierPaymentV
   createdAt: row.createdAt,
 });
 
-function paymentDay(value: string | undefined, now: Date): string {
+export function paymentDay(value: string | undefined, now: Date): string {
   const today = businessDayKey(now);
   if (value === undefined) return today;
   if (!isBusinessDay(value) || dayOf(dateOf(value)) !== value) throw new RuleError('INVALID', INVALID_DATE_MESSAGE);
   if (value > today) throw new RuleError('INVALID', FUTURE_DATE_MESSAGE);
   return value;
+}
+
+export async function assertPayableMethod(tx: Prisma.TransactionClient, organizationId: string, id: string): Promise<void> {
+  const method = await tx.paymentMethod.findFirst({
+    where: { id, organizationId, isDeleted: false, isActive: true },
+    select: { type: true },
+  });
+  if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
+  if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
 }
 
 export async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId: string, id: string) {
@@ -123,12 +132,7 @@ export async function recordPurchasePayment(
   const paymentDate = paymentDay(input.paymentDate, now);
   const cents = amountInCents(input.amount);
 
-  const method = await tx.paymentMethod.findFirst({
-    where: { id: input.paymentMethodId, organizationId, isDeleted: false, isActive: true },
-    select: { type: true },
-  });
-  if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
-  if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
+  await assertPayableMethod(tx, organizationId, input.paymentMethodId);
 
   const purchase = await lockPayablePurchase(tx, organizationId, purchaseId);
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', CANCELLED_MESSAGE);
@@ -183,7 +187,7 @@ async function lockPayment(tx: Prisma.TransactionClient, organizationId: string,
   if (!UUID.test(paymentId)) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
   const payment = await tx.supplierPayment.findFirst({
     where: { id: paymentId, purchaseId: purchase.id, organizationId, isDeleted: false },
-    select: { ...supplierPaymentSelect, paymentMethodId: true },
+    select: { ...supplierPaymentSelect, paymentMethodId: true, allocationId: true },
   });
   if (!payment) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
   return { purchase, payment };
@@ -224,14 +228,7 @@ export async function updatePurchasePayment(
   }
 
   const paymentMethodId = changes.paymentMethodId ?? payment.paymentMethodId;
-  if (paymentMethodId !== payment.paymentMethodId) {
-    const method = await tx.paymentMethod.findFirst({
-      where: { id: paymentMethodId, organizationId, isDeleted: false, isActive: true },
-      select: { type: true },
-    });
-    if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
-    if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
-  }
+  if (paymentMethodId !== payment.paymentMethodId) await assertPayableMethod(tx, organizationId, paymentMethodId);
 
   const notes = changes.notes === undefined ? current.notes : changes.notes?.trim() || null;
   const diff = auditChanges(
@@ -269,6 +266,7 @@ export async function deletePurchasePayment(
       amount: payment.amount.toNumber(),
       paymentMethodId: payment.paymentMethodId,
       notes: payment.notes,
+      ...(payment.allocationId ? { allocationId: payment.allocationId } : {}),
     },
   });
 }

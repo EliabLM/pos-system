@@ -881,6 +881,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{id}/payment-allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vista previa de un pago repartido: cómo se repartiría un monto entre las compras recibidas y los saldos iniciales que se le deben al proveedor. Primero la cuota sin pagar más vieja, de cualquier compra; lo que no tiene plan va al final, de la más vieja a la más nueva. No guarda nada. 422 si el monto pasa del saldo del proveedor o no se le debe nada. Solo el propietario */
+        get: operations["previewSupplierPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un pago a un proveedor y repartirlo entre lo que se le debe: queda un pago en cada compra o saldo inicial, todos en una transacción y cada uno en la Bitácora; después cada pago se edita o se borra por separado. Bloquea por id las compras recibidas del proveedor y vuelve a calcular el reparto. 422 si el monto pasa del saldo del proveedor o no se le debe nada; si no, y el reparto no es el que se envió (por ejemplo, otro pago entró mientras tanto), responde 409 sin guardar nada y hay que pedir la vista previa otra vez. No pasa por la caja ni pide turno, aunque el proveedor esté desactivado. También 422 si el reparto no suma el monto, la fecha es futura o el medio de pago está inactivo o es de tipo crédito. Solo el propietario */
+        post: operations["recordSplitSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -3975,6 +4009,8 @@ export interface components {
             balanceDate: string | null;
             /** @description Anticipo sobre una compra pendiente */
             advance: boolean;
+            /** @description Parte de un pago repartido entre varias compras del proveedor; se edita o se borra por separado */
+            split: boolean;
             /** Format: date */
             paymentDate: string;
             amount: number;
@@ -4018,6 +4054,106 @@ export interface components {
             payments: components["schemas"]["SupplierPaymentLine"][];
             /** @description Sus rebajas, la más reciente primero: las 100 más recientes */
             discounts: components["schemas"]["SupplierDiscountLine"][];
+        };
+        PaymentAllocationLine: {
+            /** @description Id de la compra o del saldo inicial */
+            purchaseId: string;
+            purchaseNumber: string;
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            /** @description Día del saldo inicial; `null` en una compra */
+            balanceDate: string | null;
+            /** Format: date-time */
+            purchaseDate: string;
+            /** @description Lo que se le paga */
+            amount: number;
+            /** @description Lo que queda debiendo después del pago */
+            remaining: number;
+            /** @description Tiene plan de pagos */
+            plan: boolean;
+            /** @description Cuotas que este pago deja pagadas. Un pago con fecha anterior a la primera cuota no cubre ninguna: baja la deuda y recorta las últimas */
+            installmentsCovered: number;
+            /** @description Cuotas sin pagar antes del pago */
+            installmentsPending: number;
+            /** @description Cuotas que ya estaban pagadas */
+            installmentsPaid: number;
+            /** @description Cuotas que quedan sin pagar después del pago, calculadas con su fecha */
+            installmentsLeft: number;
+        };
+        PaymentAllocation: {
+            supplierId: string;
+            /** @description El monto del pago */
+            amount: number;
+            /**
+             * Format: date
+             * @description Día del pago con que se calcularon las cuotas (AAAA-MM-DD, Colombia)
+             */
+            paymentDate: string;
+            /** @description Saldo por pagar del proveedor antes del pago */
+            balance: number;
+            /** @description En el orden del reparto: primero la cuota sin pagar más vieja; lo que no tiene plan va al final, por fecha. Solo las que reciben algo */
+            lines: components["schemas"]["PaymentAllocationLine"][];
+        };
+        RecordSplitSupplierPaymentRequest: {
+            /**
+             * Format: date
+             * @description Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
+             */
+            paymentDate?: string;
+            /** @description Monto en COP; no puede pasar del saldo del proveedor */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
+             */
+            paymentMethodId: string;
+            /** @description Va en cada uno de los pagos */
+            notes?: string | null;
+            /** @description El reparto de la vista previa (`lines`, en su orden): la API lo vuelve a calcular y, si cambió, no guarda nada (409) */
+            allocation: {
+                /** Format: uuid */
+                purchaseId: string;
+                amount: number;
+            }[];
+        };
+        SplitSupplierPayment: {
+            /** @description Une los pagos de este reparto; `null` si fue a una sola compra o saldo inicial */
+            allocationId: string | null;
+            supplierId: string;
+            amount: number;
+            /** @description Saldo por pagar del proveedor después del pago */
+            balance: number;
+            /** @description Un pago en cada compra o saldo inicial, en el orden del reparto */
+            payments: {
+                id: string;
+                purchaseId: string;
+                purchaseNumber: string;
+                /**
+                 * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+                 * @enum {string}
+                 */
+                kind: "PURCHASE" | "OPENING_BALANCE";
+                balanceDate: string | null;
+                /** Format: date */
+                paymentDate: string;
+                amount: number;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                notes: string | null;
+                createdBy: {
+                    id: string;
+                    name: string;
+                };
+                /** Format: date-time */
+                createdAt: string;
+            }[];
         };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
@@ -11473,6 +11609,181 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewSupplierPayment: {
+        parameters: {
+            query: {
+                /** @description Monto del pago en COP; no puede pasar del saldo del proveedor */
+                amount: number;
+                /** @description Día del pago (AAAA-MM-DD, Colombia); sin él, hoy. Decide qué cuotas cubre: uno anterior a la primera cuota recorta las últimas. No puede ser futuro */
+                paymentDate?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reparto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAllocation"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordSplitSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordSplitSupplierPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Los pagos y el saldo nuevo del proveedor */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitSupplierPayment"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19215,6 +19526,8 @@ export type MemberPage = components['schemas']['MemberPage'];
 export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
 export type OpeningBalanceRemoved = components['schemas']['OpeningBalanceRemoved'];
 export type PageInfo = components['schemas']['PageInfo'];
+export type PaymentAllocation = components['schemas']['PaymentAllocation'];
+export type PaymentAllocationLine = components['schemas']['PaymentAllocationLine'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
 export type PaymentMethodRemoved = components['schemas']['PaymentMethodRemoved'];
@@ -19242,6 +19555,7 @@ export type Ready = components['schemas']['Ready'];
 export type ReceivePurchaseRequest = components['schemas']['ReceivePurchaseRequest'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
+export type RecordSplitSupplierPaymentRequest = components['schemas']['RecordSplitSupplierPaymentRequest'];
 export type RecordSupplierDiscountRequest = components['schemas']['RecordSupplierDiscountRequest'];
 export type RecordSupplierPaymentRequest = components['schemas']['RecordSupplierPaymentRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
@@ -19273,6 +19587,7 @@ export type ShiftSummary = components['schemas']['ShiftSummary'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];
+export type SplitSupplierPayment = components['schemas']['SplitSupplierPayment'];
 export type StockAdjustmentRequest = components['schemas']['StockAdjustmentRequest'];
 export type StockEntryRequest = components['schemas']['StockEntryRequest'];
 export type StockExitRequest = components['schemas']['StockExitRequest'];

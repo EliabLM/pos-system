@@ -144,7 +144,15 @@ const ficheSelect = {
   ...PAYABLE_SELECT,
   payments: {
     where: { isDeleted: false },
-    select: { id: true, paymentDate: true, amount: true, notes: true, createdAt: true, paymentMethod: { select: { id: true, name: true } } },
+    select: {
+      id: true,
+      paymentDate: true,
+      amount: true,
+      notes: true,
+      allocationId: true,
+      createdAt: true,
+      paymentMethod: { select: { id: true, name: true } },
+    },
     orderBy: [{ paymentDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   },
   discounts: {
@@ -194,6 +202,7 @@ export interface SupplierPaymentLine {
   kind: FichePurchase['kind'];
   balanceDate: string | null;
   advance: boolean;
+  split: boolean;
   paymentDate: string;
   amount: number;
   paymentMethod: { id: string; name: string };
@@ -294,6 +303,7 @@ export async function getSupplierAccount(
         kind: purchase.kind,
         balanceDate: identity.balanceDate,
         advance: purchase.status === 'PENDING',
+        split: payment.allocationId !== null,
         paymentDate: dayOf(payment.paymentDate),
         amount: Number(payment.amount),
         paymentMethod: payment.paymentMethod,

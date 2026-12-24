@@ -8059,6 +8059,250 @@
         }
       }
     },
+    "/api/v1/suppliers/{id}/payment-allocation": {
+      "get": {
+        "operationId": "previewSupplierPayment",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "Vista previa de un pago repartido: cómo se repartiría un monto entre las compras recibidas y los saldos iniciales que se le deben al proveedor. Primero la cuota sin pagar más vieja, de cualquier compra; lo que no tiene plan va al final, de la más vieja a la más nueva. No guarda nada. 422 si el monto pasa del saldo del proveedor o no se le debe nada. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del proveedor",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "description": "Monto del pago en COP; no puede pasar del saldo del proveedor",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 9999999999.99,
+              "multipleOf": 0.01
+            }
+          },
+          {
+            "name": "paymentDate",
+            "in": "query",
+            "required": false,
+            "description": "Día del pago (AAAA-MM-DD, Colombia); sin él, hoy. Decide qué cuotas cubre: uno anterior a la primera cuota recorta las últimas. No puede ser futuro",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reparto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAllocation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/payments": {
+      "post": {
+        "operationId": "recordSplitSupplierPayment",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "Registrar un pago a un proveedor y repartirlo entre lo que se le debe: queda un pago en cada compra o saldo inicial, todos en una transacción y cada uno en la Bitácora; después cada pago se edita o se borra por separado. Bloquea por id las compras recibidas del proveedor y vuelve a calcular el reparto. 422 si el monto pasa del saldo del proveedor o no se le debe nada; si no, y el reparto no es el que se envió (por ejemplo, otro pago entró mientras tanto), responde 409 sin guardar nada y hay que pedir la vista previa otra vez. No pasa por la caja ni pide turno, aunque el proveedor esté desactivado. También 422 si el reparto no suma el monto, la fecha es futura o el medio de pago está inactivo o es de tipo crédito. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del proveedor",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSplitSupplierPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Los pagos y el saldo nuevo del proveedor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitSupplierPayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "operationId": "listExpenses",
@@ -25007,6 +25251,10 @@
             "type": "boolean",
             "description": "Anticipo sobre una compra pendiente"
           },
+          "split": {
+            "type": "boolean",
+            "description": "Parte de un pago repartido entre varias compras del proveedor; se edita o se borra por separado"
+          },
           "paymentDate": {
             "type": "string",
             "format": "date",
@@ -25044,6 +25292,7 @@
           "kind",
           "balanceDate",
           "advance",
+          "split",
           "paymentDate",
           "amount",
           "paymentMethod",
@@ -25195,6 +25444,338 @@
           "others",
           "payments",
           "discounts"
+        ]
+      },
+      "PaymentAllocationLine": {
+        "type": "object",
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "description": "Id de la compra o del saldo inicial"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Día del saldo inicial; `null` en una compra"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Lo que se le paga"
+          },
+          "remaining": {
+            "type": "number",
+            "description": "Lo que queda debiendo después del pago"
+          },
+          "plan": {
+            "type": "boolean",
+            "description": "Tiene plan de pagos"
+          },
+          "installmentsCovered": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuotas que este pago deja pagadas. Un pago con fecha anterior a la primera cuota no cubre ninguna: baja la deuda y recorta las últimas"
+          },
+          "installmentsPending": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuotas sin pagar antes del pago"
+          },
+          "installmentsPaid": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuotas que ya estaban pagadas"
+          },
+          "installmentsLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuotas que quedan sin pagar después del pago, calculadas con su fecha"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "purchaseNumber",
+          "kind",
+          "balanceDate",
+          "purchaseDate",
+          "amount",
+          "remaining",
+          "plan",
+          "installmentsCovered",
+          "installmentsPending",
+          "installmentsPaid",
+          "installmentsLeft"
+        ]
+      },
+      "PaymentAllocation": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "El monto del pago"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago con que se calcularon las cuotas (AAAA-MM-DD, Colombia)"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar del proveedor antes del pago"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentAllocationLine"
+            },
+            "description": "En el orden del reparto: primero la cuota sin pagar más vieja; lo que no tiene plan va al final, por fecha. Solo las que reciben algo"
+          }
+        },
+        "required": [
+          "supplierId",
+          "amount",
+          "paymentDate",
+          "balance",
+          "lines"
+        ]
+      },
+      "RecordSplitSupplierPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "paymentDate": {
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo del proveedor"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+          },
+          "notes": {
+            "description": "Va en cada uno de los pagos",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allocation": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "purchaseId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "amount": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9999999999.99,
+                  "multipleOf": 0.01
+                }
+              },
+              "required": [
+                "purchaseId",
+                "amount"
+              ]
+            },
+            "description": "El reparto de la vista previa (`lines`, en su orden): la API lo vuelve a calcular y, si cambió, no guarda nada (409)"
+          }
+        },
+        "required": [
+          "amount",
+          "paymentMethodId",
+          "allocation"
+        ]
+      },
+      "SplitSupplierPayment": {
+        "type": "object",
+        "properties": {
+          "allocationId": {
+            "description": "Une los pagos de este reparto; `null` si fue a una sola compra o saldo inicial",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar del proveedor después del pago"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "purchaseId": {
+                  "type": "string"
+                },
+                "purchaseNumber": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "PURCHASE",
+                    "OPENING_BALANCE"
+                  ],
+                  "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+                },
+                "balanceDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "paymentDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "paymentMethod": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "CASH",
+                        "CARD",
+                        "TRANSFER",
+                        "CREDIT",
+                        "CHECK",
+                        "OTHER"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "type"
+                  ]
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdBy": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "id",
+                "purchaseId",
+                "purchaseNumber",
+                "kind",
+                "balanceDate",
+                "paymentDate",
+                "amount",
+                "paymentMethod",
+                "notes",
+                "createdBy",
+                "createdAt"
+              ]
+            },
+            "description": "Un pago en cada compra o saldo inicial, en el orden del reparto"
+          }
+        },
+        "required": [
+          "allocationId",
+          "supplierId",
+          "amount",
+          "balance",
+          "payments"
         ]
       },
       "CustomerSummaryReport": {

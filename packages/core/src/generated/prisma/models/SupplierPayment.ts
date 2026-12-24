@@ -43,6 +43,7 @@ export type SupplierPaymentMinAggregateOutputType = {
   amount: runtime.Decimal | null
   paymentMethodId: string | null
   notes: string | null
+  allocationId: string | null
   createdById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
@@ -59,6 +60,7 @@ export type SupplierPaymentMaxAggregateOutputType = {
   amount: runtime.Decimal | null
   paymentMethodId: string | null
   notes: string | null
+  allocationId: string | null
   createdById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
@@ -75,6 +77,7 @@ export type SupplierPaymentCountAggregateOutputType = {
   amount: number
   paymentMethodId: number
   notes: number
+  allocationId: number
   createdById: number
   isDeleted: number
   createdAt: number
@@ -101,6 +104,7 @@ export type SupplierPaymentMinAggregateInputType = {
   amount?: true
   paymentMethodId?: true
   notes?: true
+  allocationId?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -117,6 +121,7 @@ export type SupplierPaymentMaxAggregateInputType = {
   amount?: true
   paymentMethodId?: true
   notes?: true
+  allocationId?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -133,6 +138,7 @@ export type SupplierPaymentCountAggregateInputType = {
   amount?: true
   paymentMethodId?: true
   notes?: true
+  allocationId?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -236,6 +242,7 @@ export type SupplierPaymentGroupByOutputType = {
   amount: runtime.Decimal
   paymentMethodId: string
   notes: string | null
+  allocationId: string | null
   createdById: string
   isDeleted: boolean
   createdAt: Date
@@ -275,6 +282,7 @@ export type SupplierPaymentWhereInput = {
   amount?: Prisma.DecimalFilter<"SupplierPayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.UuidFilter<"SupplierPayment"> | string
   notes?: Prisma.StringNullableFilter<"SupplierPayment"> | string | null
+  allocationId?: Prisma.UuidNullableFilter<"SupplierPayment"> | string | null
   createdById?: Prisma.UuidFilter<"SupplierPayment"> | string
   isDeleted?: Prisma.BoolFilter<"SupplierPayment"> | boolean
   createdAt?: Prisma.DateTimeFilter<"SupplierPayment"> | Date | string
@@ -296,6 +304,7 @@ export type SupplierPaymentOrderByWithRelationInput = {
   amount?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  allocationId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -320,6 +329,7 @@ export type SupplierPaymentWhereUniqueInput = Prisma.AtLeast<{
   amount?: Prisma.DecimalFilter<"SupplierPayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.UuidFilter<"SupplierPayment"> | string
   notes?: Prisma.StringNullableFilter<"SupplierPayment"> | string | null
+  allocationId?: Prisma.UuidNullableFilter<"SupplierPayment"> | string | null
   createdById?: Prisma.UuidFilter<"SupplierPayment"> | string
   isDeleted?: Prisma.BoolFilter<"SupplierPayment"> | boolean
   createdAt?: Prisma.DateTimeFilter<"SupplierPayment"> | Date | string
@@ -341,6 +351,7 @@ export type SupplierPaymentOrderByWithAggregationInput = {
   amount?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  allocationId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -365,6 +376,7 @@ export type SupplierPaymentScalarWhereWithAggregatesInput = {
   amount?: Prisma.DecimalWithAggregatesFilter<"SupplierPayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.UuidWithAggregatesFilter<"SupplierPayment"> | string
   notes?: Prisma.StringNullableWithAggregatesFilter<"SupplierPayment"> | string | null
+  allocationId?: Prisma.UuidNullableWithAggregatesFilter<"SupplierPayment"> | string | null
   createdById?: Prisma.UuidWithAggregatesFilter<"SupplierPayment"> | string
   isDeleted?: Prisma.BoolWithAggregatesFilter<"SupplierPayment"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SupplierPayment"> | Date | string
@@ -377,6 +389,7 @@ export type SupplierPaymentCreateInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -397,6 +410,7 @@ export type SupplierPaymentUncheckedCreateInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -409,6 +423,7 @@ export type SupplierPaymentUpdateInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -429,6 +444,7 @@ export type SupplierPaymentUncheckedUpdateInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -445,6 +461,7 @@ export type SupplierPaymentCreateManyInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -457,6 +474,7 @@ export type SupplierPaymentUpdateManyMutationInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -472,6 +490,7 @@ export type SupplierPaymentUncheckedUpdateManyInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -498,6 +517,7 @@ export type SupplierPaymentCountOrderByAggregateInput = {
   amount?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  allocationId?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -518,6 +538,7 @@ export type SupplierPaymentMaxOrderByAggregateInput = {
   amount?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  allocationId?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -534,6 +555,7 @@ export type SupplierPaymentMinOrderByAggregateInput = {
   amount?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  allocationId?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -760,6 +782,7 @@ export type SupplierPaymentCreateWithoutOrganizationInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -778,6 +801,7 @@ export type SupplierPaymentUncheckedCreateWithoutOrganizationInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -823,6 +847,7 @@ export type SupplierPaymentScalarWhereInput = {
   amount?: Prisma.DecimalFilter<"SupplierPayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.UuidFilter<"SupplierPayment"> | string
   notes?: Prisma.StringNullableFilter<"SupplierPayment"> | string | null
+  allocationId?: Prisma.UuidNullableFilter<"SupplierPayment"> | string | null
   createdById?: Prisma.UuidFilter<"SupplierPayment"> | string
   isDeleted?: Prisma.BoolFilter<"SupplierPayment"> | boolean
   createdAt?: Prisma.DateTimeFilter<"SupplierPayment"> | Date | string
@@ -835,6 +860,7 @@ export type SupplierPaymentCreateWithoutCreatedByInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -854,6 +880,7 @@ export type SupplierPaymentUncheckedCreateWithoutCreatedByInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -891,6 +918,7 @@ export type SupplierPaymentCreateWithoutSupplierInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -908,6 +936,7 @@ export type SupplierPaymentUncheckedCreateWithoutSupplierInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -946,6 +975,7 @@ export type SupplierPaymentCreateWithoutPaymentMethodInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -963,6 +993,7 @@ export type SupplierPaymentUncheckedCreateWithoutPaymentMethodInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1001,6 +1032,7 @@ export type SupplierPaymentCreateWithoutPurchaseInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1018,6 +1050,7 @@ export type SupplierPaymentUncheckedCreateWithoutPurchaseInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1059,6 +1092,7 @@ export type SupplierPaymentCreateManyOrganizationInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1071,6 +1105,7 @@ export type SupplierPaymentUpdateWithoutOrganizationInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1089,6 +1124,7 @@ export type SupplierPaymentUncheckedUpdateWithoutOrganizationInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1104,6 +1140,7 @@ export type SupplierPaymentUncheckedUpdateManyWithoutOrganizationInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1120,6 +1157,7 @@ export type SupplierPaymentCreateManyCreatedByInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1131,6 +1169,7 @@ export type SupplierPaymentUpdateWithoutCreatedByInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1150,6 +1189,7 @@ export type SupplierPaymentUncheckedUpdateWithoutCreatedByInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1165,6 +1205,7 @@ export type SupplierPaymentUncheckedUpdateManyWithoutCreatedByInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1178,6 +1219,7 @@ export type SupplierPaymentCreateManySupplierInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1190,6 +1232,7 @@ export type SupplierPaymentUpdateWithoutSupplierInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1207,6 +1250,7 @@ export type SupplierPaymentUncheckedUpdateWithoutSupplierInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1221,6 +1265,7 @@ export type SupplierPaymentUncheckedUpdateManyWithoutSupplierInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1235,6 +1280,7 @@ export type SupplierPaymentCreateManyPaymentMethodInput = {
   paymentDate: Date | string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1247,6 +1293,7 @@ export type SupplierPaymentUpdateWithoutPaymentMethodInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1264,6 +1311,7 @@ export type SupplierPaymentUncheckedUpdateWithoutPaymentMethodInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1278,6 +1326,7 @@ export type SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1292,6 +1341,7 @@ export type SupplierPaymentCreateManyPurchaseInput = {
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId: string
   notes?: string | null
+  allocationId?: string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1304,6 +1354,7 @@ export type SupplierPaymentUpdateWithoutPurchaseInput = {
   paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1321,6 +1372,7 @@ export type SupplierPaymentUncheckedUpdateWithoutPurchaseInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1335,6 +1387,7 @@ export type SupplierPaymentUncheckedUpdateManyWithoutPurchaseInput = {
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allocationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1353,6 +1406,7 @@ export type SupplierPaymentSelect<ExtArgs extends runtime.Types.Extensions.Inter
   amount?: boolean
   paymentMethodId?: boolean
   notes?: boolean
+  allocationId?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1374,6 +1428,7 @@ export type SupplierPaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   amount?: boolean
   paymentMethodId?: boolean
   notes?: boolean
+  allocationId?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1395,6 +1450,7 @@ export type SupplierPaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   amount?: boolean
   paymentMethodId?: boolean
   notes?: boolean
+  allocationId?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1416,6 +1472,7 @@ export type SupplierPaymentSelectScalar = {
   amount?: boolean
   paymentMethodId?: boolean
   notes?: boolean
+  allocationId?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1423,7 +1480,7 @@ export type SupplierPaymentSelectScalar = {
   deletedAt?: boolean
 }
 
-export type SupplierPaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "supplierId" | "purchaseId" | "paymentDate" | "amount" | "paymentMethodId" | "notes" | "createdById" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["supplierPayment"]>
+export type SupplierPaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "supplierId" | "purchaseId" | "paymentDate" | "amount" | "paymentMethodId" | "notes" | "allocationId" | "createdById" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["supplierPayment"]>
 export type SupplierPaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1464,6 +1521,7 @@ export type $SupplierPaymentPayload<ExtArgs extends runtime.Types.Extensions.Int
     amount: runtime.Decimal
     paymentMethodId: string
     notes: string | null
+    allocationId: string | null
     createdById: string
     isDeleted: boolean
     createdAt: Date
@@ -1905,6 +1963,7 @@ export interface SupplierPaymentFieldRefs {
   readonly amount: Prisma.FieldRef<"SupplierPayment", 'Decimal'>
   readonly paymentMethodId: Prisma.FieldRef<"SupplierPayment", 'String'>
   readonly notes: Prisma.FieldRef<"SupplierPayment", 'String'>
+  readonly allocationId: Prisma.FieldRef<"SupplierPayment", 'String'>
   readonly createdById: Prisma.FieldRef<"SupplierPayment", 'String'>
   readonly isDeleted: Prisma.FieldRef<"SupplierPayment", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"SupplierPayment", 'DateTime'>
