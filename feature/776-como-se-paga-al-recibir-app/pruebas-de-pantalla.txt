@@ -1,0 +1,52 @@
+src/features/purchases/purchases.test.tsx
+  ok   compras en Más el propietario las abre desde Más y filtra por estado
+  ok   compras en Más el botón de Productos abre la misma pantalla
+  ok   cancelar una compra después de confirmar queda cancelada, dice que no movió el inventario y sale de las pendientes
+  ok   cancelar una compra «No, mantener» no cancela
+  ok   cancelar una compra si ya no está pendiente dice por qué y muestra cómo quedó
+  ok   compras pendientes el propietario ve solo las pendientes y en una, el proveedor, los productos y el total
+  ok   recibir una compra después de confirmar, queda recibida, dice el stock nuevo y sale de las pendientes
+  ok   recibir una compra si se corta la señal, avisa y reintentar usa la misma clave sin sumar dos veces
+  ok   recibir una compra mientras no se sabe si se recibió, Cancelar no deja salir y la clave no cambia
+  ok   recibir una compra si ya no está pendiente dice por qué y muestra cómo quedó
+  ok   lista de compras sin red lo dice y reintentar la trae
+  ok   administrador no ve las compras ni en Productos ni en Más, y la ruta lo devuelve al inicio
+src/features/purchases/new-purchase.test.tsx
+  ok   nueva compra arma la compra con el costo del producto, suma el total y la guarda pendiente
+  ok   nueva compra «Guardar y recibir» la crea y abre «Recibir» para decir cómo se paga, sin recibirla todavía
+  ok   nueva compra «Cancelar» en «Recibir» deja la compra pendiente
+  ok   nueva compra sin proveedor ni productos marca qué falta y no envía nada
+  ok   nueva compra no deja una fecha futura, una cantidad vacía ni un precio mal escrito
+  ok   nueva compra con una fecha pasada la envía con el día de Colombia
+  ok   nueva compra el proveedor se busca y se puede cambiar; un producto ya agregado no se repite
+  ok   nueva compra desde el selector se crea un producto y se vuelve a la compra sin perder lo escrito
+  ok   nueva compra se puede quitar un producto
+  ok   nueva compra si la API la rechaza, muestra el motivo y conserva lo escrito
+  ok   nueva compra si no se sabe si se guardó, bloquea lo escrito, avisa al salir y reintentar no la crea dos veces
+  ok   crear un proveedor desde la compra el selector lo ofrece, también cuando la búsqueda no encuentra nada
+  ok   crear un proveedor desde la compra al guardar queda elegido y la compra conserva productos, cantidades y costos
+  ok   crear un proveedor desde la compra cancelar vuelve al selector sin perder la compra
+  ok   crear un proveedor desde la compra un NIT repetido se dice en el formulario sin borrar lo escrito
+  ok   crear un proveedor desde la compra valida como la alta corta de la web y no envía nada
+src/features/purchases/receive-payment.test.tsx
+  ok   recibir una compra pregunta cómo se paga muestra lo que falta y propone pagarla completa con el medio en efectivo
+  ok   recibir una compra pregunta cómo se paga pagada completa envía solo el medio de pago y la compra queda pagada
+  ok   recibir una compra pregunta cómo se paga queda debiendo con pago inicial y plan muestra el resumen y envía los dos
+  ok   recibir una compra pregunta cómo se paga queda debiendo sin pago inicial ni plan no envía nada y suma a lo que debes sin plan
+  ok   recibir una compra pregunta cómo se paga un pago inicial mayor que lo que falta no se envía y dice cuánto falta
+  ok   recibir una compra pregunta cómo se paga un plan sin cuota ni fecha no se envía y marca los dos campos
+  ok   recibir una compra pregunta cómo se paga si el servidor rechaza el pago, lo dice y lo escrito sigue ahí
+  ok   anticipos que cubren el total no pregunta, avisa que queda pagada y recibe sin enviar nada
+  ok   aviso de precio bajo el costo sigue saliendo al terminar, también cuando queda debiendo
+  ok   envío sin respuesta conserva lo escrito, no recibe dos veces y reintentar usa la misma clave
+  ok   envío sin respuesta descartar relee las compras y cierra sin enviar otra vez
+  ok   envío sin respuesta sin conexión desde el primer intento no pierde lo escrito ni cambia la clave
+src/features/purchases/receive-below-cost.test.tsx
+  ok   aviso de precio bajo el costo al recibir una compra lista los productos que quedaron bajo el costo con su costo, su precio y la pérdida por unidad
+  ok   aviso de precio bajo el costo al recibir una compra con un solo producto habla en singular
+  ok   aviso de precio bajo el costo al recibir una compra sin productos bajo el costo no hay aviso
+  ok   aviso de precio bajo el costo al recibir una compra no frena la recepción: la compra queda recibida aunque haya productos bajo el costo
+  ok   aviso de precio bajo el costo al recibir una compra «Editar precio» abre el producto con el editor del precio listo, y al subirlo sale de la lista
+  ok   aviso de precio bajo el costo al recibir una compra si no se puede releer el producto, la fila se queda y no se pierde el aviso
+
+Total: 46 pasan de 46
