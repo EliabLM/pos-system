@@ -1,0 +1,11 @@
+cuentas-por-pagar-24-dic-2026.xlsx
+Generado: 24 de diciembre de 2026 a las 05:52 p. m.
+Proveedor | Número | Fecha | Total | Pagado | Rebajas | Saldo | Vencido | Próxima fecha
+Lácteos Pradera Verde | COMP-20261224-0002 | 2026-12-24 | 280000 | 0 | 0 | 280000 | 280000
+Distribuidora La Sabana | Saldo inicial | 2026-11-14 | 500000 | 0 | 0 | 500000 | 0
+Distribuidora La Sabana | COMP-20261224-0001 | 2026-12-24 | 3400000 | 1000000 | 280000 | 2120000 | 0 | 2026-12-28
+Granja Alta S.A.S. | COMP-20261224-0003 | 2026-12-24 | 1000000 | 0 | 0 | 1000000 | 0 | 2027-01-23
+Empaques del Valle | COMP-20261224-0004 | 2026-12-24 | 400000 | 0 | 0 | 400000 | 0
+Total |  |  | 5580000 | 1000000 | 280000 | 4300000 | 280000
+
+Pantalla: total 4300000, vencido 280000
