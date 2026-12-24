@@ -38,6 +38,10 @@ Lo que el negocio les debe a sus proveedores por mercancía (GLOSSARY.md: «Cuen
 - **Monto exacto:** los dos decimales se comprueban sobre el texto del número, sin tolerancia de coma flotante: $ 9.000.000.000,12 se acepta y $ 9.000.000.000,125 se rechaza.
 - **Web:** en el detalle de la compra, cada pago trae lápiz y papelera. El lápiz abre «Editar pago» (monto con su máximo, fecha, medio, nota y «Borrar pago»); borrar pide confirmación con el saldo al que vuelve la compra.
 
+## Entradas y salidas de dinero (#771)
+
+El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la web, la app y el Excel (las direcciones no cambian). Cada pago a un proveedor no borrado es una salida en la fecha del pago (día de Colombia), en una línea aparte de los gastos, y el total por medio de pago incluye los dos. El neto es lo que entró menos los gastos y los pagos a proveedores. Al filtrar por tienda no entran los pagos a proveedores y una nota lo dice. Los retiros, los ingresos, las devoluciones y las rebajas no cuentan, y Pérdidas y ganancias no cambia al pagar una compra. Ver [reportes](../reportes/README.md).
+
 ## Lo que falta del spec
 
 Plan de pagos y cuotas vencidas (#765), decir cómo se paga al recibir (#766), saldo inicial y marcar una compra anterior como debida (#767), pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes).

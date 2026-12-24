@@ -67,7 +67,7 @@ Seed por defecto de `perf-seed.sql`. Rango del 2025-12-06 al 2026-12-06. Mediana
 | Actividad de clientes (1 año) | 1 030 | 1 | 54 | 1 |
 | Pérdidas y ganancias (1 año) | 2 834 | 1 | 70 | 1 |
 | Rentabilidad (1 año) | 2 148 | 32 | 42 | 32 |
-| Flujo de caja (1 año) | 679 | 1 | 80 | 1 |
+| Entradas y salidas de dinero (1 año) | 679 | 1 | 80 | 1 |
 | Crear venta de 10 ítems | 72 | 10 | 28 | 10 |
 
 El listado de ventas pesa más después porque la base ya tenía las ventas que dejaron las corridas anteriores de la medición. Su tiempo se va casi todo en traer las líneas con su producto, marca y categoría para las 50 ventas de la página. Los índices nuevos llevan la consulta de la página de 4 a 13 ms a menos de 0,3 ms en `EXPLAIN ANALYZE`, y esa ganancia crece con el número de ventas de la organización.

@@ -13,7 +13,7 @@ asistente dan lo mismo:
 |--------|-----------|
 | `@pos/core/report-queries` | Las consultas compartidas: qué venta cuenta (`reportableSales`: ni anuladas ni borradas; las a crédito sí), ventas por día (`dailySales`), por producto (`salesPerProduct`), por categoría (`salesByCategory`), por vendedor (`salesBySeller`), lo cobrado por medio de pago (`dailyPaymentsByMethod`, `salePaymentsByMethod`), los más vendidos y las cubetas del dashboard (`topProductsByRevenue`, `salesTotalsByBucket`) y los meses con compra de cada cliente (`customerPurchaseMonths`). Reciben el cliente de Prisma de la entrada y la organización ya autorizada. |
 | `@pos/core/sales-reports` | Los 5 reportes de ventas como casos de uso: reciben el actor y rechazan a quien no es propietario. |
-| `@pos/core/financial-reports` | Flujo de caja, pérdidas y ganancias y rentabilidad (#360). |
+| `@pos/core/financial-reports` | Entradas y salidas de dinero, pérdidas y ganancias y rentabilidad (#360, #771). |
 | `@pos/core/inventory-reports` | Estado del stock, valorización, rotación y movimientos (#360). |
 | `@pos/core/customer-reports` | Los 6 reportes de clientes (#361), igual: casos de uso solo del propietario. |
 
@@ -122,18 +122,28 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   por categoría» con barras. El Excel agrega la columna «Gastos de operación», una fila
   «Total» y una fila por categoría («Gastos: Arriendo»). Web, API y Excel dan las mismas
   cifras (`financial-reports.db.test.ts`).
-- Salidas del Flujo de caja (#578): `cashOutflows` es la suma de los gastos no borrados del
-  rango, por la fecha del gasto (un día de Colombia), y `outflowsByMethod` la reparte por
-  medio de pago, del mayor al menor. Cada fila de `data` trae sus `outflows` y su `net`
-  (entradas menos salidas), y un periodo solo con gastos también sale. `netCashFlow` es las
-  entradas menos las salidas y puede ser negativo. Las compras, los retiros de caja y las
-  devoluciones no son salidas: el retiro no sale del negocio, la devolución ya se descuenta
-  al anular la venta y las compras entrarán con las cuentas por pagar (#570). Con `storeId`
-  solo cuentan los gastos de esa tienda, sin los de todo el negocio, y la pantalla lo avisa
-  con «No incluye los gastos generales del negocio»; sin `storeId` cuentan todos.
-- La web agrega la tarjeta «Salidas por medio de pago» (con «Ver gastos») y el Excel una fila
-  «Total» y una fila por medio de pago («Salidas: Efectivo»). Web, API y Excel dan las mismas
-  cifras (`financial-reports.db.test.ts`).
+- Entradas y salidas de dinero (antes Flujo de caja, #578, #771; las direcciones
+  `/dashboard/reports/financial/cash-flow` y `/api/v1/reports/financial/cash-flow` no cambian):
+  las salidas son los gastos y los pagos a proveedores. `expenseOutflows` suma los gastos no
+  borrados del rango, por la fecha del gasto (un día de Colombia); `supplierPaymentOutflows`, los
+  pagos a proveedores no borrados (`supplier_payments`), por la fecha de cada pago, también un día
+  de Colombia sin hora; `cashOutflows` es la suma de las dos. `outflowsByMethod` reparte el total
+  de las dos por medio de pago, del mayor al menor. Cada fila de `data` trae `outflows`,
+  `expenseOutflows`, `supplierPaymentOutflows` y su `net` (entradas menos gastos y pagos a
+  proveedores), y un periodo solo con salidas también sale. `netCashFlow` puede ser negativo. Las
+  compras, los retiros de caja, las devoluciones y las rebajas de proveedores no son salidas: el
+  retiro no sale del negocio, la devolución ya se descuenta al anular la venta, la compra se paga
+  con los pagos y una rebaja baja el saldo sin mover dinero. Si el efectivo salió del cajón, el
+  Retiro que se anota aparte tampoco cuenta, así el pago no se suma dos veces. Con `storeId` solo
+  cuentan los gastos de esa tienda, sin los de todo el negocio ni los pagos a proveedores (una
+  compra no tiene tienda), y la pantalla lo avisa con «No incluye los gastos generales del
+  negocio ni los pagos a proveedores»; sin `storeId` cuentan todos. Pérdidas y ganancias no cambia
+  al pagar una compra: la mercancía ya cuenta como costo de ventas al vender (ADR 0070).
+- La web muestra las tarjetas Entradas, Gastos, Pagos a proveedores y Neto, y la tarjeta «Salidas por
+  medio de pago» (con «Ver gastos»); la app, las mismas cifras. El Excel («Entradas y salidas de
+  dinero») trae las columnas Entradas, Gastos, Pagos a proveedores, Salidas y Neto, una fila
+  «Total» y una fila por medio de pago («Salidas: Efectivo»). Web, API, app y Excel dan las mismas
+  cifras (`financial-reports.db.test.ts`, `report-excel.db.test.ts`, `reports.test.tsx`).
 
 ## Reportes de inventario en la API
 
@@ -243,7 +253,7 @@ tarjetas (`Stat`), secciones, barras horizontales y la lista que reemplaza a la 
   ([ADR 0050](../../adr/0050-los-dias-del-negocio-son-los-de-colombia.md)). Abre en «Este mes»; la web
   abre en los últimos 30 días. El calendario no deja pasar de hoy ni de los 366 días que lee la API.
 - **Financieros (#633):** están en `financial/`. Los totales son los de la API; como en la web, la app solo
-  calcula el porcentaje de cada medio de pago en el Flujo de caja. Cada punto de la tendencia se nombra por
+  calcula el porcentaje de cada medio de pago en Entradas y salidas de dinero. Cada punto de la tendencia se nombra por
   su periodo (`periodLabel`): el día, la semana recortada a las fechas escogidas, el mes o el año, con los
   mismos cortes de la tabla de arriba. «Ver gastos» abre Gastos con el mismo rango y tienda.
 - **Clientes (#635):** están en `customers/`: Mejores clientes, Segmentos y Retención. Mejores y Segmentos
