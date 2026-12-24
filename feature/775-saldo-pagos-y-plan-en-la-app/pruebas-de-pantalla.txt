@@ -1,1 +1,34 @@
-Tests:       26 passed, 26 total
+Pruebas de pantalla con la API simulada (purchase-payables.test.tsx): 26 pasan. Casos:
+- detalle de una compra con saldo
+- muestra lo pagado, las rebajas, el saldo, lo vencido, las cuotas y las rebajas
+- registrar un pago manda el monto, la fecha de hoy y el medio, y la cuota vencida queda pagada
+- un monto mayor que el saldo y una fecha futura no se mandan
+- el medio de pago de tipo crédito no aparece
+- si el servidor rechaza el pago dice por qué y conserva lo escrito
+- un envío sin respuesta conserva el intento: reintentar usa la misma clave y no duplica el pago
+- descartar un envío sin respuesta relee la compra antes de dejar escribir otra vez
+- editar y borrar un pago
+- editar manda solo lo que cambia y las cuotas se recalculan
+- borrar pide confirmación, dice a cuánto vuelve el saldo y qué cuota queda vencida
+- «No» no borra nada
+- el pago conserva su medio aunque ya esté inactivo
+- rebajas
+- registrar una rebaja baja el saldo sin ser un pago
+- pide el motivo y no deja pasar del saldo
+- editar y borrar una rebaja
+- plan de pagos
+- cambiar el plan muestra las cuotas antes de guardar y manda la regla
+- un solo pago pide solo la fecha y un valor de cuota que daría más de 120 cuotas se rechaza
+- sin plan suma al saldo pero nunca sale vencida, y se puede definir uno
+- quitar el plan deja la compra sin vencer
+- compra pendiente con anticipos
+- muestra los anticipos y lo que faltará al recibirla, sin contarla como deuda
+- registrar un anticipo dice lo que faltará al recibirla
+- cancelar con anticipos explica que primero hay que borrarlos
+- con varios anticipos habla en plural
+- compra pagada o sin datos de pago
+- una pagada muestra el saldo en 0 y ya no ofrece pagar, rebajar ni plan
+- una recibida antes de Cuentas por pagar dice que no tiene datos de pago y no admite pagos
+- lista de compras
+- marca cada compra: pendiente, vencida, con saldo, pagada y sin datos de pago
+- los filtros Con saldo y Vencidas piden lo suyo a la API
