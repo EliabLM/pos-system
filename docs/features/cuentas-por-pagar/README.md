@@ -4,7 +4,7 @@ Lo que el negocio les debe a sus proveedores por mercancía (GLOSSARY.md: «Cuen
 
 ## Qué hay (#763)
 
-- **Base:** tabla `supplier_payments` (fecha, monto, medio de pago, nota, proveedor y compra), con RLS, llaves compuestas por organización, borrado lógico y `CHECK` de monto mayor que 0. `purchase_id` admite nulo y un `CHECK (num_nonnulls(purchase_id) = 1)` exige la compra: cuando llegue el saldo inicial (#767) pasa a ser «la compra o el saldo inicial». `purchases.payments_tracked` dice si la compra lleva datos de pago.
+- **Base:** tabla `supplier_payments` (fecha, monto, medio de pago, nota, proveedor y compra), con RLS, llaves compuestas por organización, borrado lógico y `CHECK` de monto mayor que 0. `purchase_id` admite nulo y un `CHECK (num_nonnulls(purchase_id) = 1)` exige la compra; como el saldo inicial (#767) es también una fila de `purchases`, el `CHECK` no cambió. `purchases.payments_tracked` dice si la compra lleva datos de pago.
 - **Migración `20261224120000_supplier_payments`:** las compras ya recibidas quedan con `payments_tracked = false` («Sin datos de pago»): no suman a lo que se debe y no se crean pagos ni deudas. Las pendientes y las que se reciban desde ahora llevan datos de pago. No cambia el `updated_at` de las compras viejas.
 - **Núcleo:** `@pos/core/purchase-payable` calcula, en un solo lugar, lo pagado, el saldo por pagar y el estado de pago de una compra ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)); no se guarda. `@pos/core/supplier-payments` registra el pago (`recordPurchasePayment`) con su registro en la Bitácora (`supplier_payment.created`) en la misma transacción.
 - **API:** `POST /api/v1/purchases/{id}/payments` con `Idempotency-Key` (`{ paymentDate?, amount, paymentMethodId, notes? }`; 201 con `{ payment, purchase }`). El detalle y la lista de compras traen `paid`, `balance` y `paymentStatus` (`PAID`, `OWING`, `NO_PAYMENT_DATA`, o `null` en una pendiente o cancelada); el detalle, también `payments`. La lista filtra con `paymentStatus`. Solo el propietario: el administrador recibe 403.
@@ -71,6 +71,26 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Web:** el diálogo «Recibir Compra» muestra la compra, «Anticipos» y «Falta por pagar», y pregunta «¿Cómo la pagas?». **Pagada completa** pide el medio de pago (efectivo por defecto) y dice «Registra un pago de $ … con fecha de hoy». **Queda debiendo** ofrece «Agregar pago inicial» (monto y medio, sin pasar de lo que falta) y «Plan de pagos» (frecuencia, valor de la cuota y primera fecha), con el resumen «Quedas debiendo $ … en N cuotas». Si los anticipos cubren el total, no pregunta y avisa que queda pagada. Al terminar, el aviso dice qué quedó debiendo (y la primera cuota) y, si hay productos con Precio bajo el costo, sigue el aviso de siempre con «Ver la compra». «Guardar y Recibir» del formulario de compra nueva crea la compra pendiente y abre este mismo diálogo.
 - **Falta (app):** el diálogo de recibir de la app (#776) todavía no pregunta; hasta entonces la app recibe sin cuerpo y la compra queda debiendo sin plan.
 
+## Deudas que ya existían (#767)
+
+- **Saldo inicial:** lo que el negocio ya le debía a un proveedor por mercancía que no está en POS. Es una compra recibida sin productos: `purchases.kind = 'OPENING_BALANCE'`, con su monto en `total` y su día en `purchase_date` y `received_date` (inicio del día en Colombia), número `SALDO-AAAAMMDD-0001`. Así pagos, plan, saldo y vencido salen del mismo núcleo que una compra (`purchase-payable`, `supplier-payments`, `payment-plans`), sin copiarlo. No mueve el stock ni el costo promedio y no cuenta en las estadísticas de compras del proveedor ni en la lista de Compras (`GET /purchases` lo trae solo con `kind=OPENING_BALANCE`).
+- **Todavía la debo:** una compra recibida «Sin datos de pago» pasa a `payments_tracked = true` y guarda `owed_marked_at`; desde ahí funciona como cualquier compra con saldo. «Ya no la debo» la devuelve a Sin datos de pago y quita su plan, mientras no tenga pagos. Solo se deshace una compra marcada: una recibida después de Cuentas por pagar no puede volver a Sin datos de pago.
+- **Base:** migración `20261224180000_opening_balances`, con el enum `purchase_kind`, las columnas `kind` y `owed_marked_at` y dos `CHECK`: un saldo inicial siempre está recibido, con datos de pago y sin marca; la marca solo existe en una compra recibida con datos de pago. Las compras que ya existían quedan como `PURCHASE` sin marca.
+- **Núcleo:** `@pos/core/opening-balances` (`createOpeningBalance`, `updateOpeningBalance`, `deleteOpeningBalance`, `markPurchaseStillOwed`, `undoPurchaseStillOwed`), cada uno con su registro en la Bitácora en la misma transacción: `opening_balance.created`, `.updated` (solo lo que cambió) y `.deleted`, `purchase.still_owed` y `.still_owed_undone`. Todos bloquean la fila de la compra antes de leer lo pagado ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
+- **API:** `POST /api/v1/opening-balances` (con `Idempotency-Key`, plan opcional en la misma transacción), `PATCH` y `DELETE /api/v1/opening-balances/{id}`, `POST` y `DELETE /api/v1/purchases/{id}/still-owed`. La compra trae `kind`, `stillOwed` y `balanceDate`. Solo el propietario: el administrador recibe 403; otra organización, 404.
+- **Proveedor:** uno con compras o saldos iniciales no se borra: 422 «No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.»
+- **Web:** la ficha del proveedor (Proveedores → Ver detalles) trae la sección Saldos iniciales con «Anotar saldo inicial» (monto, fecha, nota y plan opcional). El detalle del saldo inicial (`/dashboard/purchases/[id]`) muestra pagos, plan y el recuadro Saldo, con Editar y Borrar (este, sin pagos). Una compra «Sin datos de pago» muestra «¿Ya la pagaste?» con «Todavía la debo» y su confirmación; marcada, el recuadro Compra trae «Ya no la debo» mientras no tenga pagos. La entrada «Anotar saldo inicial» pasa a la ficha con saldo de #768 cuando exista.
+
+| Regla | Respuesta |
+| --- | --- |
+| Monto mayor que 0, con dos decimales como mucho | 422 «El monto debe ser mayor a 0» |
+| Fecha no futura en hora de Colombia | 422 «La fecha del saldo inicial no puede ser futura» |
+| Editar: el monto no baja de lo ya pagado | 422 «El saldo inicial no puede quedar por debajo de lo ya pagado: $ …» |
+| Borrar con pagos | 409 «El saldo inicial tiene pagos registrados. Para borrarlo, primero borra sus pagos» |
+| Recibir o cancelar un saldo inicial | 409 |
+| Marcar una compra que ya lleva sus pagos | 409 «Esta compra ya lleva sus pagos en POS» |
+| Deshacer la marca con pagos | 409 «La compra tiene pagos registrados. Para deshacer la marca, primero borra sus pagos» |
+
 ## Lo que falta del spec
 
-Saldo inicial y marcar una compra anterior como debida (#767), pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes).
+Pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes, con el diálogo de recibir en #776 y el saldo inicial y Todavía la debo en #778).

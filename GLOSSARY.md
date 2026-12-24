@@ -167,6 +167,10 @@ _Evitar_: adelanto, saldo a favor
 Lo que el negocio ya le debía a un proveedor por mercancía que no se registró como compra en POS. Tiene monto y fecha, sin productos, y no mueve el stock. Se paga igual que una compra.
 _Evitar_: base (es de la caja), compra vieja
 
+**Sin datos de pago**:
+Estado de una compra recibida antes de que POS llevara Cuentas por pagar. No suma a lo que se debe ni admite pagos hasta que el propietario la marca con **Todavía la debo**; desde ahí funciona como cualquier compra con saldo. La marca se deshace («Ya no la debo») mientras la compra no tenga pagos.
+_Evitar_: compra sin pagar, compra vieja
+
 **Plan de pagos**:
 Acuerdo para pagar un saldo en cuotas: valor, frecuencia (semanal, quincenal o mensual) y primera fecha. Un vencimiento único es un plan de una sola cuota. Es opcional: sin plan, el saldo nunca está vencido.
 _Evitar_: financiación, crédito
