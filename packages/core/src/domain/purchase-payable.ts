@@ -12,6 +12,7 @@ export type PurchasePaymentStatus = 'PAID' | 'OWING' | 'NO_PAYMENT_DATA';
 
 export interface PurchasePayable {
   paid: number;
+  discounted: number;
   balance: number;
   paymentStatus: PurchasePaymentStatus | null;
   overdue: number;
@@ -35,12 +36,16 @@ export interface PayablePurchase extends PayablePlan {
   total: Amount;
   paymentsTracked: boolean;
   payments: { amount: Amount; paymentDate: Date }[];
+  discounts: { amount: Amount }[];
 }
 
 export const toCents = (amount: Amount): number => Math.round(Number(amount.toString()) * 100);
 
 export const paidCentsOf = (purchase: { payments: { amount: Amount }[] }): number =>
   purchase.payments.reduce((sum, payment) => sum + toCents(payment.amount), 0);
+
+export const discountedCentsOf = (purchase: { discounts: { amount: Amount }[] }): number =>
+  purchase.discounts.reduce((sum, discount) => sum + toCents(discount.amount), 0);
 
 export function payableCents(
   purchase: Pick<PayablePurchase, 'status' | 'total' | 'paymentsTracked'>,
@@ -65,13 +70,14 @@ const NO_PLAN = { overdue: 0, plan: null, installments: [], nextInstallment: nul
 export function purchasePayable(purchase: PayablePurchase, now: Date = new Date()): PurchasePayable {
   const paidCents = paidCentsOf(purchase);
   const paid = paidCents / 100;
-  if (purchase.status !== 'RECEIVED') return { paid, balance: 0, paymentStatus: null, ...NO_PLAN };
-  const balanceCents = payableCents(purchase, paidCents);
-  if (balanceCents === null) return { paid, balance: 0, paymentStatus: 'NO_PAYMENT_DATA', ...NO_PLAN };
+  const discounted = discountedCentsOf(purchase) / 100;
+  if (purchase.status !== 'RECEIVED') return { paid, discounted, balance: 0, paymentStatus: null, ...NO_PLAN };
+  const balanceCents = payableCents(purchase, paidCents + discountedCentsOf(purchase));
+  if (balanceCents === null) return { paid, discounted, balance: 0, paymentStatus: 'NO_PAYMENT_DATA', ...NO_PLAN };
   const balance = balanceCents / 100;
   const paymentStatus = balanceCents === 0 ? 'PAID' : 'OWING';
   const plan = planRuleOf(purchase);
-  if (!plan) return { paid, balance, paymentStatus, ...NO_PLAN };
+  if (!plan) return { paid, discounted, balance, paymentStatus, ...NO_PLAN };
 
   const coveringCents = paidCentsOf({
     payments: purchase.payments.filter((payment) => payment.paymentDate.toISOString().slice(0, 10) >= plan.firstDate),
@@ -84,6 +90,7 @@ export function purchasePayable(purchase: PayablePurchase, now: Date = new Date(
   const next = installments.find((installment) => installment.status !== 'PAID' && installment.status !== 'OVERDUE');
   return {
     paid,
+    discounted,
     balance,
     paymentStatus,
     overdue: overdueCents / 100,

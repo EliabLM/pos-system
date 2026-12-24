@@ -9,11 +9,13 @@ const received = (
   total: number,
   payments: { amount: number; paymentDate: string }[],
   plan: { frequency: 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'; installment: number | null; firstDate: string } | null,
+  discounts: number[] = [],
 ): PayablePurchase => ({
   status: 'RECEIVED',
   total,
   paymentsTracked: true,
   payments: payments.map((payment) => ({ amount: payment.amount, paymentDate: day(payment.paymentDate) })),
+  discounts: discounts.map((amount) => ({ amount })),
   planFrequency: plan?.frequency ?? null,
   planInstallment: plan?.installment ?? null,
   planFirstDate: plan ? day(plan.firstDate) : null,
@@ -208,6 +210,61 @@ describe('plan de pagos de una compra', () => {
         installmentAmount: 600_000,
         firstDate: '2027-01-10',
       });
+    });
+  });
+
+  describe('rebajas del proveedor', () => {
+    const weekly = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-19' };
+    const initial = { amount: 1_000_000, paymentDate: '2026-12-12' };
+    const today = at('2026-12-24T15:00:00.000Z');
+
+    it('bajan el saldo sin contar como pago', () => {
+      const payable = purchasePayable(received(3_400_000, [initial], null, [280_000]), today);
+
+      expect(payable).toMatchObject({ paid: 1_000_000, discounted: 280_000, balance: 2_120_000, paymentStatus: 'OWING' });
+    });
+
+    it('cambian las últimas cuotas: la rebaja de $ 280.000 deja la última en $ 320.000 y lo vencido en $ 600.000', () => {
+      const payable = purchasePayable(received(3_400_000, [initial], weekly, [280_000]), today);
+
+      expect(payable.installments.map(({ dueDate, amount, status }) => [dueDate, amount, status])).toEqual([
+        ['2026-12-19', 600_000, 'OVERDUE'],
+        ['2026-12-26', 600_000, 'UPCOMING'],
+        ['2027-01-02', 600_000, 'UPCOMING'],
+        ['2027-01-09', 320_000, 'UPCOMING'],
+      ]);
+      expect(payable).toMatchObject({ overdue: 600_000, nextInstallment: { dueDate: '2026-12-26', amount: 600_000 } });
+    });
+
+    it('no cubren cuotas: con una rebaja y un pago de $ 400.000 siguen $ 200.000 vencidos en la primera', () => {
+      const small = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-23' };
+      const payable = purchasePayable(
+        received(1_200_000, [{ amount: 400_000, paymentDate: '2026-12-23' }], small, [100_000]),
+        today,
+      );
+
+      expect(payable.balance).toBe(700_000);
+      expect(payable.installments.map(({ amount, pending }) => [amount, pending])).toEqual([
+        [600_000, 200_000],
+        [500_000, 500_000],
+      ]);
+      expect(payable.overdue).toBe(200_000);
+    });
+
+    it('suman varias y una que cubre todo el saldo deja la compra pagada, sin cuotas', () => {
+      const payable = purchasePayable(received(500_000, [{ amount: 200_000, paymentDate: '2026-12-12' }], weekly, [100_000, 200_000]), today);
+
+      expect(payable).toMatchObject({ paid: 200_000, discounted: 300_000, balance: 0, paymentStatus: 'PAID', overdue: 0 });
+      expect(payable.installments).toEqual([]);
+      expect(payable.nextInstallment).toBeNull();
+    });
+
+    it('en una compra sin datos de pago o pendiente no cambian el saldo', () => {
+      const noData = { ...received(1_000_000, [], null, [10_000]), paymentsTracked: false };
+      const pending = { ...received(1_000_000, [], null, [10_000]), status: 'PENDING' as const };
+
+      expect(purchasePayable(noData, today)).toMatchObject({ balance: 0, paymentStatus: 'NO_PAYMENT_DATA' });
+      expect(purchasePayable(pending, today)).toMatchObject({ balance: 0, paymentStatus: null });
     });
   });
 });

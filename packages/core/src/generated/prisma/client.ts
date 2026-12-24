@@ -256,3 +256,8 @@ export type Expense = Prisma.ExpenseModel
  * 
  */
 export type SupplierPayment = Prisma.SupplierPaymentModel
+/**
+ * Model SupplierDiscount
+ * 
+ */
+export type SupplierDiscount = Prisma.SupplierDiscountModel

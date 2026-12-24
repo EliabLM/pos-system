@@ -6711,6 +6711,366 @@
         }
       }
     },
+    "/api/v1/purchases/{id}/discounts": {
+      "post": {
+        "operationId": "recordPurchaseDiscount",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Registrar una rebaja del proveedor sobre una compra recibida o un saldo inicial: un monto y su motivo, por ejemplo 280.000 por 2 pares dañados. Baja el saldo por pagar, pero no es un pago: no cambia el stock, el costo promedio, la caja, el turno ni los reportes de dinero; los productos que se devuelven se sacan con una Salida. Si la compra tiene plan, cambian las últimas cuotas. El día es hoy en Colombia. Queda en la Bitácora. 422 con monto de cero o menos, mayor que el saldo por pagar o con más de dos decimales, o sin motivo; 409 si la compra está pendiente, cancelada o no tiene datos de pago. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupplierDiscountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La rebaja y la compra con su saldo nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDiscountResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchases/{id}/discounts/{discountId}": {
+      "patch": {
+        "operationId": "updatePurchaseDiscount",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Corregir una rebaja: monto o motivo. El monto nuevo llega hasta el saldo por pagar más la propia rebaja (422 si pasa). El saldo y las cuotas cambian de inmediato. Queda en la Bitácora solo lo que cambió; una edición sin cambios no deja registro. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si la rebaja fue borrada, no es de esa compra o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "discountId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la rebaja",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierDiscountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La rebaja y la compra con su saldo nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDiscountResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePurchaseDiscount",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Borrar una rebaja: borrado lógico, deja de contar y el saldo de la compra vuelve de inmediato, con sus cuotas. Queda en la Bitácora cómo estaba. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. 404 si la rebaja ya fue borrada, no es de esa compra o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "discountId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la rebaja",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La compra con su saldo nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases/{id}/payment-plan": {
       "post": {
         "operationId": "setPurchasePaymentPlan",
@@ -13013,6 +13373,9 @@
                 "supplier_payment.created",
                 "supplier_payment.updated",
                 "supplier_payment.deleted",
+                "supplier_discount.created",
+                "supplier_discount.updated",
+                "supplier_discount.deleted",
                 "payment_plan.created",
                 "payment_plan.updated",
                 "payment_plan.removed",
@@ -22933,6 +23296,57 @@
           "subtotal"
         ]
       },
+      "SupplierDiscount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "discountDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día en que se registró la rebaja en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Monto en COP"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Por qué el proveedor la hizo"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién la registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "discountDate",
+          "amount",
+          "reason",
+          "createdBy",
+          "createdAt"
+        ]
+      },
       "Purchase": {
         "type": "object",
         "properties": {
@@ -23018,9 +23432,13 @@
             "type": "number",
             "description": "Suma de sus pagos, anticipos incluidos"
           },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
           "balance": {
             "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
           },
           "paymentStatus": {
             "anyOf": [
@@ -23093,6 +23511,13 @@
             },
             "description": "Sus pagos, del más antiguo al más reciente por fecha"
           },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDiscount"
+            },
+            "description": "Sus rebajas, de la más antigua a la más reciente"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -23118,6 +23543,7 @@
           "supplier",
           "items",
           "paid",
+          "discounted",
           "balance",
           "paymentStatus",
           "overdue",
@@ -23125,6 +23551,7 @@
           "installments",
           "nextInstallment",
           "payments",
+          "discounts",
           "createdAt",
           "updatedAt"
         ]
@@ -23205,9 +23632,13 @@
             "type": "number",
             "description": "Suma de sus pagos, anticipos incluidos"
           },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
           "balance": {
             "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
           },
           "paymentStatus": {
             "anyOf": [
@@ -23248,6 +23679,7 @@
           "supplier",
           "itemCount",
           "paid",
+          "discounted",
           "balance",
           "paymentStatus",
           "overdue",
@@ -23378,9 +23810,13 @@
             "type": "number",
             "description": "Suma de sus pagos, anticipos incluidos"
           },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
           "balance": {
             "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
           },
           "paymentStatus": {
             "anyOf": [
@@ -23453,6 +23889,13 @@
             },
             "description": "Sus pagos, del más antiguo al más reciente por fecha"
           },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDiscount"
+            },
+            "description": "Sus rebajas, de la más antigua a la más reciente"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -23485,6 +23928,7 @@
           "supplier",
           "items",
           "paid",
+          "discounted",
           "balance",
           "paymentStatus",
           "overdue",
@@ -23492,6 +23936,7 @@
           "installments",
           "nextInstallment",
           "payments",
+          "discounts",
           "createdAt",
           "updatedAt",
           "belowCost"
@@ -23662,6 +24107,61 @@
         },
         "required": [
           "payment",
+          "purchase"
+        ]
+      },
+      "RecordSupplierDiscountRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Por qué el proveedor hizo la rebaja, por ejemplo `2 pares dañados`"
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
+      "UpdateSupplierDiscountRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar más la propia rebaja"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "SupplierDiscountResult": {
+        "type": "object",
+        "properties": {
+          "discount": {
+            "$ref": "#/components/schemas/SupplierDiscount"
+          },
+          "purchase": {
+            "description": "La compra con lo rebajado y el saldo nuevos",
+            "$ref": "#/components/schemas/Purchase"
+          }
+        },
+        "required": [
+          "discount",
           "purchase"
         ]
       },

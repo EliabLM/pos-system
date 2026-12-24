@@ -12,6 +12,7 @@ import { auditCreated, rowValues } from './bitacora.js';
 import { findBelowCostProducts, type BelowCostProduct } from './products.js';
 import { lockProducts, recordStockLines } from './stock.js';
 import { setPurchasePaymentPlan, type NewPaymentPlan } from './payment-plans.js';
+import { liveDiscounts } from './supplier-discounts.js';
 import { HAS_PAYMENTS_CANCEL_MESSAGE, livePayments, recordPurchasePayment } from './supplier-payments.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
@@ -43,6 +44,7 @@ export const purchaseInclude = {
   },
   _count: { select: { purchaseItems: true } },
   payments: livePayments,
+  discounts: liveDiscounts,
 } satisfies Prisma.PurchaseInclude;
 
 export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
@@ -352,6 +354,7 @@ const payableSelect = {
   planInstallment: true,
   planFirstDate: true,
   payments: { where: { isDeleted: false }, select: { amount: true, paymentDate: true } },
+  discounts: { where: { isDeleted: false }, select: { amount: true } },
 } satisfies Prisma.PurchaseSelect;
 
 const listSelect = {

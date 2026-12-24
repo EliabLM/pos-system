@@ -63,6 +63,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'supplier_payment.created': 'Pago a proveedor registrado',
   'supplier_payment.updated': 'Pago a proveedor modificado',
   'supplier_payment.deleted': 'Pago a proveedor borrado',
+  'supplier_discount.created': 'Rebaja del proveedor registrada',
+  'supplier_discount.updated': 'Rebaja del proveedor modificada',
+  'supplier_discount.deleted': 'Rebaja del proveedor borrada',
   'payment_plan.created': 'Plan de pagos definido',
   'payment_plan.updated': 'Plan de pagos cambiado',
   'payment_plan.removed': 'Plan de pagos quitado',
@@ -276,6 +279,16 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           ? [`medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`]
           : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ].join(', ');
+    case 'supplier_discount.created':
+    case 'supplier_discount.deleted': {
+      const values = entry.event === 'supplier_discount.deleted' ? before : after;
+      return [`${text(values.purchaseNumber)} por ${amount(values.amount)}`, text(values.reason)].join(' · ');
+    }
+    case 'supplier_discount.updated':
+      return [
+        ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+        ...('reason' in after ? [`motivo ${text(before.reason)} → ${text(after.reason)}`] : []),
       ].join(', ');
     case 'payment_plan.created':
     case 'payment_plan.updated':

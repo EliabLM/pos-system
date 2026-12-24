@@ -4,7 +4,7 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { paidCentsOf, payableCents, toCents } from '../../domain/purchase-payable.js';
+import { discountedCentsOf, paidCentsOf, payableCents, toCents } from '../../domain/purchase-payable.js';
 import { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE, amountInCents } from '../../domain/money-amount.js';
 import { audit, auditChanges } from './audit.js';
 
@@ -82,7 +82,7 @@ function paymentDay(value: string | undefined, now: Date): string {
   return value;
 }
 
-async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId: string, id: string) {
+export async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId: string, id: string) {
   if (!UUID.test(id)) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
   const [row] = await tx.$queryRaw<
     {
@@ -102,7 +102,13 @@ async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId:
     where: { purchaseId: row.id, isDeleted: false },
     select: { amount: true },
   });
-  return { ...row, paidCents: paidCentsOf({ payments }) };
+  const discounts = await tx.supplierDiscount.findMany({
+    where: { purchaseId: row.id, isDeleted: false },
+    select: { amount: true },
+  });
+  const paidCents = paidCentsOf({ payments });
+  const discountedCents = discountedCentsOf({ discounts });
+  return { ...row, paidCents, discountedCents, settledCents: paidCents + discountedCents };
 }
 
 export async function recordPurchasePayment(
@@ -128,7 +134,7 @@ export async function recordPurchasePayment(
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', CANCELLED_MESSAGE);
   const payable = payableCents(
     { status: purchase.status, total: purchase.total, paymentsTracked: purchase.payments_tracked },
-    purchase.paidCents,
+    purchase.settledCents,
   );
   if (payable === null) throw new RuleError('CONFLICT', NO_PAYMENT_DATA_MESSAGE);
   if (cents > payable) {
@@ -207,7 +213,7 @@ export async function updatePurchasePayment(
   if (cents !== currentCents) {
     const payable = payableCents(
       { status: purchase.status, total: purchase.total, paymentsTracked: purchase.payments_tracked },
-      purchase.paidCents - currentCents,
+      purchase.settledCents - currentCents,
     );
     if (payable === null) {
       throw new RuleError('CONFLICT', purchase.status === 'CANCELLED' ? CANCELLED_MESSAGE : NO_PAYMENT_DATA_MESSAGE);
