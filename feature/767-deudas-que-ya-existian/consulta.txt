@@ -1,0 +1,11 @@
+Consulta: SELECT p.purchase_number, p.kind, p.status, p.total, p.payments_tracked, p.owed_marked_at IS NOT NULL AS todavia_la_debo, p.plan_frequency, p.plan_installment, (SELECT count(*) FROM purchase_items i WHERE i.purchase_id = p.id) AS productos, (SELECT coalesce(sum(amount),0) FROM supplier_payments sp WHERE sp.purchase_id = p.id AND NOT sp.is_deleted) AS pagado FROM purchases p JOIN suppliers s ON s.id = p.supplier_id WHERE s.name = 'Distribuidora La Sabana' AND NOT p.is_deleted ORDER BY p.created_at
+
+   purchase_number   |      kind       |  status  |   total    | payments_tracked | todavia_la_debo | plan_frequency | plan_installment | productos |   pagado   
+---------------------+-----------------+----------+------------+------------------+-----------------+----------------+------------------+-----------+------------
+ COMP-20261224-0001  | PURCHASE        | RECEIVED |  865000.00 | f                | f               |                |                  |         2 |          0
+ SALDO-20261224-0001 | OPENING_BALANCE | RECEIVED | 3400000.00 | t                | f               | WEEKLY         |        600000.00 |         0 | 1000000.00
+ COMP-20261224-0002  | PURCHASE        | RECEIVED |  865000.00 | t                | t               |                |                  |         2 |          0
+ SALDO-20261224-0002 | OPENING_BALANCE | RECEIVED | 3400000.00 | t                | f               | WEEKLY         |        600000.00 |         0 | 1000000.00
+ SALDO-20261224-0003 | OPENING_BALANCE | RECEIVED |  450000.00 | t                | f               |                |                  |         0 |          0
+(5 rows)
+
