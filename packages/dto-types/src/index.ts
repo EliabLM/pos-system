@@ -627,7 +627,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario */
+        /** Compras de la más reciente a la más antigua, con filtros por estado, estado de pago, proveedor y fecha. Cada una trae lo pagado y su saldo por pagar. Solo el propietario */
         get: operations["listPurchases"];
         put?: never;
         /** Crear una compra pendiente a un proveedor. El número y el total los calcula el servidor; no cambia el stock. Solo el propietario */
@@ -9236,6 +9236,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada */
                 status?: "PENDING" | "RECEIVED" | "CANCELLED";
+                /** @description Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago */
+                paymentStatus?: "PAID" | "OWING" | "NO_PAYMENT_DATA";
                 /** @description Solo las de este proveedor */
                 supplierId?: string;
                 /** @description Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia) */

@@ -205,6 +205,10 @@ const paymentResult = component(
 
 const listFilters = z.object({
   status: statusSchema.optional(),
+  paymentStatus: z
+    .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
+    .optional()
+    .describe('Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago'),
   supplierId: z.uuid().optional().describe('Solo las de este proveedor'),
   from: businessDay.optional().describe('Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
@@ -275,7 +279,8 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     path: '/purchases',
     operationId: 'listPurchases',
     tag: TAG,
-    summary: 'Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario',
+    summary:
+      'Compras de la más reciente a la más antigua, con filtros por estado, estado de pago, proveedor y fecha. Cada una trae lo pagado y su saldo por pagar. Solo el propietario',
     access: 'session',
     paginated: true,
     query: listFilters,

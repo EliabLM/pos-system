@@ -5,6 +5,7 @@ import { averageCostChanges, type CostChange } from '../../domain/average-cost.j
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
+import { purchasePayable, type PurchasePaymentStatus } from '../../domain/purchase-payable.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
 import { auditCreated, rowValues } from './bitacora.js';
@@ -326,12 +327,31 @@ export type PurchaseListItem = Prisma.PurchaseGetPayload<{ select: typeof listSe
 
 export interface PurchaseListFilters {
   status?: PurchaseStatus | undefined;
+  paymentStatus?: PurchasePaymentStatus | undefined;
   supplierId?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function idsWithPaymentStatus(
+  db: Pick<PrismaClient, 'purchase'>,
+  scope: { organizationId: string; isDeleted: boolean },
+  paymentStatus: PurchasePaymentStatus,
+): Promise<string[]> {
+  const received = await db.purchase.findMany({
+    where: { ...scope, status: 'RECEIVED', paymentsTracked: paymentStatus !== 'NO_PAYMENT_DATA' },
+    select: {
+      id: true,
+      status: true,
+      total: true,
+      paymentsTracked: true,
+      payments: { where: { isDeleted: false }, select: { amount: true } },
+    },
+  });
+  return received.filter((purchase) => purchasePayable(purchase).paymentStatus === paymentStatus).map(({ id }) => id);
+}
 
 const NEWEST_FIRST: Prisma.PurchaseOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
 
@@ -350,11 +370,12 @@ export async function listPurchases(
     if (!anchor) throw new InvalidCursorError();
     after = anchor.id;
   }
-  const { status, supplierId, from, to } = filters;
+  const { status, supplierId, from, to, paymentStatus } = filters;
   const rows = await db.purchase.findMany({
     where: {
       ...scope,
       ...(status ? { status } : {}),
+      ...(paymentStatus ? { id: { in: await idsWithPaymentStatus(db, scope, paymentStatus) } } : {}),
       ...(supplierId ? { supplierId } : {}),
       ...(from || to
         ? {

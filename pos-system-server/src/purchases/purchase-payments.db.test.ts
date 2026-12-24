@@ -447,6 +447,28 @@ describe('pagos de una compra por HTTP', () => {
       expect(byId.get(untracked)).toMatchObject({ paid: 0, balance: 0, paymentStatus: 'NO_PAYMENT_DATA' });
       expect(byId.get(pending)).toMatchObject({ paid: 0, balance: 0, paymentStatus: null });
     });
+
+    it('filtra por estado de pago: con saldo, pagadas y sin datos de pago', async () => {
+      const owing = await receivedPurchase(betaBooks, betaOwner);
+      await pay(owing, payment({ amount: 3_399_999.99 }, betaBooks), betaOwner);
+      const paid = await receivedPurchase(betaBooks, betaOwner);
+      await pay(paid, payment({ amount: 3_400_000 }, betaBooks), betaOwner);
+      const untracked = await receivedPurchase(betaBooks, betaOwner);
+      await db.purchase.update({ where: { id: untracked }, data: { paymentsTracked: false } });
+      const pending = await createPurchase(betaBooks, betaOwner);
+      await pay(pending, payment({ amount: 100 }, betaBooks), betaOwner);
+      const ids = async (paymentStatus: string) =>
+        (await send('get', PURCHASES, betaOwner, { key: null, query: { paymentStatus, limit: 100 } })).body.data.map(
+          (row: { id: string }) => row.id,
+        );
+
+      expect(await ids('OWING')).toContain(owing);
+      expect(await ids('OWING')).not.toContain(paid);
+      expect(await ids('OWING')).not.toContain(pending);
+      expect(await ids('PAID')).toContain(paid);
+      expect(await ids('PAID')).not.toContain(owing);
+      expect(await ids('NO_PAYMENT_DATA')).toEqual([untracked]);
+    });
   });
 
   it('el administrador recibe 403 al pagar y al ver compras, y nada cambia', async () => {
