@@ -1,7 +1,10 @@
+import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
 import type { AccountsPayableSummary, SupplierAccount, SupplierBalance } from '@pos/dto-types';
 import { api } from '@/lib/api/client';
+import { fetchReportExcel, saveFile } from '@/lib/api/report-download';
 import { useStore } from '@/store';
 
 export type AccountsPayableView = AccountsPayableSummary;
@@ -46,4 +49,23 @@ export const useSupplierAccount = (supplierId: string) => {
     enabled: !!organizationId && !!supplierId,
     staleTime: 60 * 1000,
   });
+};
+
+export const useAccountsPayableExcel = () => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const download = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      const file = await fetchReportExcel({ report: 'payables.debts' });
+      saveFile(file);
+      toast.success(`Se descargó ${file.fileName}: una fila por compra o saldo inicial con saldo.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo preparar el Excel. Inténtalo de nuevo.');
+    } finally {
+      setIsDownloading(false);
+    }
+  }, []);
+
+  return { download, isDownloading };
 };

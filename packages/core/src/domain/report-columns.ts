@@ -126,6 +126,17 @@ export const REPORT_COLUMNS = {
     promedio_gastado: 'Promedio Gastado',
     porcentaje: '% Ingresos',
   },
+  accountsPayable: {
+    proveedor: 'Proveedor',
+    numero: 'Número',
+    fecha: 'Fecha',
+    total: 'Total',
+    pagado: 'Pagado',
+    rebajas: 'Rebajas',
+    saldo: 'Saldo',
+    vencido: 'Vencido',
+    proxima_fecha: 'Próxima fecha',
+  },
   customersRetention: {
     segmento: 'Segmento',
     clientes: 'Clientes',

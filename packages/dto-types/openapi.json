@@ -18821,6 +18821,83 @@
           }
         }
       }
+    },
+    "/api/v1/accounts-payable/export": {
+      "get": {
+        "operationId": "exportAccountsPayable",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "El Excel de cuentas por pagar: una fila por compra o saldo inicial con saldo, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de cuentas por pagar: una fila por compra o saldo inicial con saldo, con las mismas cifras de la pantalla",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26350,7 +26427,8 @@
               "inventory.movements",
               "customers.top",
               "customers.segments",
-              "customers.retention"
+              "customers.retention",
+              "payables.debts"
             ],
             "description": "El reporte que se exporta a Excel"
           },
@@ -26414,7 +26492,8 @@
               "inventory.movements",
               "customers.top",
               "customers.segments",
-              "customers.retention"
+              "customers.retention",
+              "payables.debts"
             ]
           },
           "filters": {
