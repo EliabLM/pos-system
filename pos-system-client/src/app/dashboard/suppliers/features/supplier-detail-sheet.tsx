@@ -38,7 +38,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatBusinessDateTime } from '@/lib/date-utils';
-import SupplierOpeningBalances from './supplier-opening-balances';
+import SupplierAccountLink from './supplier-account-link';
 
 type SupplierWithIncludes = SupplierView;
 
@@ -352,7 +352,7 @@ export default function SupplierDetailSheet({
               )}
             </section>
 
-            <SupplierOpeningBalances supplier={supplier} />
+            <SupplierAccountLink supplierId={supplier.id} />
 
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">

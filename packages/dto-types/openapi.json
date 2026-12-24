@@ -24738,6 +24738,12 @@
             ],
             "description": "Día del saldo inicial; `null` en una compra"
           },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "purchaseDate": {
             "type": "string",
             "format": "date-time",
@@ -24784,6 +24790,7 @@
           "kind",
           "stillOwed",
           "balanceDate",
+          "notes",
           "purchaseDate",
           "total",
           "paid",
@@ -24823,6 +24830,12 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "status": {
@@ -24868,6 +24881,7 @@
           "kind",
           "stillOwed",
           "balanceDate",
+          "notes",
           "status",
           "paymentStatus",
           "purchaseDate",

@@ -78,6 +78,7 @@ const ficheSelect = {
   id: true,
   purchaseNumber: true,
   kind: true,
+  notes: true,
   owedMarkedAt: true,
   purchaseDate: true,
   receivedDate: true,
@@ -98,6 +99,7 @@ export interface SupplierDebtLine {
   kind: FichePurchase['kind'];
   stillOwed: boolean;
   balanceDate: string | null;
+  notes: string | null;
   purchaseDate: Date;
   total: number;
   paid: number;
@@ -113,6 +115,7 @@ export interface SupplierOtherLine {
   kind: FichePurchase['kind'];
   stillOwed: boolean;
   balanceDate: string | null;
+  notes: string | null;
   status: FichePurchase['status'];
   paymentStatus: PurchasePayable['paymentStatus'];
   purchaseDate: Date;
@@ -180,6 +183,7 @@ export async function getSupplierAccount(
       purchaseNumber: purchase.purchaseNumber,
       kind: purchase.kind,
       stillOwed: purchase.owedMarkedAt !== null,
+      notes: purchase.notes,
       balanceDate: purchase.kind === 'OPENING_BALANCE' ? businessDayKey(purchase.purchaseDate) : null,
     };
     payables.push({ supplier, payable });

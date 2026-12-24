@@ -17,6 +17,7 @@ import {
   IconChartBar,
   IconRuler,
   IconTruck,
+  IconWallet,
   IconUsersGroup,
   IconHistory,
   IconClockHour4,
@@ -76,6 +77,11 @@ const data = {
       title: 'Compras',
       url: '/dashboard/purchases',
       icon: IconShoppingCart,
+    },
+    {
+      title: 'Cuentas por pagar',
+      url: '/dashboard/accounts-payable',
+      icon: IconWallet,
     },
     {
       title: 'Gastos',
