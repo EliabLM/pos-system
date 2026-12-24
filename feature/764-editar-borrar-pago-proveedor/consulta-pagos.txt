@@ -1,0 +1,9 @@
+Consulta: SELECT p.purchase_number, p.status, sp.amount, sp.is_deleted, sp.notes FROM supplier_payments sp JOIN purchases p ON p.id = sp.purchase_id WHERE p.purchase_number >= 'COMP-20261224-0005' ORDER BY p.purchase_number, sp.created_at
+
+  purchase_number   |  status   |   amount   | is_deleted |      notes       
+--------------------+-----------+------------+------------+------------------
+ COMP-20261224-0005 | RECEIVED  | 1000000.00 | f          | Pago inicial
+ COMP-20261224-0005 | RECEIVED  |  600000.00 | t          | Cuota del 19 dic
+ COMP-20261224-0006 | CANCELLED |  300000.00 | t          | Anticipo
+(3 rows)
+
