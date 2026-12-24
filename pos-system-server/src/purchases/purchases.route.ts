@@ -51,7 +51,7 @@ const statusSchema = z
   .enum(['PENDING', 'RECEIVED', 'CANCELLED'])
   .describe('`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada');
 
-const kindSchema = z
+export const kindSchema = z
   .enum(['PURCHASE', 'OPENING_BALANCE'])
   .describe('`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra');
 
@@ -66,7 +66,7 @@ const kindShape = {
     .describe('Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra'),
 };
 
-const paymentStatusSchema = z
+export const paymentStatusSchema = z
   .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
   .nullable()
   .describe(
@@ -89,7 +89,7 @@ const frequencySchema = z
   .enum(PAYMENT_PLAN_FREQUENCIES)
   .describe('`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)');
 
-const planSchema = component(
+export const planSchema = component(
   'PaymentPlan',
   z.object({
     frequency: frequencySchema,

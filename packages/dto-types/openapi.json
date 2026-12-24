@@ -7810,6 +7810,255 @@
         }
       }
     },
+    "/api/v1/accounts-payable": {
+      "get": {
+        "operationId": "getAccountsPayable",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "Total por pagar, lo vencido y lo que vence en los próximos 7 días. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El resumen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountsPayableSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts-payable/suppliers": {
+      "get": {
+        "operationId": "listAccountsPayableSuppliers",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "Proveedores con saldo por pagar: primero los que tienen algo vencido, luego por saldo. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página de proveedores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBalancePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/accounts-payable": {
+      "get": {
+        "operationId": "getSupplierAccount",
+        "tags": [
+          "Cuentas por pagar"
+        ],
+        "summary": "Ficha de un proveedor con su saldo: lo que se le debe, sus otras compras y sus pagos. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del proveedor",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La ficha",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "operationId": "listExpenses",
@@ -24319,6 +24568,476 @@
           "id"
         ]
       },
+      "AccountsPayableNext": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la cuota (AAAA-MM-DD, Colombia)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Lo que falta de esa cuota; si dos compras vencen el mismo día, la suma"
+          }
+        },
+        "required": [
+          "dueDate",
+          "amount"
+        ]
+      },
+      "AccountsPayableSummary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Suma de los saldos por pagar de todos los proveedores, también los desactivados. No incluye compras pendientes ni sin datos de pago"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia"
+          },
+          "overdueSuppliers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos proveedores tienen algo vencido"
+          },
+          "suppliers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos proveedores tienen saldo"
+          },
+          "upcoming": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Lo que vence entre `from` y `to`, sin lo vencido"
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Hoy en Colombia (AAAA-MM-DD)"
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Siete días después de hoy, incluido"
+              }
+            },
+            "required": [
+              "amount",
+              "from",
+              "to"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "overdue",
+          "overdueSuppliers",
+          "suppliers",
+          "upcoming"
+        ]
+      },
+      "SupplierBalance": {
+        "type": "object",
+        "properties": {
+          "supplier": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "taxId": {
+                "description": "NIT",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean",
+                "description": "Un proveedor desactivado sigue sumando y se le sigue pagando"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "taxId",
+              "isActive"
+            ]
+          },
+          "balance": {
+            "type": "number",
+            "description": "Suma de los saldos por pagar de sus compras y saldos iniciales"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo que tiene vencido"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountsPayableNext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Su próxima cuota por venir, o `null` si no tiene plan o solo tiene cuotas vencidas"
+          }
+        },
+        "required": [
+          "supplier",
+          "balance",
+          "overdue",
+          "next"
+        ]
+      },
+      "SupplierDebtLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id de la compra o del saldo inicial"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "stillOwed": {
+            "type": "boolean",
+            "description": "Compra marcada con Todavía la debo"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Día del saldo inicial; `null` en una compra"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "total": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar, mayor que 0"
+          },
+          "overdue": {
+            "type": "number"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextInstallment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountsPayableNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "kind",
+          "stillOwed",
+          "balanceDate",
+          "purchaseDate",
+          "total",
+          "paid",
+          "balance",
+          "overdue",
+          "plan",
+          "nextInstallment"
+        ]
+      },
+      "SupplierOtherLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "stillOwed": {
+            "type": "boolean"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECEIVED",
+              "CANCELLED"
+            ]
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "total": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "number",
+            "description": "Los anticipos, si está pendiente"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "kind",
+          "stillOwed",
+          "balanceDate",
+          "status",
+          "paymentStatus",
+          "purchaseDate",
+          "total",
+          "paid"
+        ]
+      },
+      "SupplierPaymentLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseId": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advance": {
+            "type": "boolean",
+            "description": "Anticipo sobre una compra pendiente"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paymentMethod": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "purchaseId",
+          "purchaseNumber",
+          "kind",
+          "balanceDate",
+          "advance",
+          "paymentDate",
+          "amount",
+          "paymentMethod",
+          "notes"
+        ]
+      },
+      "SupplierAccount": {
+        "type": "object",
+        "properties": {
+          "supplier": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "contactName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "taxId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "contactName",
+              "taxId",
+              "isActive"
+            ]
+          },
+          "balance": {
+            "type": "number"
+          },
+          "overdue": {
+            "type": "number"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountsPayableNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "debts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDebtLine"
+            },
+            "description": "Lo que se le debe, primero lo que tiene algo vencido"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierOtherLine"
+            },
+            "description": "Sus otras compras, que no suman: las 100 más recientes"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPaymentLine"
+            },
+            "description": "Sus pagos, el más reciente primero: los 100 más recientes"
+          }
+        },
+        "required": [
+          "supplier",
+          "balance",
+          "overdue",
+          "next",
+          "debts",
+          "others",
+          "payments"
+        ]
+      },
       "CustomerSummaryReport": {
         "type": "object",
         "properties": {
@@ -29159,6 +29878,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PurchaseSummary"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo"
+        ]
+      },
+      "SupplierBalancePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierBalance"
             }
           },
           "pageInfo": {

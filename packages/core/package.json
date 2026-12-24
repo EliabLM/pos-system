@@ -7,6 +7,7 @@
     "node": "^24.0.0"
   },
   "exports": {
+    "./accounts-payable": "./dist/adapters/prisma/accounts-payable.js",
     "./actor": "./dist/adapters/auth/actor.js",
     "./actor-error": "./dist/domain/actor.js",
     "./actor-profile": "./dist/adapters/prisma/actor-profile.js",
@@ -23,6 +24,7 @@
     "./payment-plan": "./dist/domain/payment-plan.js",
     "./payment-plans": "./dist/adapters/prisma/payment-plans.js",
     "./opening-balances": "./dist/adapters/prisma/opening-balances.js",
+    "./payable-figures": "./dist/domain/payable-figures.js",
     "./purchase-payable": "./dist/domain/purchase-payable.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",
