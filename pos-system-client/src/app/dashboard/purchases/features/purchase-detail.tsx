@@ -13,12 +13,15 @@ import { ReceivedPurchaseDialog, type ReceivedNotice } from "./below-cost-receiv
 import CancelBlockedDialog from "./cancel-blocked-dialog"
 import DeletePaymentDialog from "./delete-payment-dialog"
 import EditPaymentDialog from "./edit-payment-dialog"
+import { canUndoStillOwed, openingBalanceTitle } from "./opening-balance"
+import OpeningBalanceDialog from "./opening-balance-dialog"
 import { installmentNote, planDescription, type Installment } from "./payment-plan"
 import PaymentPlanDialog from "./payment-plan-dialog"
 import { day, dayAndTime } from "./purchase-days"
 import { formatPurchaseMoney, payableNow, purchaseStateOf } from "./purchase-payments"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
 import RecordPaymentDialog from "./record-payment-dialog"
+import { DeleteOpeningBalanceDialog, StillOwedCard, UndoStillOwed } from "./still-owed"
 import { useCancelPurchaseFlow } from "./use-cancel-purchase-flow"
 
 function Row({ label, value, strong, className }: { label: string; value: React.ReactNode; strong?: boolean; className?: string }) {
@@ -53,6 +56,13 @@ function PaymentsCard({
   const advance = purchase.status === "PENDING"
   const payable = payableNow(purchase)
   const untracked = purchase.paymentStatus === "NO_PAYMENT_DATA"
+  const empty = advance
+    ? "Todavía no hay anticipos."
+    : purchase.kind === "OPENING_BALANCE"
+      ? "Ninguno todavía. Si ya le pagaste algo, anótalo con su fecha real."
+      : purchase.stillOwed
+        ? "Ninguno. Anota los pagos que ya hiciste, con su fecha real."
+        : "Todavía no hay pagos."
   return (
     <Card>
       <CardHeader className="flex flex-col items-start justify-between gap-4 space-y-0 sm:flex-row">
@@ -76,9 +86,7 @@ function PaymentsCard({
       </CardHeader>
       <CardContent>
         {purchase.payments.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
-            {advance ? "Todavía no hay anticipos." : "Todavía no hay pagos."}
-          </p>
+          <p className="py-4 text-sm text-muted-foreground">{empty}</p>
         ) : (
           <div className="text-sm">
             <div className="hidden grid-cols-[7rem_1fr_1fr_8rem_4.5rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
@@ -153,7 +161,11 @@ function PlanCard({ purchase, onEdit }: { purchase: PurchaseDetail; onEdit: () =
           <CardDescription>
             {plan
               ? planDescription(plan, day)
-              : "Sin plan: la pagas cuando puedas. Suma a lo que debes, pero nunca sale vencida."}
+              : purchase.kind === "OPENING_BALANCE"
+                ? "Sin plan: nunca sale vencido."
+                : purchase.stillOwed
+                  ? "Sin plan: nunca sale vencida."
+                  : "Sin plan: la pagas cuando puedas. Suma a lo que debes, pero nunca sale vencida."}
           </CardDescription>
         </div>
         {plan && canEdit && (
@@ -238,7 +250,72 @@ function ItemsCard({ purchase }: { purchase: PurchaseDetail }) {
   )
 }
 
+function BalanceRow({ purchase }: { purchase: PurchaseDetail }) {
+  return (
+    <Row
+      label="Saldo por pagar"
+      value={
+        <span data-testid="purchase-balance" className={purchase.balance === 0 ? "text-green-600 dark:text-green-400" : undefined}>
+          {formatPurchaseMoney(purchase.balance)}
+        </span>
+      }
+      strong
+    />
+  )
+}
+
+function OverdueRow({ purchase }: { purchase: PurchaseDetail }) {
+  if (purchase.overdue <= 0) return null
+  return (
+    <Row
+      label="Vencido"
+      value={<span data-testid="purchase-overdue">{formatPurchaseMoney(purchase.overdue)}</span>}
+      className="text-red-600 dark:text-red-400 [&>span]:!text-red-600 dark:[&>span]:!text-red-400 [&>span:last-child]:font-semibold"
+    />
+  )
+}
+
+function OpeningBalanceSummary({ purchase }: { purchase: PurchaseDetail }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Saldo</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Row label="Monto" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
+        <Row label="Pagado" value={formatPurchaseMoney(purchase.paid)} />
+        <BalanceRow purchase={purchase} />
+        <OverdueRow purchase={purchase} />
+        <p className="pt-3 text-sm text-muted-foreground">
+          No mueve el stock. Se borra solo si no tiene pagos ni rebajas; al editarlo, no puede bajar de lo ya pagado.
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function UntrackedSummary({ purchase }: { purchase: PurchaseDetail }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Compra</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Row label="Estado" value={<StateBadge purchase={purchase} />} />
+        <Row label="Total" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
+        {purchase.paymentStatus !== "NO_PAYMENT_DATA" && <BalanceRow purchase={purchase} />}
+        <OverdueRow purchase={purchase} />
+        {canUndoStillOwed(purchase) && <UndoStillOwed purchase={purchase} />}
+      </CardContent>
+    </Card>
+  )
+}
+
 function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
+  if (purchase.kind === "OPENING_BALANCE") return <OpeningBalanceSummary purchase={purchase} />
+  if (purchase.paymentStatus === "NO_PAYMENT_DATA" || canUndoStillOwed(purchase)) {
+    return <UntrackedSummary purchase={purchase} />
+  }
   const units = purchase.purchaseItems.reduce((sum, item) => sum + item.quantity, 0)
   const compra = (
     <Card>
@@ -281,26 +358,8 @@ function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
         <CardContent>
           <Row label="Total" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
           <Row label="Pagado" value={formatPurchaseMoney(purchase.paid)} />
-          {purchase.paymentStatus === "NO_PAYMENT_DATA" ? (
-            <Row label="Saldo por pagar" value="Sin datos de pago" strong />
-          ) : (
-            <Row
-              label="Saldo por pagar"
-              value={
-                <span data-testid="purchase-balance" className={purchase.balance === 0 ? "text-green-600 dark:text-green-400" : undefined}>
-                  {formatPurchaseMoney(purchase.balance)}
-                </span>
-              }
-              strong
-            />
-          )}
-          {purchase.overdue > 0 && (
-            <Row
-              label="Vencido"
-              value={<span data-testid="purchase-overdue">{formatPurchaseMoney(purchase.overdue)}</span>}
-              className="text-red-600 dark:text-red-400 [&>span]:!text-red-600 dark:[&>span]:!text-red-400 [&>span:last-child]:font-semibold"
-            />
-          )}
+          <BalanceRow purchase={purchase} />
+          <OverdueRow purchase={purchase} />
         </CardContent>
       </Card>
       {compra}
@@ -314,6 +373,8 @@ export default function PurchaseDetailView({ id }: { id: string }) {
   const [editing, setEditing] = useState<SupplierPaymentView | null>(null)
   const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
   const [planning, setPlanning] = useState(false)
+  const [editingBalance, setEditingBalance] = useState(false)
+  const [deletingBalance, setDeletingBalance] = useState(false)
   const [receiving, setReceiving] = useState(false)
   const [received, setReceived] = useState<ReceivedNotice | null>(null)
   const cancelFlow = useCancelPurchaseFlow()
@@ -336,8 +397,11 @@ export default function PurchaseDetailView({ id }: { id: string }) {
     )
   }
 
-  const subtitle =
-    purchase.status === "RECEIVED" && purchase.receivedDate
+  const openingBalance = purchase.kind === "OPENING_BALANCE"
+  const untracked = purchase.paymentStatus === "NO_PAYMENT_DATA"
+  const subtitle = openingBalance
+    ? purchase.notes ?? "Deuda de antes de POS"
+    : purchase.status === "RECEIVED" && purchase.receivedDate
       ? `recibida el ${day(purchase.receivedDate)}`
       : purchase.status === "CANCELLED"
         ? `cancelada · ${day(purchase.purchaseDate)}`
@@ -345,20 +409,54 @@ export default function PurchaseDetailView({ id }: { id: string }) {
 
   return (
     <div className="space-y-6 p-4 md:p-8 md:pt-6">
-      <nav className="text-sm text-muted-foreground" aria-label="Ruta">
-        <Link href="/dashboard/purchases" className="hover:text-foreground">
-          Compras
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">{purchase.purchaseNumber}</span>
-      </nav>
+      {openingBalance ? (
+        <nav className="text-sm text-muted-foreground" aria-label="Ruta">
+          <Link href="/dashboard/suppliers" className="hover:text-foreground">
+            Proveedores
+          </Link>
+          <span className="mx-2">/</span>
+          <span>{purchase.supplier.name}</span>
+          <span className="mx-2">/</span>
+          <span className="text-foreground">Saldo inicial</span>
+        </nav>
+      ) : (
+        <nav className="text-sm text-muted-foreground" aria-label="Ruta">
+          <Link href="/dashboard/purchases" className="hover:text-foreground">
+            Compras
+          </Link>
+          <span className="mx-2">/</span>
+          <span className="text-foreground">{purchase.purchaseNumber}</span>
+        </nav>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-bold md:text-3xl">Compra {purchase.purchaseNumber}</h1>
+          <h1 className="break-words text-2xl font-bold md:text-3xl">
+            {openingBalance && purchase.balanceDate
+              ? openingBalanceTitle(purchase.balanceDate)
+              : `Compra ${purchase.purchaseNumber}`}
+          </h1>
           <p className="text-sm text-muted-foreground">
             {purchase.supplier.name} · {subtitle}
           </p>
         </div>
+        {openingBalance && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setEditingBalance(true)}>
+              <IconPencil className="h-4 w-4" />
+              Editar
+            </Button>
+            {purchase.payments.length === 0 && (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setDeletingBalance(true)}
+              >
+                <IconTrash className="h-4 w-4" />
+                Borrar
+              </Button>
+            )}
+          </div>
+        )}
         {purchase.status === "PENDING" && (
           <div className="flex gap-2">
             <Button variant="outline" disabled={cancelFlow.cancelling} onClick={() => cancelFlow.start(purchase)}>
@@ -370,11 +468,15 @@ export default function PurchaseDetailView({ id }: { id: string }) {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
-          <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing} onDelete={setDeleting} />
-          {purchase.status === "RECEIVED" && purchase.paymentStatus !== "NO_PAYMENT_DATA" && (purchase.balance > 0 || purchase.plan) && (
+          {untracked && purchase.payments.length === 0 ? (
+            <StillOwedCard purchase={purchase} />
+          ) : (
+            <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing} onDelete={setDeleting} />
+          )}
+          {purchase.status === "RECEIVED" && !untracked && (purchase.balance > 0 || purchase.plan) && (
             <PlanCard purchase={purchase} onEdit={() => setPlanning(true)} />
           )}
-          <ItemsCard purchase={purchase} />
+          {!openingBalance && <ItemsCard purchase={purchase} />}
         </div>
         <div className="space-y-6">
           <SummaryCards purchase={purchase} />
@@ -392,6 +494,12 @@ export default function PurchaseDetailView({ id }: { id: string }) {
       />
       <DeletePaymentDialog purchase={purchase} payment={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
       <PaymentPlanDialog purchase={purchase} open={planning} onOpenChange={setPlanning} />
+      {openingBalance && (
+        <>
+          <OpeningBalanceDialog balance={purchase} open={editingBalance} onOpenChange={setEditingBalance} />
+          <DeleteOpeningBalanceDialog balance={purchase} open={deletingBalance} onOpenChange={setDeletingBalance} />
+        </>
+      )}
       {receiving && (
         <ReceivePurchaseDialog
           purchaseId={purchase.id}

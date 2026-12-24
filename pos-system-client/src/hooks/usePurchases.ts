@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
 import type {
+  CreateOpeningBalanceRequest,
   Purchase as ApiPurchase,
   PurchaseSummary,
   ReceivePurchaseRequest,
@@ -9,6 +10,7 @@ import type {
   RecordSupplierPaymentRequest,
   SetPaymentPlanRequest,
   SupplierPayment,
+  UpdateOpeningBalanceRequest,
   UpdateSupplierPaymentRequest,
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
@@ -16,6 +18,7 @@ import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
 
 type PurchaseStatus = PurchaseSummary['status'];
+type PurchaseKind = PurchaseSummary['kind'];
 type PurchasePaymentStatus = PurchaseSummary['paymentStatus'];
 
 export type SupplierPaymentView = SupplierPayment;
@@ -23,6 +26,7 @@ export type RecordPaymentInput = RecordSupplierPaymentRequest;
 export type UpdatePaymentInput = UpdateSupplierPaymentRequest;
 
 interface PurchaseFilters {
+  kind?: PurchaseKind;
   supplierId?: string;
   status?: PurchaseStatus;
   paymentStatus?: NonNullable<PurchasePaymentStatus>;
@@ -39,6 +43,9 @@ export interface PurchaseRow {
   id: string;
   purchaseNumber: string;
   status: PurchaseStatus;
+  kind: PurchaseKind;
+  stillOwed: boolean;
+  balanceDate: string | null;
   total: number;
   purchaseDate: string;
   receivedDate: string | null;
@@ -54,6 +61,9 @@ export interface PurchaseDetail {
   id: string;
   purchaseNumber: string;
   status: PurchaseStatus;
+  kind: PurchaseKind;
+  stillOwed: boolean;
+  balanceDate: string | null;
   total: number;
   purchaseDate: string;
   receivedDate: string | null;
@@ -94,6 +104,9 @@ const toRow = (purchase: PurchaseSummary): PurchaseRow => ({
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
   status: purchase.status,
+  kind: purchase.kind,
+  stillOwed: purchase.stillOwed,
+  balanceDate: purchase.balanceDate,
   total: purchase.total,
   purchaseDate: purchase.purchaseDate,
   receivedDate: purchase.receivedDate,
@@ -109,6 +122,9 @@ const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
   status: purchase.status,
+  kind: purchase.kind,
+  stillOwed: purchase.stillOwed,
+  balanceDate: purchase.balanceDate,
   total: purchase.total,
   purchaseDate: purchase.purchaseDate,
   receivedDate: purchase.receivedDate,
@@ -370,5 +386,71 @@ export const useRemovePaymentPlan = (purchaseId: string) => {
   return useMutation({
     mutationFn: async () =>
       refresh(await unwrap(api.DELETE('/api/v1/purchases/{id}/payment-plan', { params: { path: { id: purchaseId } } }))),
+  });
+};
+
+export type NewOpeningBalanceInput = CreateOpeningBalanceRequest;
+export type OpeningBalanceChangesInput = UpdateOpeningBalanceRequest;
+
+export const useCreateOpeningBalance = () => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useIdempotentMutation(
+    async (input: NewOpeningBalanceInput, idempotencyKey) =>
+      toDetail(
+        await unwrap(
+          api.POST('/api/v1/opening-balances', {
+            params: { header: { 'Idempotency-Key': idempotencyKey } },
+            body: input,
+          }),
+        ),
+      ),
+    {
+      onSuccess: (created) => {
+        queryClient.setQueryData(['purchase', created.id], created);
+        queryClient.invalidateQueries({ queryKey: ['purchases', user?.organizationId] });
+      },
+    },
+  );
+};
+
+export const useUpdateOpeningBalance = (id: string) => {
+  const refresh = useRefreshedPurchase(id);
+
+  return useMutation({
+    mutationFn: async (changes: OpeningBalanceChangesInput) =>
+      refresh(await unwrap(api.PATCH('/api/v1/opening-balances/{id}', { params: { path: { id } }, body: changes }))),
+  });
+};
+
+export const useDeleteOpeningBalance = (id: string) => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useMutation({
+    mutationFn: async () => unwrap(api.DELETE('/api/v1/opening-balances/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['purchase', id] });
+      queryClient.invalidateQueries({ queryKey: ['purchases', user?.organizationId] });
+    },
+  });
+};
+
+export const useMarkStillOwed = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async () =>
+      refresh(await unwrap(api.POST('/api/v1/purchases/{id}/still-owed', { params: { path: { id: purchaseId } } }))),
+  });
+};
+
+export const useUndoStillOwed = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async () =>
+      refresh(await unwrap(api.DELETE('/api/v1/purchases/{id}/still-owed', { params: { path: { id: purchaseId } } }))),
   });
 };
