@@ -6,6 +6,7 @@ import type {
   PurchaseSummary,
   ReceivedPurchase,
   RecordSupplierPaymentRequest,
+  SetPaymentPlanRequest,
   SupplierPayment,
   UpdateSupplierPaymentRequest,
 } from '@pos/dto-types';
@@ -24,6 +25,7 @@ interface PurchaseFilters {
   supplierId?: string;
   status?: PurchaseStatus;
   paymentStatus?: NonNullable<PurchasePaymentStatus>;
+  overdue?: 'true' | 'false';
   from?: string;
   to?: string;
 }
@@ -44,6 +46,7 @@ export interface PurchaseRow {
   paid: number;
   balance: number;
   paymentStatus: PurchasePaymentStatus;
+  overdue: number;
 }
 
 export interface PurchaseDetail {
@@ -66,8 +69,14 @@ export interface PurchaseDetail {
   paid: number;
   balance: number;
   paymentStatus: PurchasePaymentStatus;
+  overdue: number;
+  plan: ApiPurchase['plan'];
+  installments: ApiPurchase['installments'];
+  nextInstallment: ApiPurchase['nextInstallment'];
   payments: SupplierPaymentView[];
 }
+
+export type PaymentPlanInput = SetPaymentPlanRequest;
 
 export type ReceivedPurchaseView = PurchaseDetail & { belowCost: ReceivedPurchase['belowCost'] };
 
@@ -90,6 +99,7 @@ const toRow = (purchase: PurchaseSummary): PurchaseRow => ({
   paid: purchase.paid,
   balance: purchase.balance,
   paymentStatus: purchase.paymentStatus,
+  overdue: purchase.overdue,
 });
 
 const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
@@ -112,6 +122,10 @@ const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
   paid: purchase.paid,
   balance: purchase.balance,
   paymentStatus: purchase.paymentStatus,
+  overdue: purchase.overdue,
+  plan: purchase.plan,
+  installments: purchase.installments,
+  nextInstallment: purchase.nextInstallment,
   payments: purchase.payments,
 });
 
@@ -340,5 +354,23 @@ export const useDeletePurchasePayment = (purchaseId: string) => {
           api.DELETE('/api/v1/purchases/{id}/payments/{paymentId}', { params: { path: { id: purchaseId, paymentId } } }),
         ),
       ),
+  });
+};
+
+export const useSetPaymentPlan = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async (input: PaymentPlanInput) =>
+      refresh(await unwrap(api.POST('/api/v1/purchases/{id}/payment-plan', { params: { path: { id: purchaseId } }, body: input }))),
+  });
+};
+
+export const useRemovePaymentPlan = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async () =>
+      refresh(await unwrap(api.DELETE('/api/v1/purchases/{id}/payment-plan', { params: { path: { id: purchaseId } } }))),
   });
 };
