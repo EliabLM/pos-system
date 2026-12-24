@@ -830,6 +830,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Total por pagar, lo vencido y lo que vence en los próximos 7 días. Solo el propietario */
+        get: operations["getAccountsPayable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-payable/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proveedores con saldo por pagar: primero los que tienen algo vencido, luego por saldo. Solo el propietario */
+        get: operations["listAccountsPayableSuppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/accounts-payable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ficha de un proveedor con su saldo: lo que se le debe, sus otras compras y sus pagos. Solo el propietario */
+        get: operations["getSupplierAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -3798,6 +3849,159 @@ export interface components {
         OpeningBalanceRemoved: {
             id: string;
         };
+        AccountsPayableNext: {
+            /**
+             * Format: date
+             * @description Día de la cuota (AAAA-MM-DD, Colombia)
+             */
+            dueDate: string;
+            /** @description Lo que falta de esa cuota; si dos compras vencen el mismo día, la suma */
+            amount: number;
+        };
+        AccountsPayableSummary: {
+            /** @description Suma de los saldos por pagar de todos los proveedores, también los desactivados. No incluye compras pendientes ni sin datos de pago */
+            total: number;
+            /** @description Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia */
+            overdue: number;
+            /** @description Cuántos proveedores tienen algo vencido */
+            overdueSuppliers: number;
+            /** @description Cuántos proveedores tienen saldo */
+            suppliers: number;
+            upcoming: {
+                /** @description Lo que vence entre `from` y `to`, sin lo vencido */
+                amount: number;
+                /**
+                 * Format: date
+                 * @description Hoy en Colombia (AAAA-MM-DD)
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @description Siete días después de hoy, incluido
+                 */
+                to: string;
+            };
+        };
+        SupplierBalance: {
+            supplier: {
+                id: string;
+                name: string;
+                /** @description NIT */
+                taxId: string | null;
+                /** @description Un proveedor desactivado sigue sumando y se le sigue pagando */
+                isActive: boolean;
+            };
+            /** @description Suma de los saldos por pagar de sus compras y saldos iniciales */
+            balance: number;
+            /** @description Lo que tiene vencido */
+            overdue: number;
+            /** @description Su próxima cuota por venir, o `null` si no tiene plan o solo tiene cuotas vencidas */
+            next: components["schemas"]["AccountsPayableNext"] | null;
+        };
+        SupplierDebtLine: {
+            /** @description Id de la compra o del saldo inicial */
+            id: string;
+            purchaseNumber: string;
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            /** @description Compra marcada con Todavía la debo */
+            stillOwed: boolean;
+            /** @description Día del saldo inicial; `null` en una compra */
+            balanceDate: string | null;
+            notes: string | null;
+            /** Format: date-time */
+            purchaseDate: string;
+            total: number;
+            /** @description Suma de sus pagos */
+            paid: number;
+            /** @description Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos */
+            discounted: number;
+            /** @description Saldo por pagar, mayor que 0 */
+            balance: number;
+            overdue: number;
+            plan: components["schemas"]["PaymentPlan"] | null;
+            nextInstallment: components["schemas"]["AccountsPayableNext"] | null;
+        };
+        SupplierOtherLine: {
+            id: string;
+            purchaseNumber: string;
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            stillOwed: boolean;
+            balanceDate: string | null;
+            notes: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
+            paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** Format: date-time */
+            purchaseDate: string;
+            total: number;
+            /** @description Los anticipos, si está pendiente */
+            paid: number;
+        };
+        SupplierPaymentLine: {
+            id: string;
+            purchaseId: string;
+            purchaseNumber: string;
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            balanceDate: string | null;
+            /** @description Anticipo sobre una compra pendiente */
+            advance: boolean;
+            /** Format: date */
+            paymentDate: string;
+            amount: number;
+            paymentMethod: {
+                id: string;
+                name: string;
+            };
+            notes: string | null;
+        };
+        SupplierDiscountLine: {
+            id: string;
+            purchaseId: string;
+            purchaseNumber: string;
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            balanceDate: string | null;
+            /** Format: date */
+            discountDate: string;
+            amount: number;
+            reason: string;
+        };
+        SupplierAccount: {
+            supplier: {
+                id: string;
+                name: string;
+                contactName: string | null;
+                taxId: string | null;
+                isActive: boolean;
+            };
+            balance: number;
+            overdue: number;
+            next: components["schemas"]["AccountsPayableNext"] | null;
+            /** @description Lo que se le debe, primero lo que tiene algo vencido */
+            debts: components["schemas"]["SupplierDebtLine"][];
+            /** @description Sus otras compras, que no suman: las 100 más recientes */
+            others: components["schemas"]["SupplierOtherLine"][];
+            /** @description Sus pagos, el más reciente primero: los 100 más recientes */
+            payments: components["schemas"]["SupplierPaymentLine"][];
+            /** @description Sus rebajas, la más reciente primero: las 100 más recientes */
+            discounts: components["schemas"]["SupplierDiscountLine"][];
+        };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
             totalCustomers: number;
@@ -5163,6 +5367,10 @@ export interface components {
         };
         PurchasePage: {
             data: components["schemas"]["PurchaseSummary"][];
+            pageInfo: components["schemas"]["PageInfo"];
+        };
+        SupplierBalancePage: {
+            data: components["schemas"]["SupplierBalance"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         ExpenseCategoryPage: {
@@ -11045,6 +11253,209 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAccountsPayable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El resumen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountsPayableSummary"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAccountsPayableSuppliers: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` de la página anterior; sin él, la primera */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Cuántos elementos traer */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de proveedores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalancePage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSupplierAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del proveedor */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La ficha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAccount"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18636,6 +19047,8 @@ export interface operations {
     };
 }
 
+export type AccountsPayableNext = components['schemas']['AccountsPayableNext'];
+export type AccountsPayableSummary = components['schemas']['AccountsPayableSummary'];
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
 export type AssistantConnectionRemoved = components['schemas']['AssistantConnectionRemoved'];
@@ -18793,10 +19206,17 @@ export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
 export type StoreRemoved = components['schemas']['StoreRemoved'];
 export type Supplier = components['schemas']['Supplier'];
+export type SupplierAccount = components['schemas']['SupplierAccount'];
+export type SupplierBalance = components['schemas']['SupplierBalance'];
+export type SupplierBalancePage = components['schemas']['SupplierBalancePage'];
+export type SupplierDebtLine = components['schemas']['SupplierDebtLine'];
 export type SupplierDiscount = components['schemas']['SupplierDiscount'];
+export type SupplierDiscountLine = components['schemas']['SupplierDiscountLine'];
 export type SupplierDiscountResult = components['schemas']['SupplierDiscountResult'];
+export type SupplierOtherLine = components['schemas']['SupplierOtherLine'];
 export type SupplierPage = components['schemas']['SupplierPage'];
 export type SupplierPayment = components['schemas']['SupplierPayment'];
+export type SupplierPaymentLine = components['schemas']['SupplierPaymentLine'];
 export type SupplierPaymentResult = components['schemas']['SupplierPaymentResult'];
 export type SupplierPurchase = components['schemas']['SupplierPurchase'];
 export type SupplierPurchasePage = components['schemas']['SupplierPurchasePage'];

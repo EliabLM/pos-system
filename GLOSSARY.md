@@ -151,6 +151,9 @@ _Evitar_: margen negativo, pérdida (a secas)
 Lo que el negocio les debe a sus proveedores por mercancía: la suma de los saldos por pagar de sus compras recibidas y de sus saldos iniciales. Solo las ve y las maneja el propietario.
 _Evitar_: deudas (son los préstamos del negocio), cartera
 
+**Vencido y próximos 7 días**:
+En Cuentas por pagar, lo **vencido** es la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia; lo de **próximos 7 días**, lo que falta de las cuotas con vencimiento desde hoy hasta siete días después, ambos incluidos, sin lo vencido. Ninguna de las dos cifras incluye compras pendientes ni «Sin datos de pago».
+
 **Saldo por pagar**:
 Lo que falta por pagar de una compra recibida o de un saldo inicial: su total menos sus pagos y sus rebajas. El de un proveedor es la suma de los suyos; no hay cuenta corriente aparte. Una compra pendiente no debe nada todavía.
 _Evitar_: saldo por cobrar (es lo que deben los clientes), deuda
