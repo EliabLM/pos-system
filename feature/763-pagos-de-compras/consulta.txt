@@ -1,0 +1,10 @@
+Consulta: SELECT p.purchase_number, p.status, p.total, p.payments_tracked, sp.payment_date, sp.amount, pm.name AS medio, sp.notes FROM purchases p LEFT JOIN supplier_payments sp ON sp.purchase_id = p.id AND sp.is_deleted = false LEFT JOIN payment_methods pm ON pm.id = sp.payment_method_id WHERE p.supplier_id = '01a2a87e-47d0-7de1-b14d-2eb2e1b77f98' ORDER BY p.purchase_number, sp.payment_date
+
+  purchase_number   |  status  |   total    | payments_tracked | payment_date |   amount   |     medio     |           notes            
+--------------------+----------+------------+------------------+--------------+------------+---------------+----------------------------
+ COMP-20261224-0001 | RECEIVED | 3400000.00 | t                | 2026-12-12   | 1000000.00 | Transferencia | Pago inicial
+ COMP-20261224-0001 | RECEIVED | 3400000.00 | t                | 2026-12-24   |  600000.00 | Efectivo      | Cuota de la semana
+ COMP-20261224-0002 | RECEIVED |  720000.00 | t                | 2026-12-24   |  720000.00 | Efectivo      | Pagada completa al recibir
+ COMP-20261224-0003 | PENDING  |  511200.00 | t                | 2026-12-24   |  200000.00 | Transferencia | Anticipo
+(4 rows)
+
