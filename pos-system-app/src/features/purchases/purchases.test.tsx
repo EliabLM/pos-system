@@ -143,20 +143,28 @@ async function openPending() {
   await screen.findByRole('header', { name: 'Compra COMP-20261210-0002' });
 }
 
+async function receiveOwing() {
+  await press('Recibir');
+  fireEvent.press(await screen.findByRole('radio', { name: /^Queda debiendo/ }));
+  await press('Recibir compra');
+}
+
 describe('recibir una compra', () => {
   it('después de confirmar, queda recibida, dice el stock nuevo y sale de las pendientes', async () => {
     await openPending();
 
     await press('Recibir');
-    expect(screen.getByText(/su costo promedio se recalcula con el costo de esta compra/)).toBeTruthy();
+    expect(await screen.findByText(/su costo promedio se recalcula/)).toBeTruthy();
     expect(api.receiveRequests).toEqual([]);
-    await press('Sí, recibir');
+    fireEvent.press(await screen.findByRole('radio', { name: /^Queda debiendo/ }));
+    await press('Recibir compra');
+    await press('Listo');
 
     expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
     expect(await screen.findByLabelText('Arroz, stock nuevo: 13')).toBeTruthy();
     expect(await screen.findByLabelText('Panela, stock nuevo: 4')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Recibir' })).toBeNull();
-    expect(api.receiveRequests).toEqual([{ id: 'pu-COMP-20261210-0002', key: KEY }]);
+    expect(api.receiveRequests).toEqual([{ id: 'pu-COMP-20261210-0002', key: KEY, body: null }]);
 
     await act(async () => router.back());
     await press('Pendientes');
@@ -167,32 +175,31 @@ describe('recibir una compra', () => {
     await openPending();
     api.dropNextReceiveAnswer = true;
 
-    await press('Recibir');
-    await press('Sí, recibir');
+    await receiveOwing();
 
-    expect(await screen.findByText(OFFLINE_MESSAGE)).toBeTruthy();
+    expect(await screen.findByText(/No hubo respuesta del servidor/)).toBeTruthy();
 
     api.offline = false;
     await press('Reintentar');
+    await press('Listo');
 
     expect(await screen.findByLabelText('Arroz, stock nuevo: 13')).toBeTruthy();
-    expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
+    expect(screen.queryByText(/No hubo respuesta del servidor/)).toBeNull();
     expect(api.receiveRequests).toHaveLength(2);
     expect(api.receiveRequests[1]?.key).toBe(api.receiveRequests[0]?.key);
     expect(api.details.get('p-Arroz')?.currentStock).toBe(13);
   });
 
-  it('«Todavía no» después del corte no cambia la clave del siguiente intento', async () => {
+  it('mientras no se sabe si se recibió, Cancelar no deja salir y la clave no cambia', async () => {
     await openPending();
     api.offlinePaths.add('/api/v1/purchases/pu-COMP-20261210-0002/receive');
-    await press('Recibir');
-    await press('Sí, recibir');
-    await screen.findByText(OFFLINE_MESSAGE);
+    await receiveOwing();
+    await screen.findByText(/No hubo respuesta del servidor/);
 
-    await press('Todavía no');
+    expect(screen.getByRole('button', { name: 'Cancelar' }).props.accessibilityState.disabled).toBe(true);
     api.offlinePaths.clear();
-    await press('Recibir');
     await press('Reintentar');
+    await press('Listo');
 
     expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
     expect(api.sentKeys).toHaveLength(2);
@@ -202,8 +209,9 @@ describe('recibir una compra', () => {
   it('si ya no está pendiente dice por qué y muestra cómo quedó', async () => {
     await openPending();
     await press('Recibir');
+    fireEvent.press(await screen.findByRole('radio', { name: /^Queda debiendo/ }));
     api.purchases = api.purchases.map((item) => ({ ...item, status: 'CANCELLED' }));
-    await press('Sí, recibir');
+    await press('Recibir compra');
 
     expect(await screen.findByText('Solo se pueden recibir compras pendientes')).toBeTruthy();
     expect(await screen.findByLabelText('Estado: Cancelada')).toBeTruthy();

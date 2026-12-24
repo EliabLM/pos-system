@@ -69,7 +69,7 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Reglas:** el pago no pasa de lo que falta (422 «El pago supera el saldo por pagar de la compra: $ …»); medio de pago activo y no de crédito; con los anticipos cubriendo el total, un `payment` es 422 «Los anticipos ya cubren el total de la compra: no queda nada por pagar» y un `plan` es 409 «La compra ya está pagada: no tiene saldo para un plan» (igual que el endpoint del plan). El stock, el costo promedio y `belowCost` no cambian.
 - **Contrato:** el cuerpo es opcional en OpenAPI (`requestBody.required: false`, `bodyOptional` en `defineRoute`), así el cliente tipado puede llamar sin cuerpo.
 - **Web:** el diálogo «Recibir Compra» muestra la compra, «Anticipos» y «Falta por pagar», y pregunta «¿Cómo la pagas?». **Pagada completa** pide el medio de pago (efectivo por defecto) y dice «Registra un pago de $ … con fecha de hoy». **Queda debiendo** ofrece «Agregar pago inicial» (monto y medio, sin pasar de lo que falta) y «Plan de pagos» (frecuencia, valor de la cuota y primera fecha), con el resumen «Quedas debiendo $ … en N cuotas». Si los anticipos cubren el total, no pregunta y avisa que queda pagada. Al terminar, el aviso dice qué quedó debiendo (y la primera cuota) y, si hay productos con Precio bajo el costo, sigue el aviso de siempre con «Ver la compra». «Guardar y Recibir» del formulario de compra nueva crea la compra pendiente y abre este mismo diálogo.
-- **Falta (app):** el diálogo de recibir de la app (#776) todavía no pregunta; hasta entonces la app recibe sin cuerpo y la compra queda debiendo sin plan.
+- **App:** ver «Decir cómo se paga al recibir en la app (#776)».
 
 ## Deudas que ya existían (#767)
 
@@ -127,12 +127,21 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 ## Saldo, pagos y plan de una compra en la app (#775)
 
 - **Detalle** (`pos-system-app/src/features/purchases/`, ruta `purchases/[id]`): la tarjeta de estado, Pagos (o Anticipos en una pendiente) con lápiz y papelera, y debajo Total, Pagado, Rebajas, Saldo por pagar y Vencido; en una pendiente, Total, Anticipos y Faltará al recibirla. Después, Plan de pagos con sus cuotas (fecha, valor, Pagada, Vencida o Por venir, y su nota), Rebajas y los productos. Una compra «Sin datos de pago» lo dice y no admite pagos; «Todavía la debo» y el saldo inicial son de #778.
-- **Barra de abajo:** en una recibida con saldo, «Rebaja» y «Registrar pago»; en una pendiente, «Recibir», «Anticipo» y «Cancelar compra». «Recibir» sigue como antes (sin preguntar cómo se paga: #776).
+- **Barra de abajo:** en una recibida con saldo, «Rebaja» y «Registrar pago»; en una pendiente, «Recibir», «Anticipo» y «Cancelar compra». «Recibir» abre la pantalla de #776.
 - **Hojas:** Registrar pago o anticipo (monto con el saldo como tope, fecha de hoy por defecto y nunca futura, medio de pago activo y sin crédito, nota, y el aviso de que no toca la caja), Editar pago (solo manda lo que cambia; conserva el medio aunque esté inactivo; «Borrar pago»), Borrar con confirmación que dice a qué saldo vuelve y qué cuota queda vencida otra vez, Registrar y editar rebaja, y Plan de pagos con vista previa y «Quitar plan». Los mensajes son los de la web.
 - **Envío sin respuesta (ADR 0051):** registrar un pago o una rebaja manda `Idempotency-Key`; si no hay respuesta, la hoja se bloquea con «Reintentar» (misma clave, no duplica) y «Descartar» (relee las compras antes de soltar el formulario). Editar, borrar y el plan no llevan clave.
 - **Lista:** Pendiente, Pagada, Con saldo, Vencida o Sin datos de pago en cada compra, y los filtros Todas (abre aquí), Pendientes, Recibidas, Con saldo, Vencidas y Canceladas.
 - **Cancelar con anticipos:** «Todavía no se puede cancelar» explica que primero hay que borrarlos; la API responde además 409 si se intenta.
 - **Pruebas:** lógica en vitest (`purchase-payments.test.ts`, `payment-plan.test.ts`, `purchase-discounts.test.ts`) y pantallas con la API simulada (`purchase-payables.test.tsx`), con el ejemplo de la compra de $ 3.400.000.
+
+## Decir cómo se paga al recibir en la app (#776)
+
+- **Pantalla:** «Recibir» en una compra pendiente (y «Guardar y recibir» de la compra nueva, que la crea pendiente y abre esta misma pantalla) abre una pantalla completa «Recibir C-0221» con «Cancelar» arriba (`receive-sheet.tsx`). Muestra la compra con su total, «Anticipos» y «Falta por pagar», y pregunta «¿Cómo la pagas?». **Pagada completa** pide el medio de pago (efectivo por defecto) y dice «Registra un pago de $ … con fecha de hoy». **Queda debiendo** ofrece «Agregar pago inicial» (monto y medio, sin pasar de lo que falta) y el interruptor «Plan de pagos» (cuota, primera fecha DD/MM/AAAA y frecuencia Una vez, Semanal, Quincenal o Mensual), con el resumen «Quedas debiendo $ … en N cuotas» y las primeras tres cuotas. Sin pago ni plan no envía cuerpo: queda debiendo sin plan.
+- **Anticipos que cubren el total:** no pregunta; dice «Los anticipos cubren el total. Al recibirla queda pagada» y recibe sin cuerpo.
+- **Al terminar:** una hoja «Compra recibida» dice «El inventario se actualizó» y qué quedó debiendo con su primera cuota. Si hay productos con Precio bajo el costo, sigue el aviso, con «Ver los productos» (abre Productos filtrado por Precio bajo el costo); la lista con «Editar precio» queda en el detalle (`below-cost-received.tsx`), que viene de la respuesta de la API.
+- **Envío sin respuesta (ADR 0051):** recibir manda `Idempotency-Key`. Sin respuesta, la pantalla se bloquea con lo escrito, dice «No hubo respuesta del servidor. Lo que escribiste sigue aquí. Vuelve a intentarlo: la compra no se recibirá dos veces», y deja «Reintentar» (misma clave y mismo cuerpo, no recibe dos veces) y «Descartar» (relee las compras antes de soltar). «Cancelar» no deja salir mientras no se sabe.
+- **Qué se repite a mano (ADR 0053):** las reglas del borrador y los textos están en `receive-payment.ts`, con las cuotas de `payment-plan.ts`; el saldo, el estado y lo vencido son los de la API.
+- **Pruebas:** lógica en vitest (`receive-payment.test.ts`) y pantallas con la API simulada (`receive-payment.test.tsx`, y los flujos de recibir de `purchases.test.tsx`, `receive-below-cost.test.tsx` y `new-purchase.test.tsx`), con la compra C-0221 de $ 511.200 y un anticipo de $ 200.000.
 
 ## Descargar Cuentas por pagar en Excel (#772)
 
@@ -146,4 +155,4 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 
 ## Lo que falta del spec
 
-Pago repartido (#769), compartir el Excel desde la app (#777), Panel (#773) y la app (con el diálogo de recibir en #776, Cuentas por pagar y la ficha del proveedor en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).
+Pago repartido (#769), compartir el Excel desde la app (#777), Panel (#773) y la app (Cuentas por pagar y la ficha del proveedor en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).

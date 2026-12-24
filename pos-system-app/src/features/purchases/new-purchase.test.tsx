@@ -102,26 +102,34 @@ describe('nueva compra', () => {
     expect(api.receiveRequests).toEqual([]);
   });
 
-  it('«Guardar y recibir» la crea, la recibe y suma el stock', async () => {
+  it('«Guardar y recibir» la crea y abre «Recibir» para decir cómo se paga, sin recibirla todavía', async () => {
     await fill();
 
     await press('Guardar y recibir');
 
-    expect(await screen.findByText('Compra creada y recibida correctamente. Inventario actualizado.')).toBeTruthy();
-    expect(api.receiveRequests).toEqual([{ id: 'pu-COMP-20261221-0001', key: KEY }]);
+    expect(await screen.findByRole('header', { name: 'Recibir COMP-20261221-0001' })).toBeTruthy();
+    expect(api.purchaseRequests).toHaveLength(1);
+    expect(api.receiveRequests).toEqual([]);
+    expect(api.purchases[0]?.status).toBe('PENDING');
+
+    fireEvent.press(await screen.findByRole('radio', { name: /^Queda debiendo/ }));
+    await press('Recibir compra');
+    await press('Listo');
+
+    expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
+    expect(api.receiveRequests).toEqual([{ id: 'pu-COMP-20261221-0001', key: KEY, body: null }]);
     expect(api.purchases[0]?.status).toBe('RECEIVED');
   });
 
-  it('si se guarda pero no se recibe, abre la compra pendiente y lo dice', async () => {
+  it('«Cancelar» en «Recibir» deja la compra pendiente', async () => {
     await fill();
-    api.offlinePaths.add('/api/v1/purchases/pu-COMP-20261221-0001/receive');
-
     await press('Guardar y recibir');
+    await screen.findByRole('header', { name: 'Recibir COMP-20261221-0001' });
 
-    expect(await screen.findByRole('header', { name: 'Compra COMP-20261221-0001' })).toBeTruthy();
-    expect(screen.getByText(/La compra se guardó, pero no sabemos si se recibió/)).toBeTruthy();
-    expect(screen.getByLabelText('Estado: Pendiente')).toBeTruthy();
-    expect(api.purchaseRequests).toHaveLength(1);
+    await press('Cancelar');
+
+    expect(await screen.findByLabelText('Estado: Pendiente')).toBeTruthy();
+    expect(api.receiveRequests).toEqual([]);
   });
 
   it('sin proveedor ni productos marca qué falta y no envía nada', async () => {

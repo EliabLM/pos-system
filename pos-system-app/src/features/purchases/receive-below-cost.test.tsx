@@ -16,7 +16,9 @@ async function receive() {
   await renderRouter('./src/app', { initialUrl: '/purchases/pu-COMP-20261210-0002' });
   await screen.findByRole('header', { name: 'Compra COMP-20261210-0002' });
   await press('Recibir');
-  await press('Sí, recibir');
+  fireEvent.press(await screen.findByRole('radio', { name: /^Queda debiendo/ }));
+  await press('Recibir compra');
+  await press('Listo');
   await screen.findByLabelText('Estado: Con saldo');
 }
 

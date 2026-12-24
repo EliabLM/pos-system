@@ -11,7 +11,6 @@ import { expenseMoney, typedDay } from '@/features/expenses/format';
 import { announce, Notice } from '@/features/expenses/notice';
 import { ProductPicker } from '@/features/inventory/product-picker';
 import { InDoubt } from '@/features/session/in-doubt';
-import { isOutcomeUnknown } from '@/features/session/idempotent-mutation';
 import { useLeaveWarning } from '@/features/session/leave-warning';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -20,9 +19,6 @@ import { checkPurchase, lineFor, totalOf, type PurchaseDraft, type PurchaseLine 
 import { PurchaseLineRow } from './purchase-line-row';
 import { SupplierPicker } from './supplier-picker';
 import { rereadPurchases, useCreatePurchase } from './use-change-purchases';
-import { useReceivePurchase } from './use-receive-purchase';
-
-const UNKNOWN_RECEIPT = 'La compra se guardó, pero no sabemos si se recibió. Revisa su estado antes de recibirla.';
 
 const productFacts = (product: Product) =>
   [product.sku, `costo ${expenseMoney.format(product.costPrice ?? 0)}`].filter(Boolean).join(' · ');
@@ -48,34 +44,19 @@ function NewPurchase() {
   const [picking, setPicking] = useState<'supplier' | 'product' | null>(null);
   const receiving = useRef(false);
   const create = useCreatePurchase();
-  const receive = useReceivePurchase();
   const locked = create.locked || create.isSuccess;
-  useLeaveWarning(create.locked || receive.isPending);
+  useLeaveWarning(create.locked);
 
   const { errors } = checkPurchase(draft, today);
   const shown = submitted ? errors : { date: null, supplier: null, lines: null };
 
   const created = create.data?.id;
-  const sendReceive = receive.mutate;
   useEffect(() => {
     if (!created) return;
-    if (receiving.current) return sendReceive(created);
+    if (receiving.current) return router.replace({ pathname: '/purchases/[id]', params: { id: created, receive: '1' } });
     announce('Compra creada exitosamente');
     router.back();
-  }, [created, sendReceive]);
-
-  useEffect(() => {
-    if (receive.isSuccess) {
-      announce('Compra creada y recibida correctamente. Inventario actualizado.');
-      router.back();
-    }
-    if (receive.isError && created) {
-      const warning = isOutcomeUnknown(receive.error)
-        ? UNKNOWN_RECEIPT
-        : `La compra se guardó pendiente, pero no se pudo recibir: ${failureOf(receive.error)}`;
-      router.replace({ pathname: '/purchases/[id]', params: { id: created, warning } });
-    }
-  }, [receive.isSuccess, receive.isError, receive.error, created]);
+  }, [created]);
 
   function edit(change: Partial<PurchaseDraft>) {
     if (locked) return;
@@ -108,7 +89,7 @@ function NewPurchase() {
   const card = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
   const count = draft.lines.length === 1 ? '1 producto' : `${draft.lines.length} productos`;
   const total = expenseMoney.format(totalOf(draft.lines));
-  const busy = create.isPending || receive.isPending || create.isSuccess;
+  const busy = create.isPending || create.isSuccess;
 
   return (
     <SafeAreaView edges={['bottom']} style={[styles.fill, { backgroundColor: colors.page }]}>
