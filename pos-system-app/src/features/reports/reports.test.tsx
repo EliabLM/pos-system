@@ -155,9 +155,9 @@ describe('quién ve Reportes', () => {
 
     expect(screen.getByRole('header', { name: 'Financieros' })).toBeTruthy();
     const financial = screen
-      .getAllByRole('button', { name: /^(Estado de resultados|Análisis de rentabilidad|Flujo de caja)/ })
+      .getAllByRole('button', { name: /^(Estado de resultados|Análisis de rentabilidad|Entradas y salidas de dinero)/ })
       .map((row) => row.props.accessibilityLabel.split(',')[0]);
-    expect(financial).toEqual(['Estado de resultados', 'Análisis de rentabilidad', 'Flujo de caja']);
+    expect(financial).toEqual(['Estado de resultados', 'Análisis de rentabilidad', 'Entradas y salidas de dinero']);
 
     await press(/^Ventas detalladas/);
     expect(await screen.findByText('812 ventas')).toBeTruthy();
@@ -584,6 +584,8 @@ const lossMaking: ProfitLossReport = {
 const cashFlow: CashFlowReport = {
   summary: {
     cashInflows: 28120000,
+    expenseOutflows: 2635000,
+    supplierPaymentOutflows: 1650000,
     cashOutflows: 4285000,
     netCashFlow: 23835000,
     cashByMethod: [
@@ -596,8 +598,8 @@ const cashFlow: CashFlowReport = {
     ],
   },
   data: [
-    { period: '2026-11-30', inflows: 8400000, outflows: 1500000, net: 6900000 },
-    { period: '2026-12-07', inflows: 9700000, outflows: 1300000, net: 8400000 },
+    { period: '2026-11-30', inflows: 8400000, outflows: 1500000, expenseOutflows: 900000, supplierPaymentOutflows: 600000, net: 6900000 },
+    { period: '2026-12-07', inflows: 9700000, outflows: 1300000, expenseOutflows: 800000, supplierPaymentOutflows: 500000, net: 8400000 },
   ],
 };
 
@@ -731,43 +733,62 @@ describe('análisis de rentabilidad', () => {
   });
 });
 
-describe('flujo de caja', () => {
+describe('entradas y salidas de dinero', () => {
   beforeEach(() => {
     api.salesReports.set('financial/cash-flow', cashFlow);
   });
 
-  it('muestra entradas, salidas, flujo neto y los medios de pago', async () => {
+  it('muestra entradas, gastos, pagos a proveedores, neto y los medios de pago', async () => {
     await openReport('cash-flow');
 
-    expect((await card('Entradas de efectivo')).getByText(money('28.120.000'))).toBeTruthy();
-    expect((await card('Salidas (gastos)')).getByText(money('4.285.000'))).toBeTruthy();
-    expect((await card('Flujo neto')).getByText(money('23.835.000'))).toBeTruthy();
-    const trend = screen.getByLabelText(/^Gráfica de la tendencia de flujo de caja/).props.accessibilityLabel;
-    expect(trend).toMatch(/1–6 dic: Entradas \$\s8\.400\.000, Salidas \$\s1\.500\.000, Flujo neto/);
+    expect((await card('Entradas')).getByText(money('28.120.000'))).toBeTruthy();
+    expect((await card('Gastos')).getByText(money('2.635.000'))).toBeTruthy();
+    expect((await card('Pagos a proveedores')).getByText(money('1.650.000'))).toBeTruthy();
+    expect((await card('Neto')).getByText(money('23.835.000'))).toBeTruthy();
+    const trend = screen.getByLabelText(/^Gráfica de la tendencia de entradas y salidas/).props.accessibilityLabel;
+    expect(trend).toMatch(/1–6 dic: Entradas \$\s8\.400\.000, Salidas \$\s1\.500\.000, Neto/);
     const distribution = await card('Distribución por método de pago');
     expect(distribution.getByText('55,0 %')).toBeTruthy();
     expect(distribution.getByText(money('15.466.000'))).toBeTruthy();
     const outflows = await card('Salidas por medio de pago');
+    expect(outflows.getByText('Gastos y pagos a proveedores de todo el negocio')).toBeTruthy();
     expect(outflows.getByText(money('3.450.000'))).toBeTruthy();
     expect(outflows.getByText('80,5 %')).toBeTruthy();
-    expect((await card('Resumen de flujo de caja')).getByText(money('-4.285.000'))).toBeTruthy();
-    expect(screen.getByText(/Las compras, los retiros de caja y las devoluciones no cuentan como salidas\./)).toBeTruthy();
+    const summary = await card('Resumen de entradas y salidas');
+    expect(summary.getByText(money('-2.635.000'))).toBeTruthy();
+    expect(summary.getByText(money('-1.650.000'))).toBeTruthy();
+    expect(summary.getByText(money('-4.285.000'))).toBeTruthy();
+    expect(screen.getByText(/Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan como salidas\./)).toBeTruthy();
+    expect(screen.queryByText(/Flujo de caja/i)).toBeNull();
   });
 
-  it('con más salidas que entradas el flujo neto es negativo', async () => {
+  it('con una tienda avisa que no entran los pagos a proveedores', async () => {
+    await openReport('cash-flow');
+    await press('Tienda: Todas las tiendas. Cambiar');
+    await press(STORE.name);
+
+    expect(
+      await screen.findByText('Gastos de esta tienda. No incluye los gastos generales del negocio ni los pagos a proveedores'),
+    ).toBeTruthy();
+    expect(screen.getByText(/ni los pagos a proveedores\.$/)).toBeTruthy();
+  });
+
+  it('con más salidas que entradas el neto es negativo', async () => {
     api.salesReports.set('financial/cash-flow', {
       summary: {
         cashInflows: 0,
+        expenseOutflows: 20000,
+        supplierPaymentOutflows: 30000,
         cashOutflows: 50000,
         netCashFlow: -50000,
         cashByMethod: [],
         outflowsByMethod: [{ method: 'Efectivo', amount: 50000 }],
       },
-      data: [{ period: '2026-12-14', inflows: 0, outflows: 50000, net: -50000 }],
+      data: [{ period: '2026-12-14', inflows: 0, outflows: 50000, expenseOutflows: 20000, supplierPaymentOutflows: 30000, net: -50000 }],
     } satisfies CashFlowReport);
     await openReport('cash-flow');
 
-    expect((await card('Flujo neto')).getByText(money('-50.000'))).toBeTruthy();
+    expect((await card('Neto')).getByText(money('-50.000'))).toBeTruthy();
     expect(screen.queryByLabelText('Distribución por método de pago')).toBeNull();
   });
 });

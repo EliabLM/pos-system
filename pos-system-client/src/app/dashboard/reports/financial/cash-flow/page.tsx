@@ -11,6 +11,7 @@ import {
   IconArrowUp,
   IconArrowDown,
   IconReceipt,
+  IconTruckDelivery,
 } from '@tabler/icons-react';
 import { subDays } from 'date-fns';
 import {
@@ -36,8 +37,9 @@ import { useExport } from '@/hooks/useExport';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatCashFlowMoney } from './cash-flow-money';
 
-const STORE_NOTE = 'No incluye los gastos generales del negocio';
-const NOT_COUNTED = 'Las compras, los retiros de caja y las devoluciones no cuentan como salidas.';
+const STORE_NOTE = 'No incluye los gastos generales del negocio ni los pagos a proveedores';
+const NOT_COUNTED =
+  'Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan como salidas.';
 
 export default function CashFlowReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState({
@@ -88,8 +90,8 @@ export default function CashFlowReportPage(): React.ReactElement {
   return (
     <div className="space-y-6 p-6">
       <ReportHeader
-        title="Flujo de Caja"
-        description="Lo que cobraste y los gastos que pagaste, por medio de pago, con el flujo neto"
+        title="Entradas y salidas de dinero"
+        description="Lo que cobraste, los gastos y los pagos a proveedores, por medio de pago, con el neto"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
         exportDisabled={!reportData || isPlaceholderData}
@@ -105,8 +107,8 @@ export default function CashFlowReportPage(): React.ReactElement {
 
       <div className="space-y-6">
         {isLoading ? (
-          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
-            {[...Array(3)].map((_, i) => (
+          <div className="grid gap-4 @min-[50rem]:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
               <Card key={i}>
                 <CardHeader className="pb-2">
                   <Skeleton className="h-4 w-24" />
@@ -119,19 +121,24 @@ export default function CashFlowReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 @min-[50rem]:grid-cols-3">
+          <div className="grid gap-4 @min-[50rem]:grid-cols-4">
             <KpiCard
-              title="Entradas de Efectivo"
+              title="Entradas"
               value={formatCurrency(reportData.summary.cashInflows)}
               icon={<IconTrendingUp className="size-5 text-green-600" />}
             />
             <KpiCard
-              title="Salidas (gastos)"
-              value={formatCurrency(reportData.summary.cashOutflows)}
+              title="Gastos"
+              value={formatCurrency(reportData.summary.expenseOutflows)}
               icon={<IconTrendingDown className="size-5 text-red-600" />}
             />
             <KpiCard
-              title="Flujo Neto"
+              title="Pagos a proveedores"
+              value={formatCurrency(reportData.summary.supplierPaymentOutflows)}
+              icon={<IconTruckDelivery className="size-5 text-red-600" />}
+            />
+            <KpiCard
+              title="Neto"
               value={formatCurrency(reportData.summary.netCashFlow)}
               icon={
                 <IconCash
@@ -146,10 +153,10 @@ export default function CashFlowReportPage(): React.ReactElement {
           <CardHeader>
             <div className="flex items-center gap-2">
               <IconChartLine className="size-5 text-primary" />
-              <CardTitle>Tendencia de Flujo de Caja</CardTitle>
+              <CardTitle>Tendencia de entradas y salidas</CardTitle>
             </div>
             <CardDescription>
-              Evolución de entradas, salidas y flujo neto en el período
+              Evolución de entradas, salidas y neto en el período
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -194,7 +201,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-4">
-                                <span className="text-muted-foreground">Flujo Neto:</span>
+                                <span className="text-muted-foreground">Neto:</span>
                                 <span className={`font-bold ${payload[0].payload.net >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                                   {formatCurrency(payload[0].payload.net)}
                                 </span>
@@ -231,7 +238,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                     fill="hsl(217 91% 60%)"
                     fillOpacity={0.1}
                     strokeWidth={2}
-                    name="Flujo Neto"
+                    name="Neto"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -240,7 +247,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                 <div className="text-center">
                   <IconCashBanknote className="mx-auto size-12 text-muted-foreground mb-4" />
                   <p className="text-sm text-muted-foreground">
-                    No hay datos de flujo de caja para el período seleccionado
+                    No hay entradas ni salidas de dinero en el período seleccionado
                   </p>
                 </div>
               </div>
@@ -350,7 +357,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                 <CardTitle>Salidas por medio de pago</CardTitle>
               </div>
               <CardDescription>
-                {storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos de todo el negocio'}
+                {storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos y pagos a proveedores de todo el negocio'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -375,7 +382,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                   ))}
                 </ul>
               ) : (
-                <p className="text-center text-sm text-muted-foreground">No registraste gastos en este período.</p>
+                <p className="text-center text-sm text-muted-foreground">No registraste gastos ni pagos a proveedores en este período.</p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <Link href={expensesHref} className="font-medium text-primary underline-offset-4 hover:underline">
@@ -390,9 +397,9 @@ export default function CashFlowReportPage(): React.ReactElement {
         {reportData?.summary && (
           <Card>
             <CardHeader>
-              <CardTitle>Resumen de Flujo de Caja</CardTitle>
+              <CardTitle>Resumen de entradas y salidas</CardTitle>
               <CardDescription>
-                Cálculo del flujo neto de efectivo
+                Cálculo del neto de dinero
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -401,7 +408,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                   <div className="flex items-center gap-2">
                     <IconArrowUp className="size-4 text-green-600" />
                     <span className="font-medium text-green-900 dark:text-green-100">
-                      Entradas de Efectivo
+                      Entradas
                     </span>
                   </div>
                   <span className="text-lg font-bold text-green-600">
@@ -412,9 +419,27 @@ export default function CashFlowReportPage(): React.ReactElement {
                 <div className="flex items-center justify-between py-2 border-b">
                   <div className="flex items-center gap-2">
                     <IconArrowDown className="size-4 text-red-600" />
-                    <span className="font-medium text-red-900 dark:text-red-100">
-                      Salidas (gastos)
-                    </span>
+                    <span className="font-medium text-red-900 dark:text-red-100">Gastos</span>
+                  </div>
+                  <span className="text-lg font-bold text-red-600" data-testid="cash-flow-expenses">
+                    {formatCurrency(reportData.summary.expenseOutflows)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between py-2 border-b">
+                  <div className="flex items-center gap-2">
+                    <IconArrowDown className="size-4 text-red-600" />
+                    <span className="font-medium text-red-900 dark:text-red-100">Pagos a proveedores</span>
+                  </div>
+                  <span className="text-lg font-bold text-red-600" data-testid="cash-flow-supplier-payments">
+                    {formatCurrency(reportData.summary.supplierPaymentOutflows)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between py-2 border-b">
+                  <div className="flex items-center gap-2">
+                    <IconArrowDown className="size-4 text-red-600" />
+                    <span className="font-medium text-red-900 dark:text-red-100">Salidas</span>
                   </div>
                   <span className="text-lg font-bold text-red-600" data-testid="cash-flow-outflows">
                     {formatCurrency(reportData.summary.cashOutflows)}
@@ -423,7 +448,7 @@ export default function CashFlowReportPage(): React.ReactElement {
 
                 <div className="flex items-center justify-between py-3 bg-blue-50 dark:bg-blue-950 px-3 rounded-md">
                   <span className="font-semibold text-blue-900 dark:text-blue-100">
-                    Flujo Neto de Efectivo
+                    Neto
                   </span>
                   <span
                     className={`text-2xl font-bold ${reportData.summary.netCashFlow >= 0 ? 'text-green-600' : 'text-red-600'}`}

@@ -375,6 +375,7 @@ const READS_AND_LOCKS = new Set([
   'report-queries:dailyExpensesByCategory',
   'report-queries:dailyExpensesByMethod',
   'report-queries:dailyPaymentsByMethod',
+  'report-queries:dailySupplierPaymentsByMethod',
   'report-queries:dailySales',
   'report-queries:periodOfDay',
   'report-queries:salePaymentsByMethod',

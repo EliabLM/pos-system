@@ -6,6 +6,7 @@ import {
   dailyExpensesByCategory,
   dailyExpensesByMethod,
   dailyPaymentsByMethod,
+  dailySupplierPaymentsByMethod,
   dailySales,
   periodOfDay,
   saleWhere,
@@ -46,6 +47,8 @@ function periodFor({ startDate, endDate }: FinancialReportFilters): BusinessPeri
 export interface CashFlowReport {
   summary: {
     cashInflows: number;
+    expenseOutflows: number;
+    supplierPaymentOutflows: number;
     cashOutflows: number;
     netCashFlow: number;
     cashByMethod: Array<{ method: string; amount: number }>;
@@ -55,6 +58,8 @@ export interface CashFlowReport {
     period: string;
     inflows: number;
     outflows: number;
+    expenseOutflows: number;
+    supplierPaymentOutflows: number;
     net: number;
   }>;
 }
@@ -67,16 +72,21 @@ export async function getCashFlowReport(
   assertOwner(actor);
   const period = periodFor(filters);
   const scope = scopeOf(actor, filters);
-  const [rows, expenses] = await Promise.all([dailyPaymentsByMethod(db, scope), dailyExpensesByMethod(db, scope)]);
+  const [rows, expenses, supplierPayments] = await Promise.all([
+    dailyPaymentsByMethod(db, scope),
+    dailyExpensesByMethod(db, scope),
+    filters.storeId ? Promise.resolve([]) : dailySupplierPaymentsByMethod(db, scope),
+  ]);
 
   let inflows = 0;
-  let outflows = 0;
+  let expenseTotal = 0;
+  let supplierTotal = 0;
   const inflowMethods = new Map<string, number>();
   const outflowMethods = new Map<string, number>();
-  const periods = new Map<string, { inflows: number; outflows: number }>();
+  const periods = new Map<string, { inflows: number; expenses: number; supplierPayments: number }>();
   const rowOf = (day: string) => {
     const key = periodOfDay(day, period);
-    const row = periods.get(key) ?? { inflows: 0, outflows: 0 };
+    const row = periods.get(key) ?? { inflows: 0, expenses: 0, supplierPayments: 0 };
     periods.set(key, row);
     return row;
   };
@@ -86,10 +96,16 @@ export async function getCashFlowReport(
     rowOf(row.day).inflows += row.amount;
   }
   for (const expense of expenses) {
-    outflows += expense.amount;
+    expenseTotal += expense.amount;
     outflowMethods.set(expense.method, (outflowMethods.get(expense.method) ?? 0) + expense.amount);
-    rowOf(expense.day).outflows += expense.amount;
+    rowOf(expense.day).expenses += expense.amount;
   }
+  for (const payment of supplierPayments) {
+    supplierTotal += payment.amount;
+    outflowMethods.set(payment.method, (outflowMethods.get(payment.method) ?? 0) + payment.amount);
+    rowOf(payment.day).supplierPayments += payment.amount;
+  }
+  const outflows = expenseTotal + supplierTotal;
   const byMethod = (methods: Map<string, number>) =>
     [...methods.entries()]
       .map(([method, amount]) => ({ method, amount: round2(amount) }))
@@ -98,6 +114,8 @@ export async function getCashFlowReport(
   return {
     summary: {
       cashInflows: round2(inflows),
+      expenseOutflows: round2(expenseTotal),
+      supplierPaymentOutflows: round2(supplierTotal),
       cashOutflows: round2(outflows),
       netCashFlow: round2(inflows - outflows),
       cashByMethod: byMethod(inflowMethods),
@@ -108,8 +126,10 @@ export async function getCashFlowReport(
       .map(([key, row]) => ({
         period: key,
         inflows: round2(row.inflows),
-        outflows: round2(row.outflows),
-        net: round2(row.inflows - row.outflows),
+        outflows: round2(row.expenses + row.supplierPayments),
+        expenseOutflows: round2(row.expenses),
+        supplierPaymentOutflows: round2(row.supplierPayments),
+        net: round2(row.inflows - row.expenses - row.supplierPayments),
       })),
   };
 }

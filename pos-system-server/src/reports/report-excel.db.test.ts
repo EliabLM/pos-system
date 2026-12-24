@@ -203,6 +203,21 @@ describe('el Excel de cada reporte por HTTP (#631)', { timeout: 60_000 }, () => 
           createdById: tenant.owner.id,
         },
       });
+      const supplier = await db.supplier.create({ data: { organizationId, name: `${prefix} Proveedor` } });
+      const purchase = await db.purchase.create({
+        data: { organizationId, supplierId: supplier.id, purchaseNumber: `${prefix}-C1`, total: 900, status: 'RECEIVED' },
+      });
+      await db.supplierPayment.create({
+        data: {
+          organizationId,
+          supplierId: supplier.id,
+          purchaseId: purchase.id,
+          paymentDate: new Date('2026-11-06T00:00:00.000Z'),
+          amount: 400,
+          paymentMethodId: cash.id,
+          createdById: tenant.owner.id,
+        },
+      });
     };
     await seed(alpha, 'Alfa');
     await seed(beta, 'Beta');
@@ -317,6 +332,27 @@ describe('el Excel de cada reporte por HTTP (#631)', { timeout: 60_000 }, () => 
 
   describe('paridad con el reporte en JSON', () => {
     const num = (value: ExcelJS.CellValue) => Number(value);
+
+    it('entradas y salidas de dinero: gastos, pagos a proveedores, salidas y neto', async () => {
+      const { summary, data } = await json('financial/cash-flow', RANGE);
+      const { rows, headers } = await openSheet((await download('financial/cash-flow', RANGE)).body as Buffer);
+      expect(headers).toEqual(['Período', 'Entradas', 'Gastos', 'Pagos a proveedores', 'Salidas', 'Neto']);
+      expect(summary).toMatchObject({ expenseOutflows: 700, supplierPaymentOutflows: 400, cashOutflows: 1_100 });
+      data.forEach((item: Record<string, number | string>, index: number) => {
+        expect(rows[index]).toMatchObject({ 'Período': item.period });
+        expect(num(rows[index]!['Entradas'])).toBe(item.inflows);
+        expect(num(rows[index]!['Gastos'])).toBe(item.expenseOutflows);
+        expect(num(rows[index]!['Pagos a proveedores'])).toBe(item.supplierPaymentOutflows);
+        expect(num(rows[index]!['Salidas'])).toBe(item.outflows);
+        expect(num(rows[index]!['Neto'])).toBe(item.net);
+      });
+      const total = rows[data.length]!;
+      expect(total).toMatchObject({ 'Período': 'Total' });
+      expect(num(total['Gastos'])).toBe(700);
+      expect(num(total['Pagos a proveedores'])).toBe(400);
+      expect(num(total['Salidas'])).toBe(summary.cashOutflows);
+      expect(num(total['Neto'])).toBe(summary.netCashFlow);
+    });
 
     it('ventas por producto', async () => {
       const { data } = await json('sales/by-product', RANGE);

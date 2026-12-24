@@ -196,22 +196,33 @@ export async function financialCashFlow({ tx, actor }: SheetContext, range: Repo
   const report = await getCashFlowReport(tx, actor, inRange(range));
   const { summary } = report;
   return sheet('financial.cash_flow', 'financialCashFlow', {
-    sheetName: 'Flujo de Caja',
-    fileSlug: 'flujo-caja',
-    formats: { entradas: 'cop', salidas: 'cop', flujo_neto: 'cop' },
+    sheetName: 'Entradas y salidas',
+    fileSlug: 'entradas-y-salidas-de-dinero',
+    formats: { entradas: 'cop', gastos: 'cop', pagos_proveedores: 'cop', salidas: 'cop', neto: 'cop' },
     rows: [
       ...report.data.map((row) => ({
         periodo: row.period,
         entradas: row.inflows,
+        gastos: row.expenseOutflows,
+        pagos_proveedores: row.supplierPaymentOutflows,
         salidas: row.outflows,
-        flujo_neto: row.net,
+        neto: row.net,
       })),
-      { periodo: 'Total', entradas: summary.cashInflows, salidas: summary.cashOutflows, flujo_neto: summary.netCashFlow },
+      {
+        periodo: 'Total',
+        entradas: summary.cashInflows,
+        gastos: summary.expenseOutflows,
+        pagos_proveedores: summary.supplierPaymentOutflows,
+        salidas: summary.cashOutflows,
+        neto: summary.netCashFlow,
+      },
       ...summary.outflowsByMethod.map((method) => ({
         periodo: `Salidas: ${method.method}`,
         entradas: null,
+        gastos: null,
+        pagos_proveedores: null,
         salidas: method.amount,
-        flujo_neto: null,
+        neto: null,
       })),
     ],
   });

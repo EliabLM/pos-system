@@ -98,7 +98,7 @@ const cases = {
   'Actividad de clientes (1 año)': () => m.reports.getCustomerActivitySegments(year),
   'Pérdidas y ganancias (1 año)': () => m.reports.getProfitLossReport(fin),
   'Rentabilidad (1 año)': () => m.reports.getProfitabilityReport(fin),
-  'Flujo de caja (1 año)': () => m.reports.getCashFlowReport(fin),
+  'Entradas y salidas de dinero (1 año)': () => m.reports.getCashFlowReport(fin),
 };
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];

@@ -20,7 +20,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-test('P0 — un gasto de hoy aparece en las salidas del Flujo de caja y baja el neto en su monto', async ({ page }) => {
+test('P0 — un gasto y un pago a proveedor de hoy aparecen en las salidas de Entradas y salidas de dinero y bajan el neto', async ({ page }) => {
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);
   await page.goto('/dashboard/reports/financial/cash-flow');
@@ -47,4 +47,36 @@ test('P0 — un gasto de hoy aparece en las salidas del Flujo de caja y baja el 
   await expect(page.getByTestId('cash-flow-outflows')).toHaveText(money.format(7_545_000));
   expect(await amountOf(page, 'cash-flow-net')).toBe(netBefore - 45_000);
   await expect(methods.getByRole('listitem').filter({ hasText: 'Efectivo' })).toContainText(money.format(45_000));
+
+  const cash = await db.paymentMethod.findFirstOrThrow({
+    where: { organizationId: business.organizationId, name: 'Efectivo' },
+  });
+  const supplier = await db.supplier.create({ data: { organizationId: business.organizationId, name: 'Calzado Andino' } });
+  const purchase = await db.purchase.create({
+    data: {
+      organizationId: business.organizationId,
+      supplierId: supplier.id,
+      purchaseNumber: 'E2E-ESD-1',
+      total: 500_000,
+      status: 'RECEIVED',
+    },
+  });
+  await db.supplierPayment.create({
+    data: {
+      organizationId: business.organizationId,
+      supplierId: supplier.id,
+      purchaseId: purchase.id,
+      paymentDate: new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())}T00:00:00.000Z`),
+      amount: 120_000,
+      paymentMethodId: cash.id,
+      createdById: business.userId,
+    },
+  });
+
+  await page.goto('/dashboard/reports/financial/cash-flow');
+  await expect(page.getByTestId('cash-flow-expenses')).toHaveText(money.format(7_545_000));
+  await expect(page.getByTestId('cash-flow-supplier-payments')).toHaveText(money.format(120_000));
+  await expect(page.getByTestId('cash-flow-outflows')).toHaveText(money.format(7_665_000));
+  expect(await amountOf(page, 'cash-flow-net')).toBe(netBefore - 45_000 - 120_000);
+  await expect(page.getByText('Flujo de caja', { exact: false })).toHaveCount(0);
 });

@@ -97,8 +97,10 @@ export const REPORT_COLUMNS = {
   financialCashFlow: {
     periodo: 'Período',
     entradas: 'Entradas',
+    gastos: 'Gastos',
+    pagos_proveedores: 'Pagos a proveedores',
     salidas: 'Salidas',
-    flujo_neto: 'Flujo Neto',
+    neto: 'Neto',
   },
   financialProfitability: {
     producto: 'Producto',

@@ -14,7 +14,7 @@ const rows = [];
 const report = { data: [] };
 const cashFlow = {
   data: [],
-  summary: { cashInflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
+  summary: { cashInflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
 };
 const profitLoss = {
   data: [],

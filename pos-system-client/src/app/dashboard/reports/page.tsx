@@ -117,7 +117,7 @@ const reportCategories: ReportCategory[] = [
   {
     id: 'financial',
     title: 'Reportes Financieros',
-    description: 'Estado de resultados, rentabilidad y flujo de caja',
+    description: 'Estado de resultados, rentabilidad y entradas y salidas de dinero',
     icon: IconCash,
     reports: [
       {
@@ -138,8 +138,8 @@ const reportCategories: ReportCategory[] = [
       },
       {
         id: 'cash-flow',
-        title: 'Flujo de Caja',
-        description: 'Ingresos y egresos de efectivo',
+        title: 'Entradas y salidas de dinero',
+        description: 'Cobros, gastos y pagos a proveedores',
         icon: IconWallet,
         href: '/dashboard/reports/financial/cash-flow',
         category: 'financial',
