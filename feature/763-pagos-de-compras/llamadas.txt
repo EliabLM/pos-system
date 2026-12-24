@@ -1,0 +1,48 @@
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  (Idempotency-Key: ***)  cookie: ***
+> {"paymentDate":"2026-12-12","amount":1000000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","notes":"Pago inicial"}
+< 201
+{"payment":{"id":"01a2a87e-4ea4-7d92-a055-24d0b81e708a","paymentDate":"2026-12-12","amount":1000000,"paymentMethod":{"id":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","name":"Transferencia","type":"TRANSFER"},"notes":"Pago inicial","createdBy":{"id":"01a2a87d-a449-74ea-8937-0bc6a4891b77","name":"Olga Propietaria"},"createdAt":"2026-12-24T14:39:39.683Z"},"purchase":{"id":"01a2a87e-4a3c-7456-92f8-816c409e0a64","purchaseNumber":"COMP-20261224-0001","status":"RECEIVED","total":3400000,"purchaseDate":"2026-12-24T14:39:38.554Z","receivedDate":"2026-12-24T14:39:39.130Z","notes":null,"supplier":{"id":"01a2a87e-47d0-7de1-b14d-2eb2e1b77f98","name":"Distribuidora La Sabana","contactName":null,"taxId":null,"email":null},"items":[{"id":"01a2a87e-4a3f-7777-b8d9-aa39e0cb60cd","productId":"01a2a87d-a4b9-7fb6-b0d7-9ba885508ab3","productName":"Producto A","quantity":20,"unitCost":150000,"subtotal":3000000},{"id":"01a2a87e-4a3f-7bb9-8cbc-571c68cf135d","productId":"01a2a87d-a4bb-79de-91c2-ac72cb309bf7","productName":"Producto B","quantity":4,"unitCost":100000,"subtotal":400000}],"paid":1000000,"balance":2400000,"paymentStatus":"OWING","payments":[{"id":"01a2a87e-4ea4-7d92-a055-24d0b81e708a","paymentDate":"2026-12-12","amount":1000000,"paymentMethod":{"id":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","name":"Transferencia","type":"TRANSFER"},"notes":"Pago inicial","createdBy":{"id":"01a2a87d-a449-74ea-8937-0bc6a4891b77","name":"Olga Propietaria"},"createdAt":"2026-12-24T14:39:39.683Z"}],"createdAt":"2026-12-24T14:39:38.525Z","updatedAt":"2026-12-24T14:39:39.101Z"}}
+
+GET /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64  cookie: ***
+< 200
+{"id":"01a2a87e-4a3c-7456-92f8-816c409e0a64","purchaseNumber":"COMP-20261224-0001","status":"RECEIVED","total":3400000,"purchaseDate":"2026-12-24T14:39:38.554Z","receivedDate":"2026-12-24T14:39:39.130Z","notes":null,"supplier":{"id":"01a2a87e-47d0-7de1-b14d-2eb2e1b77f98","name":"Distribuidora La Sabana","contactName":null,"taxId":null,"email":null},"items":[{"id":"01a2a87e-4a3f-7777-b8d9-aa39e0cb60cd","productId":"01a2a87d-a4b9-7fb6-b0d7-9ba885508ab3","productName":"Producto A","quantity":20,"unitCost":150000,"subtotal":3000000},{"id":"01a2a87e-4a3f-7bb9-8cbc-571c68cf135d","productId":"01a2a87d-a4bb-79de-91c2-ac72cb309bf7","productName":"Producto B","quantity":4,"unitCost":100000,"subtotal":400000}],"paid":1000000,"balance":2400000,"paymentStatus":"OWING","payments":[{"id":"01a2a87e-4ea4-7d92-a055-24d0b81e708a","paymentDate":"2026-12-12","amount":1000000,"paymentMethod":{"id":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","name":"Transferencia","type":"TRANSFER"},"notes":"Pago inicial","createdBy":{"id":"01a2a87d-a449-74ea-8937-0bc6a4891b77","name":"Olga Propietaria"},"createdAt":"2026-12-24T14:39:39.683Z"}],"createdAt":"2026-12-24T14:39:38.525Z","updatedAt":"2026-12-24T14:39:39.101Z"}
+
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  (Idempotency-Key: ***)  cookie: ***
+> {"amount":9000000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098"}
+< 422
+{"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"El pago supera el saldo por pagar de la compra: $ 2.400.000"}
+
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  (Idempotency-Key: ***)  cookie: ***
+> {"paymentDate":"2026-12-25","amount":100000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098"}
+< 422
+{"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"La fecha del pago no puede ser futura"}
+
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  (Idempotency-Key: ***)  cookie: ***
+> {"amount":100000,"paymentMethodId":"01a2a87e-3c0f-767f-a1d2-28dd4fdd7a49"}
+< 422
+{"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"Un pago a proveedor no se hace a crédito"}
+
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  cookie: ***
+> {"amount":100000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098"}
+< 422
+{"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"Revisa los campos indicados","errors":[{"field":"Idempotency-Key","message":"Es obligatoria en las operaciones que escriben: envía un UUID por intento"}]}
+
+POST /api/v1/purchases/01a2a87e-5e9b-7e03-8cec-72f5cddf2498/payments  (Idempotency-Key: ***)  cookie: ***
+> {"amount":200000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","notes":"Anticipo"}
+< 201
+{"payment":{"id":"01a2a87e-603c-7644-b125-989077abf7ef","paymentDate":"2026-12-24","amount":200000,"paymentMethod":{"id":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","name":"Transferencia","type":"TRANSFER"},"notes":"Anticipo","createdBy":{"id":"01a2a87d-a449-74ea-8937-0bc6a4891b77","name":"Olga Propietaria"},"createdAt":"2026-12-24T14:39:44.188Z"},"purchase":{"id":"01a2a87e-5e9b-7e03-8cec-72f5cddf2498","purchaseNumber":"COMP-20261224-0003","status":"PENDING","total":511200,"purchaseDate":"2026-12-24T14:39:43.771Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2a87e-47d0-7de1-b14d-2eb2e1b77f98","name":"Distribuidora La Sabana","contactName":null,"taxId":null,"email":null},"items":[{"id":"01a2a87e-5e9d-75cd-8ad2-7f07caea2b55","productId":"01a2a87d-a4b9-7fb6-b0d7-9ba885508ab3","productName":"Producto A","quantity":2,"unitCost":255600,"subtotal":511200}],"paid":200000,"balance":0,"paymentStatus":null,"payments":[{"id":"01a2a87e-603c-7644-b125-989077abf7ef","paymentDate":"2026-12-24","amount":200000,"paymentMethod":{"id":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098","name":"Transferencia","type":"TRANSFER"},"notes":"Anticipo","createdBy":{"id":"01a2a87d-a449-74ea-8937-0bc6a4891b77","name":"Olga Propietaria"},"createdAt":"2026-12-24T14:39:44.188Z"}],"createdAt":"2026-12-24T14:39:43.769Z","updatedAt":"2026-12-24T14:39:43.771Z"}}
+
+POST /api/v1/purchases/01a2a87e-5e9b-7e03-8cec-72f5cddf2498/cancel  cookie: ***
+> {"reason":"El proveedor no tiene"}
+< 409
+{"type":"urn:pos-agil:problem:conflict","title":"Conflicto","status":409,"detail":"La compra tiene pagos registrados. Para cancelarla, primero borra sus pagos"}
+
+POST /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64/payments  (Idempotency-Key: ***)  cookie: ***
+> {"amount":100000,"paymentMethodId":"01a2a87d-a48b-7f8b-9479-f24dd1f2e098"}
+< 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+
+GET /api/v1/purchases/01a2a87e-4a3c-7456-92f8-816c409e0a64  cookie: ***
+< 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+
