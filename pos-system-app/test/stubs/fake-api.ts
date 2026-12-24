@@ -1322,7 +1322,14 @@ export function fakeApi() {
         const found = api.purchases.find((item) => item.id === receiveId);
         if (!found) return problem(404, 'Compra no encontrada');
         if (found.status !== 'PENDING') return problem(409, 'Solo se pueden recibir compras pendientes');
-        const stored: Purchase = { ...found, status: 'RECEIVED', receivedDate: '2026-12-11T15:00:00.000Z' };
+        const balance = found.total - found.paid;
+        const stored: Purchase = {
+          ...found,
+          status: 'RECEIVED',
+          receivedDate: '2026-12-11T15:00:00.000Z',
+          balance,
+          paymentStatus: balance > 0 ? 'OWING' : 'PAID',
+        };
         const received = { ...stored, belowCost: api.receiveBelowCost };
         api.purchases = api.purchases.map((item) => (item.id === stored.id ? stored : item));
         for (const item of received.items) moveStock(item.productId, (stock) => stock + item.quantity);
@@ -1510,6 +1517,10 @@ export function fakeApi() {
       notes: body.notes ?? null,
       supplier: { id: supplier.id, name: supplier.name, contactName: null, taxId: null, email: null },
       items,
+      paid: 0,
+      balance: 0,
+      paymentStatus: null,
+      payments: [],
       createdAt: '2026-12-21T15:00:00.000Z',
       updatedAt: '2026-12-21T15:00:00.000Z',
     };
@@ -2179,7 +2190,7 @@ export const assistantConnection = (id: string, fields: Partial<AssistantConnect
   ...fields,
 });
 
-const toPurchaseSummary = ({ items, notes: _notes, ...rest }: Purchase): PurchaseSummary => ({
+const toPurchaseSummary = ({ items, notes: _notes, payments: _payments, ...rest }: Purchase): PurchaseSummary => ({
   ...rest,
   itemCount: items.length,
 });
@@ -2206,6 +2217,10 @@ export const purchase = (
     unitCost: line.unitCost,
     subtotal: line.quantity * line.unitCost,
   })),
+  paid: 0,
+  balance: 0,
+  paymentStatus: null,
+  payments: [],
   createdAt: '2026-12-10T15:00:00.000Z',
   updatedAt: '2026-12-10T15:00:00.000Z',
   ...fields,
