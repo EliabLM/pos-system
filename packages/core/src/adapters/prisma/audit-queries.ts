@@ -71,6 +71,7 @@ type AuditReadDb = Pick<
   | 'expenseCategory'
   | 'systemConfig'
   | 'purchase'
+  | 'supplierPayment'
   | 'organization'
   | 'cashShift'
 >;
@@ -296,6 +297,13 @@ async function linkOf(db: AuditReadDb, actor: Actor, row: Row): Promise<AuditLin
     ['product', values.productId],
     ['purchase', values.purchaseId],
   ];
+  if (row.targetType === 'supplier_payment' && typeof row.targetId === 'string' && UUID.test(row.targetId)) {
+    const payment = await db.supplierPayment.findFirst({
+      where: { id: row.targetId, organizationId: actor.organizationId },
+      select: { purchaseId: true },
+    });
+    candidates.push(['purchase', payment?.purchaseId]);
+  }
   for (const [type, id] of candidates) {
     if (typeof id !== 'string' || !UUID.test(id) || !LINKED.some((linked) => linked === type)) continue;
     const where = { id, organizationId: actor.organizationId, isDeleted: false };

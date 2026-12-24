@@ -61,6 +61,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'supplier.deleted': 'Proveedor borrado',
   'purchase.created': 'Compra creada',
   'supplier_payment.created': 'Pago a proveedor registrado',
+  'supplier_payment.updated': 'Pago a proveedor modificado',
+  'supplier_payment.deleted': 'Pago a proveedor borrado',
   'stock_movement.created': 'Movimiento de stock',
   'stock_movement.deleted': 'Movimiento de stock borrado',
   'store.created': 'Tienda creada',
@@ -242,12 +244,24 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'purchase.created':
       return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
     case 'supplier_payment.created':
+    case 'supplier_payment.deleted': {
+      const values = entry.event === 'supplier_payment.deleted' ? before : after;
       return [
-        `${text(after.purchaseNumber)} por ${amount(after.amount)}`,
-        text(after.paymentDate),
-        text(named(after, 'paymentMethodId', 'paymentMethod')),
-        ...(typeof after.notes === 'string' ? [after.notes] : []),
+        `${text(values.purchaseNumber)} por ${amount(values.amount)}`,
+        text(values.paymentDate),
+        text(named(values, 'paymentMethodId', 'paymentMethod')),
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
+    }
+    case 'supplier_payment.updated':
+      return [
+        ...('paymentDate' in after ? [`fecha ${text(before.paymentDate)} → ${text(after.paymentDate)}`] : []),
+        ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+        ...('paymentMethodId' in after
+          ? [`medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`]
+          : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ].join(', ');
     case 'stock_movement.created':
       return [
         `${named(after, 'productId', 'product') ?? '—'}: ${STOCK_TYPES[text(after.type)] ?? 'Movimiento'} de ${text(after.quantity)}`,
