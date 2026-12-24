@@ -12,9 +12,14 @@ import { useSupplierAccount, type SupplierAccountView } from "@/hooks/useAccount
 import { formatPurchaseMoney, purchaseStateOf } from "../../purchases/features/purchase-payments"
 import OpeningBalanceDialog from "../../purchases/features/opening-balance-dialog"
 import { debtPlanText, debtStateOf, nextDueText, paidAndDiscounted, shortDay } from "./accounts-payable"
-import PayDebtDialog, { debtTitle } from "./pay-debt-dialog"
+import { openingBalanceTitle } from "../../purchases/features/opening-balance"
+import { paymentTargetText } from "./split-payment"
+import SplitPaymentDialog from "./split-payment-dialog"
 
 type Account = SupplierAccountView
+
+const debtTitle = (debt: Pick<Account["debts"][number], "kind" | "balanceDate" | "purchaseNumber">): string =>
+  debt.kind === "OPENING_BALANCE" && debt.balanceDate ? openingBalanceTitle(debt.balanceDate) : debt.purchaseNumber
 
 const dayOf = (iso: string) => shortDay(iso.slice(0, 10), true)
 
@@ -192,12 +197,7 @@ function Payments({ account }: { account: Account }) {
                 <span className="font-medium">{shortDay(payment.paymentDate, true)}</span>
                 <span className="text-right font-medium tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
                 <span className="min-w-0 break-words text-muted-foreground">
-                  {payment.paymentMethod.name} ·{" "}
-                  {payment.advance
-                    ? `Anticipo ${payment.purchaseNumber}`
-                    : payment.kind === "OPENING_BALANCE" && payment.balanceDate
-                      ? `Saldo inicial ${shortDay(payment.balanceDate)}`
-                      : payment.purchaseNumber}
+                  {payment.paymentMethod.name} · {paymentTargetText(payment)}
                 </span>
               </Link>
             ))}
@@ -321,7 +321,13 @@ export default function SupplierAccountScreen({ supplierId }: { supplierId: stri
       </div>
       {account.discounts.length > 0 && <Discounts account={account} />}
 
-      <PayDebtDialog debts={account.debts} open={paying} onOpenChange={setPaying} />
+      <SplitPaymentDialog
+        supplier={{ id: supplier.id, name: supplier.name }}
+        balance={account.balance}
+        open={paying}
+        onOpenChange={setPaying}
+        refreshBalance={async () => (await refetch()).data?.balance}
+      />
       <OpeningBalanceDialog
         supplier={{ id: supplier.id, name: supplier.name }}
         open={annotating}

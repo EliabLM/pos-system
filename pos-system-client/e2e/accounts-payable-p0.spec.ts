@@ -60,7 +60,7 @@ test('P0 — el propietario descarga sus cuentas por pagar en Excel', async ({ p
   await expect(page.getByTestId('payable-excel')).toBeEnabled();
 });
 
-test('P0 — el propietario ve lo que debe, abre un proveedor y le paga la parte vencida', async ({ page }) => {
+test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago entre sus compras', async ({ page }) => {
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);
 
@@ -84,20 +84,24 @@ test('P0 — el propietario ve lo que debe, abre un proveedor y le paga la parte
   await expect(page.getByTestId('supplier-other')).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Registrar pago' }).click();
-  const picker = page.getByRole('dialog', { name: 'Registrar pago' });
-  await picker.getByRole('radio', { name: /CXP-1/ }).click();
-  await picker.getByRole('button', { name: 'Continuar' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Registrar pago' });
-  await dialog.getByLabel('Monto').fill('1000000');
+  const dialog = page.getByRole('dialog', { name: `Registrar pago a ${SABANA}` });
+  await dialog.getByLabel('Monto').fill('1200000');
   await dialog.getByRole('combobox', { name: 'Medio de pago' }).click();
   await page.getByRole('option', { name: 'Efectivo' }).click();
-  await dialog.getByRole('button', { name: 'Guardar pago' }).click();
-  await expect(page.getByText(/Pago registrado\. Saldo: \$\s0\./)).toBeVisible();
+  const lines = dialog.getByTestId('split-line');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).toContainText('CXP-1');
+  expect(pesos(await lines.first().textContent())).toContain('$ 1.000.000$ 0');
+  await expect(lines.last()).toContainText('CXP-2');
+  expect(pesos(await lines.last().textContent())).toContain('$ 200.000$ 300.000');
+  await dialog.getByRole('button', { name: 'Registrar pago' }).click();
+  await expect(page.getByText(/Pago registrado: 2 pagos, uno en cada compra\. Saldo: \$\s300\.000\./)).toBeVisible();
+  await expect(page.getByTestId('supplier-payment-line').filter({ hasText: '(repartido)' })).toHaveCount(2);
 
   await page.getByRole('link', { name: 'Cuentas por pagar' }).first().click();
-  await expect.poll(async () => pesos(await page.getByTestId('payable-total').textContent())).toBe('$ 900.000');
+  await expect.poll(async () => pesos(await page.getByTestId('payable-total').textContent())).toBe('$ 700.000');
   expect(pesos(await page.getByTestId('payable-overdue').textContent())).toBe('$ 0');
-  expect(await db.supplierPayment.count({ where: { organizationId: business.organizationId, isDeleted: false } })).toBe(1);
+  expect(await db.supplierPayment.count({ where: { organizationId: business.organizationId, isDeleted: false } })).toBe(2);
 });
 
 test('P0 — el administrador no ve la entrada y la pantalla lo devuelve al panel', async ({ page }) => {
