@@ -21,7 +21,7 @@ const supplierInclude = {
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 10,
   },
-  _count: { select: { purchases: true } },
+  _count: { select: { purchases: { where: { isDeleted: false } } } },
 } satisfies Prisma.SupplierInclude;
 
 export interface SupplierFilters {
@@ -213,7 +213,7 @@ export async function createSupplier(db: SupplierWriteDb, actor: Actor, input: N
 
 async function findLive(db: Pick<PrismaClient, 'supplier'>, actor: Actor, id: string) {
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
-  const existing = await db.supplier.findFirst({ where, include: { _count: { select: { purchases: true } } } });
+  const existing = await db.supplier.findFirst({ where, include: { _count: { select: { purchases: { where: { isDeleted: false } } } } } });
   if (!existing) throw notFound();
   return { where, existing };
 }

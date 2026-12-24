@@ -380,6 +380,27 @@ describe('deudas que el negocio ya tenía por HTTP', () => {
         'No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.',
       );
     });
+
+    it('un saldo inicial borrado ya no impide borrar el proveedor', async () => {
+      const books = await booksFor(alpha);
+      const id = await opened({}, books);
+
+      const removed = await send('delete', OPENING_BALANCE, owner, { id });
+      const res = await send('delete', SUPPLIER, owner, { id: books.supplierId });
+
+      expect(removed.status).toBe(200);
+      expect(res.status).toBe(200);
+    });
+
+    it('en la Bitácora enlaza al saldo inicial con el nombre del proveedor, no con su número', async () => {
+      const id = await opened();
+      const [entry] = await auditOf('opening_balance.created', id);
+      const supplier = await db.supplier.findUniqueOrThrow({ where: { id: alphaBooks.supplierId } });
+
+      const res = await send('get', '/api/v1/audit-logs/{id}', owner, { id: entry?.id ?? '' });
+
+      expect(res.body.link).toEqual({ type: 'purchase', id, label: supplier.name, kind: 'OPENING_BALANCE' });
+    });
   });
 
   describe('Todavía la debo', () => {

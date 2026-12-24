@@ -37,6 +37,7 @@ export interface AuditLink {
   type: 'sale' | 'product' | 'purchase';
   id: string;
   label: string;
+  kind?: 'OPENING_BALANCE';
 }
 
 export interface AuditEntryDetail extends AuditEntryView {
@@ -314,7 +315,13 @@ async function linkOf(db: AuditReadDb, actor: Actor, row: Row): Promise<AuditLin
       const product = await db.product.findFirst({ where, select: { name: true } });
       if (product) return { type: 'product', id, label: product.name };
     } else {
-      const purchase = await db.purchase.findFirst({ where, select: { purchaseNumber: true } });
+      const purchase = await db.purchase.findFirst({
+        where,
+        select: { purchaseNumber: true, kind: true, supplier: { select: { name: true } } },
+      });
+      if (purchase?.kind === 'OPENING_BALANCE') {
+        return { type: 'purchase', id, label: purchase.supplier.name, kind: purchase.kind };
+      }
       if (purchase) return { type: 'purchase', id, label: purchase.purchaseNumber };
     }
   }

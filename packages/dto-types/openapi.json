@@ -18792,7 +18792,12 @@
                   },
                   "label": {
                     "type": "string",
-                    "description": "El número de la venta o de la compra, o el nombre del producto"
+                    "description": "El número de la venta o de la compra, el nombre del producto o, en un saldo inicial, el nombre del proveedor"
+                  },
+                  "kind": {
+                    "description": "Solo en un saldo inicial: `OPENING_BALANCE`; una compra no lo trae",
+                    "type": "string",
+                    "const": "OPENING_BALANCE"
                   }
                 },
                 "required": [

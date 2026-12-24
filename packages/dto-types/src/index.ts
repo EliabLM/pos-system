@@ -2373,8 +2373,13 @@ export interface components {
                 /** @enum {string} */
                 type: "sale" | "product" | "purchase";
                 id: string;
-                /** @description El número de la venta o de la compra, o el nombre del producto */
+                /** @description El número de la venta o de la compra, el nombre del producto o, en un saldo inicial, el nombre del proveedor */
                 label: string;
+                /**
+                 * @description Solo en un saldo inicial: `OPENING_BALANCE`; una compra no lo trae
+                 * @constant
+                 */
+                kind?: "OPENING_BALANCE";
             } | null;
         };
         BusinessSetting: {

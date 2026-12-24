@@ -60,7 +60,13 @@ const auditLogDetail = component(
       .object({
         type: z.enum(['sale', 'product', 'purchase']),
         id: z.string(),
-        label: z.string().describe('El número de la venta o de la compra, o el nombre del producto'),
+        label: z
+          .string()
+          .describe('El número de la venta o de la compra, el nombre del producto o, en un saldo inicial, el nombre del proveedor'),
+        kind: z
+          .literal('OPENING_BALANCE')
+          .optional()
+          .describe('Solo en un saldo inicial: `OPENING_BALANCE`; una compra no lo trae'),
       })
       .nullable()
       .describe('La venta, el producto o la compra afectada; `null` si el registro no tiene una o ya no existe'),
