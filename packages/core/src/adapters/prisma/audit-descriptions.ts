@@ -63,6 +63,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'supplier_payment.created': 'Pago a proveedor registrado',
   'supplier_payment.updated': 'Pago a proveedor modificado',
   'supplier_payment.deleted': 'Pago a proveedor borrado',
+  'payment_plan.created': 'Plan de pagos definido',
+  'payment_plan.updated': 'Plan de pagos cambiado',
+  'payment_plan.removed': 'Plan de pagos quitado',
   'stock_movement.created': 'Movimiento de stock',
   'stock_movement.deleted': 'Movimiento de stock borrado',
   'store.created': 'Tienda creada',
@@ -173,6 +176,13 @@ const ENTITY_EVENT = /^(product|category|brand|unit_measure|payment_method|selle
 const nameIn = (names: ReadonlyMap<string, string> | undefined, value: unknown, fallback: unknown) =>
   (typeof value === 'string' && names?.get(value)) || (typeof fallback === 'string' ? fallback : null);
 
+const PLAN_FREQUENCIES: Record<string, string> = { ONCE: 'Una sola vez', WEEKLY: 'Semanal', BIWEEKLY: 'Quincenal', MONTHLY: 'Mensual' };
+
+const planText = (values: Values): string =>
+  values.frequency === 'ONCE'
+    ? `Una sola vez el ${text(values.firstDate)}`
+    : `${PLAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`;
+
 const STOCK_TYPES: Record<string, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
 
 export const costChangeProductIds = (newValues: unknown): string[] => {
@@ -262,6 +272,11 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
       ].join(', ');
+    case 'payment_plan.created':
+    case 'payment_plan.updated':
+      return `${text(after.purchaseNumber)} · ${planText(after)}`;
+    case 'payment_plan.removed':
+      return text(before.purchaseNumber);
     case 'stock_movement.created':
       return [
         `${named(after, 'productId', 'product') ?? '—'}: ${STOCK_TYPES[text(after.type)] ?? 'Movimiento'} de ${text(after.quantity)}`,

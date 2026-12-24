@@ -105,6 +105,9 @@ export const FIELD_LABELS: Record<string, string> = {
   closedBy: 'Cerró',
   openedAt: 'Abierto el',
   paymentDate: 'Fecha del pago',
+  frequency: 'Frecuencia',
+  installmentAmount: 'Valor de la cuota',
+  firstDate: 'Primera fecha',
   items: 'Productos',
   payments: 'Pagos',
   shortages: 'Faltantes de stock',
@@ -133,6 +136,7 @@ const MONEY_KEYS = new Set([
   'subtotal',
   'total',
   'amount',
+  'installmentAmount',
   'base',
   'proposedBase',
   'baseDifference',
@@ -167,6 +171,10 @@ const ENUM_LABELS: Record<string, string> = {
   IN: 'Entrada',
   OUT: 'Salida',
   ADJUSTMENT: 'Ajuste',
+  ONCE: 'Una sola vez',
+  WEEKLY: 'Semanal',
+  BIWEEKLY: 'Quincenal',
+  MONTHLY: 'Mensual',
 };
 
 const LOGIN_FAILURES: Record<string, string> = {

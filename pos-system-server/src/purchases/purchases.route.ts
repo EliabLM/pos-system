@@ -15,6 +15,8 @@ import {
   type PurchaseWithRelations,
   type ReceivedPurchase,
 } from '@pos/core/purchases';
+import { PAYMENT_PLAN_FREQUENCIES } from '@pos/core/payment-plan';
+import { removePurchasePaymentPlan, setPurchasePaymentPlan } from '@pos/core/payment-plans';
 import { purchasePayable } from '@pos/core/purchase-payable';
 import {
   deletePurchasePayment,
@@ -47,6 +49,48 @@ const payableShape = {
     .number()
     .describe('Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0'),
   paymentStatus: paymentStatusSchema,
+  overdue: z
+    .number()
+    .describe('Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0'),
+};
+
+const frequencySchema = z
+  .enum(PAYMENT_PLAN_FREQUENCIES)
+  .describe('`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)');
+
+const planSchema = component(
+  'PaymentPlan',
+  z.object({
+    frequency: frequencySchema,
+    installmentAmount: z.number().nullable().describe('Valor de cada cuota; la última es lo que reste. `null` si es una sola vez'),
+    firstDate: z.iso.date().describe('Día de la primera cuota (AAAA-MM-DD); puede ser pasado'),
+  }),
+  'Plan de pagos: solo la regla; las cuotas se calculan',
+);
+
+const installmentSchema = component(
+  'PaymentPlanInstallment',
+  z.object({
+    number: z.int(),
+    dueDate: z.iso.date().describe('Día en que vence (AAAA-MM-DD, Colombia)'),
+    amount: z.number().describe('Valor de la cuota'),
+    pending: z.number().describe('Lo que falta por cubrir de esta cuota'),
+    status: z
+      .enum(['PAID', 'OVERDUE', 'UPCOMING'])
+      .describe('`PAID` cubierta, `OVERDUE` vencida (su día ya terminó y le falta algo), `UPCOMING` por venir'),
+  }),
+  'Cuota calculada de un plan de pagos',
+);
+
+const planShape = {
+  plan: planSchema.nullable().describe('El plan de pagos, o `null` si se paga cuando se pueda'),
+  installments: z
+    .array(installmentSchema)
+    .describe('Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero'),
+  nextInstallment: z
+    .object({ dueDate: z.iso.date(), amount: z.number().describe('Lo que falta de esa cuota') })
+    .nullable()
+    .describe('La próxima cuota por venir, o `null`'),
 };
 
 const supplierPaymentSchema = component(
@@ -104,6 +148,7 @@ const purchaseSchema = component(
     supplier: supplierDetail,
     items: z.array(purchaseItem),
     ...payableShape,
+    ...planShape,
     payments: z.array(supplierPaymentSchema).describe('Sus pagos, del más antiguo al más reciente por fecha'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
@@ -227,12 +272,31 @@ const paymentResult = component(
   'El pago registrado y la compra como quedó',
 );
 
+const planRequest = component(
+  'SetPaymentPlanRequest',
+  z.strictObject({
+    frequency: frequencySchema,
+    installmentAmount: money
+      .positive('El valor de la cuota debe ser mayor a 0')
+      .multipleOf(0.01, 'El valor de la cuota admite como mucho dos decimales')
+      .nullable()
+      .optional()
+      .describe('Valor de cada cuota en COP; obligatorio salvo en `ONCE`, que lo ignora. Como mucho 120 cuotas'),
+    firstDate: businessDay.describe('Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado'),
+  }),
+  'Plan de pagos nuevo o que reemplaza al actual; cubre el saldo por pagar de este momento',
+);
+
 const listFilters = z.object({
   status: statusSchema.optional(),
   paymentStatus: z
     .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
     .optional()
     .describe('Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago'),
+  overdue: z
+    .enum(['true', 'false'])
+    .optional()
+    .describe('Con `true`, solo las que tienen alguna cuota vencida; con `false`, solo las que no'),
   supplierId: z.uuid().optional().describe('Solo las de este proveedor'),
   from: businessDay.optional().describe('Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
@@ -283,6 +347,11 @@ const toReceived = (purchase: ReceivedPurchase): z.output<typeof receivedPurchas
   belowCost: purchase.belowCost,
 });
 
+const payableOf = (purchase: PurchaseListItem) => {
+  const { paid, balance, paymentStatus, overdue } = purchasePayable(purchase);
+  return { paid, balance, paymentStatus, overdue };
+};
+
 const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary> => ({
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
@@ -292,7 +361,7 @@ const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary>
   receivedDate: purchase.receivedDate?.toISOString() ?? null,
   supplier: purchase.supplier,
   itemCount: purchase._count.purchaseItems,
-  ...purchasePayable(purchase),
+  ...payableOf(purchase),
   createdAt: purchase.createdAt.toISOString(),
 });
 
@@ -313,8 +382,13 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     responses: { 200: { description: 'Una página de compras', schema: pageOf('PurchasePage', purchaseSummary) } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
-    const { cursor, limit, ...filters } = validate(listQuery, req.query);
-    const page = await listPurchases(prisma, actor, filters, { cursor, limit });
+    const { cursor, limit, overdue, ...filters } = validate(listQuery, req.query);
+    const page = await listPurchases(
+      prisma,
+      actor,
+      { ...filters, ...(overdue ? { overdue: overdue === 'true' } : {}) },
+      { cursor, limit },
+    );
     return { status: 200, body: { data: page.data.map(toSummary), pageInfo: { nextCursor: page.nextCursor } } };
   }),
   defineRoute({
@@ -470,6 +544,49 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
       return found;
     });
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/payment-plan',
+    operationId: 'setPurchasePaymentPlan',
+    tag: TAG,
+    summary:
+      'Definir o cambiar el plan de pagos de una compra recibida: valor de la cuota, frecuencia y primera fecha. Solo se guarda la regla; las cuotas cubren el saldo por pagar de este momento y la última es lo que reste. Queda en la Bitácora. 422 sin valor de cuota (salvo una sola vez), con fecha inválida o con más de 120 cuotas; 409 si la compra está pendiente, cancelada, pagada o sin datos de pago. Sin `Idempotency-Key`: repetirlo deja el mismo plan. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    body: planRequest,
+    problems: [409],
+    responses: { 200: { description: 'La compra con su plan y sus cuotas', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const input = validate(planRequest, req.body);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await setPurchasePaymentPlan(tx, actor, id, input);
+      return findPurchase(tx, actor, id);
+    });
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/purchases/:id/payment-plan',
+    operationId: 'removePurchasePaymentPlan',
+    tag: TAG,
+    summary:
+      'Quitar el plan de pagos de una compra: el saldo sigue sumando a lo que se debe, pero nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    responses: { 200: { description: 'La compra sin plan', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await removePurchasePaymentPlan(tx, actor, id);
+      return findPurchase(tx, actor, id);
+    });
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
     return { status: 200, body: toPurchase(purchase) };
   }),
 ];
