@@ -287,6 +287,27 @@ const planRequest = component(
   'Plan de pagos nuevo o que reemplaza al actual; cubre el saldo por pagar de este momento',
 );
 
+const receiveRequest = component(
+  'ReceivePurchaseRequest',
+  z.strictObject({
+    payment: z
+      .strictObject({
+        paymentMethodId: z.uuid().describe('Medio de pago activo de la organización; nunca uno de tipo `CREDIT`'),
+        amount: money
+          .positive('El monto debe ser mayor a 0')
+          .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+          .optional()
+          .describe('Monto en COP, con fecha de hoy; no puede pasar de lo que falta por pagar (el total menos los anticipos). Sin él, se paga todo lo que falta: «Pagada completa»'),
+      })
+      .optional()
+      .describe('Pago que se registra al recibir, sin caja ni turno. Sin él, la compra queda debiendo lo que falta'),
+    plan: planRequest
+      .optional()
+      .describe('Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan'),
+  }),
+  'Cómo se paga la compra al recibirla; opcional: sin cuerpo, queda debiendo sin plan',
+);
+
 const listFilters = z.object({
   status: statusSchema.optional(),
   paymentStatus: z
@@ -438,9 +459,11 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     operationId: 'receivePurchase',
     tag: TAG,
     summary:
-      'Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario',
+      'Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. En el mismo paso, y en la misma transacción, puede registrar el pago de lo que falta (el total menos los anticipos) y un plan de pagos que cubra lo que quede: si algo falla no queda nada. Sin cuerpo, la compra queda debiendo lo que falte, sin plan; si los anticipos cubren el total, queda pagada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 422 con un pago mayor que lo que falta, un medio de pago inactivo o de tipo crédito, o un plan inválido; 409 si no está pendiente o con un plan sobre una compra ya pagada. Solo el propietario',
     access: 'session',
     params: purchaseParams,
+    body: receiveRequest,
+    bodyOptional: true,
     idempotent: true,
     problems: [409],
     responses: { 200: { description: 'La compra recibida', schema: receivedPurchaseSchema } },
@@ -448,9 +471,10 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const key = idempotencyKeyOf(req);
     const { id } = validate(purchaseParams, req.params);
-    return runIdempotent(prisma, actor, { key, operation: 'receivePurchase', payload: { id } }, async (tx) => ({
+    const terms = validate(receiveRequest, req.body ?? {});
+    return runIdempotent(prisma, actor, { key, operation: 'receivePurchase', payload: { id, ...terms } }, async (tx) => ({
       status: 200 as const,
-      body: toReceived(await receivePurchase(tx, actor, id)),
+      body: toReceived(await receivePurchase(tx, actor, id, terms)),
     }));
   }),
   defineRoute({

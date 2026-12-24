@@ -38,6 +38,7 @@ interface RouteBase {
   params?: z.ZodObject;
   query?: z.ZodObject;
   body?: z.ZodObject;
+  bodyOptional?: boolean;
   upload?: UploadSpec;
   idempotent?: boolean;
   problems?: ProblemStatus[];
