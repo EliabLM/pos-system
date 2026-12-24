@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useRemovePaymentPlan, useSetPaymentPlan, type PurchaseDetail } from "@/hooks/usePurchases"
+import { purchaseName } from "./opening-balance"
 import { cn } from "@/lib/utils"
 import { planErrors, planPreview, type PaymentPlanFrequency } from "./payment-plan"
 import PlanFields from "./plan-fields"
@@ -68,7 +69,7 @@ function PaymentPlanForm({ purchase, onOpenChange }: Omit<PaymentPlanDialogProps
     setServerError(null)
     try {
       await remove.mutateAsync()
-      toast.success("Plan de pagos quitado. La compra sigue sumando a lo que debes, sin vencer.")
+      toast.success(`Plan de pagos quitado. ${purchaseName(purchase).subject} sigue sumando a lo que debes, sin vencer.`)
       onOpenChange(false)
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "No se pudo quitar el plan")
@@ -81,7 +82,7 @@ function PaymentPlanForm({ purchase, onOpenChange }: Omit<PaymentPlanDialogProps
         <DialogHeader>
           <DialogTitle>Plan de pagos</DialogTitle>
           <DialogDescription>
-            {purchase.purchaseNumber} · cubre el saldo de hoy: {formatPurchaseMoney(purchase.balance)}
+            {purchaseName(purchase).reference} · cubre el saldo de hoy: {formatPurchaseMoney(purchase.balance)}
           </DialogDescription>
         </DialogHeader>
 

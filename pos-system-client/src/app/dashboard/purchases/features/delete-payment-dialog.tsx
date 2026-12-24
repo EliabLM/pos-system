@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useDeletePurchasePayment, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
+import { purchaseName } from "./opening-balance"
 import { reopenedInstallments, reopenedText } from "./payment-plan"
 import { day } from "./purchase-days"
 import { balanceAfterDelete, formatPurchaseMoney } from "./purchase-payments"
@@ -59,8 +60,7 @@ export default function DeletePaymentDialog({ purchase, payment, onOpenChange }:
               <strong className="shrink-0 tabular-nums">{formatPurchaseMoney(payment.amount)}</strong>
             </div>
             <p className="text-sm text-muted-foreground">
-              {advance ? "Lo que falta por pagar de " : "El saldo de "}
-              {purchase.purchaseNumber} vuelve a{" "}
+              {advance ? `Lo que falta por pagar de ${purchase.purchaseNumber}` : purchaseName(purchase).balanceOf} vuelve a{" "}
               {formatPurchaseMoney(balanceAfterDelete(purchase, payment.amount))}
               {reopened ? ` y ${reopened}` : ""}. El borrado queda en la Bitácora.
             </p>

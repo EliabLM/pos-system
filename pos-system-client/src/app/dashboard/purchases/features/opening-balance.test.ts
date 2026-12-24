@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatPurchaseMoney } from './purchase-payments';
-import { canUndoStillOwed, changedOpeningBalance, openingBalanceErrors, openingBalanceTitle } from './opening-balance';
+import {
+  canUndoStillOwed,
+  changedOpeningBalance,
+  openingBalanceErrors,
+  openingBalanceTitle,
+  purchaseName,
+} from './opening-balance';
 
 const TODAY = '2026-12-24';
 
@@ -44,4 +50,20 @@ test('Ya no la debo solo aparece en una compra marcada y sin pagos', () => {
   assert.equal(canUndoStillOwed({ stillOwed: true, payments: [] }), true);
   assert.equal(canUndoStillOwed({ stillOwed: true, payments: [{ id: 'p1' }] }), false);
   assert.equal(canUndoStillOwed({ stillOwed: false, payments: [] }), false);
+});
+
+test('los diálogos de pago y plan nombran el saldo inicial por su fecha, no por su número', () => {
+  const balance = { kind: 'OPENING_BALANCE' as const, purchaseNumber: 'SALDO-20261224-0001', balanceDate: '2026-11-30' };
+  const purchase = { kind: 'PURCHASE' as const, purchaseNumber: 'COMP-20261224-0001', balanceDate: null };
+
+  assert.deepEqual(purchaseName(balance), {
+    reference: openingBalanceTitle('2026-11-30'),
+    subject: 'El saldo inicial',
+    balanceOf: `Lo que falta del saldo inicial del ${openingBalanceTitle('2026-11-30').replace('Saldo inicial · ', '')}`,
+  });
+  assert.deepEqual(purchaseName(purchase), {
+    reference: 'COMP-20261224-0001',
+    subject: 'La compra',
+    balanceOf: 'El saldo de COMP-20261224-0001',
+  });
 });

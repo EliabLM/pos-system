@@ -49,3 +49,19 @@ export const openingBalanceTitle = (balanceDate: string): string =>
 
 export const canUndoStillOwed = (purchase: { stillOwed: boolean; payments: readonly unknown[] }): boolean =>
   purchase.stillOwed && purchase.payments.length === 0;
+
+export function purchaseName(purchase: {
+  kind: 'PURCHASE' | 'OPENING_BALANCE';
+  purchaseNumber: string;
+  balanceDate: string | null;
+}): { reference: string; subject: string; balanceOf: string } {
+  if (purchase.kind === 'OPENING_BALANCE' && purchase.balanceDate) {
+    const reference = openingBalanceTitle(purchase.balanceDate);
+    return {
+      reference,
+      subject: 'El saldo inicial',
+      balanceOf: `Lo que falta del saldo inicial del ${reference.replace('Saldo inicial · ', '')}`,
+    };
+  }
+  return { reference: purchase.purchaseNumber, subject: 'La compra', balanceOf: `El saldo de ${purchase.purchaseNumber}` };
+}
