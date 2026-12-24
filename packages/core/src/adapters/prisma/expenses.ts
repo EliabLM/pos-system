@@ -5,14 +5,12 @@ import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, toPage, type Page, type PageRequest } from '../../domain/pagination.js';
+import { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE, amountInCents } from '../../domain/money-amount.js';
 import { audit } from './audit.js';
 import { lockExpenseCategory } from './expense-categories.js';
 
 export const FUTURE_DATE_MESSAGE = 'La fecha del gasto no puede ser futura';
 export const INVALID_DATE_MESSAGE = 'La fecha del gasto no es válida';
-export const AMOUNT_MESSAGE = 'El monto debe ser mayor a 0';
-export const AMOUNT_TOO_LARGE_MESSAGE = 'El monto no puede pasar de 9.999.999.999,99';
-export const AMOUNT_DECIMALS_MESSAGE = 'El monto admite como mucho dos decimales';
 export const CREDIT_MESSAGE = 'Un gasto no se paga a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const CATEGORY_MESSAGE = 'La categoría de gasto no existe o está inactiva';
@@ -21,7 +19,7 @@ export const RANGE_MESSAGE = 'La fecha inicial no puede ser posterior a la final
 export const NO_STORE = 'none';
 export const NOT_FOUND_MESSAGE = 'El gasto no existe';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
-const MAX_CENTS = 999_999_999_999;
+export { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface NewExpense {
@@ -80,14 +78,6 @@ function expenseDay(value: string | undefined, now: Date): string {
   if (!isBusinessDay(value) || dayOf(dateOf(value)) !== value) throw new RuleError('INVALID', INVALID_DATE_MESSAGE);
   if (value > today) throw new RuleError('INVALID', FUTURE_DATE_MESSAGE);
   return value;
-}
-
-function amountInCents(amount: number): number {
-  if (!Number.isFinite(amount) || amount <= 0) throw new RuleError('INVALID', AMOUNT_MESSAGE);
-  const cents = Math.round(amount * 100);
-  if (Math.abs(cents - amount * 100) > 1e-6) throw new RuleError('INVALID', AMOUNT_DECIMALS_MESSAGE);
-  if (cents > MAX_CENTS) throw new RuleError('INVALID', AMOUNT_TOO_LARGE_MESSAGE);
-  return cents;
 }
 
 export async function recordExpense(

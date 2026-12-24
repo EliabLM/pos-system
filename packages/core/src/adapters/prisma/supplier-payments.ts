@@ -5,14 +5,12 @@ import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { paidCentsOf, payableCents, toCents } from '../../domain/purchase-payable.js';
+import { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE, amountInCents } from '../../domain/money-amount.js';
 import { audit, auditChanges } from './audit.js';
 
 const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const FUTURE_DATE_MESSAGE = 'La fecha del pago no puede ser futura';
 export const INVALID_DATE_MESSAGE = 'La fecha del pago no es válida';
-export const AMOUNT_MESSAGE = 'El monto debe ser mayor a 0';
-export const AMOUNT_TOO_LARGE_MESSAGE = 'El monto no puede pasar de 9.999.999.999,99';
-export const AMOUNT_DECIMALS_MESSAGE = 'El monto admite como mucho dos decimales';
 export const CREDIT_MESSAGE = 'Un pago a proveedor no se hace a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const CANCELLED_MESSAGE = 'No se puede pagar una compra cancelada';
@@ -21,7 +19,7 @@ export const NO_PAYMENT_DATA_MESSAGE =
 export const PAYMENT_NOT_FOUND_MESSAGE = 'El pago no existe';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const HAS_PAYMENTS_CANCEL_MESSAGE = 'La compra tiene pagos registrados. Para cancelarla, primero borra sus pagos';
-const MAX_CENTS = 999_999_999_999;
+export { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const pesos = (cents: number) => `$ ${(cents / 100).toLocaleString('es-CO')}`;
@@ -82,14 +80,6 @@ function paymentDay(value: string | undefined, now: Date): string {
   if (!isBusinessDay(value) || dayOf(dateOf(value)) !== value) throw new RuleError('INVALID', INVALID_DATE_MESSAGE);
   if (value > today) throw new RuleError('INVALID', FUTURE_DATE_MESSAGE);
   return value;
-}
-
-function amountInCents(amount: number): number {
-  if (!Number.isFinite(amount) || amount <= 0) throw new RuleError('INVALID', AMOUNT_MESSAGE);
-  if (amount > MAX_CENTS / 100) throw new RuleError('INVALID', AMOUNT_TOO_LARGE_MESSAGE);
-  const fixed = amount.toFixed(2);
-  if (Number(fixed) !== amount) throw new RuleError('INVALID', AMOUNT_DECIMALS_MESSAGE);
-  return Number(fixed.replace('.', ''));
 }
 
 async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId: string, id: string) {
