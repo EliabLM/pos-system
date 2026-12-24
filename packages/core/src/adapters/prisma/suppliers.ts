@@ -8,6 +8,8 @@ import { auditCreated, auditDeleted, auditUpdated, lockForChange, rowValues } fr
 import { isUniqueViolation } from './unique-violation.js';
 
 export const SUPPLIER_NOT_FOUND_MESSAGE = 'Proveedor no encontrado';
+export const SUPPLIER_HAS_PURCHASES_MESSAGE =
+  'No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.';
 const DUPLICATE_SUPPLIER_MESSAGE = 'Ya existe un proveedor con esos datos únicos';
 
 const notFound = () => new RuleError('NOT_FOUND', SUPPLIER_NOT_FOUND_MESSAGE);
@@ -272,13 +274,7 @@ export async function toggleSupplierActive(db: SupplierWriteDb, actor: Actor, id
 export async function deleteSupplier(db: SupplierWriteDb, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
   const { where, existing } = await findLive(db, actor, id);
-  const { purchases } = existing._count;
-  if (purchases > 0) {
-    throw new RuleError(
-      'INVALID',
-      `No se puede eliminar el proveedor porque tiene ${purchases} compra(s) asociada(s). Desactívelo en su lugar.`,
-    );
-  }
+  if (existing._count.purchases > 0) throw new RuleError('INVALID', SUPPLIER_HAS_PURCHASES_MESSAGE);
   await db.$transaction(async (tx) => {
     if (!(await lockForChange(tx, 'supplier', actor.organizationId, id))) throw notFound();
     const before = await tx.supplier.findFirst({ where });

@@ -1511,6 +1511,9 @@ export function fakeApi() {
       id: `pu-${number}`,
       purchaseNumber: number,
       status: 'PENDING',
+      kind: 'PURCHASE',
+      stillOwed: false,
+      balanceDate: null,
       total: items.reduce((sum, item) => sum + item.subtotal, 0),
       purchaseDate: body.purchaseDate ?? '2026-12-21T15:00:00.000Z',
       receivedDate: null,
@@ -1585,11 +1588,10 @@ export function fakeApi() {
       return Response.json(created, { status: 201 });
     }
     if (request.method === 'DELETE') {
-      const purchases = api.suppliersWithPurchases.get(found.id);
-      if (purchases) {
+      if (api.suppliersWithPurchases.get(found.id)) {
         return problem(
           422,
-          `No se puede eliminar el proveedor porque tiene ${purchases} compra(s) asociada(s). Desactívelo en su lugar.`,
+          'No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.',
         );
       }
       api.suppliers = api.suppliers.filter((item) => item.id !== id);
@@ -2216,6 +2218,9 @@ export const purchase = (
   id: `pu-${purchaseNumber}`,
   purchaseNumber,
   status: 'PENDING',
+  kind: 'PURCHASE',
+  stillOwed: false,
+  balanceDate: null,
   total: lines.reduce((sum, line) => sum + line.quantity * line.unitCost, 0),
   purchaseDate: '2026-12-10T15:00:00.000Z',
   receivedDate: null,

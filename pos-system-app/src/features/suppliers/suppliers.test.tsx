@@ -231,7 +231,7 @@ describe('detalle del proveedor', () => {
 
     expect(
       await screen.findByText(
-        'No se puede eliminar el proveedor porque tiene 12 compra(s) asociada(s). Desactívalo en su lugar.',
+        'No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.',
       ),
     ).toBeTruthy();
     await press('Desactivar en su lugar');

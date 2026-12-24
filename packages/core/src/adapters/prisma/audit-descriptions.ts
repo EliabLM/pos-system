@@ -66,6 +66,11 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'payment_plan.created': 'Plan de pagos definido',
   'payment_plan.updated': 'Plan de pagos cambiado',
   'payment_plan.removed': 'Plan de pagos quitado',
+  'opening_balance.created': 'Saldo inicial anotado',
+  'opening_balance.updated': 'Saldo inicial modificado',
+  'opening_balance.deleted': 'Saldo inicial borrado',
+  'purchase.still_owed': 'Compra marcada con Todavía la debo',
+  'purchase.still_owed_undone': 'Compra desmarcada: ya no la debe',
   'stock_movement.created': 'Movimiento de stock',
   'stock_movement.deleted': 'Movimiento de stock borrado',
   'store.created': 'Tienda creada',
@@ -276,6 +281,25 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'payment_plan.updated':
       return `${text(after.purchaseNumber)} · ${planText(after)}`;
     case 'payment_plan.removed':
+      return text(before.purchaseNumber);
+    case 'opening_balance.created':
+    case 'opening_balance.deleted': {
+      const values = entry.event === 'opening_balance.deleted' ? before : after;
+      return [
+        `${text(named(values, 'supplierId', 'supplier'))} por ${amount(values.amount)}`,
+        text(values.date),
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
+      ].join(' · ');
+    }
+    case 'opening_balance.updated':
+      return [
+        ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+        ...('date' in after ? [`fecha ${text(before.date)} → ${text(after.date)}`] : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ].join(', ');
+    case 'purchase.still_owed':
+      return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
+    case 'purchase.still_owed_undone':
       return text(before.purchaseNumber);
     case 'stock_movement.created':
       return [

@@ -514,6 +514,13 @@ export type EnumPurchaseStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel> | $Enums.PurchaseStatus
 }
 
+export type EnumPurchaseKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseKind | Prisma.EnumPurchaseKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel> | $Enums.PurchaseKind
+}
+
 export type EnumPaymentPlanFrequencyNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
   in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
@@ -529,6 +536,16 @@ export type EnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
+}
+
+export type EnumPurchaseKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseKind | Prisma.EnumPurchaseKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseKindWithAggregatesFilter<$PrismaModel> | $Enums.PurchaseKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel>
 }
 
 export type EnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -1131,6 +1148,13 @@ export type NestedEnumPurchaseStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel> | $Enums.PurchaseStatus
 }
 
+export type NestedEnumPurchaseKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseKind | Prisma.EnumPurchaseKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel> | $Enums.PurchaseKind
+}
+
 export type NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
   in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
@@ -1146,6 +1170,16 @@ export type NestedEnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPurchaseKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseKind | Prisma.EnumPurchaseKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseKind[] | Prisma.ListEnumPurchaseKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseKindWithAggregatesFilter<$PrismaModel> | $Enums.PurchaseKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPurchaseKindFilter<$PrismaModel>
 }
 
 export type NestedEnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {

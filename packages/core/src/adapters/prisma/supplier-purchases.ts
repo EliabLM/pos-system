@@ -20,6 +20,7 @@ const purchasesOf = (actor: Actor, supplierId: string) => ({
   supplierId,
   organizationId: actor.organizationId,
   isDeleted: false,
+  kind: 'PURCHASE' as const,
 });
 
 const NEWEST_FIRST = [{ purchaseDate: 'desc' }, { id: 'desc' }] satisfies Prisma.PurchaseOrderByWithRelationInput[];

@@ -742,6 +742,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anotar un saldo inicial: lo que ya se le debía a un proveedor por mercancía que no está en POS, con monto, fecha, nota y plan opcional. No mueve el stock ni el costo promedio; se paga, se planea y se consulta igual que una compra recibida (`/purchases/{id}`). 422 con monto de cero o menos, fecha futura o proveedor que no existe. Queda en la Bitácora. Solo el propietario */
+        post: operations["createOpeningBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un saldo inicial sin pagos: borrado lógico, deja de sumar a lo que se debe. 409 si tiene pagos. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario */
+        delete: operations["deleteOpeningBalance"];
+        options?: never;
+        head?: never;
+        /** Corregir un saldo inicial: monto, fecha o nota. El monto no puede quedar por debajo de lo ya pagado (422) y la fecha no puede ser futura. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es un saldo inicial de la organización. Solo el propietario */
+        patch: operations["updateOpeningBalance"];
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/still-owed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Todavía la debo: una compra recibida Sin datos de pago pasa a sumar su total a lo que se debe y desde ahí admite pagos con su fecha real y un plan. 409 si no está recibida o ya lleva sus pagos. Queda en la Bitácora. Sin `Idempotency-Key`. Solo el propietario */
+        post: operations["markPurchaseStillOwed"];
+        /** Ya no la debo: deshace Todavía la debo y la compra vuelve a Sin datos de pago, sin plan. 409 si no estaba marcada o si tiene pagos. Queda en la Bitácora. Solo el propietario */
+        delete: operations["undoPurchaseStillOwed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -3386,13 +3439,22 @@ export interface components {
         };
         Purchase: {
             id: string;
-            /** @description `COMP-AAAAMMDD-0001`, por día de Colombia */
+            /** @description `COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia */
             purchaseNumber: string;
             /**
              * @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada
              * @enum {string}
              */
             status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            /** @description Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos */
+            stillOwed: boolean;
+            /** @description Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra */
+            balanceDate: string | null;
             /** @description Suma de los subtotales, calculada por el servidor */
             total: number;
             /** Format: date-time */
@@ -3436,6 +3498,15 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            /** @description Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos */
+            stillOwed: boolean;
+            /** @description Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra */
+            balanceDate: string | null;
             total: number;
             /** Format: date-time */
             purchaseDate: string;
@@ -3469,13 +3540,22 @@ export interface components {
         };
         ReceivedPurchase: {
             id: string;
-            /** @description `COMP-AAAAMMDD-0001`, por día de Colombia */
+            /** @description `COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia */
             purchaseNumber: string;
             /**
              * @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada
              * @enum {string}
              */
             status: "PENDING" | "RECEIVED" | "CANCELLED";
+            /**
+             * @description `PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra
+             * @enum {string}
+             */
+            kind: "PURCHASE" | "OPENING_BALANCE";
+            /** @description Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos */
+            stillOwed: boolean;
+            /** @description Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra */
+            balanceDate: string | null;
             /** @description Suma de los subtotales, calculada por el servidor */
             total: number;
             /** Format: date-time */
@@ -3602,6 +3682,36 @@ export interface components {
             };
             /** @description Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan */
             plan?: components["schemas"]["SetPaymentPlanRequest"];
+        };
+        CreateOpeningBalanceRequest: {
+            /**
+             * Format: uuid
+             * @description Proveedor de la organización, también uno desactivado
+             */
+            supplierId: string;
+            /** @description Lo que se le debía en esa fecha, en COP */
+            amount: number;
+            /**
+             * Format: date
+             * @description Día de la factura o de la deuda (AAAA-MM-DD, Colombia); no puede ser futuro
+             */
+            date: string;
+            notes?: string | null;
+            /** @description Plan de pagos opcional; se define en la misma transacción */
+            plan?: components["schemas"]["SetPaymentPlanRequest"];
+        };
+        UpdateOpeningBalanceRequest: {
+            /** @description Monto nuevo; no puede quedar por debajo de lo ya pagado */
+            amount?: number;
+            /**
+             * Format: date
+             * @description Día nuevo (AAAA-MM-DD, Colombia); no puede ser futuro
+             */
+            date?: string;
+            notes?: string | null;
+        };
+        OpeningBalanceRemoved: {
+            id: string;
         };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
@@ -9380,6 +9490,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
+                /** @description Sin él, solo las compras (`PURCHASE`); con `OPENING_BALANCE`, solo los saldos iniciales */
+                kind?: "PURCHASE" | "OPENING_BALANCE";
                 /** @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada */
                 status?: "PENDING" | "RECEIVED" | "CANCELLED";
                 /** @description Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago */
@@ -10173,6 +10285,417 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createOpeningBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOpeningBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description El saldo inicial, con su saldo por pagar */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteOpeningBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del saldo inicial */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El saldo inicial borrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningBalanceRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateOpeningBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del saldo inicial */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOpeningBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description El saldo inicial como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markPurchaseStillOwed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra con su saldo por pagar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoPurchaseStillOwed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra otra vez sin datos de pago */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14373,7 +14896,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -17795,6 +18318,7 @@ export type CreateBusinessSettingRequest = components['schemas']['CreateBusiness
 export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];
 export type CreateCustomerRequest = components['schemas']['CreateCustomerRequest'];
 export type CreateInvitationRequest = components['schemas']['CreateInvitationRequest'];
+export type CreateOpeningBalanceRequest = components['schemas']['CreateOpeningBalanceRequest'];
 export type CreateOrganizationRequest = components['schemas']['CreateOrganizationRequest'];
 export type CreatePendingSaleRequest = components['schemas']['CreatePendingSaleRequest'];
 export type CreatePurchaseRequest = components['schemas']['CreatePurchaseRequest'];
@@ -17845,6 +18369,7 @@ export type MeAccess = components['schemas']['MeAccess'];
 export type Member = components['schemas']['Member'];
 export type MemberPage = components['schemas']['MemberPage'];
 export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
+export type OpeningBalanceRemoved = components['schemas']['OpeningBalanceRemoved'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
@@ -17940,6 +18465,7 @@ export type UpdateCustomerRequest = components['schemas']['UpdateCustomerRequest
 export type UpdateExpenseCategoryRequest = components['schemas']['UpdateExpenseCategoryRequest'];
 export type UpdateExpenseRequest = components['schemas']['UpdateExpenseRequest'];
 export type UpdateMemberRequest = components['schemas']['UpdateMemberRequest'];
+export type UpdateOpeningBalanceRequest = components['schemas']['UpdateOpeningBalanceRequest'];
 export type UpdatePaymentMethodRequest = components['schemas']['UpdatePaymentMethodRequest'];
 export type UpdateProductRequest = components['schemas']['UpdateProductRequest'];
 export type UpdateSalePaymentRequest = components['schemas']['UpdateSalePaymentRequest'];

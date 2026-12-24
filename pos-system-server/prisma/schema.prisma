@@ -749,7 +749,9 @@ model Purchase {
   purchaseNumber String         @map("purchase_number")
   total          Decimal        @db.Decimal(12, 2)
   status         PurchaseStatus @default(PENDING)
+  kind           PurchaseKind   @default(PURCHASE)
   paymentsTracked Boolean       @default(true) @map("payments_tracked")
+  owedMarkedAt   DateTime?      @map("owed_marked_at") @db.Timestamptz
   planFrequency  PaymentPlanFrequency? @map("plan_frequency")
   planInstallment Decimal?      @map("plan_installment") @db.Decimal(12, 2)
   planFirstDate  DateTime?      @map("plan_first_date") @db.Date
@@ -1062,6 +1064,13 @@ enum PaymentPlanFrequency {
   MONTHLY
 
   @@map("payment_plan_frequency")
+}
+
+enum PurchaseKind {
+  PURCHASE
+  OPENING_BALANCE
+
+  @@map("purchase_kind")
 }
 
 enum PurchaseStatus {

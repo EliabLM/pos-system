@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, PurchaseStatus } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient, PurchaseKind, PurchaseStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { lossPerUnit } from '../../domain/below-cost.js';
 import { averageCostChanges, type CostChange } from '../../domain/average-cost.js';
@@ -23,6 +23,7 @@ export const ALREADY_CANCELLED_MESSAGE = 'La compra ya está cancelada';
 export const ALREADY_RECEIVED_MESSAGE = 'La compra ya fue recibida';
 export const CANCELLED_RECEIVE_MESSAGE = 'No se puede recibir una compra cancelada';
 export const ADVANCES_COVER_MESSAGE = 'Los anticipos ya cubren el total de la compra: no queda nada por pagar';
+export const OPENING_BALANCE_CANCEL_MESSAGE = 'Un saldo inicial no se cancela: si no tiene pagos, bórralo';
 export const TOTAL_TOO_LARGE_MESSAGE = 'El total de la compra no puede pasar de 9.999.999.999,99';
 const MAX_TOTAL_CENTS = 999_999_999_999;
 
@@ -79,16 +80,17 @@ export interface ReceiptPaymentTerms {
 const cents = (amount: number) => Math.round(amount * 100);
 const fromCents = (value: number) => value / 100;
 
-async function nextPurchaseNumber(
+export async function nextPurchaseNumber(
   tx: Prisma.TransactionClient,
   organizationId: string,
+  series: 'COMP' | 'SALDO' = 'COMP',
 ): Promise<{ purchaseNumber: string; createdAt: Date }> {
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}::text, 0))::text`;
 
   const createdAt = new Date();
   const day = businessDayKey(createdAt).replace(/-/g, '');
-  const prefix = `COMP-${day}-`;
-  const pattern = `^COMP-${day}-[0-9]{4,}$`;
+  const prefix = `${series}-${day}-`;
+  const pattern = `^${series}-${day}-[0-9]{4,}$`;
   const [row] = await tx.$queryRaw<{ ordinal: { toString(): string } }[]>`
     SELECT COALESCE(MAX(SUBSTRING(purchase_number FROM ${prefix.length + 1}::integer)::numeric), 0) AS ordinal
     FROM purchases
@@ -193,9 +195,16 @@ async function findPurchaseOrThrow(tx: Prisma.TransactionClient, actor: Actor, i
 
 async function lockPurchase(tx: Prisma.TransactionClient, actor: Actor, id: string) {
   const [row] = await tx.$queryRaw<
-    { id: string; status: PurchaseStatus; purchase_number: string; notes: string | null; total: { toString(): string } }[]
+    {
+      id: string;
+      kind: PurchaseKind;
+      status: PurchaseStatus;
+      purchase_number: string;
+      notes: string | null;
+      total: { toString(): string };
+    }[]
   >`
-    SELECT id::text AS id, status, purchase_number, notes, total FROM purchases
+    SELECT id::text AS id, kind::text AS kind, status, purchase_number, notes, total FROM purchases
     WHERE id = ${id}::uuid AND organization_id = ${actor.organizationId}::uuid AND is_deleted = false
     FOR UPDATE`;
   if (!row) throw notFound();
@@ -318,6 +327,7 @@ export async function cancelPurchase(
 ): Promise<PurchaseWithRelations> {
   assertOwner(actor);
   const purchase = await lockPurchase(tx, actor, id);
+  if (purchase.kind === 'OPENING_BALANCE') throw new RuleError('CONFLICT', OPENING_BALANCE_CANCEL_MESSAGE);
   if (purchase.status === 'RECEIVED') throw new RuleError('CONFLICT', RECEIVED_CANCEL_MESSAGE);
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', ALREADY_CANCELLED_MESSAGE);
   if (await tx.supplierPayment.count({ where: { purchaseId: purchase.id, isDeleted: false } })) {
@@ -347,6 +357,8 @@ const payableSelect = {
 const listSelect = {
   id: true,
   purchaseNumber: true,
+  kind: true,
+  owedMarkedAt: true,
   ...payableSelect,
   purchaseDate: true,
   receivedDate: true,
@@ -358,6 +370,7 @@ const listSelect = {
 export type PurchaseListItem = Prisma.PurchaseGetPayload<{ select: typeof listSelect }>;
 
 export interface PurchaseListFilters {
+  kind?: PurchaseKind | undefined;
   status?: PurchaseStatus | undefined;
   paymentStatus?: PurchasePaymentStatus | undefined;
   overdue?: boolean | undefined;
@@ -370,7 +383,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function idsWithPayable(
   db: Pick<PrismaClient, 'purchase'>,
-  scope: { organizationId: string; isDeleted: boolean },
+  scope: { organizationId: string; isDeleted: boolean; kind: PurchaseKind },
   { paymentStatus, overdue }: Pick<PurchaseListFilters, 'paymentStatus' | 'overdue'>,
 ): Promise<string[]> {
   const received = await db.purchase.findMany({
@@ -402,7 +415,7 @@ export async function listPurchases(
   page: PageRequest,
 ): Promise<Page<PurchaseListItem>> {
   assertOwner(actor);
-  const scope = { organizationId: actor.organizationId, isDeleted: false };
+  const scope = { organizationId: actor.organizationId, isDeleted: false, kind: filters.kind ?? 'PURCHASE' };
   let after: string | undefined;
   if (page.cursor) {
     const [id = ''] = decodeCursor(page.cursor, 1);
