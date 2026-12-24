@@ -43,6 +43,7 @@
     "./inventory-reports": "./dist/adapters/prisma/inventory-reports.js",
     "./invitations": "./dist/adapters/prisma/invitations.js",
     "./membership-rules": "./dist/adapters/prisma/membership-rules.js",
+    "./money-amount": "./dist/domain/money-amount.js",
     "./nit": "./dist/domain/nit.js",
     "./organizations": "./dist/adapters/prisma/organizations.js",
     "./own-seller": "./dist/adapters/prisma/own-seller.js",

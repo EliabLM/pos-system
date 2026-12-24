@@ -120,6 +120,24 @@ describe('gastos por HTTP', () => {
       expect(res.body).toMatchObject({ expenseDate: today, store: null, notes: null, amount: 50_000 });
     });
 
+    it('guarda un monto de miles de millones con sus dos decimales', async () => {
+      const res = await record(expense(alphaBooks, { amount: 9_000_000_000.12 }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.amount).toBe(9_000_000_000.12);
+      expect((await db.expense.findUniqueOrThrow({ where: { id: res.body.id } })).amount.toNumber()).toBe(9_000_000_000.12);
+    });
+
+    it('rechaza 10,123 por tener más de dos decimales', async () => {
+      const before = await countOf(alpha);
+
+      const res = await record(expense(alphaBooks, { amount: 10.123 }));
+
+      expect(res.status).toBe(422);
+      expect(JSON.stringify(res.body)).toContain('El monto admite como mucho dos decimales');
+      expect(await countOf(alpha)).toBe(before);
+    });
+
     it('acepta una fecha pasada', async () => {
       const saturday = addDaysToBusinessDay(today, -2);
 
@@ -463,6 +481,15 @@ describe('gastos por HTTP', () => {
       expect(JSON.stringify(res.body)).toContain(message);
       expect((await stored(created.body.id)).amount.toNumber()).toBe(1_200_000.5);
       expect(await audits(created.body.id, 'expense.updated')).toEqual([]);
+    });
+
+    it('edita a un monto de miles de millones con sus dos decimales', async () => {
+      const created = await record(expense(alphaBooks));
+
+      const res = await patch(created.body.id, { amount: 9_000_000_000.12 });
+
+      expect(res.status).toBe(200);
+      expect((await stored(created.body.id)).amount.toNumber()).toBe(9_000_000_000.12);
     });
 
     it('un cuerpo vacío o con un campo que no existe es 422', async () => {
