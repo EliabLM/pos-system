@@ -68,6 +68,7 @@ model Organization {
   expenseCategories ExpenseCategory[]
   expenses          Expense[]
   supplierPayments  SupplierPayment[]
+  supplierDiscounts SupplierDiscount[]
 }
 
 model Store {
@@ -205,6 +206,7 @@ model User {
   resolvedPendingSales  PendingSale[] @relation("pending_sales_resolved_by")
   createdExpenses       Expense[]     @relation("expenses_created_by")
   createdSupplierPayments SupplierPayment[] @relation("supplier_payments_created_by")
+  createdSupplierDiscounts SupplierDiscount[] @relation("supplier_discounts_created_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -472,6 +474,7 @@ model Supplier {
   // Back side of the composite FKs (#26).
   tenantPurchases Purchase[] @relation("purchases_org_supplier_fkey")
   payments        SupplierPayment[] @relation("supplier_payments_org_supplier_fkey")
+  discounts       SupplierDiscount[] @relation("supplier_discounts_org_supplier_fkey")
 
   // unique (organization_id, tax_id) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -769,6 +772,7 @@ model Purchase {
   // Back side of the composite FKs (#26).
   tenantItems PurchaseItem[] @relation("purchase_items_org_purchase_fkey")
   payments    SupplierPayment[] @relation("supplier_payments_org_purchase_fkey")
+  discounts   SupplierDiscount[] @relation("supplier_discounts_org_purchase_fkey")
 
   @@index([organizationId, isDeleted, purchaseDate])
   /// Listado de compras (más recientes primero, paginado) (#28)
@@ -1437,4 +1441,29 @@ model SupplierPayment {
   @@index([paymentMethodId])
   @@index([createdById])
   @@map("supplier_payments")
+}
+
+model SupplierDiscount {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  supplierId     String       @map("supplier_id") @db.Uuid
+  purchaseId     String       @map("purchase_id") @db.Uuid
+  discountDate   DateTime     @map("discount_date") @db.Date
+  amount         Decimal      @db.Decimal(12, 2)
+  reason         String
+  createdById    String       @map("created_by_id") @db.Uuid
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdBy      User         @relation("supplier_discounts_created_by", fields: [createdById], references: [id])
+  supplier       Supplier     @relation("supplier_discounts_org_supplier_fkey", fields: [organizationId, supplierId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "supplier_discounts_org_supplier_fkey")
+  purchase       Purchase     @relation("supplier_discounts_org_purchase_fkey", fields: [organizationId, purchaseId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "supplier_discounts_org_purchase_fkey")
+
+  @@index([purchaseId])
+  @@index([supplierId])
+  @@index([createdById])
+  @@index([organizationId, isDeleted, discountDate])
+  @@map("supplier_discounts")
 }

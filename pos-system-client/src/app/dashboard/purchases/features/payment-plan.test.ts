@@ -93,6 +93,7 @@ const planned = {
     { id: 'cuota', amount: 500_000, paymentDate: '2026-12-20' },
     { id: 'adelanto', amount: 300_000, paymentDate: '2026-12-21' },
   ],
+  discounts: [] as { amount: number }[],
 };
 const NOW = new Date('2026-12-24T15:00:00.000Z');
 
@@ -105,6 +106,17 @@ test('borrar un pago dice qué cuotas quedan vencidas otra vez', () => {
   );
   assert.deepEqual(reopenedInstallments(planned, 'antes', NOW), []);
   assert.deepEqual(reopenedInstallments({ ...planned, plan: null }, 'cuota', NOW), []);
+});
+
+test('borrar un pago con una rebaja de por medio sigue contando las cuotas sobre el saldo rebajado', () => {
+  const rebated = {
+    ...planned,
+    total: 1_300_000,
+    payments: [{ id: 'cuota', amount: 600_000, paymentDate: '2026-12-20' }],
+    discounts: [{ amount: 100_000 }],
+  };
+
+  assert.deepEqual(reopenedInstallments(rebated, 'cuota', NOW), ['2026-12-19']);
 });
 
 test('la frase de las cuotas que quedan vencidas otra vez', () => {

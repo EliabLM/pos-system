@@ -724,6 +724,41 @@ export interface paths {
         patch: operations["updatePurchasePayment"];
         trace?: never;
     };
+    "/api/v1/purchases/{id}/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar una rebaja del proveedor sobre una compra recibida o un saldo inicial: un monto y su motivo, por ejemplo 280.000 por 2 pares dañados. Baja el saldo por pagar, pero no es un pago: no cambia el stock, el costo promedio, la caja, el turno ni los reportes de dinero; los productos que se devuelven se sacan con una Salida. Si la compra tiene plan, cambian las últimas cuotas. El día es hoy en Colombia. Queda en la Bitácora. 422 con monto de cero o menos, mayor que el saldo por pagar o con más de dos decimales, o sin motivo; 409 si la compra está pendiente, cancelada o no tiene datos de pago. Solo el propietario */
+        post: operations["recordPurchaseDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/discounts/{discountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar una rebaja: borrado lógico, deja de contar y el saldo de la compra vuelve de inmediato, con sus cuotas. Queda en la Bitácora cómo estaba. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. 404 si la rebaja ya fue borrada, no es de esa compra o es de otra organización. Solo el propietario */
+        delete: operations["deletePurchaseDiscount"];
+        options?: never;
+        head?: never;
+        /** Corregir una rebaja: monto o motivo. El monto nuevo llega hasta el saldo por pagar más la propia rebaja (422 si pasa). El saldo y las cuotas cambian de inmediato. Queda en la Bitácora solo lo que cambió; una edición sin cambios no deja registro. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si la rebaja fue borrada, no es de esa compra o es de otra organización. Solo el propietario */
+        patch: operations["updatePurchaseDiscount"];
+        trace?: never;
+    };
     "/api/v1/purchases/{id}/payment-plan": {
         parameters: {
             query?: never;
@@ -3442,6 +3477,25 @@ export interface components {
             unitCost: number;
             subtotal: number;
         };
+        SupplierDiscount: {
+            id: string;
+            /**
+             * Format: date
+             * @description Día en que se registró la rebaja en Colombia (AAAA-MM-DD)
+             */
+            discountDate: string;
+            /** @description Monto en COP */
+            amount: number;
+            /** @description Por qué el proveedor la hizo */
+            reason: string;
+            /** @description Quién la registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
         Purchase: {
             id: string;
             /** @description `COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia */
@@ -3471,7 +3525,9 @@ export interface components {
             items: components["schemas"]["PurchaseItem"][];
             /** @description Suma de sus pagos, anticipos incluidos */
             paid: number;
-            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            /** @description Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos */
+            discounted: number;
+            /** @description Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0 */
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
@@ -3490,6 +3546,8 @@ export interface components {
             } | null;
             /** @description Sus pagos, del más antiguo al más reciente por fecha */
             payments: components["schemas"]["SupplierPayment"][];
+            /** @description Sus rebajas, de la más antigua a la más reciente */
+            discounts: components["schemas"]["SupplierDiscount"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3521,7 +3579,9 @@ export interface components {
             itemCount: number;
             /** @description Suma de sus pagos, anticipos incluidos */
             paid: number;
-            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            /** @description Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos */
+            discounted: number;
+            /** @description Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0 */
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
@@ -3572,7 +3632,9 @@ export interface components {
             items: components["schemas"]["PurchaseItem"][];
             /** @description Suma de sus pagos, anticipos incluidos */
             paid: number;
-            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            /** @description Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos */
+            discounted: number;
+            /** @description Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0 */
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
@@ -3591,6 +3653,8 @@ export interface components {
             } | null;
             /** @description Sus pagos, del más antiguo al más reciente por fecha */
             payments: components["schemas"]["SupplierPayment"][];
+            /** @description Sus rebajas, de la más antigua a la más reciente */
+            discounts: components["schemas"]["SupplierDiscount"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3658,6 +3722,22 @@ export interface components {
         SupplierPaymentResult: {
             payment: components["schemas"]["SupplierPayment"];
             /** @description La compra con lo pagado y el saldo nuevos */
+            purchase: components["schemas"]["Purchase"];
+        };
+        RecordSupplierDiscountRequest: {
+            /** @description Monto en COP; no puede pasar del saldo por pagar */
+            amount: number;
+            /** @description Por qué el proveedor hizo la rebaja, por ejemplo `2 pares dañados` */
+            reason: string;
+        };
+        UpdateSupplierDiscountRequest: {
+            /** @description Monto en COP; no puede pasar del saldo por pagar más la propia rebaja */
+            amount?: number;
+            reason?: string;
+        };
+        SupplierDiscountResult: {
+            discount: components["schemas"]["SupplierDiscount"];
+            /** @description La compra con lo rebajado y el saldo nuevos */
             purchase: components["schemas"]["Purchase"];
         };
         SetPaymentPlanRequest: {
@@ -10159,6 +10239,270 @@ export interface operations {
             };
         };
     };
+    recordPurchaseDiscount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordSupplierDiscountRequest"];
+            };
+        };
+        responses: {
+            /** @description La rebaja y la compra con su saldo nuevo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDiscountResult"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deletePurchaseDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+                /** @description Identificador de la rebaja */
+                discountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra con su saldo nuevo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updatePurchaseDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+                /** @description Identificador de la rebaja */
+                discountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupplierDiscountRequest"];
+            };
+        };
+        responses: {
+            /** @description La rebaja y la compra con su saldo nuevo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDiscountResult"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     setPurchasePaymentPlan: {
         parameters: {
             query?: never;
@@ -14901,7 +15245,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -18403,6 +18747,7 @@ export type Ready = components['schemas']['Ready'];
 export type ReceivePurchaseRequest = components['schemas']['ReceivePurchaseRequest'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
+export type RecordSupplierDiscountRequest = components['schemas']['RecordSupplierDiscountRequest'];
 export type RecordSupplierPaymentRequest = components['schemas']['RecordSupplierPaymentRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type ReportExport = components['schemas']['ReportExport'];
@@ -18448,6 +18793,8 @@ export type StoreDetail = components['schemas']['StoreDetail'];
 export type StorePage = components['schemas']['StorePage'];
 export type StoreRemoved = components['schemas']['StoreRemoved'];
 export type Supplier = components['schemas']['Supplier'];
+export type SupplierDiscount = components['schemas']['SupplierDiscount'];
+export type SupplierDiscountResult = components['schemas']['SupplierDiscountResult'];
 export type SupplierPage = components['schemas']['SupplierPage'];
 export type SupplierPayment = components['schemas']['SupplierPayment'];
 export type SupplierPaymentResult = components['schemas']['SupplierPaymentResult'];
@@ -18476,6 +18823,7 @@ export type UpdateProductRequest = components['schemas']['UpdateProductRequest']
 export type UpdateSalePaymentRequest = components['schemas']['UpdateSalePaymentRequest'];
 export type UpdateSellerRequest = components['schemas']['UpdateSellerRequest'];
 export type UpdateStoreRequest = components['schemas']['UpdateStoreRequest'];
+export type UpdateSupplierDiscountRequest = components['schemas']['UpdateSupplierDiscountRequest'];
 export type UpdateSupplierPaymentRequest = components['schemas']['UpdateSupplierPaymentRequest'];
 export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];
 export type UpdateUnitMeasureRequest = components['schemas']['UpdateUnitMeasureRequest'];

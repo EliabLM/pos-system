@@ -27,6 +27,13 @@ import { PAYMENT_PLAN_FREQUENCIES } from '@pos/core/payment-plan';
 import { removePurchasePaymentPlan, setPurchasePaymentPlan } from '@pos/core/payment-plans';
 import { purchasePayable } from '@pos/core/purchase-payable';
 import {
+  deletePurchaseDiscount,
+  recordPurchaseDiscount,
+  toSupplierDiscountView,
+  updatePurchaseDiscount,
+  type SupplierDiscountView,
+} from '@pos/core/supplier-discounts';
+import {
   deletePurchasePayment,
   recordPurchasePayment,
   toSupplierPaymentView,
@@ -68,9 +75,10 @@ const paymentStatusSchema = z
 
 const payableShape = {
   paid: z.number().describe('Suma de sus pagos, anticipos incluidos'),
+  discounted: z.number().describe('Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos'),
   balance: z
     .number()
-    .describe('Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0'),
+    .describe('Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0'),
   paymentStatus: paymentStatusSchema,
   overdue: z
     .number()
@@ -158,6 +166,19 @@ const purchaseItem = component(
   }),
 );
 
+const supplierDiscountSchema = component(
+  'SupplierDiscount',
+  z.object({
+    id: z.string(),
+    discountDate: z.iso.date().describe('Día en que se registró la rebaja en Colombia (AAAA-MM-DD)'),
+    amount: z.number().describe('Monto en COP'),
+    reason: z.string().describe('Por qué el proveedor la hizo'),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Rebaja del proveedor: lo que descuenta de lo que se le debe. Baja el saldo por pagar, pero no es un pago ni toca el stock, el costo promedio, la caja ni los reportes de dinero',
+);
+
 const purchaseSchema = component(
   'Purchase',
   z.object({
@@ -174,6 +195,7 @@ const purchaseSchema = component(
     ...payableShape,
     ...planShape,
     payments: z.array(supplierPaymentSchema).describe('Sus pagos, del más antiguo al más reciente por fecha'),
+    discounts: z.array(supplierDiscountSchema).describe('Sus rebajas, de la más antigua a la más reciente'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
@@ -297,6 +319,51 @@ const paymentResult = component(
   'El pago registrado y la compra como quedó',
 );
 
+const discountRequest = component(
+  'RecordSupplierDiscountRequest',
+  z.strictObject({
+    amount: money
+      .positive('El monto debe ser mayor a 0')
+      .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+      .describe('Monto en COP; no puede pasar del saldo por pagar'),
+    reason: z
+      .string('Escribe el motivo de la rebaja')
+      .trim()
+      .min(1, 'Escribe el motivo de la rebaja')
+      .max(500, 'No puede superar 500 caracteres')
+      .describe('Por qué el proveedor hizo la rebaja, por ejemplo `2 pares dañados`'),
+  }),
+  'Rebaja nueva del proveedor sobre una compra recibida o un saldo inicial. El día es hoy en Colombia',
+);
+
+const updateDiscountRequest = component(
+  'UpdateSupplierDiscountRequest',
+  z
+    .strictObject({
+      amount: money
+        .positive('El monto debe ser mayor a 0')
+        .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+        .describe('Monto en COP; no puede pasar del saldo por pagar más la propia rebaja'),
+      reason: z
+        .string('Escribe el motivo de la rebaja')
+        .trim()
+        .min(1, 'Escribe el motivo de la rebaja')
+        .max(500, 'No puede superar 500 caracteres'),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de una rebaja; lo que no se envía se queda como está',
+);
+
+const discountResult = component(
+  'SupplierDiscountResult',
+  z.object({
+    discount: supplierDiscountSchema,
+    purchase: purchaseSchema.describe('La compra con lo rebajado y el saldo nuevos'),
+  }),
+  'La rebaja registrada y la compra como quedó',
+);
+
 const planRequest = component(
   'SetPaymentPlanRequest',
   z.strictObject({
@@ -388,9 +455,16 @@ const purchaseParams = z.object({ id: z.uuid().describe('Identificador de la com
 
 const paymentParams = purchaseParams.extend({ paymentId: z.uuid().describe('Identificador del pago') });
 
+const discountParams = purchaseParams.extend({ discountId: z.uuid().describe('Identificador de la rebaja') });
+
 const toPayment = (payment: SupplierPaymentView): z.output<typeof supplierPaymentSchema> => ({
   ...payment,
   createdAt: payment.createdAt.toISOString(),
+});
+
+const toDiscount = (discount: SupplierDiscountView): z.output<typeof supplierDiscountSchema> => ({
+  ...discount,
+  createdAt: discount.createdAt.toISOString(),
 });
 
 const kindOf = (purchase: { kind: 'PURCHASE' | 'OPENING_BALANCE'; owedMarkedAt: Date | null; purchaseDate: Date }) => ({
@@ -425,6 +499,7 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
   })),
   ...purchasePayable(purchase),
   payments: purchase.payments.map((payment) => toPayment(toSupplierPaymentView(payment))),
+  discounts: purchase.discounts.map((discount) => toDiscount(toSupplierDiscountView(discount))),
   createdAt: purchase.createdAt.toISOString(),
   updatedAt: purchase.updatedAt.toISOString(),
 });
@@ -435,8 +510,8 @@ const toReceived = (purchase: ReceivedPurchase): z.output<typeof receivedPurchas
 });
 
 const payableOf = (purchase: PurchaseListItem) => {
-  const { paid, balance, paymentStatus, overdue } = purchasePayable(purchase);
-  return { paid, balance, paymentStatus, overdue };
+  const { paid, discounted, balance, paymentStatus, overdue } = purchasePayable(purchase);
+  return { paid, discounted, balance, paymentStatus, overdue };
 };
 
 const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary> => ({
@@ -631,6 +706,81 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const { id, paymentId } = validate(paymentParams, req.params);
     const purchase = await prisma.$transaction(async (tx) => {
       await deletePurchasePayment(tx, actor, id, paymentId);
+      const found = await findPurchase(tx, actor, id);
+      if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+      return found;
+    });
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/discounts',
+    operationId: 'recordPurchaseDiscount',
+    tag: TAG,
+    summary:
+      'Registrar una rebaja del proveedor sobre una compra recibida o un saldo inicial: un monto y su motivo, por ejemplo 280.000 por 2 pares dañados. Baja el saldo por pagar, pero no es un pago: no cambia el stock, el costo promedio, la caja, el turno ni los reportes de dinero; los productos que se devuelven se sacan con una Salida. Si la compra tiene plan, cambian las últimas cuotas. El día es hoy en Colombia. Queda en la Bitácora. 422 con monto de cero o menos, mayor que el saldo por pagar o con más de dos decimales, o sin motivo; 409 si la compra está pendiente, cancelada o no tiene datos de pago. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    body: discountRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'La rebaja y la compra con su saldo nuevo', schema: discountResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(purchaseParams, req.params);
+    const input = validate(discountRequest, req.body);
+    return runIdempotent(
+      prisma,
+      actor,
+      { key, operation: 'recordPurchaseDiscount', payload: { id, ...input } },
+      async (tx) => {
+        const discount = await recordPurchaseDiscount(tx, actor, id, input);
+        const purchase = await findPurchase(tx, actor, id);
+        if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+        return { status: 201 as const, body: { discount: toDiscount(discount), purchase: toPurchase(purchase) } };
+      },
+    );
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/purchases/:id/discounts/:discountId',
+    operationId: 'updatePurchaseDiscount',
+    tag: TAG,
+    summary:
+      'Corregir una rebaja: monto o motivo. El monto nuevo llega hasta el saldo por pagar más la propia rebaja (422 si pasa). El saldo y las cuotas cambian de inmediato. Queda en la Bitácora solo lo que cambió; una edición sin cambios no deja registro. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si la rebaja fue borrada, no es de esa compra o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: discountParams,
+    body: updateDiscountRequest,
+    problems: [409],
+    responses: { 200: { description: 'La rebaja y la compra con su saldo nuevo', schema: discountResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, discountId } = validate(discountParams, req.params);
+    const changes = validate(updateDiscountRequest, req.body);
+    const body = await prisma.$transaction(async (tx) => {
+      const discount = await updatePurchaseDiscount(tx, actor, id, discountId, changes);
+      const purchase = await findPurchase(tx, actor, id);
+      if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+      return { discount: toDiscount(discount), purchase: toPurchase(purchase) };
+    });
+    return { status: 200, body };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/purchases/:id/discounts/:discountId',
+    operationId: 'deletePurchaseDiscount',
+    tag: TAG,
+    summary:
+      'Borrar una rebaja: borrado lógico, deja de contar y el saldo de la compra vuelve de inmediato, con sus cuotas. Queda en la Bitácora cómo estaba. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. 404 si la rebaja ya fue borrada, no es de esa compra o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: discountParams,
+    responses: { 200: { description: 'La compra con su saldo nuevo', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, discountId } = validate(discountParams, req.params);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await deletePurchaseDiscount(tx, actor, id, discountId);
       const found = await findPurchase(tx, actor, id);
       if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
       return found;

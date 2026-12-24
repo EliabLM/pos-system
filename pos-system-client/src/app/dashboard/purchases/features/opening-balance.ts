@@ -47,8 +47,16 @@ export function changedOpeningBalance(
 export const openingBalanceTitle = (balanceDate: string): string =>
   `Saldo inicial · ${day(`${balanceDate}T12:00:00-05:00`)}`;
 
-export const canUndoStillOwed = (purchase: { stillOwed: boolean; payments: readonly unknown[] }): boolean =>
-  purchase.stillOwed && purchase.payments.length === 0;
+export const canUndoStillOwed = (purchase: {
+  stillOwed: boolean;
+  payments: readonly unknown[];
+  discounts: readonly unknown[];
+}): boolean => purchase.stillOwed && purchase.payments.length === 0 && purchase.discounts.length === 0;
+
+export const canDeleteOpeningBalance = (balance: {
+  payments: readonly unknown[];
+  discounts: readonly unknown[];
+}): boolean => balance.payments.length === 0 && balance.discounts.length === 0;
 
 export function purchaseName(purchase: {
   kind: 'PURCHASE' | 'OPENING_BALANCE';

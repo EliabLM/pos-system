@@ -180,7 +180,7 @@ Cada parte de un plan de pagos, con su fecha. La última es lo que reste. Los pa
 _Evitar_: abono, pago (es la plata que se entrega)
 
 **Rebaja del proveedor**:
-Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejemplo por mercancía dañada. Baja el saldo por pagar, pero no es un pago ni una entrada de dinero, y no cambia el stock ni el costo promedio.
+Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejemplo por mercancía dañada. Baja el saldo por pagar, pero no es un pago ni una entrada de dinero, y no cambia el stock ni el costo promedio. Se registra sobre una compra recibida o un saldo inicial, con el día de hoy; con plan, cambian las últimas cuotas. Un saldo inicial con rebajas no se borra.
 _Evitar_: devolución (es de efectivo), descuento
 
 ### Gastos

@@ -47,9 +47,9 @@ test('el título de un saldo inicial es su fecha', () => {
 });
 
 test('Ya no la debo solo aparece en una compra marcada y sin pagos', () => {
-  assert.equal(canUndoStillOwed({ stillOwed: true, payments: [] }), true);
-  assert.equal(canUndoStillOwed({ stillOwed: true, payments: [{ id: 'p1' }] }), false);
-  assert.equal(canUndoStillOwed({ stillOwed: false, payments: [] }), false);
+  assert.equal(canUndoStillOwed({ stillOwed: true, payments: [], discounts: [] }), true);
+  assert.equal(canUndoStillOwed({ stillOwed: true, payments: [{ id: 'p1' }], discounts: [] }), false);
+  assert.equal(canUndoStillOwed({ stillOwed: false, payments: [], discounts: [] }), false);
 });
 
 test('los diálogos de pago y plan nombran el saldo inicial por su fecha, no por su número', () => {

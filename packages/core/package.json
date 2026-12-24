@@ -81,6 +81,7 @@
     "./stock-movements": "./dist/adapters/prisma/stock-movements.js",
     "./stores": "./dist/adapters/prisma/stores.js",
     "./supplier-payments": "./dist/adapters/prisma/supplier-payments.js",
+    "./supplier-discounts": "./dist/adapters/prisma/supplier-discounts.js",
     "./supplier-purchases": "./dist/adapters/prisma/supplier-purchases.js",
     "./suppliers": "./dist/adapters/prisma/suppliers.js",
     "./tenant": "./dist/application/tenant-context.js",

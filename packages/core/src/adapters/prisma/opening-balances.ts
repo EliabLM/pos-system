@@ -5,7 +5,7 @@ import { businessDayKey, businessDayStart, isBusinessDay } from '../../domain/bu
 import { RuleError } from '../../domain/errors.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { paidCentsOf, planRuleOf, toCents } from '../../domain/purchase-payable.js';
+import { discountedCentsOf, paidCentsOf, planRuleOf, toCents } from '../../domain/purchase-payable.js';
 import type { PaymentPlanFrequency } from '../../domain/payment-plan.js';
 import { audit, auditChanges } from './audit.js';
 import { setPurchasePaymentPlan, type NewPaymentPlan } from './payment-plans.js';
@@ -15,17 +15,21 @@ export const OPENING_BALANCE_NOT_FOUND_MESSAGE = 'Saldo inicial no encontrado';
 export const FUTURE_BALANCE_DATE_MESSAGE = 'La fecha del saldo inicial no puede ser futura';
 export const INVALID_BALANCE_DATE_MESSAGE = 'La fecha del saldo inicial no es válida';
 export const HAS_PAYMENTS_DELETE_MESSAGE = 'El saldo inicial tiene pagos registrados. Para borrarlo, primero borra sus pagos';
+export const HAS_DISCOUNTS_DELETE_MESSAGE =
+  'El saldo inicial tiene rebajas registradas. Para borrarlo, primero borra sus rebajas';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const ALREADY_TRACKED_MESSAGE = 'Esta compra ya lleva sus pagos en POS';
 export const NOT_RECEIVED_OWED_MESSAGE = 'Solo una compra recibida se puede marcar con Todavía la debo';
 export const NOT_MARKED_MESSAGE = 'Esta compra no está marcada con Todavía la debo';
 export const HAS_PAYMENTS_UNDO_MESSAGE = 'La compra tiene pagos registrados. Para deshacer la marca, primero borra sus pagos';
+export const HAS_DISCOUNTS_UNDO_MESSAGE =
+  'La compra tiene rebajas registradas. Para deshacer la marca, primero borra sus rebajas';
 const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const pesos = (cents: number) => `$ ${(cents / 100).toLocaleString('es-CO')}`;
-const belowPaidMessage = (cents: number) =>
-  `El saldo inicial no puede quedar por debajo de lo ya pagado: ${pesos(cents)}`;
+const belowPaidMessage = (cents: number, discounted: boolean) =>
+  `El saldo inicial no puede quedar por debajo de lo ya pagado${discounted ? ' y rebajado' : ''}: ${pesos(cents)}`;
 
 export interface NewOpeningBalance {
   supplierId: string;
@@ -79,7 +83,11 @@ async function lockRow(tx: Prisma.TransactionClient, organizationId: string, id:
     where: { purchaseId: row.id, isDeleted: false },
     select: { amount: true },
   });
-  return { ...row, paidCents: paidCentsOf({ payments }) };
+  const discounts = await tx.supplierDiscount.findMany({
+    where: { purchaseId: row.id, isDeleted: false },
+    select: { amount: true },
+  });
+  return { ...row, paidCents: paidCentsOf({ payments }), discountedCents: discountedCentsOf({ discounts }) };
 }
 
 async function lockOpeningBalance(tx: Prisma.TransactionClient, organizationId: string, id: string) {
@@ -154,7 +162,10 @@ export async function updateOpeningBalance(
   const currentCents = toCents(row.total);
 
   const cents = changes.amount === undefined ? currentCents : amountInCents(changes.amount);
-  if (cents !== currentCents && cents < row.paidCents) throw new RuleError('INVALID', belowPaidMessage(row.paidCents));
+  const settledCents = row.paidCents + row.discountedCents;
+  if (cents !== currentCents && cents < settledCents) {
+    throw new RuleError('INVALID', belowPaidMessage(settledCents, row.discountedCents > 0));
+  }
   const date = changes.date === undefined || changes.date === currentDate ? currentDate : balanceDay(changes.date, now);
   const notes = changes.notes === undefined ? row.notes : changes.notes?.trim() || null;
 
@@ -180,6 +191,7 @@ export async function deleteOpeningBalance(tx: Prisma.TransactionClient, actor: 
   assertOwner(actor);
   const row = await lockOpeningBalance(tx, actor.organizationId, id);
   if (row.paidCents > 0) throw new RuleError('CONFLICT', HAS_PAYMENTS_DELETE_MESSAGE);
+  if (row.discountedCents > 0) throw new RuleError('CONFLICT', HAS_DISCOUNTS_DELETE_MESSAGE);
   await tx.purchase.update({ where: { id: row.id }, data: { isDeleted: true, deletedAt: new Date() } });
   await audit(tx, actor, 'opening_balance.deleted', {
     targetType: 'purchase',
@@ -214,6 +226,7 @@ export async function undoPurchaseStillOwed(tx: Prisma.TransactionClient, actor:
   const row = await lockRow(tx, actor.organizationId, id, PURCHASE_NOT_FOUND_MESSAGE);
   if (row.kind !== 'PURCHASE' || row.owed_marked_at === null) throw new RuleError('CONFLICT', NOT_MARKED_MESSAGE);
   if (row.paidCents > 0) throw new RuleError('CONFLICT', HAS_PAYMENTS_UNDO_MESSAGE);
+  if (row.discountedCents > 0) throw new RuleError('CONFLICT', HAS_DISCOUNTS_UNDO_MESSAGE);
   await tx.purchase.update({
     where: { id: row.id },
     data: { paymentsTracked: false, owedMarkedAt: null, planFrequency: null, planInstallment: null, planFirstDate: null },

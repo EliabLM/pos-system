@@ -507,6 +507,7 @@ describe('compras por HTTP', () => {
         supplier: { id: alphaStock.supplierId, name: 'Distribuidora Andina' },
         itemCount: 2,
         paid: 0,
+        discounted: 0,
         balance: 0,
         paymentStatus: null,
         overdue: 0,

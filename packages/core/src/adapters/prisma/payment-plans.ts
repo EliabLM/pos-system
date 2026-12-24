@@ -5,7 +5,7 @@ import { isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { installmentCount, MAX_INSTALLMENTS, type PaymentPlanFrequency, type PaymentPlanRule } from '../../domain/payment-plan.js';
-import { paidCentsOf, payableCents, planRuleOf } from '../../domain/purchase-payable.js';
+import { discountedCentsOf, paidCentsOf, payableCents, planRuleOf } from '../../domain/purchase-payable.js';
 import { audit } from './audit.js';
 
 const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
@@ -110,8 +110,15 @@ export async function setPurchasePaymentPlan(
     where: { purchaseId: purchase.id, isDeleted: false },
     select: { amount: true },
   });
+  const discounts = await tx.supplierDiscount.findMany({
+    where: { purchaseId: purchase.id, isDeleted: false },
+    select: { amount: true },
+  });
   const balanceCents =
-    payableCents({ status: purchase.status, total: purchase.total, paymentsTracked: true }, paidCentsOf({ payments })) ?? 0;
+    payableCents(
+      { status: purchase.status, total: purchase.total, paymentsTracked: true },
+      paidCentsOf({ payments }) + discountedCentsOf({ discounts }),
+    ) ?? 0;
   if (balanceCents === 0) throw new RuleError('CONFLICT', PAID_PLAN_MESSAGE);
   if (installmentCount(rule, balanceCents / 100) > MAX_INSTALLMENTS) {
     throw new RuleError('INVALID', TOO_MANY_INSTALLMENTS_MESSAGE);
