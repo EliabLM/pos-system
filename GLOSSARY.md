@@ -182,6 +182,10 @@ _Evitar_: financiación, crédito
 Cada parte de un plan de pagos, con su fecha. La última es lo que reste. Los pagos con fecha desde el día de la primera cuota cubren cuotas, primero la más vieja; los de antes bajan lo que reparten las cuotas. La cuota está **vencida** si su día terminó en Colombia y no se ha cubierto completa. Lo **vencido** de una compra es lo que les falta a sus cuotas vencidas.
 _Evitar_: abono, pago (es la plata que se entrega)
 
+**Pago repartido**:
+Un solo pago a un proveedor que POS reparte entre lo que le debe: primero la cuota sin pagar más vieja, de cualquier compra; lo que no tiene plan va al final, por fecha. Deja un pago en cada compra o saldo inicial, y cada uno se edita o se borra por separado. El propietario ve el reparto antes de guardarlo; si cambió mientras tanto, no se guarda nada.
+_Evitar_: abono global, cuenta corriente
+
 **Rebaja del proveedor**:
 Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejemplo por mercancía dañada. Baja el saldo por pagar, pero no es un pago ni una entrada de dinero, y no cambia el stock ni el costo promedio. Se registra sobre una compra recibida o un saldo inicial, con el día de hoy; con plan, cambian las últimas cuotas. Un saldo inicial con rebajas no se borra.
 _Evitar_: devolución (es de efectivo), descuento
