@@ -1,0 +1,12 @@
+Consulta: SELECT p.purchase_number, sp.payment_date, sp.amount, sp.is_deleted FROM supplier_payments sp JOIN purchases p ON p.id = sp.purchase_id ORDER BY p.purchase_number, sp.payment_date
+
+  purchase_number   | payment_date |   amount   | is_deleted 
+--------------------+--------------+------------+------------
+ COMP-20261224-0001 | 2026-12-12   | 1000000.00 | f
+ COMP-20261224-0001 | 2026-12-24   |  200000.00 | t
+ COMP-20261224-0001 | 2026-12-24   |  400000.00 | f
+ COMP-20261224-0002 | 2026-12-12   | 1000000.00 | f
+ COMP-20261224-0002 | 2026-12-24   |  200000.00 | t
+ COMP-20261224-0002 | 2026-12-24   |  400000.00 | f
+(6 rows)
+
