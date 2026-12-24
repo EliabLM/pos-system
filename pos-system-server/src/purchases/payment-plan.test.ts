@@ -189,6 +189,7 @@ describe('plan de pagos de una compra', () => {
         frequency: 'WEEKLY',
         installmentAmount: 600_000,
         firstDate: '2027-01-10',
+        setAt: '2027-01-01T15:00:00.000Z',
       });
     });
   });

@@ -15,7 +15,7 @@ export interface PurchasePayable {
   balance: number;
   paymentStatus: PurchasePaymentStatus | null;
   overdue: number;
-  plan: PaymentPlanRule | null;
+  plan: (PaymentPlanRule & { setAt: string }) | null;
   installments: Installment[];
   nextInstallment: { dueDate: string; amount: number } | null;
 }
@@ -87,7 +87,7 @@ export function purchasePayable(purchase: PayablePurchase, now: Date = new Date(
     balance,
     paymentStatus,
     overdue: overdueCents / 100,
-    plan,
+    plan: { ...plan, setAt: purchase.planSetAt.toISOString() },
     installments,
     nextInstallment: next ? { dueDate: next.dueDate, amount: next.pending } : null,
   };

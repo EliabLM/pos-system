@@ -186,7 +186,12 @@ describe('plan de pagos de una compra por HTTP', () => {
     const res = await setPlan(id, { frequency: 'ONCE', firstDate: daysFromToday(22) });
 
     expect(res.status).toBe(200);
-    expect(res.body.plan).toEqual({ frequency: 'ONCE', installmentAmount: null, firstDate: daysFromToday(22) });
+    expect(res.body.plan).toEqual({
+      frequency: 'ONCE',
+      installmentAmount: null,
+      firstDate: daysFromToday(22),
+      setAt: expect.any(String),
+    });
     expect(res.body.installments).toEqual([
       { number: 1, dueDate: daysFromToday(22), amount: 2_120_000, pending: 2_120_000, status: 'UPCOMING' },
     ]);

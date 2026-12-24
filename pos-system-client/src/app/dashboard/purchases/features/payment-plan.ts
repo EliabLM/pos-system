@@ -7,6 +7,7 @@ import {
   type PaymentPlanRule,
   type ScheduledInstallment,
 } from '@pos/core/payment-plan';
+import { purchasePayable } from '@pos/core/purchase-payable';
 import { formatPurchaseMoney } from './purchase-payments';
 
 export type { Installment, PaymentPlanFrequency, PaymentPlanRule };
@@ -78,4 +79,49 @@ export function installmentNote(installment: Installment, { today, last }: { tod
   }
   if (partial) return partial;
   return last ? 'Última: lo que reste' : '';
+}
+
+export interface PlannedPurchase {
+  status: 'PENDING' | 'RECEIVED' | 'CANCELLED';
+  total: number;
+  paymentStatus: 'PAID' | 'OWING' | 'NO_PAYMENT_DATA' | null;
+  plan: (PaymentPlanRule & { setAt: string }) | null;
+  payments: { id: string; amount: number; createdAt: string }[];
+}
+
+function installmentsOf(purchase: PlannedPurchase, payments: PlannedPurchase['payments'], now: Date): Installment[] {
+  const { plan } = purchase;
+  return purchasePayable(
+    {
+      status: purchase.status,
+      total: purchase.total,
+      paymentsTracked: purchase.paymentStatus !== 'NO_PAYMENT_DATA',
+      payments: payments.map((payment) => ({ amount: payment.amount, createdAt: new Date(payment.createdAt) })),
+      planFrequency: plan?.frequency ?? null,
+      planInstallment: plan?.installmentAmount ?? null,
+      planFirstDate: plan ? new Date(`${plan.firstDate}T00:00:00.000Z`) : null,
+      planSetAt: plan ? new Date(plan.setAt) : null,
+    },
+    now,
+  ).installments;
+}
+
+export function reopenedInstallments(purchase: PlannedPurchase, paymentId: string, now: Date): string[] {
+  if (!purchase.plan) return [];
+  const before = installmentsOf(purchase, purchase.payments, now);
+  const after = installmentsOf(
+    purchase,
+    purchase.payments.filter((payment) => payment.id !== paymentId),
+    now,
+  );
+  return after
+    .filter((installment) => installment.status === 'OVERDUE' && before[installment.number - 1]?.status !== 'OVERDUE')
+    .map((installment) => installment.dueDate);
+}
+
+export function reopenedText(dueDates: string[], day: (value: string) => string): string {
+  if (dueDates.length === 0) return '';
+  if (dueDates.length === 1) return `la cuota del ${day(dueDates[0] ?? '')} queda vencida otra vez`;
+  const days = dueDates.map(day);
+  return `las cuotas del ${days.slice(0, -1).join(', ')} y ${days.at(-1)} quedan vencidas otra vez`;
 }

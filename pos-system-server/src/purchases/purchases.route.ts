@@ -64,6 +64,7 @@ const planSchema = component(
     frequency: frequencySchema,
     installmentAmount: z.number().nullable().describe('Valor de cada cuota; la última es lo que reste. `null` si es una sola vez'),
     firstDate: z.iso.date().describe('Día de la primera cuota (AAAA-MM-DD); puede ser pasado'),
+    setAt: z.iso.datetime().describe('Cuándo se definió: los pagos registrados después cubren sus cuotas en orden; los de antes achican lo que cubre'),
   }),
   'Plan de pagos: solo la regla; las cuotas se calculan',
 );

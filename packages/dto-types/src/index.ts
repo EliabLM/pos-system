@@ -3322,6 +3322,11 @@ export interface components {
              * @description Día de la primera cuota (AAAA-MM-DD); puede ser pasado
              */
             firstDate: string;
+            /**
+             * Format: date-time
+             * @description Cuándo se definió: los pagos registrados después cubren sus cuotas en orden; los de antes achican lo que cubre
+             */
+            setAt: string;
         };
         PaymentPlanInstallment: {
             number: number;

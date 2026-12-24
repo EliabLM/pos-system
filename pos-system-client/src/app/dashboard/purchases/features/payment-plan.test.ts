@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { installmentNote, planDescription, planErrors, planPreview } from './payment-plan';
+import {
+  installmentNote,
+  planDescription,
+  planErrors,
+  planPreview,
+  reopenedInstallments,
+  reopenedText,
+} from './payment-plan';
 
 const TODAY = '2026-12-24';
 const plain = (value: string) => value.replace(/\s/g, ' ');
@@ -74,4 +81,34 @@ test('cada cuota dice lo que importa: cuándo venció, cuánto le falta o que es
     'Faltan $ 400.000',
   );
   assert.equal(installmentNote({ number: 1, dueDate: '2026-12-19', amount: 600_000, pending: 0, status: 'PAID' }, { today: TODAY, last: false }), '');
+});
+
+const planned = {
+  status: 'RECEIVED' as const,
+  total: 1_200_000,
+  paymentStatus: 'OWING' as const,
+  plan: { frequency: 'WEEKLY' as const, installmentAmount: 600_000, firstDate: '2026-12-19', setAt: '2026-12-12T16:00:00.000Z' },
+  payments: [
+    { id: 'antes', amount: 100_000, createdAt: '2026-12-12T15:00:00.000Z' },
+    { id: 'cuota', amount: 500_000, createdAt: '2026-12-20T15:00:00.000Z' },
+    { id: 'adelanto', amount: 300_000, createdAt: '2026-12-21T15:00:00.000Z' },
+  ],
+};
+const NOW = new Date('2026-12-24T15:00:00.000Z');
+
+test('borrar un pago dice qué cuotas quedan vencidas otra vez', () => {
+  assert.deepEqual(reopenedInstallments(planned, 'cuota', NOW), ['2026-12-19']);
+  assert.deepEqual(reopenedInstallments({ ...planned, payments: planned.payments.slice(0, 2) }, 'cuota', NOW), []);
+  assert.deepEqual(
+    reopenedInstallments({ ...planned, payments: [planned.payments[0]!, { ...planned.payments[1]!, amount: 600_000 }] }, 'cuota', NOW),
+    ['2026-12-19'],
+  );
+  assert.deepEqual(reopenedInstallments(planned, 'antes', NOW), []);
+  assert.deepEqual(reopenedInstallments({ ...planned, plan: null }, 'cuota', NOW), []);
+});
+
+test('la frase de las cuotas que quedan vencidas otra vez', () => {
+  assert.equal(reopenedText([], day), '');
+  assert.equal(reopenedText(['2026-12-19'], day), 'la cuota del 2026-12-19 queda vencida otra vez');
+  assert.equal(reopenedText(['2026-12-19', '2026-12-26'], day), 'las cuotas del 2026-12-19 y 2026-12-26 quedan vencidas otra vez');
 });
