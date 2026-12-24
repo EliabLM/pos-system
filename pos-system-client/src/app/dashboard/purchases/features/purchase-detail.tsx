@@ -6,14 +6,15 @@ import { IconLoader2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-reac
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { usePurchaseById, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
+import { usePurchaseById, type PurchaseDetail, type SupplierDiscountView, type SupplierPaymentView } from "@/hooks/usePurchases"
 import { businessDayKey } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { ReceivedPurchaseDialog, type ReceivedNotice } from "./below-cost-received"
 import CancelBlockedDialog from "./cancel-blocked-dialog"
+import { DeleteDiscountDialog, EditDiscountDialog, RecordDiscountDialog } from "./discount-dialogs"
 import DeletePaymentDialog from "./delete-payment-dialog"
 import EditPaymentDialog from "./edit-payment-dialog"
-import { canUndoStillOwed, openingBalanceTitle } from "./opening-balance"
+import { canDeleteOpeningBalance, canUndoStillOwed, openingBalanceTitle } from "./opening-balance"
 import OpeningBalanceDialog from "./opening-balance-dialog"
 import { installmentNote, planDescription, type Installment } from "./payment-plan"
 import PaymentPlanDialog from "./payment-plan-dialog"
@@ -134,6 +135,89 @@ function PaymentsCard({
     </Card>
   )
 }
+
+function DiscountsCard({
+  purchase,
+  onRecord,
+  onEdit,
+  onDelete,
+}: {
+  purchase: PurchaseDetail
+  onRecord: () => void
+  onEdit: (discount: SupplierDiscountView) => void
+  onDelete: (discount: SupplierDiscountView) => void
+}) {
+  return (
+    <Card data-testid="supplier-discounts">
+      <CardHeader className="flex flex-col items-start justify-between gap-4 space-y-0 sm:flex-row">
+        <div className="space-y-1">
+          <CardTitle>Rebajas</CardTitle>
+          <CardDescription>Bajan el saldo, pero no son pagos.</CardDescription>
+        </div>
+        {purchase.balance > 0 && (
+          <Button variant="outline" onClick={onRecord} className="shrink-0">
+            <IconPlus className="h-4 w-4" />
+            Registrar rebaja
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        {purchase.discounts.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">
+            Ninguna todavía. Si el proveedor te descuenta algo, anótalo aquí con su motivo.
+          </p>
+        ) : (
+          <div className="text-sm">
+            <div className="hidden grid-cols-[7rem_1fr_8rem_4.5rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+              <span>Fecha</span>
+              <span>Motivo</span>
+              <span className="text-right">Monto</span>
+              <span className="sr-only">Acciones</span>
+            </div>
+            {purchase.discounts.map((discount) => (
+              <div
+                key={discount.id}
+                data-testid="supplier-discount"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[7rem_1fr_8rem_4.5rem] md:items-center"
+              >
+                <span>{day(discount.discountDate)}</span>
+                <span className="text-right font-medium tabular-nums md:order-last md:col-start-3">
+                  {formatPurchaseMoney(discount.amount)}
+                </span>
+                <span className="col-span-2 break-words text-muted-foreground md:col-span-1 md:col-start-2 md:row-start-1 md:text-foreground">
+                  {discount.reason}
+                </span>
+                <div className="col-span-2 flex justify-end gap-1 md:col-span-1 md:col-start-4 md:row-start-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={`Editar rebaja del ${day(discount.discountDate)}`}
+                    onClick={() => onEdit(discount)}
+                  >
+                    <IconPencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Borrar rebaja del ${day(discount.discountDate)}`}
+                    onClick={() => onDelete(discount)}
+                  >
+                    <IconTrash className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+const DiscountedRow = ({ purchase }: { purchase: PurchaseDetail }) =>
+  purchase.discounted > 0 ? <Row label="Rebajas" value={formatPurchaseMoney(purchase.discounted)} /> : null
 
 const INSTALLMENT_STATES: Record<Installment["status"], { label: string; badge: string; dot: string }> = {
   PAID: {
@@ -284,10 +368,11 @@ function OpeningBalanceSummary({ purchase }: { purchase: PurchaseDetail }) {
       <CardContent>
         <Row label="Monto" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
         <Row label="Pagado" value={formatPurchaseMoney(purchase.paid)} />
+        <DiscountedRow purchase={purchase} />
         <BalanceRow purchase={purchase} />
         <OverdueRow purchase={purchase} />
         <p className="pt-3 text-sm text-muted-foreground">
-          No mueve el stock. Se borra solo si no tiene pagos ni rebajas; al editarlo, no puede bajar de lo ya pagado.
+          No mueve el stock. Se borra solo si no tiene pagos ni rebajas; al editarlo, no puede bajar de lo ya pagado y rebajado.
         </p>
       </CardContent>
     </Card>
@@ -358,6 +443,7 @@ function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
         <CardContent>
           <Row label="Total" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
           <Row label="Pagado" value={formatPurchaseMoney(purchase.paid)} />
+          <DiscountedRow purchase={purchase} />
           <BalanceRow purchase={purchase} />
           <OverdueRow purchase={purchase} />
         </CardContent>
@@ -373,6 +459,9 @@ export default function PurchaseDetailView({ id }: { id: string }) {
   const [editing, setEditing] = useState<SupplierPaymentView | null>(null)
   const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
   const [planning, setPlanning] = useState(false)
+  const [discounting, setDiscounting] = useState(false)
+  const [editingDiscount, setEditingDiscount] = useState<SupplierDiscountView | null>(null)
+  const [deletingDiscount, setDeletingDiscount] = useState<SupplierDiscountView | null>(null)
   const [editingBalance, setEditingBalance] = useState(false)
   const [deletingBalance, setDeletingBalance] = useState(false)
   const [receiving, setReceiving] = useState(false)
@@ -445,7 +534,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
               <IconPencil className="h-4 w-4" />
               Editar
             </Button>
-            {purchase.payments.length === 0 && (
+            {canDeleteOpeningBalance(purchase) && (
               <Button
                 variant="ghost"
                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -476,6 +565,14 @@ export default function PurchaseDetailView({ id }: { id: string }) {
           {purchase.status === "RECEIVED" && !untracked && (purchase.balance > 0 || purchase.plan) && (
             <PlanCard purchase={purchase} onEdit={() => setPlanning(true)} />
           )}
+          {purchase.status === "RECEIVED" && !untracked && (purchase.balance > 0 || purchase.discounts.length > 0) && (
+            <DiscountsCard
+              purchase={purchase}
+              onRecord={() => setDiscounting(true)}
+              onEdit={setEditingDiscount}
+              onDelete={setDeletingDiscount}
+            />
+          )}
           {!openingBalance && <ItemsCard purchase={purchase} />}
         </div>
         <div className="space-y-6">
@@ -494,6 +591,21 @@ export default function PurchaseDetailView({ id }: { id: string }) {
       />
       <DeletePaymentDialog purchase={purchase} payment={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
       <PaymentPlanDialog purchase={purchase} open={planning} onOpenChange={setPlanning} />
+      <RecordDiscountDialog purchase={purchase} open={discounting} onOpenChange={setDiscounting} />
+      <EditDiscountDialog
+        purchase={purchase}
+        discount={editingDiscount}
+        onOpenChange={(open) => !open && setEditingDiscount(null)}
+        onDelete={(discount) => {
+          setEditingDiscount(null)
+          setDeletingDiscount(discount)
+        }}
+      />
+      <DeleteDiscountDialog
+        purchase={purchase}
+        discount={deletingDiscount}
+        onOpenChange={(open) => !open && setDeletingDiscount(null)}
+      />
       {openingBalance && (
         <>
           <OpeningBalanceDialog balance={purchase} open={editingBalance} onOpenChange={setEditingBalance} />

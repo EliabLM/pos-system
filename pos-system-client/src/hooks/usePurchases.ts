@@ -7,10 +7,13 @@ import type {
   PurchaseSummary,
   ReceivePurchaseRequest,
   ReceivedPurchase,
+  RecordSupplierDiscountRequest,
   RecordSupplierPaymentRequest,
   SetPaymentPlanRequest,
+  SupplierDiscount,
   SupplierPayment,
   UpdateOpeningBalanceRequest,
+  UpdateSupplierDiscountRequest,
   UpdateSupplierPaymentRequest,
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
@@ -22,6 +25,9 @@ type PurchaseKind = PurchaseSummary['kind'];
 type PurchasePaymentStatus = PurchaseSummary['paymentStatus'];
 
 export type SupplierPaymentView = SupplierPayment;
+export type SupplierDiscountView = SupplierDiscount;
+export type RecordDiscountInput = RecordSupplierDiscountRequest;
+export type UpdateDiscountInput = UpdateSupplierDiscountRequest;
 export type RecordPaymentInput = RecordSupplierPaymentRequest;
 export type UpdatePaymentInput = UpdateSupplierPaymentRequest;
 
@@ -52,6 +58,7 @@ export interface PurchaseRow {
   supplier: { id: string; name: string };
   _count: { purchaseItems: number };
   paid: number;
+  discounted: number;
   balance: number;
   paymentStatus: PurchasePaymentStatus;
   overdue: number;
@@ -85,6 +92,8 @@ export interface PurchaseDetail {
   installments: ApiPurchase['installments'];
   nextInstallment: ApiPurchase['nextInstallment'];
   payments: SupplierPaymentView[];
+  discounted: number;
+  discounts: SupplierDiscountView[];
 }
 
 export type PaymentPlanInput = SetPaymentPlanRequest;
@@ -113,6 +122,7 @@ const toRow = (purchase: PurchaseSummary): PurchaseRow => ({
   supplier: purchase.supplier,
   _count: { purchaseItems: purchase.itemCount },
   paid: purchase.paid,
+  discounted: purchase.discounted,
   balance: purchase.balance,
   paymentStatus: purchase.paymentStatus,
   overdue: purchase.overdue,
@@ -139,6 +149,7 @@ const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
     product: { id: item.productId, name: item.productName },
   })),
   paid: purchase.paid,
+  discounted: purchase.discounted,
   balance: purchase.balance,
   paymentStatus: purchase.paymentStatus,
   overdue: purchase.overdue,
@@ -146,6 +157,7 @@ const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
   installments: purchase.installments,
   nextInstallment: purchase.nextInstallment,
   payments: purchase.payments,
+  discounts: purchase.discounts,
 });
 
 export const usePurchases = (filters?: PurchaseFilters, pagination?: PurchasePagination) => {
@@ -366,6 +378,58 @@ export const useDeletePurchasePayment = (purchaseId: string) => {
       refresh(
         await unwrap(
           api.DELETE('/api/v1/purchases/{id}/payments/{paymentId}', { params: { path: { id: purchaseId, paymentId } } }),
+        ),
+      ),
+  });
+};
+
+export const useRecordPurchaseDiscount = (purchaseId: string) => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useIdempotentMutation(
+    async (input: RecordDiscountInput, idempotencyKey) => {
+      const result = await unwrap(
+        api.POST('/api/v1/purchases/{id}/discounts', {
+          params: { path: { id: purchaseId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      );
+      return { discount: result.discount, purchase: toDetail(result.purchase) };
+    },
+    {
+      onSuccess: (result) => {
+        queryClient.setQueryData(['purchase', purchaseId], result.purchase);
+        queryClient.invalidateQueries({ queryKey: ['purchases', user?.organizationId] });
+      },
+    },
+  );
+};
+
+export const useUpdatePurchaseDiscount = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async ({ discountId, changes }: { discountId: string; changes: UpdateDiscountInput }) => {
+      const result = await unwrap(
+        api.PATCH('/api/v1/purchases/{id}/discounts/{discountId}', {
+          params: { path: { id: purchaseId, discountId } },
+          body: changes,
+        }),
+      );
+      return { discount: result.discount, purchase: refresh(result.purchase) };
+    },
+  });
+};
+
+export const useDeletePurchaseDiscount = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async (discountId: string) =>
+      refresh(
+        await unwrap(
+          api.DELETE('/api/v1/purchases/{id}/discounts/{discountId}', { params: { path: { id: purchaseId, discountId } } }),
         ),
       ),
   });
