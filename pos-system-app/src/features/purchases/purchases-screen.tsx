@@ -7,18 +7,11 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { Notice } from '@/features/expenses/notice';
 import { failureOf } from '@/features/shift/failure';
-import { money } from '@/features/shift/format';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { purchaseDay, StatusBadge } from './status';
-import { PAGE_SIZE, usePurchases, type PurchaseStatus } from './use-purchases';
-
-const FILTERS: { label: string; status: PurchaseStatus | null; empty: string }[] = [
-  { label: 'Pendientes', status: 'PENDING', empty: 'No hay compras pendientes' },
-  { label: 'Recibidas', status: 'RECEIVED', empty: 'No hay compras recibidas' },
-  { label: 'Canceladas', status: 'CANCELLED', empty: 'No hay compras canceladas' },
-  { label: 'Todas', status: null, empty: 'No hay compras' },
-];
+import { LIST_FILTERS, listQueryOf, purchaseMoney, type PurchaseListFilter } from './purchase-payments';
+import { PAGE_SIZE, usePurchases } from './use-purchases';
 
 export function PurchasesScreen() {
   return (
@@ -30,8 +23,8 @@ export function PurchasesScreen() {
 
 function PurchaseList() {
   const colors = useColors();
-  const [status, setStatus] = useState<PurchaseStatus | null>('PENDING');
-  const purchases = usePurchases(status);
+  const [filter, setFilter] = useState<PurchaseListFilter>('all');
+  const purchases = usePurchases(listQueryOf(filter));
   const items = purchases.data?.pages.flatMap((page) => page.data) ?? [];
 
   const failed = purchases.error && (
@@ -68,15 +61,15 @@ function PurchaseList() {
         ListHeaderComponent={
           <View>
             <View style={styles.filters}>
-              {FILTERS.map((filter) => {
-                const selected = filter.status === status;
+              {LIST_FILTERS.map((option) => {
+                const selected = option.value === filter;
                 return (
                   <Pressable
-                    key={filter.label}
+                    key={option.value}
                     accessibilityRole="button"
-                    accessibilityLabel={filter.label}
+                    accessibilityLabel={option.label}
                     accessibilityState={{ selected }}
-                    onPress={() => setStatus(filter.status)}
+                    onPress={() => setFilter(option.value)}
                     style={[
                       styles.chip,
                       {
@@ -85,7 +78,7 @@ function PurchaseList() {
                       },
                     ]}>
                     <Text style={[styles.chipText, { color: selected ? colors.successText : colors.text }]}>
-                      {filter.label}
+                      {option.label}
                     </Text>
                   </Pressable>
                 );
@@ -100,7 +93,7 @@ function PurchaseList() {
           ) : (
             failed || (
               <Text style={[styles.empty, { color: colors.textMuted }]}>
-                {FILTERS.find((filter) => filter.status === status)?.empty}
+                {LIST_FILTERS.find((option) => option.value === filter)?.empty}
               </Text>
             )
           )
@@ -130,8 +123,7 @@ function NewLink() {
 
 function PurchaseRow({ purchase, first, last }: { purchase: PurchaseSummary; first: boolean; last: boolean }) {
   const colors = useColors();
-  const total = money.format(purchase.total);
-  const products = purchase.itemCount === 1 ? '1 producto' : `${purchase.itemCount} productos`;
+  const total = purchaseMoney(purchase.total);
 
   return (
     <Pressable
@@ -150,9 +142,9 @@ function PurchaseRow({ purchase, first, last }: { purchase: PurchaseSummary; fir
       </View>
       <View style={styles.line}>
         <Text style={[styles.small, styles.shrink, { color: colors.textMuted }]}>
-          {purchase.purchaseNumber} · {purchaseDay(purchase.purchaseDate)} · {products}
+          {purchase.purchaseNumber} · {purchaseDay(purchase.purchaseDate)}
         </Text>
-        <StatusBadge status={purchase.status} />
+        <StatusBadge purchase={purchase} />
       </View>
     </Pressable>
   );

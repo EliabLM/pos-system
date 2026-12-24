@@ -1,3 +1,5 @@
+import { expenseMoney } from '../../src/features/expenses/format';
+import { coverInstallments, scheduleInstallments } from '../../src/features/purchases/payment-plan';
 import type {
   AssistantConnection,
   AuditLogDetail,
@@ -27,6 +29,8 @@ import type {
   ProductRequest,
   Purchase,
   PurchaseBelowCostProduct,
+  SupplierDiscount,
+  SupplierPayment,
   PurchaseSummary,
   RecordExpenseRequest,
   Sale,
@@ -92,6 +96,7 @@ export function fakeApi() {
   const stockReplies = new Map<string, { body: string; movements: StockMovement[] }>();
   const receiveReplies = new Map<string, Purchase & { belowCost: PurchaseBelowCostProduct[] }>();
   const purchaseReplies = new Map<string, { body: string; purchase: Purchase }>();
+  const payableReplies = new Map<string, { body: string; answer: unknown }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
@@ -216,6 +221,8 @@ export function fakeApi() {
     failMovements: false,
     receiveRequests: [] as { id: string; key: string | null }[],
     dropNextReceiveAnswer: false,
+    payableRequests: [] as { method: string; path: string; key: string | null; body: unknown }[],
+    dropNextPayableAnswer: false,
     receiveBelowCost: [] as PurchaseBelowCostProduct[],
     suppliers: [] as Supplier[],
     supplierQueries: [] as URLSearchParams[],
@@ -1298,6 +1305,9 @@ export function fakeApi() {
         if (!found) return problem(404, 'Compra no encontrada');
         if (found.status === 'CANCELLED') return problem(409, 'La compra ya está cancelada');
         if (found.status === 'RECEIVED') return problem(409, 'No se puede cancelar una compra recibida');
+        if (derivePayables(found).paid > 0) {
+          return problem(409, 'La compra tiene pagos registrados. Para cancelarla, primero borra sus pagos');
+        }
         const cancelled: Purchase = { ...found, status: 'CANCELLED' };
         api.purchases = api.purchases.map((item) => (item.id === cancelled.id ? cancelled : item));
         return Response.json(cancelled);
@@ -1307,7 +1317,13 @@ export function fakeApi() {
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const query = new URL(request.url).searchParams;
         const status = query.get('status');
-        const found = api.purchases.filter((item) => !status || item.status === status);
+        const paymentStatus = query.get('paymentStatus');
+        const overdue = query.get('overdue') === 'true';
+        const found = api.purchases
+          .map(derivePayables)
+          .filter((item) => !status || item.status === status)
+          .filter((item) => !paymentStatus || item.paymentStatus === paymentStatus)
+          .filter((item) => !overdue || item.overdue > 0);
         return page(found.map(toPurchaseSummary), query, api.pageSize);
       }
       const receiveId = /^\/api\/v1\/purchases\/([^/]+)\/receive$/.exec(pathname)?.[1];
@@ -1341,12 +1357,18 @@ export function fakeApi() {
         }
         return Response.json(received);
       }
+      const payable = /^\/api\/v1\/purchases\/([^/]+)\/(payments|discounts|payment-plan)(?:\/([^/]+))?$/.exec(pathname);
+      if (payable) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writePayable(request, payable[1] ?? '', payable[2] ?? '', payable[3]);
+      }
       const purchaseId = /^\/api\/v1\/purchases\/([^/]+)$/.exec(pathname)?.[1];
       if (purchaseId) {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const found = api.purchases.find((item) => item.id === purchaseId);
-        return found ? Response.json(found) : problem(404, 'Compra no encontrada');
+        return found ? Response.json(derivePayables(found)) : problem(404, 'Compra no encontrada');
       }
       const detailId = /^\/api\/v1\/products\/([^/]+)$/.exec(pathname)?.[1];
       if (detailId) {
@@ -1484,6 +1506,127 @@ export function fakeApi() {
       throw new TypeError('Network request failed');
     }
     return Response.json(saved, { status: 201 });
+  }
+  async function writePayable(request: Request, id: string, kind: string, childId: string | undefined) {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Record<string, unknown>);
+    api.payableRequests.push({ method: request.method, path: childId ? `${kind}/${childId}` : kind, key, body });
+    const found = api.purchases.find((item) => item.id === id);
+    if (!found) return problem(404, 'Compra no encontrada');
+    const creating = request.method === 'POST' && kind !== 'payment-plan';
+    const sent = JSON.stringify(body);
+    if (creating) {
+      if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+      const replay = payableReplies.get(key);
+      if (replay) {
+        if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+        return Response.json(replay.answer, { status: 201 });
+      }
+    }
+    const current = derivePayables(found);
+    const received = current.status === 'RECEIVED' && current.paymentStatus !== 'NO_PAYMENT_DATA';
+    const open = current.status === 'PENDING' || received;
+    const store = (next: Purchase) => {
+      api.purchases = api.purchases.map((item) => (item.id === next.id ? next : item));
+      return derivePayables(next);
+    };
+    const settle = (answer: unknown, status: number) => {
+      if (creating && key) payableReplies.set(key, { body: sent, answer });
+      if (api.dropNextPayableAnswer) {
+        api.dropNextPayableAnswer = false;
+        api.offline = true;
+        throw new TypeError('Network request failed');
+      }
+      return Response.json(answer, { status });
+    };
+    const money = (value: number) => expenseMoney.format(value);
+    const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+
+    if (kind === 'payment-plan') {
+      if (!received || current.balance <= 0) return problem(409, 'La compra no admite un plan de pagos');
+      if (request.method === 'DELETE') return Response.json(store({ ...found, plan: null }));
+      const plan = body as unknown as NonNullable<Purchase['plan']>;
+      return Response.json(
+        store({
+          ...found,
+          plan: { frequency: plan.frequency, installmentAmount: plan.frequency === 'ONCE' ? null : (plan.installmentAmount ?? null), firstDate: plan.firstDate },
+        }),
+      );
+    }
+
+    if (kind === 'payments') {
+      const limit = (current.status === 'PENDING' ? current.total - current.paid : current.balance) +
+        (childId ? (current.payments.find((item) => item.id === childId)?.amount ?? 0) : 0);
+      if (!open) return problem(409, 'La compra no admite pagos');
+      if (request.method === 'DELETE') {
+        if (!current.payments.some((item) => item.id === childId)) return problem(404, 'Pago no encontrado');
+        return Response.json(store({ ...found, payments: found.payments.filter((item) => item.id !== childId) }));
+      }
+      const fields = body as { amount?: number; paymentDate?: string; paymentMethodId?: string; notes?: string | null };
+      if (fields.amount !== undefined && !(fields.amount > 0)) return problem(422, 'El monto debe ser mayor a 0');
+      if (fields.amount !== undefined && Math.round(fields.amount * 100) > Math.round(limit * 100)) {
+        return problem(422, `El pago supera el saldo por pagar de la compra: ${money(limit)}`);
+      }
+      if (fields.paymentDate && fields.paymentDate > today) return problem(422, 'La fecha del pago no puede ser futura');
+      const method = api.paymentMethods.find((item) => item.id === fields.paymentMethodId);
+      if (fields.paymentMethodId && !method) return problem(422, 'El medio de pago no existe o está inactivo');
+      const toView = (item: PaymentMethod) => ({ id: item.id, name: item.name, type: item.type });
+      if (request.method === 'PATCH') {
+        const before = found.payments.find((item) => item.id === childId);
+        if (!before) return problem(404, 'Pago no encontrado');
+        const payment: SupplierPayment = {
+          ...before,
+          ...(fields.amount !== undefined ? { amount: fields.amount } : {}),
+          ...(fields.paymentDate ? { paymentDate: fields.paymentDate } : {}),
+          ...(method ? { paymentMethod: toView(method) } : {}),
+          ...(fields.notes !== undefined ? { notes: fields.notes } : {}),
+        };
+        const purchase = store({ ...found, payments: found.payments.map((item) => (item.id === payment.id ? payment : item)) });
+        return Response.json({ payment, purchase });
+      }
+      if (!method || fields.amount === undefined) return problem(422, 'Faltan datos del pago');
+      const payment: SupplierPayment = {
+        id: `sp-${api.payableRequests.length}`,
+        paymentDate: fields.paymentDate ?? today,
+        amount: fields.amount,
+        paymentMethod: toView(method),
+        notes: fields.notes ?? null,
+        createdBy: { id: 'u-owner', name: 'Eliab' },
+        createdAt: '2026-12-24T15:00:00.000Z',
+      };
+      const purchase = store({ ...found, payments: [...found.payments, payment] });
+      return settle({ payment, purchase }, 201);
+    }
+
+    if (!received) return problem(409, 'La compra no admite rebajas');
+    if (request.method === 'DELETE') {
+      if (!current.discounts.some((item) => item.id === childId)) return problem(404, 'Rebaja no encontrada');
+      return Response.json(store({ ...found, discounts: found.discounts.filter((item) => item.id !== childId) }));
+    }
+    const fields = body as { amount?: number; reason?: string };
+    const limit = current.balance + (childId ? (current.discounts.find((item) => item.id === childId)?.amount ?? 0) : 0);
+    if (fields.amount !== undefined && !(fields.amount > 0)) return problem(422, 'El monto debe ser mayor a 0');
+    if (fields.amount !== undefined && Math.round(fields.amount * 100) > Math.round(limit * 100)) {
+      return problem(422, `La rebaja supera el saldo por pagar de la compra: ${money(limit)}`);
+    }
+    if (fields.reason !== undefined && !fields.reason.trim()) return problem(422, 'Escribe el motivo de la rebaja');
+    if (request.method === 'PATCH') {
+      const before = found.discounts.find((item) => item.id === childId);
+      if (!before) return problem(404, 'Rebaja no encontrada');
+      const discount: SupplierDiscount = { ...before, ...fields };
+      const purchase = store({ ...found, discounts: found.discounts.map((item) => (item.id === discount.id ? discount : item)) });
+      return Response.json({ discount, purchase });
+    }
+    const discount: SupplierDiscount = {
+      id: `sd-${api.payableRequests.length}`,
+      discountDate: today,
+      amount: fields.amount ?? 0,
+      reason: fields.reason ?? '',
+      createdBy: { id: 'u-owner', name: 'Eliab' },
+      createdAt: '2026-12-24T15:00:00.000Z',
+    };
+    const purchase = store({ ...found, discounts: [...found.discounts, discount] });
+    return settle({ discount, purchase }, 201);
   }
   async function createPurchase(request: Request) {
     const key = request.headers.get('idempotency-key');
@@ -2211,6 +2354,32 @@ const toPurchaseSummary = ({
   ...rest,
   itemCount: items.length,
 });
+
+const sumCents = (rows: { amount: number }[]) => rows.reduce((total, row) => total + Math.round(row.amount * 100), 0);
+
+export function derivePayables(item: Purchase): Purchase {
+  const paidCents = sumCents(item.payments);
+  const discountedCents = sumCents(item.discounts);
+  const base = { ...item, paid: paidCents / 100, discounted: discountedCents / 100 };
+  if (item.status !== 'RECEIVED' || (item.paymentStatus !== 'OWING' && item.paymentStatus !== 'PAID')) return base;
+  const balanceCents = Math.max(Math.round(item.total * 100) - paidCents - discountedCents, 0);
+  const paymentStatus = balanceCents === 0 ? 'PAID' : 'OWING';
+  const { plan } = item;
+  if (!plan) return { ...base, balance: balanceCents / 100, paymentStatus, overdue: 0, installments: [], nextInstallment: null };
+  const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+  const covering = sumCents(item.payments.filter((payment) => payment.paymentDate >= plan.firstDate));
+  const installments = coverInstallments(scheduleInstallments(plan, (balanceCents + covering) / 100), covering / 100, today);
+  const next = installments.find((installment) => installment.status === 'UPCOMING');
+  return {
+    ...base,
+    balance: balanceCents / 100,
+    paymentStatus,
+    overdue:
+      installments.filter((installment) => installment.status === 'OVERDUE').reduce((total, row) => total + Math.round(row.pending * 100), 0) / 100,
+    installments,
+    nextInstallment: next ? { dueDate: next.dueDate, amount: next.pending } : null,
+  };
+}
 
 export const purchase = (
   purchaseNumber: string,
