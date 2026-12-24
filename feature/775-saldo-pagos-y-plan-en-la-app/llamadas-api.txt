@@ -1,0 +1,71 @@
+Recorrido de la API real (pnpm verificar), propietario@pos.test de la semilla, datos inventados.
+
+## Crear compra de 3.400.000
+POST /api/v1/purchases {"supplierId":"<id>","items":[{"productId":"<id>","quantity":1000,"unitCost":3400}]}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "PENDING", "paid": 0, "discounted": 0, "balance": 0, "paymentStatus": null, "overdue": 0, "plan": null, "cuotas": [], "pagos": []}
+
+## Anticipo de 200.000
+POST /api/v1/purchases/<id>/payments {"amount":200000,"paymentMethodId":"<id>","notes":"Anticipo"}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "PENDING", "paid": 200000, "discounted": 0, "balance": 0, "paymentStatus": null, "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-24", 200000]]}
+
+## Cancelar con anticipo (409)
+POST /api/v1/purchases/<id>/cancel {"reason":"prueba"}
+HTTP 409
+{"status": 409, "detail": "La compra tiene pagos registrados. Para cancelarla, primero borra sus pagos"}
+
+## Borrar el anticipo
+DELETE /api/v1/purchases/<id>/payments/<id> 
+HTTP 200
+{"purchaseNumber": "COMP-20261224-0002", "status": "PENDING", "paid": 0, "discounted": 0, "balance": 0, "paymentStatus": null, "overdue": 0, "plan": null, "cuotas": [], "pagos": []}
+
+## Anticipo de 400.000
+POST /api/v1/purchases/<id>/payments {"amount":400000,"paymentMethodId":"<id>"}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "PENDING", "paid": 400000, "discounted": 0, "balance": 0, "paymentStatus": null, "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-24", 400000]]}
+
+## Recibir
+POST /api/v1/purchases/<id>/receive 
+HTTP 200
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 400000, "discounted": 0, "balance": 3000000, "paymentStatus": "OWING", "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-24", 400000]]}
+
+## Pago de 1.000.000 (clave repetida: no duplica)
+POST /api/v1/purchases/<id>/payments {"amount":1000000,"paymentMethodId":"<id>","paymentDate":"2026-12-12","notes":"Pago inicial"}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 0, "balance": 2000000, "paymentStatus": "OWING", "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
+
+## Mismo envio otra vez
+POST /api/v1/purchases/<id>/payments {"amount":1000000,"paymentMethodId":"<id>","paymentDate":"2026-12-12","notes":"Pago inicial"}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 0, "balance": 2000000, "paymentStatus": "OWING", "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
+
+## Rebaja de 280.000
+POST /api/v1/purchases/<id>/discounts {"amount":280000,"reason":"2 bultos mojados"}
+HTTP 201
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 280000, "balance": 1720000, "paymentStatus": "OWING", "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
+
+## Plan semanal de 600.000 desde 19 dic
+POST /api/v1/purchases/<id>/payment-plan {"frequency":"WEEKLY","installmentAmount":600000,"firstDate":"2026-12-19"}
+HTTP 200
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 280000, "balance": 1720000, "paymentStatus": "OWING", "overdue": 200000, "plan": {"frequency": "WEEKLY", "installmentAmount": 600000, "firstDate": "2026-12-19"}, "cuotas": [["2026-12-19", 600000, 200000, "OVERDUE"], ["2026-12-26", 600000, 600000, "UPCOMING"], ["2027-01-02", 600000, 600000, "UPCOMING"], ["2027-01-09", 320000, 320000, "UPCOMING"]], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
+
+## Detalle
+GET /api/v1/purchases/<id> 
+HTTP 200
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 280000, "balance": 1720000, "paymentStatus": "OWING", "overdue": 200000, "plan": {"frequency": "WEEKLY", "installmentAmount": 600000, "firstDate": "2026-12-19"}, "cuotas": [["2026-12-19", 600000, 200000, "OVERDUE"], ["2026-12-26", 600000, 600000, "UPCOMING"], ["2027-01-02", 600000, 600000, "UPCOMING"], ["2027-01-09", 320000, 320000, "UPCOMING"]], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
+
+## Lista con overdue=true
+GET /api/v1/purchases?overdue=true&limit=5 
+HTTP 200
+[{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paymentStatus": "OWING", "balance": 1720000, "overdue": 200000}]
+
+## Pago mayor que el saldo (422)
+POST /api/v1/purchases/<id>/payments {"amount":9000000,"paymentMethodId":"<id>"}
+HTTP 422
+{"status": 422, "detail": "El pago supera el saldo por pagar de la compra: $ 1.720.000"}
+
+## Quitar plan
+DELETE /api/v1/purchases/<id>/payment-plan 
+HTTP 200
+{"purchaseNumber": "COMP-20261224-0002", "status": "RECEIVED", "paid": 1400000, "discounted": 280000, "balance": 1720000, "paymentStatus": "OWING", "overdue": 0, "plan": null, "cuotas": [], "pagos": [["2026-12-12", 1000000], ["2026-12-24", 400000]]}
