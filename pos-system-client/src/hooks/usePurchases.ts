@@ -1,16 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
-import type { Purchase as ApiPurchase, PurchaseSummary, ReceivedPurchase } from '@pos/dto-types';
+import type {
+  Purchase as ApiPurchase,
+  PurchaseSummary,
+  ReceivedPurchase,
+  RecordSupplierPaymentRequest,
+  SupplierPayment,
+} from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
 import { useStore } from '@/store';
 
 type PurchaseStatus = PurchaseSummary['status'];
+type PurchasePaymentStatus = PurchaseSummary['paymentStatus'];
+
+export type SupplierPaymentView = SupplierPayment;
+export type RecordPaymentInput = RecordSupplierPaymentRequest;
 
 interface PurchaseFilters {
   supplierId?: string;
   status?: PurchaseStatus;
+  paymentStatus?: NonNullable<PurchasePaymentStatus>;
   from?: string;
   to?: string;
 }
@@ -28,6 +39,9 @@ export interface PurchaseRow {
   receivedDate: string | null;
   supplier: { id: string; name: string };
   _count: { purchaseItems: number };
+  paid: number;
+  balance: number;
+  paymentStatus: PurchasePaymentStatus;
 }
 
 export interface PurchaseDetail {
@@ -47,6 +61,10 @@ export interface PurchaseDetail {
     unitPrice: number;
     product: { id: string; name: string };
   }[];
+  paid: number;
+  balance: number;
+  paymentStatus: PurchasePaymentStatus;
+  payments: SupplierPaymentView[];
 }
 
 export type ReceivedPurchaseView = PurchaseDetail & { belowCost: ReceivedPurchase['belowCost'] };
@@ -67,6 +85,9 @@ const toRow = (purchase: PurchaseSummary): PurchaseRow => ({
   receivedDate: purchase.receivedDate,
   supplier: purchase.supplier,
   _count: { purchaseItems: purchase.itemCount },
+  paid: purchase.paid,
+  balance: purchase.balance,
+  paymentStatus: purchase.paymentStatus,
 });
 
 const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
@@ -86,6 +107,10 @@ const toDetail = (purchase: ApiPurchase): PurchaseDetail => ({
     unitPrice: item.unitCost,
     product: { id: item.productId, name: item.productName },
   })),
+  paid: purchase.paid,
+  balance: purchase.balance,
+  paymentStatus: purchase.paymentStatus,
+  payments: purchase.payments,
 });
 
 export const usePurchases = (filters?: PurchaseFilters, pagination?: PurchasePagination) => {
@@ -250,4 +275,27 @@ export const useCancelPurchase = () => {
       toast.error(error.message || 'Error al cancelar la compra');
     },
   });
+};
+
+export const useRecordPurchasePayment = (purchaseId: string) => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return useIdempotentMutation(
+    async (input: RecordPaymentInput, idempotencyKey) => {
+      const result = await unwrap(
+        api.POST('/api/v1/purchases/{id}/payments', {
+          params: { path: { id: purchaseId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      );
+      return { payment: result.payment, purchase: toDetail(result.purchase) };
+    },
+    {
+      onSuccess: (result) => {
+        queryClient.setQueryData(['purchase', purchaseId], result.purchase);
+        queryClient.invalidateQueries({ queryKey: ['purchases', user?.organizationId] });
+      },
+    },
+  );
 };

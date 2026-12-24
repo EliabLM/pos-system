@@ -60,6 +60,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'supplier.updated': 'Proveedor modificado',
   'supplier.deleted': 'Proveedor borrado',
   'purchase.created': 'Compra creada',
+  'supplier_payment.created': 'Pago a proveedor registrado',
   'stock_movement.created': 'Movimiento de stock',
   'stock_movement.deleted': 'Movimiento de stock borrado',
   'store.created': 'Tienda creada',
@@ -240,6 +241,13 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         : text(before.clientId);
     case 'purchase.created':
       return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
+    case 'supplier_payment.created':
+      return [
+        `${text(after.purchaseNumber)} por ${amount(after.amount)}`,
+        text(after.paymentDate),
+        text(named(after, 'paymentMethodId', 'paymentMethod')),
+        ...(typeof after.notes === 'string' ? [after.notes] : []),
+      ].join(' · ');
     case 'stock_movement.created':
       return [
         `${named(after, 'productId', 'product') ?? '—'}: ${STOCK_TYPES[text(after.type)] ?? 'Movimiento'} de ${text(after.quantity)}`,

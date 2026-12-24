@@ -627,7 +627,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario */
+        /** Compras de la más reciente a la más antigua, con filtros por estado, estado de pago, proveedor y fecha. Cada una trae lo pagado y su saldo por pagar. Solo el propietario */
         get: operations["listPurchases"];
         put?: never;
         /** Crear una compra pendiente a un proveedor. El número y el total los calcula el servidor; no cambia el stock. Solo el propietario */
@@ -683,6 +683,23 @@ export interface paths {
         put?: never;
         /** Cancelar una compra pendiente con su motivo. 409 si ya está cancelada o si fue recibida: para deshacer una recibida se registra una Salida o un Ajuste de stock. Solo el propietario */
         post: operations["cancelPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un pago a una compra: a una recibida, por todo su saldo por pagar o una parte; a una pendiente, como anticipo que el saldo descuenta al recibirla. No pasa por la caja ni pide turno abierto, aunque el proveedor esté desactivado; queda en la Bitácora. 422 con monto de cero o menos o mayor que el saldo (o que el total menos los anticipos), fecha futura o medio de pago inactivo o de tipo crédito; 409 si la compra está cancelada o no tiene datos de pago. Solo el propietario */
+        post: operations["recordPurchasePayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3256,6 +3273,30 @@ export interface components {
             /** @description `false` lo desactiva y `true` lo reactiva */
             isActive?: boolean;
         };
+        SupplierPayment: {
+            id: string;
+            /**
+             * Format: date
+             * @description Día del pago en Colombia (AAAA-MM-DD)
+             */
+            paymentDate: string;
+            /** @description Monto en COP */
+            amount: number;
+            paymentMethod: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+            };
+            notes: string | null;
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
         PurchaseSupplier: {
             id: string;
             name: string;
@@ -3294,6 +3335,14 @@ export interface components {
             notes: string | null;
             supplier: components["schemas"]["PurchaseSupplierDetail"];
             items: components["schemas"]["PurchaseItem"][];
+            /** @description Suma de sus pagos, anticipos incluidos */
+            paid: number;
+            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            balance: number;
+            /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
+            paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** @description Sus pagos, del más antiguo al más reciente por fecha */
+            payments: components["schemas"]["SupplierPayment"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3314,6 +3363,12 @@ export interface components {
             supplier: components["schemas"]["PurchaseSupplier"];
             /** @description Cuántos productos tiene */
             itemCount: number;
+            /** @description Suma de sus pagos, anticipos incluidos */
+            paid: number;
+            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            balance: number;
+            /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
+            paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -3348,6 +3403,14 @@ export interface components {
             notes: string | null;
             supplier: components["schemas"]["PurchaseSupplierDetail"];
             items: components["schemas"]["PurchaseItem"][];
+            /** @description Suma de sus pagos, anticipos incluidos */
+            paid: number;
+            /** @description Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0 */
+            balance: number;
+            /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
+            paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** @description Sus pagos, del más antiguo al más reciente por fecha */
+            payments: components["schemas"]["SupplierPayment"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3381,6 +3444,26 @@ export interface components {
         CancelPurchaseRequest: {
             /** @description Por qué se cancela; queda en las notas de la compra */
             reason: string;
+        };
+        RecordSupplierPaymentRequest: {
+            /**
+             * Format: date
+             * @description Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
+             */
+            paymentDate?: string;
+            /** @description Monto en COP; no puede pasar del saldo por pagar, ni del total menos los anticipos si está pendiente */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
+             */
+            paymentMethodId: string;
+            notes?: string | null;
+        };
+        SupplierPaymentResult: {
+            payment: components["schemas"]["SupplierPayment"];
+            /** @description La compra con lo pagado y el saldo nuevos */
+            purchase: components["schemas"]["Purchase"];
         };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
@@ -9153,6 +9236,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description `PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada */
                 status?: "PENDING" | "RECEIVED" | "CANCELLED";
+                /** @description Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago */
+                paymentStatus?: "PAID" | "OWING" | "NO_PAYMENT_DATA";
                 /** @description Solo las de este proveedor */
                 supplierId?: string;
                 /** @description Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -9483,6 +9568,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordPurchasePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordSupplierPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description El pago y la compra con su saldo nuevo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPaymentResult"];
                 };
             };
             /** @description No autenticado */
@@ -13714,7 +13892,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -17211,6 +17389,7 @@ export type PurchaseSupplierDetail = components['schemas']['PurchaseSupplierDeta
 export type Ready = components['schemas']['Ready'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
+export type RecordSupplierPaymentRequest = components['schemas']['RecordSupplierPaymentRequest'];
 export type RecordedStockMovements = components['schemas']['RecordedStockMovements'];
 export type ReportExport = components['schemas']['ReportExport'];
 export type ReportExportRequest = components['schemas']['ReportExportRequest'];
@@ -17255,6 +17434,8 @@ export type StorePage = components['schemas']['StorePage'];
 export type StoreRemoved = components['schemas']['StoreRemoved'];
 export type Supplier = components['schemas']['Supplier'];
 export type SupplierPage = components['schemas']['SupplierPage'];
+export type SupplierPayment = components['schemas']['SupplierPayment'];
+export type SupplierPaymentResult = components['schemas']['SupplierPaymentResult'];
 export type SupplierPurchase = components['schemas']['SupplierPurchase'];
 export type SupplierPurchasePage = components['schemas']['SupplierPurchasePage'];
 export type SupplierRemoved = components['schemas']['SupplierRemoved'];

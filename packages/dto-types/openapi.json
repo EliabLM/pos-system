@@ -5767,7 +5767,7 @@
         "tags": [
           "Compras"
         ],
-        "summary": "Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario",
+        "summary": "Compras de la más reciente a la más antigua, con filtros por estado, estado de pago, proveedor y fecha. Cada una trae lo pagado y su saldo por pagar. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -5791,6 +5791,20 @@
                 "PENDING",
                 "RECEIVED",
                 "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "paymentStatus",
+            "in": "query",
+            "required": false,
+            "description": "Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PAID",
+                "OWING",
+                "NO_PAYMENT_DATA"
               ]
             }
           },
@@ -6234,6 +6248,128 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchases/{id}/payments": {
+      "post": {
+        "operationId": "recordPurchasePayment",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Registrar un pago a una compra: a una recibida, por todo su saldo por pagar o una parte; a una pendiente, como anticipo que el saldo descuenta al recibirla. No pasa por la caja ni pide turno abierto, aunque el proveedor esté desactivado; queda en la Bitácora. 422 con monto de cero o menos o mayor que el saldo (o que el total menos los anticipos), fecha futura o medio de pago inactivo o de tipo crédito; 409 si la compra está cancelada o no tiene datos de pago. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupplierPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El pago y la compra con su saldo nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPaymentResult"
                 }
               }
             }
@@ -11871,6 +12007,7 @@
                 "supplier.updated",
                 "supplier.deleted",
                 "purchase.created",
+                "supplier_payment.created",
                 "stock_movement.created",
                 "stock_movement.deleted",
                 "store.created",
@@ -21539,6 +21676,87 @@
           }
         }
       },
+      "SupplierPayment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Monto en COP"
+          },
+          "paymentMethod": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "CARD",
+                  "TRANSFER",
+                  "CREDIT",
+                  "CHECK",
+                  "OTHER"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "paymentDate",
+          "amount",
+          "paymentMethod",
+          "notes",
+          "createdBy",
+          "createdAt"
+        ]
+      },
       "PurchaseSupplier": {
         "type": "object",
         "properties": {
@@ -21680,6 +21898,37 @@
               "$ref": "#/components/schemas/PurchaseItem"
             }
           },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayment"
+            },
+            "description": "Sus pagos, del más antiguo al más reciente por fecha"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -21701,6 +21950,10 @@
           "notes",
           "supplier",
           "items",
+          "paid",
+          "balance",
+          "paymentStatus",
+          "payments",
           "createdAt",
           "updatedAt"
         ]
@@ -21752,6 +22005,30 @@
             "maximum": 9007199254740991,
             "description": "Cuántos productos tiene"
           },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -21767,6 +22044,9 @@
           "receivedDate",
           "supplier",
           "itemCount",
+          "paid",
+          "balance",
+          "paymentStatus",
           "createdAt"
         ]
       },
@@ -21865,6 +22145,37 @@
               "$ref": "#/components/schemas/PurchaseItem"
             }
           },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayment"
+            },
+            "description": "Sus pagos, del más antiguo al más reciente por fecha"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -21893,6 +22204,10 @@
           "notes",
           "supplier",
           "items",
+          "paid",
+          "balance",
+          "paymentStatus",
+          "payments",
           "createdAt",
           "updatedAt",
           "belowCost"
@@ -21974,6 +22289,61 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "RecordSupplierPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "paymentDate": {
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar, ni del total menos los anticipos si está pendiente"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "paymentMethodId"
+        ]
+      },
+      "SupplierPaymentResult": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/SupplierPayment"
+          },
+          "purchase": {
+            "description": "La compra con lo pagado y el saldo nuevos",
+            "$ref": "#/components/schemas/Purchase"
+          }
+        },
+        "required": [
+          "payment",
+          "purchase"
         ]
       },
       "CustomerSummaryReport": {

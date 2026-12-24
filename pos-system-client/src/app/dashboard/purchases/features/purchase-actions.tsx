@@ -1,8 +1,6 @@
 "use client"
 
-import { useState } from "react"
-import { toast } from "sonner"
-import Swal from "sweetalert2"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -11,8 +9,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { IconDots, IconEye, IconCheck, IconX } from "@tabler/icons-react"
-import { useCancelPurchase, type PurchaseRow } from "@/hooks/usePurchases"
-import PurchaseDetailDialog from "./purchase-detail-dialog"
+import type { PurchaseRow } from "@/hooks/usePurchases"
+import CancelBlockedDialog from "./cancel-blocked-dialog"
+import { useCancelPurchaseFlow } from "./use-cancel-purchase-flow"
 
 type PurchaseWithRelations = PurchaseRow
 
@@ -22,35 +21,7 @@ interface PurchaseActionsProps {
 }
 
 export default function PurchaseActions({ purchase, onReceive }: PurchaseActionsProps) {
-  const [detailDialogOpen, setDetailDialogOpen] = useState(false)
-  const cancelMutation = useCancelPurchase()
-
-  const handleCancel = async () => {
-    const result = await Swal.fire({
-      title: "¿Cancelar compra?",
-      text: "Esta acción no se puede deshacer",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#6b7280",
-      confirmButtonText: "Sí, cancelar",
-      cancelButtonText: "No, mantener",
-    })
-
-    if (result.isConfirmed) {
-      cancelMutation.mutate(
-        { purchaseId: purchase.id, reason: "Cancelada por el usuario" },
-        {
-          onSuccess: () => {
-            toast.success("Compra cancelada correctamente")
-          },
-          onError: (error) => {
-            toast.error(error.message || "Error al cancelar la compra")
-          },
-        }
-      )
-    }
-  }
+  const cancelFlow = useCancelPurchaseFlow()
 
   return (
     <>
@@ -62,9 +33,11 @@ export default function PurchaseActions({ purchase, onReceive }: PurchaseActions
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setDetailDialogOpen(true)}>
-            <IconEye className="mr-2 h-4 w-4" />
-            Ver Detalle
+          <DropdownMenuItem asChild>
+            <Link href={`/dashboard/purchases/${purchase.id}`}>
+              <IconEye className="mr-2 h-4 w-4" />
+              Ver Detalle
+            </Link>
           </DropdownMenuItem>
           {purchase.status === "PENDING" && (
             <>
@@ -73,7 +46,7 @@ export default function PurchaseActions({ purchase, onReceive }: PurchaseActions
                 Recibir Compra
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={handleCancel}
+                onClick={() => cancelFlow.start(purchase)}
                 className="text-red-600"
               >
                 <IconX className="mr-2 h-4 w-4" />
@@ -84,11 +57,7 @@ export default function PurchaseActions({ purchase, onReceive }: PurchaseActions
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <PurchaseDetailDialog
-        purchaseId={purchase.id}
-        open={detailDialogOpen}
-        onOpenChange={setDetailDialogOpen}
-      />
+      <CancelBlockedDialog purchase={cancelFlow.blocked} onClose={cancelFlow.closeBlocked} />
     </>
   )
 }

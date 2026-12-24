@@ -104,7 +104,7 @@ export const FIELD_LABELS: Record<string, string> = {
   closedAt: 'Cerrado el',
   closedBy: 'Cerró',
   openedAt: 'Abierto el',
-  paymentDate: 'Fecha del abono',
+  paymentDate: 'Fecha del pago',
   items: 'Productos',
   payments: 'Pagos',
   shortages: 'Faltantes de stock',

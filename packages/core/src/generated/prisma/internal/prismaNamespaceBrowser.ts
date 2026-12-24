@@ -92,7 +92,8 @@ export const ModelName = {
   OauthAccessToken: 'OauthAccessToken',
   OauthClientAssertion: 'OauthClientAssertion',
   ExpenseCategory: 'ExpenseCategory',
-  Expense: 'Expense'
+  Expense: 'Expense',
+  SupplierPayment: 'SupplierPayment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -525,6 +526,7 @@ export const PurchaseScalarFieldEnum = {
   purchaseNumber: 'purchaseNumber',
   total: 'total',
   status: 'status',
+  paymentsTracked: 'paymentsTracked',
   purchaseDate: 'purchaseDate',
   receivedDate: 'receivedDate',
   notes: 'notes',
@@ -883,6 +885,25 @@ export const ExpenseScalarFieldEnum = {
 } as const
 
 export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
+
+
+export const SupplierPaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  supplierId: 'supplierId',
+  purchaseId: 'purchaseId',
+  paymentDate: 'paymentDate',
+  amount: 'amount',
+  paymentMethodId: 'paymentMethodId',
+  notes: 'notes',
+  createdById: 'createdById',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type SupplierPaymentScalarFieldEnum = (typeof SupplierPaymentScalarFieldEnum)[keyof typeof SupplierPaymentScalarFieldEnum]
 
 
 export const SortOrder = {

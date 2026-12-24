@@ -66,6 +66,7 @@ const EVENTS = {
   'supplier.updated': { action: 'UPDATE', theme: 'PURCHASES' },
   'supplier.deleted': { action: 'SOFT_DELETE', theme: 'PURCHASES' },
   'purchase.created': { action: 'CREATE', theme: 'PURCHASES' },
+  'supplier_payment.created': { action: 'CREATE', theme: 'PURCHASES' },
   'stock_movement.created': { action: 'CREATE', theme: 'INVENTORY' },
   'stock_movement.deleted': { action: 'DELETE', theme: 'INVENTORY' },
   'store.created': { action: 'CREATE', theme: 'BUSINESS' },

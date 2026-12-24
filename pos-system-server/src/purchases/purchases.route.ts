@@ -15,6 +15,8 @@ import {
   type PurchaseWithRelations,
   type ReceivedPurchase,
 } from '@pos/core/purchases';
+import { purchasePayable } from '@pos/core/purchase-payable';
+import { recordPurchasePayment, toSupplierPaymentView, type SupplierPaymentView } from '@pos/core/supplier-payments';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
@@ -24,6 +26,39 @@ import { money, optionalText } from '../sales/sales.route.js';
 const statusSchema = z
   .enum(['PENDING', 'RECEIVED', 'CANCELLED'])
   .describe('`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada');
+
+const paymentStatusSchema = z
+  .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
+  .nullable()
+  .describe(
+    '`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada',
+  );
+
+const payableShape = {
+  paid: z.number().describe('Suma de sus pagos, anticipos incluidos'),
+  balance: z
+    .number()
+    .describe('Saldo por pagar: el total menos lo pagado si está recibida y con datos de pago; si no, 0'),
+  paymentStatus: paymentStatusSchema,
+};
+
+const supplierPaymentSchema = component(
+  'SupplierPayment',
+  z.object({
+    id: z.string(),
+    paymentDate: z.iso.date().describe('Día del pago en Colombia (AAAA-MM-DD)'),
+    amount: z.number().describe('Monto en COP'),
+    paymentMethod: z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+    }),
+    notes: z.string().nullable(),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Pago a proveedor: plata que el propietario entregó por una compra. No pasa por la caja ni por un turno',
+);
 
 const supplierRef = component('PurchaseSupplier', z.object({ id: z.string(), name: z.string() }));
 
@@ -61,10 +96,12 @@ const purchaseSchema = component(
     notes: z.string().nullable().describe('Al cancelarla, termina con `CANCELADO: <motivo>`'),
     supplier: supplierDetail,
     items: z.array(purchaseItem),
+    ...payableShape,
+    payments: z.array(supplierPaymentSchema).describe('Sus pagos, del más antiguo al más reciente por fecha'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
-  'Compra a un proveedor con sus productos',
+  'Compra a un proveedor con sus productos, lo pagado y su saldo por pagar',
 );
 
 const purchaseSummary = component(
@@ -78,6 +115,7 @@ const purchaseSummary = component(
     receivedDate: z.iso.datetime().nullable(),
     supplier: supplierRef,
     itemCount: z.int().describe('Cuántos productos tiene'),
+    ...payableShape,
     createdAt: z.iso.datetime(),
   }),
   'Compra de una lista',
@@ -140,8 +178,37 @@ const cancelRequest = component(
 
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
+const paymentRequest = component(
+  'RecordSupplierPaymentRequest',
+  z.strictObject({
+    paymentDate: businessDay
+      .optional()
+      .describe('Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro'),
+    amount: money
+      .positive('El monto debe ser mayor a 0')
+      .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+      .describe('Monto en COP; no puede pasar del saldo por pagar, ni del total menos los anticipos si está pendiente'),
+    paymentMethodId: z.uuid().describe('Medio de pago activo de la organización; nunca uno de tipo `CREDIT`'),
+    notes: optionalText(500),
+  }),
+  'Pago nuevo a una compra. No pide caja ni turno',
+);
+
+const paymentResult = component(
+  'SupplierPaymentResult',
+  z.object({
+    payment: supplierPaymentSchema,
+    purchase: purchaseSchema.describe('La compra con lo pagado y el saldo nuevos'),
+  }),
+  'El pago registrado y la compra como quedó',
+);
+
 const listFilters = z.object({
   status: statusSchema.optional(),
+  paymentStatus: z
+    .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
+    .optional()
+    .describe('Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago'),
   supplierId: z.uuid().optional().describe('Solo las de este proveedor'),
   from: businessDay.optional().describe('Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
   to: businessDay.optional().describe('Hasta este día de compra, incluido (AAAA-MM-DD, hora de Colombia)'),
@@ -150,6 +217,11 @@ const listFilters = z.object({
 const listQuery = pageQuerySchema.extend(listFilters.shape);
 
 const purchaseParams = z.object({ id: z.uuid().describe('Identificador de la compra') });
+
+const toPayment = (payment: SupplierPaymentView): z.output<typeof supplierPaymentSchema> => ({
+  ...payment,
+  createdAt: payment.createdAt.toISOString(),
+});
 
 const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSchema> => ({
   id: purchase.id,
@@ -174,6 +246,8 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
     unitCost: item.unitPrice.toNumber(),
     subtotal: item.subtotal.toNumber(),
   })),
+  ...purchasePayable(purchase),
+  payments: purchase.payments.map((payment) => toPayment(toSupplierPaymentView(payment))),
   createdAt: purchase.createdAt.toISOString(),
   updatedAt: purchase.updatedAt.toISOString(),
 });
@@ -192,6 +266,7 @@ const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary>
   receivedDate: purchase.receivedDate?.toISOString() ?? null,
   supplier: purchase.supplier,
   itemCount: purchase._count.purchaseItems,
+  ...purchasePayable(purchase),
   createdAt: purchase.createdAt.toISOString(),
 });
 
@@ -204,7 +279,8 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     path: '/purchases',
     operationId: 'listPurchases',
     tag: TAG,
-    summary: 'Compras de la más reciente a la más antigua, con filtros por estado, proveedor y fecha. Solo el propietario',
+    summary:
+      'Compras de la más reciente a la más antigua, con filtros por estado, estado de pago, proveedor y fecha. Cada una trae lo pagado y su saldo por pagar. Solo el propietario',
     access: 'session',
     paginated: true,
     query: listFilters,
@@ -295,5 +371,35 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const { reason } = validate(cancelRequest, req.body);
     const purchase = await prisma.$transaction((tx) => cancelPurchase(tx, actor, id, reason));
     return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/payments',
+    operationId: 'recordPurchasePayment',
+    tag: TAG,
+    summary:
+      'Registrar un pago a una compra: a una recibida, por todo su saldo por pagar o una parte; a una pendiente, como anticipo que el saldo descuenta al recibirla. No pasa por la caja ni pide turno abierto, aunque el proveedor esté desactivado; queda en la Bitácora. 422 con monto de cero o menos o mayor que el saldo (o que el total menos los anticipos), fecha futura o medio de pago inactivo o de tipo crédito; 409 si la compra está cancelada o no tiene datos de pago. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    body: paymentRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'El pago y la compra con su saldo nuevo', schema: paymentResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(purchaseParams, req.params);
+    const input = validate(paymentRequest, req.body);
+    return runIdempotent(
+      prisma,
+      actor,
+      { key, operation: 'recordPurchasePayment', payload: { id, ...input } },
+      async (tx) => {
+        const payment = await recordPurchasePayment(tx, actor, id, input);
+        const purchase = await findPurchase(tx, actor, id);
+        if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+        return { status: 201 as const, body: { payment: toPayment(payment), purchase: toPurchase(purchase) } };
+      },
+    );
   }),
 ];

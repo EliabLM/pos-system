@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import {
   ColumnFiltersState,
   SortingState,
@@ -31,9 +32,9 @@ import {
 import { IconChevronDown } from "@tabler/icons-react"
 import type { PurchaseRow } from "@/hooks/usePurchases"
 
-type PurchaseStatus = PurchaseRow["status"]
 import PurchaseActions from "./purchase-actions"
 import { formatBusinessDateTime } from '@/lib/date-utils';
+import { purchaseStateOf } from "./purchase-payments"
 
 type PurchaseWithRelations = PurchaseRow
 
@@ -42,19 +43,6 @@ interface DataTableProps {
   loading: boolean
   refreshing: boolean
   onReceive: (purchaseId: string) => void
-}
-
-const getStatusBadge = (status: PurchaseStatus) => {
-  switch (status) {
-    case "PENDING":
-      return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">Pendiente</Badge>
-    case "RECEIVED":
-      return <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">Recibida</Badge>
-    case "CANCELLED":
-      return <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">Cancelada</Badge>
-    default:
-      return <Badge variant="outline">{status}</Badge>
-  }
 }
 
 const formatCurrency = (value: number) => {
@@ -99,6 +87,11 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       accessorKey: "purchaseNumber",
       header: "N° Compra",
       enableHiding: false,
+      cell: ({ row }) => (
+        <Link href={`/dashboard/purchases/${row.original.id}`} className="font-medium underline-offset-4 hover:underline">
+          {row.original.purchaseNumber}
+        </Link>
+      ),
     },
     {
       accessorKey: "supplier.name",
@@ -126,8 +119,12 @@ export default function DataTable({ data, loading, refreshing, onReceive }: Data
       accessorKey: "status",
       header: "Estado",
       cell: ({ row }) => {
-        const status = row.getValue("status") as PurchaseStatus
-        return getStatusBadge(status)
+        const state = purchaseStateOf(row.original)
+        return (
+          <Badge variant="outline" className={state.className}>
+            {state.label}
+          </Badge>
+        )
       },
     },
     {
