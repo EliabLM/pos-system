@@ -1,0 +1,10 @@
+Consulta: SELECT p.purchase_number, p.kind, p.total, COALESCE(SUM(sp.amount) FILTER (WHERE NOT sp.is_deleted),0) AS pagado FROM purchases p LEFT JOIN supplier_payments sp ON sp.purchase_id=p.id JOIN suppliers s ON s.id=p.supplier_id WHERE s.name='Distribuidora La Sabana' GROUP BY 1,2,3 ORDER BY 1
+
+   purchase_number   |      kind       |   total    |   pagado   
+---------------------+-----------------+------------+------------
+ COMP-20261224-0001  | PURCHASE        | 3400000.00 | 1600000.00
+ COMP-20261224-0002  | PURCHASE        |  511200.00 |  200000.00
+ COMP-20261224-0003  | PURCHASE        |  720000.00 |  720000.00
+ SALDO-20261224-0001 | OPENING_BALANCE |  450000.00 |          0
+(4 rows)
+
