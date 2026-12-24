@@ -44,9 +44,9 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 
 ## Plan de pagos (#765)
 
-- **Base:** la compra guarda solo la regla del plan: `plan_frequency` (`ONCE`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`), `plan_installment` (nulo en una sola vez), `plan_first_date` y `plan_set_at`, cuándo se definió. Un `CHECK` exige todo o nada, y la cuota mayor que 0 salvo en una sola vez. Migración `20261224150000_purchase_payment_plan`.
+- **Base:** la compra guarda solo la regla del plan: `plan_frequency` (`ONCE`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`), `plan_installment` (nulo en una sola vez), y `plan_first_date`; no guarda cuándo se definió. Un `CHECK` exige todo o nada, y la cuota mayor que 0 salvo en una sola vez. Migración `20261224150000_purchase_payment_plan`.
 - **Núcleo:** `@pos/core/payment-plan` calcula las cuotas (`scheduleInstallments`) y lo que cubre cada una (`coverInstallments`); `purchasePayable` lo usa y devuelve, además, `overdue`, `plan`, `installments` y `nextInstallment`. Es el único lugar donde se calculan ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)); la vista previa de la web usa las mismas funciones. `@pos/core/payment-plans` define, cambia y quita el plan con su registro en la Bitácora (`payment_plan.created`, `.updated` y `.removed`, con la regla de antes y la de después).
-- **API:** `POST /api/v1/purchases/{id}/payment-plan` (`{ frequency, installmentAmount?, firstDate }`) y `DELETE` en la misma ruta, sin `Idempotency-Key`; 200 con la compra. La lista filtra con `overdue=true`. El plan de la respuesta trae también `setAt`, cuándo se definió.
+- **API:** `POST /api/v1/purchases/{id}/payment-plan` (`{ frequency, installmentAmount?, firstDate }`) y `DELETE` en la misma ruta, sin `Idempotency-Key`; 200 con la compra. La lista filtra con `overdue=true`. Guardar el mismo plan otra vez no escribe nada ni deja registro en la Bitácora.
 - **Web:** en el detalle, la tarjeta Plan de pagos con sus cuotas (fecha, valor, Pagada, Vencida o Por venir, cuánto le falta, cuándo venció y la última, lo que reste), el botón Definir plan o Cambiar plan y la fila Vencido en el recuadro Saldo. El diálogo Plan de pagos pide frecuencia, valor de la cuota y primera fecha (o la fecha de pago, si es una sola vez), muestra las cuotas antes de guardar y permite quitar el plan. La lista marca Vencida y suma el filtro Vencidas. Al borrar un pago, la confirmación dice qué cuota queda vencida otra vez, calculado con `purchasePayable` sobre la compra sin ese pago.
 
 ### Reglas del plan
@@ -56,9 +56,9 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 | Cuotas | El valor de la cuota hasta cubrir el saldo; la última es lo que reste. Como mucho 120 (422 «El plan no puede tener más de 120 cuotas: sube el valor de la cuota»). |
 | Frecuencia | Una sola vez: todo el saldo en una fecha. Semanal: 7 días. Quincenal: 15 días. Mensual: el mismo día de cada mes; si el mes no lo tiene, el último (31 ene → 28 feb → 31 mar). |
 | Primera fecha | Puede ser pasada, para seguir un acuerdo que ya empezó. |
-| Qué cubre | El saldo por pagar del momento en que se define. Los pagos registrados después cubren las cuotas en orden, la más vieja primero, sin importar la fecha del pago: con cuotas de $ 600.000, pagar $ 400.000 deja $ 200.000 por cubrir en la primera y pagar $ 800.000 adelanta $ 200.000 de la segunda. Si cambia un pago anterior al plan, cambian las últimas cuotas. |
+| Qué cubre | Lo decide la fecha de cada pago, no cuándo se anotó. Los pagos con fecha anterior a la primera cuota bajan lo que reparten las cuotas. Los de ese día en adelante cubren cuotas en orden, la más vieja primero: con cuotas de $ 600.000, pagar $ 400.000 deja $ 200.000 por cubrir en la primera y pagar $ 800.000 adelanta $ 200.000 de la segunda. Da lo mismo anotar el plan antes o después de los pagos. Si cambia un pago anterior a la primera cuota, cambian las últimas cuotas. |
 | Vencida | Una cuota sin cubrir vence al terminar su día en Colombia. Sin plan, una compra nunca sale vencida. Se calcula; no se guarda. |
-| Cambiar | Un plan nuevo reemplaza al anterior y cubre el saldo de ese momento. |
+| Cambiar | Un plan nuevo reemplaza al anterior y se calcula igual, con sus fechas. Guardar el mismo plan no cambia nada. |
 | Cuándo no | Una compra pendiente (409: el plan se define al recibirla, #766), cancelada, pagada o sin datos de pago. |
 | Quién | Solo el propietario: el administrador recibe 403. Otra organización: 404. |
 

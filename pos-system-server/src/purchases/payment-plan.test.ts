@@ -7,24 +7,24 @@ const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 const received = (
   total: number,
-  payments: { amount: number; createdAt: string }[],
-  plan: { frequency: 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'; installment: number | null; firstDate: string; setAt: string } | null,
+  payments: { amount: number; paymentDate: string }[],
+  plan: { frequency: 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'; installment: number | null; firstDate: string } | null,
 ): PayablePurchase => ({
   status: 'RECEIVED',
   total,
   paymentsTracked: true,
-  payments: payments.map((payment) => ({ amount: payment.amount, createdAt: at(payment.createdAt) })),
+  payments: payments.map((payment) => ({ amount: payment.amount, paymentDate: day(payment.paymentDate) })),
   planFrequency: plan?.frequency ?? null,
   planInstallment: plan?.installment ?? null,
   planFirstDate: plan ? day(plan.firstDate) : null,
-  planSetAt: plan ? at(plan.setAt) : null,
 });
 
 describe('plan de pagos de una compra', () => {
   describe('ejemplo de referencia del spec #761', () => {
-    const weekly = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-19', setAt: '2027-01-05T15:00:00.000Z' };
-    const initial = { amount: 1_000_000, createdAt: '2027-01-05T14:00:00.000Z' };
-    const installment = (minute: number) => ({ amount: 600_000, createdAt: `2027-01-05T15:0${minute}:00.000Z` });
+    const weekly = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-19' };
+    const initial = { amount: 1_000_000, paymentDate: '2026-12-12' };
+    const paidOn = ['2026-12-19', '2026-12-26', '2027-01-02', '2027-01-05'];
+    const installment = (number: number) => ({ amount: 600_000, paymentDate: paidOn[number - 1] ?? '' });
     const fifthOfJanuary = at('2027-01-05T15:30:00.000Z');
 
     it('el pago inicial deja $ 2.400.000 y el plan lo cubre con cuatro cuotas semanales de $ 600.000', () => {
@@ -62,6 +62,15 @@ describe('plan de pagos de una compra', () => {
         nextInstallment: { dueDate: '2027-01-09', amount: 600_000 },
       });
       expect(payable.installments.map(({ status }) => status)).toEqual(['PAID', 'PAID', 'PAID', 'UPCOMING']);
+    });
+
+    it('da lo mismo si el plan se define antes de anotar los pagos o después: nada vencido y la próxima el 9 de enero', () => {
+      const payments = [initial, installment(1), installment(2), installment(3)];
+      const planFirst = purchasePayable(received(3_400_000, payments, weekly), fifthOfJanuary);
+      const paymentsFirst = purchasePayable(received(3_400_000, [...payments].reverse(), weekly), fifthOfJanuary);
+
+      expect(paymentsFirst).toEqual(planFirst);
+      expect(paymentsFirst).toMatchObject({ overdue: 0, nextInstallment: { dueDate: '2027-01-09', amount: 600_000 } });
     });
 
     it('con la cuota 4 pagada la compra queda pagada, sin próxima cuota', () => {
@@ -127,8 +136,8 @@ describe('plan de pagos de una compra', () => {
   });
 
   describe('lo que cubren los pagos y lo vencido', () => {
-    const plan = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2027-01-10', setAt: '2027-01-01T15:00:00.000Z' };
-    const after = (amount: number) => ({ amount, createdAt: '2027-01-02T15:00:00.000Z' });
+    const plan = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2027-01-10' };
+    const after = (amount: number) => ({ amount, paymentDate: '2027-01-10' });
 
     it('pagar $ 400.000 de una cuota de $ 600.000 deja $ 200.000 vencidos al pasar la fecha', () => {
       const payable = purchasePayable(received(1_200_000, [after(400_000)], plan), at('2027-01-11T15:00:00.000Z'));
@@ -172,9 +181,18 @@ describe('plan de pagos de una compra', () => {
       expect(payable).toMatchObject({ balance: 1_200_000, overdue: 0, plan: null, installments: [], nextInstallment: null });
     });
 
+    it('un pago con fecha anterior a la primera cuota baja la base del plan y no cubre cuotas', () => {
+      const payable = purchasePayable(received(1_200_000, [{ amount: 400_000, paymentDate: '2027-01-09' }], plan), at('2027-01-11T15:00:00.000Z'));
+
+      expect(payable.installments).toEqual([
+        { number: 1, dueDate: '2027-01-10', amount: 600_000, pending: 600_000, status: 'OVERDUE' },
+        { number: 2, dueDate: '2027-01-17', amount: 200_000, pending: 200_000, status: 'UPCOMING' },
+      ]);
+    });
+
     it('corregir un pago anterior al plan cambia las últimas cuotas', () => {
-      const weekly = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-19', setAt: '2026-12-12T16:00:00.000Z' };
-      const before = (amount: number) => ({ amount, createdAt: '2026-12-12T15:00:00.000Z' });
+      const weekly = { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2026-12-19' };
+      const before = (amount: number) => ({ amount, paymentDate: '2026-12-12' });
       const today = at('2026-12-15T15:00:00.000Z');
 
       const original = purchasePayable(received(3_400_000, [before(1_000_000)], weekly), today);
@@ -189,7 +207,6 @@ describe('plan de pagos de una compra', () => {
         frequency: 'WEEKLY',
         installmentAmount: 600_000,
         firstDate: '2027-01-10',
-        setAt: '2027-01-01T15:00:00.000Z',
       });
     });
   });

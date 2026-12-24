@@ -753,7 +753,6 @@ model Purchase {
   planFrequency  PaymentPlanFrequency? @map("plan_frequency")
   planInstallment Decimal?      @map("plan_installment") @db.Decimal(12, 2)
   planFirstDate  DateTime?      @map("plan_first_date") @db.Date
-  planSetAt      DateTime?      @map("plan_set_at") @db.Timestamptz
   purchaseDate   DateTime       @default(now()) @map("purchase_date") @db.Timestamptz
   receivedDate   DateTime?      @map("received_date") @db.Timestamptz
   notes          String?

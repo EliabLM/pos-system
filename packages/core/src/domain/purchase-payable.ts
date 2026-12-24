@@ -15,7 +15,7 @@ export interface PurchasePayable {
   balance: number;
   paymentStatus: PurchasePaymentStatus | null;
   overdue: number;
-  plan: (PaymentPlanRule & { setAt: string }) | null;
+  plan: PaymentPlanRule | null;
   installments: Installment[];
   nextInstallment: { dueDate: string; amount: number } | null;
 }
@@ -28,14 +28,13 @@ export interface PayablePlan {
   planFrequency: PaymentPlanFrequency | null;
   planInstallment: Amount | null;
   planFirstDate: Date | null;
-  planSetAt: Date | null;
 }
 
 export interface PayablePurchase extends PayablePlan {
   status: PurchaseStatus;
   total: Amount;
   paymentsTracked: boolean;
-  payments: { amount: Amount; createdAt: Date }[];
+  payments: { amount: Amount; paymentDate: Date }[];
 }
 
 export const toCents = (amount: Amount): number => Math.round(Number(amount.toString()) * 100);
@@ -72,12 +71,13 @@ export function purchasePayable(purchase: PayablePurchase, now: Date = new Date(
   const balance = balanceCents / 100;
   const paymentStatus = balanceCents === 0 ? 'PAID' : 'OWING';
   const plan = planRuleOf(purchase);
-  if (!plan || !purchase.planSetAt) return { paid, balance, paymentStatus, ...NO_PLAN };
+  if (!plan) return { paid, balance, paymentStatus, ...NO_PLAN };
 
-  const setAt = purchase.planSetAt.getTime();
-  const paidAfterPlanCents = paidCentsOf({ payments: purchase.payments.filter((payment) => payment.createdAt.getTime() > setAt) });
-  const coveredByPlan = (balanceCents + paidAfterPlanCents) / 100;
-  const installments = coverInstallments(scheduleInstallments(plan, coveredByPlan), paidAfterPlanCents / 100, businessDayKey(now));
+  const coveringCents = paidCentsOf({
+    payments: purchase.payments.filter((payment) => payment.paymentDate.toISOString().slice(0, 10) >= plan.firstDate),
+  });
+  const coveredByPlan = (balanceCents + coveringCents) / 100;
+  const installments = coverInstallments(scheduleInstallments(plan, coveredByPlan), coveringCents / 100, businessDayKey(now));
   const overdueCents = installments
     .filter((installment) => installment.status === 'OVERDUE')
     .reduce((sum, installment) => sum + toCents(installment.pending), 0);
@@ -87,7 +87,7 @@ export function purchasePayable(purchase: PayablePurchase, now: Date = new Date(
     balance,
     paymentStatus,
     overdue: overdueCents / 100,
-    plan: { ...plan, setAt: purchase.planSetAt.toISOString() },
+    plan,
     installments,
     nextInstallment: next ? { dueDate: next.dueDate, amount: next.pending } : null,
   };

@@ -87,11 +87,11 @@ const planned = {
   status: 'RECEIVED' as const,
   total: 1_200_000,
   paymentStatus: 'OWING' as const,
-  plan: { frequency: 'WEEKLY' as const, installmentAmount: 600_000, firstDate: '2026-12-19', setAt: '2026-12-12T16:00:00.000Z' },
+  plan: { frequency: 'WEEKLY' as const, installmentAmount: 600_000, firstDate: '2026-12-19' },
   payments: [
-    { id: 'antes', amount: 100_000, createdAt: '2026-12-12T15:00:00.000Z' },
-    { id: 'cuota', amount: 500_000, createdAt: '2026-12-20T15:00:00.000Z' },
-    { id: 'adelanto', amount: 300_000, createdAt: '2026-12-21T15:00:00.000Z' },
+    { id: 'antes', amount: 100_000, paymentDate: '2026-12-12' },
+    { id: 'cuota', amount: 500_000, paymentDate: '2026-12-20' },
+    { id: 'adelanto', amount: 300_000, paymentDate: '2026-12-21' },
   ],
 };
 const NOW = new Date('2026-12-24T15:00:00.000Z');

@@ -117,16 +117,23 @@ describe('plan de pagos de una compra por HTTP', () => {
     await fixtures.cleanUp();
   });
 
-  it('el ejemplo de referencia: con el plan semanal y las cuotas anotadas debe $ 600.000, nada vencido y la próxima cuota en 4 días', async () => {
+  it.each([
+    ['el plan antes de anotar las cuotas', 'planFirst'],
+    ['el plan después de anotar todos los pagos', 'paymentsFirst'],
+  ])('el ejemplo de referencia con %s: debe $ 600.000, nada vencido y la próxima cuota en 4 días', async (_, order) => {
     const id = await receivedPurchase();
     await pay(id, 1_000_000, daysFromToday(-24));
+    const payInstallments = async () => {
+      for (const day of [-17, -10, -3]) await pay(id, 600_000, daysFromToday(day));
+    };
 
+    if (order === 'paymentsFirst') await payInstallments();
     const planned = await setPlan(id, weekly(daysFromToday(-17)));
-    for (const day of [-17, -10, -3]) await pay(id, 600_000, daysFromToday(day));
+    if (order === 'planFirst') await payInstallments();
     const res = await detail(id);
 
     expect(planned.status).toBe(200);
-    expect(planned.body).toMatchObject({ balance: 2_400_000, plan: weekly(daysFromToday(-17)) });
+    expect(planned.body).toMatchObject({ plan: weekly(daysFromToday(-17)) });
     expect(res.body).toMatchObject({
       paid: 2_800_000,
       balance: 600_000,
@@ -190,7 +197,6 @@ describe('plan de pagos de una compra por HTTP', () => {
       frequency: 'ONCE',
       installmentAmount: null,
       firstDate: daysFromToday(22),
-      setAt: expect.any(String),
     });
     expect(res.body.installments).toEqual([
       { number: 1, dueDate: daysFromToday(22), amount: 2_120_000, pending: 2_120_000, status: 'UPCOMING' },
@@ -209,18 +215,33 @@ describe('plan de pagos de una compra por HTTP', () => {
     ]);
   });
 
-  it('cambiar el plan cubre el saldo de ese momento; quitarlo deja la compra sin plan, que nunca sale vencida', async () => {
+  it('cambiar el plan reparte lo que quedó tras los pagos anteriores a su primera fecha; quitarlo deja la compra sin plan, que nunca sale vencida', async () => {
     const id = await receivedPurchase(1_200_000);
     await setPlan(id, weekly(daysFromToday(-14)));
     await pay(id, 200_000);
 
-    const changed = await setPlan(id, { frequency: 'MONTHLY', installmentAmount: 500_000, firstDate: daysFromToday(-1) });
+    const changed = await setPlan(id, { frequency: 'MONTHLY', installmentAmount: 500_000, firstDate: daysFromToday(1) });
     const removed = await removePlan(id);
 
-    expect(changed.body).toMatchObject({ balance: 1_000_000, overdue: 500_000 });
+    expect(changed.body).toMatchObject({ balance: 1_000_000, overdue: 0 });
     expect(changed.body.installments.map((row: { amount: number }) => row.amount)).toEqual([500_000, 500_000]);
     expect(removed.status).toBe(200);
     expect(removed.body).toMatchObject({ balance: 1_000_000, overdue: 0, plan: null, installments: [], nextInstallment: null });
+  });
+
+  it('guardar el mismo plan otra vez no cambia nada ni escribe en la Bitácora', async () => {
+    const id = await receivedPurchase();
+    await pay(id, 1_000_000, daysFromToday(-24));
+    await setPlan(id, weekly(daysFromToday(-17)));
+    for (const day of [-17, -10, -3]) await pay(id, 600_000, daysFromToday(day));
+    const before = await detail(id);
+
+    const again = await setPlan(id, weekly(daysFromToday(-17)));
+
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(before.body);
+    expect(again.body).toMatchObject({ overdue: 0, nextInstallment: { dueDate: daysFromToday(4) } });
+    expect((await planEntries(id)).map((entry) => (entry.metadata as { event: string }).event)).toEqual(['payment_plan.created']);
   });
 
   it('crear, cambiar y quitar el plan quedan en la Bitácora con lo que cambió', async () => {

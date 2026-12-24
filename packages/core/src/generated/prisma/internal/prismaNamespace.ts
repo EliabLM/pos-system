@@ -4098,7 +4098,6 @@ export const PurchaseScalarFieldEnum = {
   planFrequency: 'planFrequency',
   planInstallment: 'planInstallment',
   planFirstDate: 'planFirstDate',
-  planSetAt: 'planSetAt',
   purchaseDate: 'purchaseDate',
   receivedDate: 'receivedDate',
   notes: 'notes',

@@ -47,7 +47,6 @@ export type PurchaseMinAggregateOutputType = {
   planFrequency: $Enums.PaymentPlanFrequency | null
   planInstallment: runtime.Decimal | null
   planFirstDate: Date | null
-  planSetAt: Date | null
   purchaseDate: Date | null
   receivedDate: Date | null
   notes: string | null
@@ -68,7 +67,6 @@ export type PurchaseMaxAggregateOutputType = {
   planFrequency: $Enums.PaymentPlanFrequency | null
   planInstallment: runtime.Decimal | null
   planFirstDate: Date | null
-  planSetAt: Date | null
   purchaseDate: Date | null
   receivedDate: Date | null
   notes: string | null
@@ -89,7 +87,6 @@ export type PurchaseCountAggregateOutputType = {
   planFrequency: number
   planInstallment: number
   planFirstDate: number
-  planSetAt: number
   purchaseDate: number
   receivedDate: number
   notes: number
@@ -122,7 +119,6 @@ export type PurchaseMinAggregateInputType = {
   planFrequency?: true
   planInstallment?: true
   planFirstDate?: true
-  planSetAt?: true
   purchaseDate?: true
   receivedDate?: true
   notes?: true
@@ -143,7 +139,6 @@ export type PurchaseMaxAggregateInputType = {
   planFrequency?: true
   planInstallment?: true
   planFirstDate?: true
-  planSetAt?: true
   purchaseDate?: true
   receivedDate?: true
   notes?: true
@@ -164,7 +159,6 @@ export type PurchaseCountAggregateInputType = {
   planFrequency?: true
   planInstallment?: true
   planFirstDate?: true
-  planSetAt?: true
   purchaseDate?: true
   receivedDate?: true
   notes?: true
@@ -272,7 +266,6 @@ export type PurchaseGroupByOutputType = {
   planFrequency: $Enums.PaymentPlanFrequency | null
   planInstallment: runtime.Decimal | null
   planFirstDate: Date | null
-  planSetAt: Date | null
   purchaseDate: Date
   receivedDate: Date | null
   notes: string | null
@@ -316,7 +309,6 @@ export type PurchaseWhereInput = {
   planFrequency?: Prisma.EnumPaymentPlanFrequencyNullableFilter<"Purchase"> | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.DecimalNullableFilter<"Purchase"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
-  planSetAt?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   purchaseDate?: Prisma.DateTimeFilter<"Purchase"> | Date | string
   receivedDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Purchase"> | string | null
@@ -342,7 +334,6 @@ export type PurchaseOrderByWithRelationInput = {
   planFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
   planInstallment?: Prisma.SortOrderInput | Prisma.SortOrder
   planFirstDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  planSetAt?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   receivedDate?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -372,7 +363,6 @@ export type PurchaseWhereUniqueInput = Prisma.AtLeast<{
   planFrequency?: Prisma.EnumPaymentPlanFrequencyNullableFilter<"Purchase"> | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.DecimalNullableFilter<"Purchase"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
-  planSetAt?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   purchaseDate?: Prisma.DateTimeFilter<"Purchase"> | Date | string
   receivedDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Purchase"> | string | null
@@ -398,7 +388,6 @@ export type PurchaseOrderByWithAggregationInput = {
   planFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
   planInstallment?: Prisma.SortOrderInput | Prisma.SortOrder
   planFirstDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  planSetAt?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   receivedDate?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -427,7 +416,6 @@ export type PurchaseScalarWhereWithAggregatesInput = {
   planFrequency?: Prisma.EnumPaymentPlanFrequencyNullableWithAggregatesFilter<"Purchase"> | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.DecimalNullableWithAggregatesFilter<"Purchase"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Purchase"> | Date | string | null
-  planSetAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Purchase"> | Date | string | null
   purchaseDate?: Prisma.DateTimeWithAggregatesFilter<"Purchase"> | Date | string
   receivedDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Purchase"> | Date | string | null
   notes?: Prisma.StringNullableWithAggregatesFilter<"Purchase"> | string | null
@@ -446,7 +434,6 @@ export type PurchaseCreateInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -472,7 +459,6 @@ export type PurchaseUncheckedCreateInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -494,7 +480,6 @@ export type PurchaseUpdateInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -520,7 +505,6 @@ export type PurchaseUncheckedUpdateInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -544,7 +528,6 @@ export type PurchaseCreateManyInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -563,7 +546,6 @@ export type PurchaseUpdateManyMutationInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -584,7 +566,6 @@ export type PurchaseUncheckedUpdateManyInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -620,7 +601,6 @@ export type PurchaseCountOrderByAggregateInput = {
   planFrequency?: Prisma.SortOrder
   planInstallment?: Prisma.SortOrder
   planFirstDate?: Prisma.SortOrder
-  planSetAt?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   receivedDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
@@ -646,7 +626,6 @@ export type PurchaseMaxOrderByAggregateInput = {
   planFrequency?: Prisma.SortOrder
   planInstallment?: Prisma.SortOrder
   planFirstDate?: Prisma.SortOrder
-  planSetAt?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   receivedDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
@@ -667,7 +646,6 @@ export type PurchaseMinOrderByAggregateInput = {
   planFrequency?: Prisma.SortOrder
   planInstallment?: Prisma.SortOrder
   planFirstDate?: Prisma.SortOrder
-  planSetAt?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   receivedDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
@@ -837,7 +815,6 @@ export type PurchaseCreateWithoutSupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -861,7 +838,6 @@ export type PurchaseUncheckedCreateWithoutSupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -893,7 +869,6 @@ export type PurchaseCreateWithoutTenantSupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -916,7 +891,6 @@ export type PurchaseUncheckedCreateWithoutTenantSupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -969,7 +943,6 @@ export type PurchaseScalarWhereInput = {
   planFrequency?: Prisma.EnumPaymentPlanFrequencyNullableFilter<"Purchase"> | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.DecimalNullableFilter<"Purchase"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
-  planSetAt?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   purchaseDate?: Prisma.DateTimeFilter<"Purchase"> | Date | string
   receivedDate?: Prisma.DateTimeNullableFilter<"Purchase"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Purchase"> | string | null
@@ -1004,7 +977,6 @@ export type PurchaseCreateWithoutPurchaseItemsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1029,7 +1001,6 @@ export type PurchaseUncheckedCreateWithoutPurchaseItemsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1055,7 +1026,6 @@ export type PurchaseCreateWithoutTenantItemsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1080,7 +1050,6 @@ export type PurchaseUncheckedCreateWithoutTenantItemsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1117,7 +1086,6 @@ export type PurchaseUpdateWithoutPurchaseItemsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1142,7 +1110,6 @@ export type PurchaseUncheckedUpdateWithoutPurchaseItemsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1174,7 +1141,6 @@ export type PurchaseUpdateWithoutTenantItemsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1199,7 +1165,6 @@ export type PurchaseUncheckedUpdateWithoutTenantItemsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1220,7 +1185,6 @@ export type PurchaseCreateWithoutPaymentsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1245,7 +1209,6 @@ export type PurchaseUncheckedCreateWithoutPaymentsInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1282,7 +1245,6 @@ export type PurchaseUpdateWithoutPaymentsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1307,7 +1269,6 @@ export type PurchaseUncheckedUpdateWithoutPaymentsInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1329,7 +1290,6 @@ export type PurchaseCreateManySupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1348,7 +1308,6 @@ export type PurchaseCreateManyTenantSupplierInput = {
   planFrequency?: $Enums.PaymentPlanFrequency | null
   planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Date | string | null
-  planSetAt?: Date | string | null
   purchaseDate?: Date | string
   receivedDate?: Date | string | null
   notes?: string | null
@@ -1367,7 +1326,6 @@ export type PurchaseUpdateWithoutSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1391,7 +1349,6 @@ export type PurchaseUncheckedUpdateWithoutSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1414,7 +1371,6 @@ export type PurchaseUncheckedUpdateManyWithoutSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1433,7 +1389,6 @@ export type PurchaseUpdateWithoutTenantSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1456,7 +1411,6 @@ export type PurchaseUncheckedUpdateWithoutTenantSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1478,7 +1432,6 @@ export type PurchaseUncheckedUpdateManyWithoutTenantSupplierInput = {
   planFrequency?: Prisma.NullableEnumPaymentPlanFrequencyFieldUpdateOperationsInput | $Enums.PaymentPlanFrequency | null
   planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  planSetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receivedDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1548,7 +1501,6 @@ export type PurchaseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   planFrequency?: boolean
   planInstallment?: boolean
   planFirstDate?: boolean
-  planSetAt?: boolean
   purchaseDate?: boolean
   receivedDate?: boolean
   notes?: boolean
@@ -1575,7 +1527,6 @@ export type PurchaseSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   planFrequency?: boolean
   planInstallment?: boolean
   planFirstDate?: boolean
-  planSetAt?: boolean
   purchaseDate?: boolean
   receivedDate?: boolean
   notes?: boolean
@@ -1598,7 +1549,6 @@ export type PurchaseSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   planFrequency?: boolean
   planInstallment?: boolean
   planFirstDate?: boolean
-  planSetAt?: boolean
   purchaseDate?: boolean
   receivedDate?: boolean
   notes?: boolean
@@ -1621,7 +1571,6 @@ export type PurchaseSelectScalar = {
   planFrequency?: boolean
   planInstallment?: boolean
   planFirstDate?: boolean
-  planSetAt?: boolean
   purchaseDate?: boolean
   receivedDate?: boolean
   notes?: boolean
@@ -1631,7 +1580,7 @@ export type PurchaseSelectScalar = {
   deletedAt?: boolean
 }
 
-export type PurchaseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "supplierId" | "purchaseNumber" | "total" | "status" | "paymentsTracked" | "planFrequency" | "planInstallment" | "planFirstDate" | "planSetAt" | "purchaseDate" | "receivedDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["purchase"]>
+export type PurchaseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "supplierId" | "purchaseNumber" | "total" | "status" | "paymentsTracked" | "planFrequency" | "planInstallment" | "planFirstDate" | "purchaseDate" | "receivedDate" | "notes" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["purchase"]>
 export type PurchaseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   purchaseItems?: boolean | Prisma.Purchase$purchaseItemsArgs<ExtArgs>
   supplier?: boolean | Prisma.SupplierDefaultArgs<ExtArgs>
@@ -1669,7 +1618,6 @@ export type $PurchasePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     planFrequency: $Enums.PaymentPlanFrequency | null
     planInstallment: runtime.Decimal | null
     planFirstDate: Date | null
-    planSetAt: Date | null
     purchaseDate: Date
     receivedDate: Date | null
     notes: string | null
@@ -2115,7 +2063,6 @@ export interface PurchaseFieldRefs {
   readonly planFrequency: Prisma.FieldRef<"Purchase", 'PaymentPlanFrequency'>
   readonly planInstallment: Prisma.FieldRef<"Purchase", 'Decimal'>
   readonly planFirstDate: Prisma.FieldRef<"Purchase", 'DateTime'>
-  readonly planSetAt: Prisma.FieldRef<"Purchase", 'DateTime'>
   readonly purchaseDate: Prisma.FieldRef<"Purchase", 'DateTime'>
   readonly receivedDate: Prisma.FieldRef<"Purchase", 'DateTime'>
   readonly notes: Prisma.FieldRef<"Purchase", 'String'>

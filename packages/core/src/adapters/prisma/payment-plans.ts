@@ -75,8 +75,10 @@ const currentRule = (purchase: LockedPurchase): PaymentPlanRule | null =>
     planFrequency: purchase.plan_frequency,
     planInstallment: purchase.plan_installment,
     planFirstDate: purchase.plan_first_date,
-    planSetAt: null,
   });
+
+const sameRule = (a: PaymentPlanRule, b: PaymentPlanRule): boolean =>
+  a.frequency === b.frequency && a.installmentAmount === b.installmentAmount && a.firstDate === b.firstDate;
 
 const ruleValues = (purchase: LockedPurchase, rule: PaymentPlanRule): Prisma.InputJsonObject => ({
   purchaseNumber: purchase.purchase_number,
@@ -90,7 +92,6 @@ export async function setPurchasePaymentPlan(
   actor: Actor,
   purchaseId: string,
   input: NewPaymentPlan,
-  now: Date = new Date(),
 ): Promise<void> {
   assertOwner(actor);
   const rule: PaymentPlanRule = {
@@ -100,6 +101,8 @@ export async function setPurchasePaymentPlan(
   };
 
   const purchase = await lockPurchase(tx, actor.organizationId, purchaseId);
+  const previous = currentRule(purchase);
+  if (previous && sameRule(previous, rule)) return;
   if (purchase.status === 'PENDING') throw new RuleError('CONFLICT', PENDING_PLAN_MESSAGE);
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', CANCELLED_PLAN_MESSAGE);
   if (!purchase.payments_tracked) throw new RuleError('CONFLICT', NO_PAYMENT_DATA_PLAN_MESSAGE);
@@ -114,14 +117,12 @@ export async function setPurchasePaymentPlan(
     throw new RuleError('INVALID', TOO_MANY_INSTALLMENTS_MESSAGE);
   }
 
-  const previous = currentRule(purchase);
   await tx.purchase.update({
     where: { id: purchase.id },
     data: {
       planFrequency: rule.frequency,
       planInstallment: rule.installmentAmount,
       planFirstDate: dateOf(rule.firstDate),
-      planSetAt: now,
     },
   });
   await audit(tx, actor, previous ? 'payment_plan.updated' : 'payment_plan.created', {
@@ -143,7 +144,7 @@ export async function removePurchasePaymentPlan(
   if (!previous) return;
   await tx.purchase.update({
     where: { id: purchase.id },
-    data: { planFrequency: null, planInstallment: null, planFirstDate: null, planSetAt: null },
+    data: { planFrequency: null, planInstallment: null, planFirstDate: null },
   });
   await audit(tx, actor, 'payment_plan.removed', {
     targetType: 'purchase',

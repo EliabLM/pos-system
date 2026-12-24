@@ -316,8 +316,7 @@ const payableSelect = {
   planFrequency: true,
   planInstallment: true,
   planFirstDate: true,
-  planSetAt: true,
-  payments: { where: { isDeleted: false }, select: { amount: true, createdAt: true } },
+  payments: { where: { isDeleted: false }, select: { amount: true, paymentDate: true } },
 } satisfies Prisma.PurchaseSelect;
 
 const listSelect = {

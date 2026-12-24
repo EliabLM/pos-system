@@ -3319,14 +3319,9 @@ export interface components {
             installmentAmount: number | null;
             /**
              * Format: date
-             * @description Día de la primera cuota (AAAA-MM-DD); puede ser pasado
+             * @description Día de la primera cuota (AAAA-MM-DD); puede ser pasado. Los pagos con fecha anterior bajan lo que reparten las cuotas; los de ese día en adelante cubren cuotas, primero la más vieja
              */
             firstDate: string;
-            /**
-             * Format: date-time
-             * @description Cuándo se definió: los pagos registrados después cubren sus cuotas en orden; los de antes achican lo que cubre
-             */
-            setAt: string;
         };
         PaymentPlanInstallment: {
             number: number;

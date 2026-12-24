@@ -85,8 +85,8 @@ export interface PlannedPurchase {
   status: 'PENDING' | 'RECEIVED' | 'CANCELLED';
   total: number;
   paymentStatus: 'PAID' | 'OWING' | 'NO_PAYMENT_DATA' | null;
-  plan: (PaymentPlanRule & { setAt: string }) | null;
-  payments: { id: string; amount: number; createdAt: string }[];
+  plan: PaymentPlanRule | null;
+  payments: { id: string; amount: number; paymentDate: string }[];
 }
 
 function installmentsOf(purchase: PlannedPurchase, payments: PlannedPurchase['payments'], now: Date): Installment[] {
@@ -96,11 +96,10 @@ function installmentsOf(purchase: PlannedPurchase, payments: PlannedPurchase['pa
       status: purchase.status,
       total: purchase.total,
       paymentsTracked: purchase.paymentStatus !== 'NO_PAYMENT_DATA',
-      payments: payments.map((payment) => ({ amount: payment.amount, createdAt: new Date(payment.createdAt) })),
+      payments: payments.map((payment) => ({ amount: payment.amount, paymentDate: new Date(`${payment.paymentDate}T00:00:00.000Z`) })),
       planFrequency: plan?.frequency ?? null,
       planInstallment: plan?.installmentAmount ?? null,
       planFirstDate: plan ? new Date(`${plan.firstDate}T00:00:00.000Z`) : null,
-      planSetAt: plan ? new Date(plan.setAt) : null,
     },
     now,
   ).installments;

@@ -172,7 +172,7 @@ Acuerdo para pagar un saldo en cuotas: valor, frecuencia (semanal, quincenal o m
 _Evitar_: financiación, crédito
 
 **Cuota**:
-Cada parte de un plan de pagos, con su fecha. La última es lo que reste. Los pagos cubren primero la más vieja; está **vencida** si su día terminó en Colombia y no se ha cubierto completa. Lo **vencido** de una compra es lo que les falta a sus cuotas vencidas.
+Cada parte de un plan de pagos, con su fecha. La última es lo que reste. Los pagos con fecha desde el día de la primera cuota cubren cuotas, primero la más vieja; los de antes bajan lo que reparten las cuotas. La cuota está **vencida** si su día terminó en Colombia y no se ha cubierto completa. Lo **vencido** de una compra es lo que les falta a sus cuotas vencidas.
 _Evitar_: abono, pago (es la plata que se entrega)
 
 **Rebaja del proveedor**:
