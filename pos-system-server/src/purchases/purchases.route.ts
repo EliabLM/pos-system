@@ -16,9 +16,16 @@ import {
   type ReceivedPurchase,
 } from '@pos/core/purchases';
 import { purchasePayable } from '@pos/core/purchase-payable';
-import { recordPurchasePayment, toSupplierPaymentView, type SupplierPaymentView } from '@pos/core/supplier-payments';
+import {
+  deletePurchasePayment,
+  recordPurchasePayment,
+  toSupplierPaymentView,
+  updatePurchasePayment,
+  type SupplierPaymentView,
+} from '@pos/core/supplier-payments';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { money, optionalText } from '../sales/sales.route.js';
@@ -194,6 +201,23 @@ const paymentRequest = component(
   'Pago nuevo a una compra. No pide caja ni turno',
 );
 
+const updatePaymentRequest = component(
+  'UpdateSupplierPaymentRequest',
+  z
+    .strictObject({
+      paymentDate: businessDay.describe('Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro'),
+      amount: money
+        .positive('El monto debe ser mayor a 0')
+        .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+        .describe('Monto en COP; no puede dejar la compra pagada de más'),
+      paymentMethodId: z.uuid().describe('Medio de pago activo; nunca uno de tipo `CREDIT`. El pago conserva el suyo aunque ya esté inactivo'),
+      notes: optionalText(500),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un pago a proveedor; lo que no se envía se queda como está',
+);
+
 const paymentResult = component(
   'SupplierPaymentResult',
   z.object({
@@ -217,6 +241,8 @@ const listFilters = z.object({
 const listQuery = pageQuerySchema.extend(listFilters.shape);
 
 const purchaseParams = z.object({ id: z.uuid().describe('Identificador de la compra') });
+
+const paymentParams = purchaseParams.extend({ paymentId: z.uuid().describe('Identificador del pago') });
 
 const toPayment = (payment: SupplierPaymentView): z.output<typeof supplierPaymentSchema> => ({
   ...payment,
@@ -401,5 +427,49 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
         return { status: 201 as const, body: { payment: toPayment(payment), purchase: toPurchase(purchase) } };
       },
     );
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/purchases/:id/payments/:paymentId',
+    operationId: 'updatePurchasePayment',
+    tag: TAG,
+    summary:
+      'Corregir un pago a proveedor: monto, fecha, medio de pago o nota. Las mismas reglas de registrar, pero solo para lo que cambia: un pago conserva su medio aunque ya esté inactivo. El monto nuevo no puede dejar la compra pagada de más (422). El saldo de la compra cambia de inmediato. Queda en la Bitácora solo lo que cambió; una edición sin cambios no deja registro. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si el pago fue borrado, no es de esa compra o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: paymentParams,
+    body: updatePaymentRequest,
+    responses: { 200: { description: 'El pago y la compra con su saldo nuevo', schema: paymentResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, paymentId } = validate(paymentParams, req.params);
+    const changes = validate(updatePaymentRequest, req.body);
+    const body = await prisma.$transaction(async (tx) => {
+      const payment = await updatePurchasePayment(tx, actor, id, paymentId, changes);
+      const purchase = await findPurchase(tx, actor, id);
+      if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+      return { payment: toPayment(payment), purchase: toPurchase(purchase) };
+    });
+    return { status: 200, body };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/purchases/:id/payments/:paymentId',
+    operationId: 'deletePurchasePayment',
+    tag: TAG,
+    summary:
+      'Borrar un pago a proveedor: borrado lógico, deja de contar y el saldo de la compra vuelve de inmediato. Con sus anticipos borrados, una compra pendiente ya se puede cancelar. Queda en la Bitácora cómo estaba el pago. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. 404 si el pago ya fue borrado, no es de esa compra o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: paymentParams,
+    responses: { 200: { description: 'La compra con su saldo nuevo', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, paymentId } = validate(paymentParams, req.params);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await deletePurchasePayment(tx, actor, id, paymentId);
+      const found = await findPurchase(tx, actor, id);
+      if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+      return found;
+    });
+    return { status: 200, body: toPurchase(purchase) };
   }),
 ];

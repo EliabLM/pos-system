@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { IconExternalLink } from '@tabler/icons-react';
 import type { AuditDetail } from '@/lib/api/audit';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuditLog } from '@/hooks/useAuditLogs';
 import { BUSINESS_TIME_ZONE } from '@/lib/time';
 import { ProductDetailDialog } from '../../products/features/product-detail-dialog';
-import PurchaseDetailDialog from '../../purchases/features/purchase-detail-dialog';
 import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog';
 import { whoOf } from './audit-filters';
 
@@ -102,7 +102,16 @@ export default function AuditDetailSheet({ id, onClose }: { id: string | null; o
                   )}
                   {data.description && <p className='break-words text-sm font-medium'>{data.description}</p>}
                 </div>
-                {data.link && (
+                {data.link?.type === 'purchase' && (
+                  <Button asChild variant='outline' size='sm'>
+                    <Link href={`/dashboard/purchases/${data.link.id}`}>
+                      <IconExternalLink className='mr-2 h-4 w-4' />
+                      {LINK_LABELS.purchase}
+                      <span className='ml-1 max-w-48 truncate font-normal'>{data.link.label}</span>
+                    </Link>
+                  </Button>
+                )}
+                {data.link && data.link.type !== 'purchase' && (
                   <Button type='button' variant='outline' size='sm' onClick={() => setLinked(data.link)}>
                     <IconExternalLink className='mr-2 h-4 w-4' />
                     {LINK_LABELS[data.link.type]}
@@ -118,9 +127,6 @@ export default function AuditDetailSheet({ id, onClose }: { id: string | null; o
       {linked?.type === 'sale' && <SaleDetailDialog open onOpenChange={() => setLinked(null)} saleId={linked.id} />}
       {linked?.type === 'product' && (
         <ProductDetailDialog open onOpenChange={() => setLinked(null)} productId={linked.id} />
-      )}
-      {linked?.type === 'purchase' && (
-        <PurchaseDetailDialog open onOpenChange={() => setLinked(null)} purchaseId={linked.id} />
       )}
     </>
   );

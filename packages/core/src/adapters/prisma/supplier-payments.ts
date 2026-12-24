@@ -4,8 +4,8 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { paidCentsOf, payableCents } from '../../domain/purchase-payable.js';
-import { audit } from './audit.js';
+import { paidCentsOf, payableCents, toCents } from '../../domain/purchase-payable.js';
+import { audit, auditChanges } from './audit.js';
 
 const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const FUTURE_DATE_MESSAGE = 'La fecha del pago no puede ser futura';
@@ -18,6 +18,8 @@ export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inacti
 export const CANCELLED_MESSAGE = 'No se puede pagar una compra cancelada';
 export const NO_PAYMENT_DATA_MESSAGE =
   'Esta compra se recibió antes de registrar pagos en POS y no tiene datos de pago: no admite pagos';
+export const PAYMENT_NOT_FOUND_MESSAGE = 'El pago no existe';
+export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const HAS_PAYMENTS_CANCEL_MESSAGE = 'La compra tiene pagos registrados. Para cancelarla, primero borra sus pagos';
 const MAX_CENTS = 999_999_999_999;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,10 +86,10 @@ function paymentDay(value: string | undefined, now: Date): string {
 
 function amountInCents(amount: number): number {
   if (!Number.isFinite(amount) || amount <= 0) throw new RuleError('INVALID', AMOUNT_MESSAGE);
-  const cents = Math.round(amount * 100);
-  if (Math.abs(cents - amount * 100) > 1e-6) throw new RuleError('INVALID', AMOUNT_DECIMALS_MESSAGE);
-  if (cents > MAX_CENTS) throw new RuleError('INVALID', AMOUNT_TOO_LARGE_MESSAGE);
-  return cents;
+  if (amount > MAX_CENTS / 100) throw new RuleError('INVALID', AMOUNT_TOO_LARGE_MESSAGE);
+  const fixed = amount.toFixed(2);
+  if (Number(fixed) !== amount) throw new RuleError('INVALID', AMOUNT_DECIMALS_MESSAGE);
+  return Number(fixed.replace('.', ''));
 }
 
 async function lockPayablePurchase(tx: Prisma.TransactionClient, organizationId: string, id: string) {
@@ -171,4 +173,106 @@ export async function recordPurchasePayment(
     },
   });
   return toSupplierPaymentView(row);
+}
+
+export interface SupplierPaymentChanges {
+  paymentDate?: string | undefined;
+  amount?: number | undefined;
+  paymentMethodId?: string | undefined;
+  notes?: string | null | undefined;
+}
+
+async function lockPayment(tx: Prisma.TransactionClient, organizationId: string, purchaseId: string, paymentId: string) {
+  const purchase = await lockPayablePurchase(tx, organizationId, purchaseId);
+  if (!UUID.test(paymentId)) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
+  const payment = await tx.supplierPayment.findFirst({
+    where: { id: paymentId, purchaseId: purchase.id, organizationId, isDeleted: false },
+    select: { ...supplierPaymentSelect, paymentMethodId: true },
+  });
+  if (!payment) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
+  return { purchase, payment };
+}
+
+export async function updatePurchasePayment(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  purchaseId: string,
+  paymentId: string,
+  changes: SupplierPaymentChanges,
+  now: Date = new Date(),
+): Promise<SupplierPaymentView> {
+  assertOwner(actor);
+  const { organizationId } = actor;
+  if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
+  const { purchase, payment } = await lockPayment(tx, organizationId, purchaseId, paymentId);
+  const current = toSupplierPaymentView(payment);
+
+  const paymentDate =
+    changes.paymentDate === undefined || changes.paymentDate === current.paymentDate
+      ? current.paymentDate
+      : paymentDay(changes.paymentDate, now);
+
+  const currentCents = toCents(payment.amount);
+  const cents = changes.amount === undefined ? currentCents : amountInCents(changes.amount);
+  if (cents !== currentCents) {
+    const payable = payableCents(
+      { status: purchase.status, total: purchase.total, paymentsTracked: purchase.payments_tracked },
+      purchase.paidCents - currentCents,
+    );
+    if (payable === null) {
+      throw new RuleError('CONFLICT', purchase.status === 'CANCELLED' ? CANCELLED_MESSAGE : NO_PAYMENT_DATA_MESSAGE);
+    }
+    if (cents > payable) {
+      throw new RuleError('INVALID', purchase.status === 'PENDING' ? overAdvanceMessage(payable) : overBalanceMessage(payable));
+    }
+  }
+
+  const paymentMethodId = changes.paymentMethodId ?? payment.paymentMethodId;
+  if (paymentMethodId !== payment.paymentMethodId) {
+    const method = await tx.paymentMethod.findFirst({
+      where: { id: paymentMethodId, organizationId, isDeleted: false, isActive: true },
+      select: { type: true },
+    });
+    if (!method) throw new RuleError('INVALID', PAYMENT_METHOD_MESSAGE);
+    if (method.type === 'CREDIT') throw new RuleError('INVALID', CREDIT_MESSAGE);
+  }
+
+  const notes = changes.notes === undefined ? current.notes : changes.notes?.trim() || null;
+  const diff = auditChanges(
+    { paymentDate: current.paymentDate, amount: currentCents / 100, paymentMethodId: payment.paymentMethodId, notes: current.notes },
+    { paymentDate, amount: cents / 100, paymentMethodId, notes },
+  );
+  if (!diff) return current;
+
+  const row = await tx.supplierPayment.update({
+    where: { id: payment.id },
+    data: { paymentDate: dateOf(paymentDate), amount: cents / 100, paymentMethodId, notes },
+    select: supplierPaymentSelect,
+  });
+  await audit(tx, actor, 'supplier_payment.updated', { targetType: 'supplier_payment', targetId: payment.id, ...diff });
+  return toSupplierPaymentView(row);
+}
+
+export async function deletePurchasePayment(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  purchaseId: string,
+  paymentId: string,
+): Promise<void> {
+  assertOwner(actor);
+  const { purchase, payment } = await lockPayment(tx, actor.organizationId, purchaseId, paymentId);
+  await tx.supplierPayment.update({ where: { id: payment.id }, data: { isDeleted: true, deletedAt: new Date() } });
+  await audit(tx, actor, 'supplier_payment.deleted', {
+    targetType: 'supplier_payment',
+    targetId: payment.id,
+    oldValues: {
+      purchaseId: purchase.id,
+      purchaseNumber: purchase.purchase_number,
+      supplierId: purchase.supplier_id,
+      paymentDate: dayOf(payment.paymentDate),
+      amount: payment.amount.toNumber(),
+      paymentMethodId: payment.paymentMethodId,
+      notes: payment.notes,
+    },
+  });
 }

@@ -28,6 +28,16 @@ Lo que el negocio les debe a sus proveedores por mercancía (GLOSSARY.md: «Cuen
 - El pago no cambia el turno, el efectivo esperado ni el arqueo. Si el efectivo salió del cajón, se registra además un Retiro.
 - Dos pagos a la vez no superan el saldo: el pago bloquea la compra antes de leer lo pagado ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
 
+## Editar y borrar un pago (#764)
+
+- **API:** `PATCH /api/v1/purchases/{id}/payments/{paymentId}` (`{ paymentDate?, amount?, paymentMethodId?, notes? }`, 200 con `{ payment, purchase }`) y `DELETE` en la misma ruta (200 con la compra y su saldo nuevo). Sin `Idempotency-Key`: repetir una edición deja lo mismo y repetir un borrado responde 404. Solo el propietario.
+- **Editar valida solo lo que cambia** ([ADR 0063](../../adr/0063-un-gasto-es-del-propietario-y-no-pasa-por-la-caja.md)): el pago conserva su medio aunque ya esté inactivo, y una fecha anterior que no se toca no se vuelve a validar. El monto nuevo llega hasta el saldo por pagar más el propio pago (en una pendiente, hasta el total menos los demás anticipos); más es 422 con el mismo mensaje de registrar.
+- **Borrar** es lógico (`is_deleted`, `deleted_at`): el pago deja de contar y el saldo vuelve de inmediato. Con sus anticipos borrados, una compra pendiente ya se puede cancelar.
+- **Bloqueos ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)):** editar y borrar bloquean la compra antes de leer lo pagado, igual que registrar; una edición y un pago nuevo a la vez nunca pasan del saldo.
+- **Bitácora:** `supplier_payment.updated` guarda solo lo que cambió, con su valor anterior y el nuevo, y no escribe nada si no cambió nada; `supplier_payment.deleted` guarda cómo estaba (compra, proveedor, fecha, monto, medio, nota). El enlace de la entrada abre el detalle de la compra (`/dashboard/purchases/[id]`).
+- **Monto exacto:** los dos decimales se comprueban sobre el texto del número, sin tolerancia de coma flotante: $ 9.000.000.000,12 se acepta y $ 9.000.000.000,125 se rechaza.
+- **Web:** en el detalle de la compra, cada pago trae lápiz y papelera. El lápiz abre «Editar pago» (monto con su máximo, fecha, medio, nota y «Borrar pago»); borrar pide confirmación con el saldo al que vuelve la compra.
+
 ## Lo que falta del spec
 
-Editar y borrar un pago (#764), plan de pagos y cuotas vencidas (#765), decir cómo se paga al recibir (#766), saldo inicial y marcar una compra anterior como debida (#767), pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes).
+Plan de pagos y cuotas vencidas (#765), decir cómo se paga al recibir (#766), saldo inicial y marcar una compra anterior como debida (#767), pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes).

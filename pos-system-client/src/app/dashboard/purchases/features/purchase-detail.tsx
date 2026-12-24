@@ -2,16 +2,18 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { IconLoader2, IconPlus } from "@tabler/icons-react"
+import { IconLoader2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { usePurchaseById, type PurchaseDetail } from "@/hooks/usePurchases"
+import { usePurchaseById, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
 import { formatBusinessDateTime } from "@/lib/date-utils"
 import { cn } from "@/lib/utils"
 import { ReceivedPurchaseDialog } from "./below-cost-received"
 import CancelBlockedDialog from "./cancel-blocked-dialog"
+import DeletePaymentDialog from "./delete-payment-dialog"
+import EditPaymentDialog from "./edit-payment-dialog"
 import { formatPurchaseMoney, payableNow, purchaseStateOf } from "./purchase-payments"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
 import RecordPaymentDialog from "./record-payment-dialog"
@@ -39,7 +41,17 @@ function StateBadge({ purchase }: { purchase: PurchaseDetail }) {
   )
 }
 
-function PaymentsCard({ purchase, onRecord }: { purchase: PurchaseDetail; onRecord: () => void }) {
+function PaymentsCard({
+  purchase,
+  onRecord,
+  onEdit,
+  onDelete,
+}: {
+  purchase: PurchaseDetail
+  onRecord: () => void
+  onEdit: (payment: SupplierPaymentView) => void
+  onDelete: (payment: SupplierPaymentView) => void
+}) {
   const advance = purchase.status === "PENDING"
   const payable = payableNow(purchase)
   const untracked = purchase.paymentStatus === "NO_PAYMENT_DATA"
@@ -71,22 +83,43 @@ function PaymentsCard({ purchase, onRecord }: { purchase: PurchaseDetail; onReco
           </p>
         ) : (
           <div className="text-sm">
-            <div className="hidden grid-cols-[7rem_1fr_1fr_8rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[7rem_1fr_1fr_8rem_4.5rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
               <span>Fecha</span>
               <span>Medio de pago</span>
               <span>Nota</span>
               <span className="text-right">Monto</span>
+              <span className="sr-only">Acciones</span>
             </div>
             {purchase.payments.map((payment) => (
               <div
                 key={payment.id}
                 data-testid="supplier-payment"
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[7rem_1fr_1fr_8rem] md:items-center"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[7rem_1fr_1fr_8rem_4.5rem] md:items-center"
               >
                 <span className="md:order-none">{day(payment.paymentDate)}</span>
                 <span className="text-right font-medium tabular-nums md:order-last">{formatPurchaseMoney(payment.amount)}</span>
                 <span className="text-muted-foreground md:text-foreground">{payment.paymentMethod.name}</span>
                 <span className="col-span-2 break-words text-muted-foreground md:col-span-1">{payment.notes ?? ""}</span>
+                <div className="col-span-2 flex justify-end gap-1 md:col-span-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={`Editar ${advance ? "anticipo" : "pago"} del ${day(payment.paymentDate)}`}
+                    onClick={() => onEdit(payment)}
+                  >
+                    <IconPencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Borrar ${advance ? "anticipo" : "pago"} del ${day(payment.paymentDate)}`}
+                    onClick={() => onDelete(payment)}
+                  >
+                    <IconTrash className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -185,6 +218,8 @@ function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
 export default function PurchaseDetailView({ id }: { id: string }) {
   const { data: purchase, isLoading, error } = usePurchaseById(id)
   const [recording, setRecording] = useState(false)
+  const [editing, setEditing] = useState<SupplierPaymentView | null>(null)
+  const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
   const [receiving, setReceiving] = useState(false)
   const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
   const cancelFlow = useCancelPurchaseFlow()
@@ -241,7 +276,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
-          <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} />
+          <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing} onDelete={setDeleting} />
           <ItemsCard purchase={purchase} />
         </div>
         <div className="space-y-6">
@@ -249,6 +284,16 @@ export default function PurchaseDetailView({ id }: { id: string }) {
         </div>
       </div>
       <RecordPaymentDialog purchase={purchase} open={recording} onOpenChange={setRecording} />
+      <EditPaymentDialog
+        purchase={purchase}
+        payment={editing}
+        onOpenChange={(open) => !open && setEditing(null)}
+        onDelete={(payment) => {
+          setEditing(null)
+          setDeleting(payment)
+        }}
+      />
+      <DeletePaymentDialog purchase={purchase} payment={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
       {receiving && (
         <ReceivePurchaseDialog
           purchaseId={purchase.id}
