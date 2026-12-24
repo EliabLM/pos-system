@@ -137,7 +137,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       ],
     });
     const supplier = await db.supplier.create({ data: { organizationId, name: 'Proveedor' } });
-    await db.purchase.create({
+    const purchase = await db.purchase.create({
       data: {
         organizationId,
         supplierId: supplier.id,
@@ -177,6 +177,30 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     await spend('2026-11-16', ids.rent, 7_000, null);
     await spend('2026-10-20', ids.utilities, 2_000, null);
 
+    const pay = (
+      day: string,
+      amount: number,
+      paymentMethodId: string,
+      extra: { isDeleted?: boolean; organizationId?: string; supplierId?: string; purchaseId?: string; createdById?: string } = {},
+    ) =>
+      db.supplierPayment.create({
+        data: {
+          organizationId,
+          supplierId: supplier.id,
+          purchaseId: purchase.id,
+          paymentDate: new Date(`${day}T00:00:00.000Z`),
+          amount,
+          paymentMethodId,
+          createdById: alpha.owner.id,
+          ...extra,
+        },
+      });
+    await pay('2026-11-03', 1_200, cash);
+    await pay('2026-11-10', 800, card);
+    await pay('2026-11-04', 3_000, cash, { isDeleted: true });
+    await pay('2026-11-16', 5_000, cash);
+    await pay('2026-10-20', 600, card);
+
     const betaId = beta.organization.id;
     const betaShift = await shiftIn(beta, beta.store.id);
     const betaSeller = await db.seller.create({ data: { organizationId: betaId, name: 'Beta' } });
@@ -201,6 +225,16 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
         },
       },
     });
+    const betaSupplier = await db.supplier.create({ data: { organizationId: betaId, name: 'Proveedor beta' } });
+    const betaPurchase = await db.purchase.create({
+      data: { organizationId: betaId, supplierId: betaSupplier.id, purchaseNumber: 'CB-1', total: 9_000, status: 'RECEIVED' },
+    });
+    await pay('2026-11-02', 7_000, betaCash.id, {
+      organizationId: betaId,
+      supplierId: betaSupplier.id,
+      purchaseId: betaPurchase.id,
+      createdById: beta.owner.id,
+    });
     const betaRent = await db.expenseCategory.create({ data: { organizationId: betaId, name: 'Arriendo beta' } });
     await spend('2026-11-02', betaRent.id, 50_000, null, {
       organizationId: betaId,
@@ -212,66 +246,87 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
     await fixtures.cleanUp();
   });
 
-  describe('flujo de caja', () => {
-    it('resta a lo cobrado por semana los gastos por su fecha, sin la compra, el retiro, la devolución ni el gasto borrado', async () => {
+  describe('entradas y salidas de dinero', () => {
+    it('resta a lo cobrado los gastos y los pagos a proveedores por su fecha, sin la compra, el retiro, la devolución ni lo borrado', async () => {
       const res = await get('cash-flow', NOV_1_15);
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         summary: {
           cashInflows: 9_000,
-          cashOutflows: 2_300,
-          netCashFlow: 6_700,
+          expenseOutflows: 2_300,
+          supplierPaymentOutflows: 2_000,
+          cashOutflows: 4_300,
+          netCashFlow: 4_700,
           cashByMethod: [
             { method: 'Tarjeta', amount: 5_000 },
             { method: 'Efectivo', amount: 4_000 },
           ],
           outflowsByMethod: [
-            { method: 'Efectivo', amount: 2_000 },
-            { method: 'Tarjeta', amount: 300 },
+            { method: 'Efectivo', amount: 3_200 },
+            { method: 'Tarjeta', amount: 1_100 },
           ],
         },
         data: [
-          { period: '2026-10-26', inflows: 1_000, outflows: 0, net: 1_000 },
-          { period: '2026-11-02', inflows: 7_500, outflows: 1_500, net: 6_000 },
-          { period: '2026-11-09', inflows: 500, outflows: 800, net: -300 },
+          { period: '2026-10-26', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 1_000 },
+          { period: '2026-11-02', inflows: 7_500, outflows: 2_700, expenseOutflows: 1_500, supplierPaymentOutflows: 1_200, net: 4_800 },
+          { period: '2026-11-09', inflows: 500, outflows: 1_600, expenseOutflows: 800, supplierPaymentOutflows: 800, net: -1_100 },
         ],
       });
     });
 
-    it('hasta 8 días da una fila por día: las 23:30 del 1 son del 1', async () => {
+    it('hasta 8 días da una fila por día: el pago del 3 sin cobros da su fila negativa', async () => {
       const res = await get('cash-flow', { from: '2026-11-01', to: '2026-11-08' });
 
       expect(res.body.data).toEqual([
-        { period: '2026-11-01', inflows: 1_000, outflows: 0, net: 1_000 },
-        { period: '2026-11-02', inflows: 7_500, outflows: 1_500, net: 6_000 },
+        { period: '2026-11-01', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 1_000 },
+        { period: '2026-11-02', inflows: 7_500, outflows: 1_500, expenseOutflows: 1_500, supplierPaymentOutflows: 0, net: 6_000 },
+        { period: '2026-11-03', inflows: 0, outflows: 1_200, expenseOutflows: 0, supplierPaymentOutflows: 1_200, net: -1_200 },
       ]);
     });
 
-    it('un periodo solo con gastos da su fila con neto negativo', async () => {
+    it('el pago cuenta el día de Colombia de su fecha, sin hora: el último día del rango entra y el siguiente no', async () => {
+      const last = await get('cash-flow', { from: '2026-11-03', to: '2026-11-03' });
+      const before = await get('cash-flow', { from: '2026-11-01', to: '2026-11-02' });
+
+      expect(last.body.summary).toMatchObject({ supplierPaymentOutflows: 1_200, cashOutflows: 1_200 });
+      expect(before.body.summary).toMatchObject({ supplierPaymentOutflows: 0, cashOutflows: 1_500 });
+    });
+
+    it('un periodo solo con salidas da su fila con neto negativo', async () => {
       const res = await get('cash-flow', { from: '2026-11-09', to: '2026-11-15' });
 
       expect(res.body.data).toEqual([
-        { period: '2026-11-10', inflows: 0, outflows: 300, net: -300 },
-        { period: '2026-11-12', inflows: 500, outflows: 0, net: 500 },
-        { period: '2026-11-14', inflows: 0, outflows: 500, net: -500 },
+        { period: '2026-11-10', inflows: 0, outflows: 1_100, expenseOutflows: 300, supplierPaymentOutflows: 800, net: -1_100 },
+        { period: '2026-11-12', inflows: 500, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 500 },
+        { period: '2026-11-14', inflows: 0, outflows: 500, expenseOutflows: 500, supplierPaymentOutflows: 0, net: -500 },
       ]);
     });
 
-    it('sin cobros ni gastos da ceros, sin filas', async () => {
+    it('sin cobros ni salidas da ceros, sin filas', async () => {
       const res = await get('cash-flow', { from: '2026-12-01', to: '2026-12-15' });
 
       expect(res.body).toEqual({
-        summary: { cashInflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
+        summary: {
+          cashInflows: 0,
+          expenseOutflows: 0,
+          supplierPaymentOutflows: 0,
+          cashOutflows: 0,
+          netCashFlow: 0,
+          cashByMethod: [],
+          outflowsByMethod: [],
+        },
         data: [],
       });
     });
 
-    it('con la tienda solo cuenta sus cobros', async () => {
+    it('con la tienda solo cuenta sus cobros y sus gastos, sin pagos a proveedores', async () => {
       const res = await get('cash-flow', { ...NOV_1_15, storeId: ids.north });
 
       expect(res.body.summary).toEqual({
         cashInflows: 5_000,
+        expenseOutflows: 300,
+        supplierPaymentOutflows: 0,
         cashOutflows: 300,
         netCashFlow: 4_700,
         cashByMethod: [{ method: 'Tarjeta', amount: 5_000 }],
@@ -279,10 +334,12 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       });
     });
 
-    it('con la tienda centro no cuenta los gastos de todo el negocio ni los de otra tienda', async () => {
+    it('con la tienda centro no cuenta los gastos de todo el negocio, los de otra tienda ni los pagos a proveedores', async () => {
       const res = await get('cash-flow', { ...NOV_1_15, storeId: alpha.store.id });
 
       expect(res.body.summary).toMatchObject({
+        expenseOutflows: 500,
+        supplierPaymentOutflows: 0,
         cashOutflows: 500,
         outflowsByMethod: [{ method: 'Efectivo', amount: 500 }],
       });
@@ -290,7 +347,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
   });
 
   describe('pérdidas y ganancias', () => {
-    it('resta a lo vendido el costo guardado en cada venta y los gastos del rango, sin la compra ni el gasto borrado', async () => {
+    it('resta a lo vendido el costo guardado en cada venta y los gastos del rango, sin la compra, los pagos a proveedores ni el gasto borrado', async () => {
       const res = await get('profit-loss', NOV_1_15);
 
       expect(res.status).toBe(200);
@@ -484,13 +541,16 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       expect(own.body.summary).toMatchObject({ totalRevenue: 9_999, operatingExpenses: 50_000 });
       expect(ownCashFlow.body.summary).toMatchObject({
         cashInflows: 9_999,
-        cashOutflows: 50_000,
-        netCashFlow: -40_001,
-        outflowsByMethod: [{ method: 'Efectivo', amount: 50_000 }],
+        expenseOutflows: 50_000,
+        supplierPaymentOutflows: 7_000,
+        cashOutflows: 57_000,
+        netCashFlow: -47_001,
+        outflowsByMethod: [{ method: 'Efectivo', amount: 57_000 }],
       });
       expect(cashFlow.body.summary).toMatchObject({
         cashInflows: 0,
         cashOutflows: 0,
+        supplierPaymentOutflows: 0,
         cashByMethod: [],
         outflowsByMethod: [],
       });

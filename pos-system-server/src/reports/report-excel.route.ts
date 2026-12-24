@@ -161,7 +161,7 @@ export const createReportExcelRoutes = (actors: ActorResolver) => {
       report: 'financial.cash_flow',
       path: '/reports/financial/cash-flow/export',
       operationId: 'exportCashFlowReport',
-      what: 'flujo de caja',
+      what: 'entradas y salidas de dinero',
       query: reportQuery,
       parse: ranged(reportQuery) as (input: unknown) => Range,
       sheet: (context, query) => financialCashFlow(context, rangeOf(query)),

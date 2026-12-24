@@ -13599,7 +13599,7 @@
         "tags": [
           "Reportes"
         ],
-        "summary": "Flujo de caja: entradas, salidas (gastos) y neto por periodo y por medio de pago. Solo el propietario; el administrador recibe 403",
+        "summary": "Entradas y salidas de dinero: entradas, salidas (gastos y pagos a proveedores) y neto por periodo y por medio de pago. Solo el propietario; el administrador recibe 403",
         "security": [
           {
             "sessionCookie": []
@@ -16154,7 +16154,7 @@
         "tags": [
           "Reportes"
         ],
-        "summary": "El Excel de flujo de caja, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "summary": "El Excel de entradas y salidas de dinero, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
         "security": [
           {
             "sessionCookie": []
@@ -16197,7 +16197,7 @@
         ],
         "responses": {
           "200": {
-            "description": "El archivo .xlsx de flujo de caja",
+            "description": "El archivo .xlsx de entradas y salidas de dinero",
             "content": {
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
@@ -23965,13 +23965,21 @@
                 "type": "number",
                 "description": "Lo cobrado, en pesos colombianos (COP)"
               },
+              "expenseOutflows": {
+                "type": "number",
+                "description": "Salidas por gastos: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio, en pesos colombianos (COP)"
+              },
+              "supplierPaymentOutflows": {
+                "type": "number",
+                "description": "Salidas por pagos a proveedores: los pagos no borrados del rango, por la fecha de cada pago. Con `storeId` es 0, porque una compra no es de una tienda, en pesos colombianos (COP)"
+              },
               "cashOutflows": {
                 "type": "number",
-                "description": "Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP)"
+                "description": "Salidas: los gastos más los pagos a proveedores. Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan, en pesos colombianos (COP)"
               },
               "netCashFlow": {
                 "type": "number",
-                "description": "Entradas menos salidas, en pesos colombianos (COP)"
+                "description": "Entradas menos los gastos y los pagos a proveedores, en pesos colombianos (COP)"
               },
               "cashByMethod": {
                 "type": "array",
@@ -24005,7 +24013,7 @@
                     },
                     "amount": {
                       "type": "number",
-                      "description": "Lo gastado, en pesos colombianos (COP)"
+                      "description": "Lo gastado y lo pagado a proveedores, en pesos colombianos (COP)"
                     }
                   },
                   "required": [
@@ -24013,11 +24021,13 @@
                     "amount"
                   ]
                 },
-                "description": "Lo gastado con cada medio de pago, del mayor al menor"
+                "description": "Lo gastado y lo pagado a proveedores con cada medio de pago, del mayor al menor"
               }
             },
             "required": [
               "cashInflows",
+              "expenseOutflows",
+              "supplierPaymentOutflows",
               "cashOutflows",
               "netCashFlow",
               "cashByMethod",
@@ -24041,7 +24051,15 @@
                 },
                 "outflows": {
                   "type": "number",
-                  "description": "Salidas, en pesos colombianos (COP)"
+                  "description": "Salidas: gastos más pagos a proveedores, en pesos colombianos (COP)"
+                },
+                "expenseOutflows": {
+                  "type": "number",
+                  "description": "Salidas por gastos, en pesos colombianos (COP)"
+                },
+                "supplierPaymentOutflows": {
+                  "type": "number",
+                  "description": "Salidas por pagos a proveedores, en pesos colombianos (COP)"
                 },
                 "net": {
                   "type": "number",
@@ -24052,10 +24070,12 @@
                 "period",
                 "inflows",
                 "outflows",
+                "expenseOutflows",
+                "supplierPaymentOutflows",
                 "net"
               ]
             },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente"
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos o pagos a proveedores, del más antiguo al más reciente"
           }
         },
         "required": [

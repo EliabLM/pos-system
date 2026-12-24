@@ -20,22 +20,37 @@ const cashFlowReport = component(
   z.object({
     summary: z.object({
       cashInflows: cop('Lo cobrado'),
-      cashOutflows: cop(
-        'Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan',
+      expenseOutflows: cop(
+        'Salidas por gastos: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio',
       ),
-      netCashFlow: cop('Entradas menos salidas'),
+      supplierPaymentOutflows: cop(
+        'Salidas por pagos a proveedores: los pagos no borrados del rango, por la fecha de cada pago. Con `storeId` es 0, porque una compra no es de una tienda',
+      ),
+      cashOutflows: cop(
+        'Salidas: los gastos más los pagos a proveedores. Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan',
+      ),
+      netCashFlow: cop('Entradas menos los gastos y los pagos a proveedores'),
       cashByMethod: z
         .array(z.object({ method: z.string().describe('Nombre del medio de pago'), amount: cop('Lo cobrado') }))
         .describe('Lo cobrado con cada medio de pago, del mayor al menor'),
       outflowsByMethod: z
-        .array(z.object({ method: z.string().describe('Nombre del medio de pago'), amount: cop('Lo gastado') }))
-        .describe('Lo gastado con cada medio de pago, del mayor al menor'),
+        .array(z.object({ method: z.string().describe('Nombre del medio de pago'), amount: cop('Lo gastado y lo pagado a proveedores') }))
+        .describe('Lo gastado y lo pagado a proveedores con cada medio de pago, del mayor al menor'),
     }),
     data: z
-      .array(z.object({ period, inflows: cop('Entradas'), outflows: cop('Salidas'), net: cop('Neto') }))
-      .describe(`${GROUPING}. Solo los periodos con pagos o gastos, del más antiguo al más reciente`),
+      .array(
+        z.object({
+          period,
+          inflows: cop('Entradas'),
+          outflows: cop('Salidas: gastos más pagos a proveedores'),
+          expenseOutflows: cop('Salidas por gastos'),
+          supplierPaymentOutflows: cop('Salidas por pagos a proveedores'),
+          net: cop('Neto'),
+        }),
+      )
+      .describe(`${GROUPING}. Solo los periodos con cobros, gastos o pagos a proveedores, del más antiguo al más reciente`),
   }),
-  'Flujo de caja: cada pago cuenta el día en que se pagó y el medio Crédito no cuenta, porque es deuda; cada gasto cuenta el día del gasto',
+  'Entradas y salidas de dinero: cada cobro cuenta el día en que se pagó y el medio Crédito no cuenta, porque es deuda; cada gasto y cada pago a un proveedor cuentan el día de su fecha',
 );
 
 const profitLossReport = component(
@@ -118,7 +133,7 @@ export const createFinancialReportRoutes = (actors: ActorResolver) => {
       path: '/reports/financial/cash-flow',
       operationId: 'getCashFlowReport',
       tag: TAG,
-      summary: `Flujo de caja: entradas, salidas (gastos) y neto por periodo y por medio de pago. ${OWNER_ONLY}`,
+      summary: `Entradas y salidas de dinero: entradas, salidas (gastos y pagos a proveedores) y neto por periodo y por medio de pago. ${OWNER_ONLY}`,
       access: 'session',
       query: reportQuery,
       responses: { 200: { description: 'El reporte', schema: cashFlowReport } },

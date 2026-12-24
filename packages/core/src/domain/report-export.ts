@@ -7,7 +7,7 @@ export const EXCEL_REPORTS = {
   'sales.by_category': { label: 'Ventas por categoría', ranged: true },
   'sales.by_payment_method': { label: 'Ventas por medio de pago', ranged: true },
   'sales.by_seller': { label: 'Ventas por vendedor', ranged: true },
-  'financial.cash_flow': { label: 'Flujo de caja', ranged: true },
+  'financial.cash_flow': { label: 'Entradas y salidas de dinero', ranged: true },
   'financial.profit_loss': { label: 'Estado de resultados', ranged: true },
   'financial.profitability': { label: 'Rentabilidad', ranged: true },
   'inventory.stock_status': { label: 'Estado del inventario', ranged: false },

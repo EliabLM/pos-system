@@ -1611,7 +1611,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Flujo de caja: entradas, salidas (gastos) y neto por periodo y por medio de pago. Solo el propietario; el administrador recibe 403 */
+        /** Entradas y salidas de dinero: entradas, salidas (gastos y pagos a proveedores) y neto por periodo y por medio de pago. Solo el propietario; el administrador recibe 403 */
         get: operations["getCashFlowReport"];
         put?: never;
         post?: never;
@@ -1986,7 +1986,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** El Excel de flujo de caja, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        /** El Excel de entradas y salidas de dinero, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
         get: operations["exportCashFlowReport"];
         put?: never;
         post?: never;
@@ -3922,9 +3922,13 @@ export interface components {
             summary: {
                 /** @description Lo cobrado, en pesos colombianos (COP) */
                 cashInflows: number;
-                /** @description Salidas: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio. Las compras, los retiros de caja y las devoluciones no cuentan, en pesos colombianos (COP) */
+                /** @description Salidas por gastos: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio, en pesos colombianos (COP) */
+                expenseOutflows: number;
+                /** @description Salidas por pagos a proveedores: los pagos no borrados del rango, por la fecha de cada pago. Con `storeId` es 0, porque una compra no es de una tienda, en pesos colombianos (COP) */
+                supplierPaymentOutflows: number;
+                /** @description Salidas: los gastos más los pagos a proveedores. Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan, en pesos colombianos (COP) */
                 cashOutflows: number;
-                /** @description Entradas menos salidas, en pesos colombianos (COP) */
+                /** @description Entradas menos los gastos y los pagos a proveedores, en pesos colombianos (COP) */
                 netCashFlow: number;
                 /** @description Lo cobrado con cada medio de pago, del mayor al menor */
                 cashByMethod: {
@@ -3933,15 +3937,15 @@ export interface components {
                     /** @description Lo cobrado, en pesos colombianos (COP) */
                     amount: number;
                 }[];
-                /** @description Lo gastado con cada medio de pago, del mayor al menor */
+                /** @description Lo gastado y lo pagado a proveedores con cada medio de pago, del mayor al menor */
                 outflowsByMethod: {
                     /** @description Nombre del medio de pago */
                     method: string;
-                    /** @description Lo gastado, en pesos colombianos (COP) */
+                    /** @description Lo gastado y lo pagado a proveedores, en pesos colombianos (COP) */
                     amount: number;
                 }[];
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con pagos o gastos, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos o pagos a proveedores, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date
@@ -3950,8 +3954,12 @@ export interface components {
                 period: string;
                 /** @description Entradas, en pesos colombianos (COP) */
                 inflows: number;
-                /** @description Salidas, en pesos colombianos (COP) */
+                /** @description Salidas: gastos más pagos a proveedores, en pesos colombianos (COP) */
                 outflows: number;
+                /** @description Salidas por gastos, en pesos colombianos (COP) */
+                expenseOutflows: number;
+                /** @description Salidas por pagos a proveedores, en pesos colombianos (COP) */
+                supplierPaymentOutflows: number;
                 /** @description Neto, en pesos colombianos (COP) */
                 net: number;
             }[];
@@ -16672,7 +16680,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description El archivo .xlsx de flujo de caja */
+            /** @description El archivo .xlsx de entradas y salidas de dinero */
             200: {
                 headers: {
                     [name: string]: unknown;

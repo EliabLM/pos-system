@@ -215,6 +215,23 @@ export const dailyExpensesByMethod = (
     ORDER BY 1`;
 };
 
+export const dailySupplierPaymentsByMethod = (
+  db: RawDb,
+  scope: Pick<SaleScope, 'organizationId' | 'startDate' | 'endDate'>,
+): Promise<DailyExpenseByMethodRow[]> =>
+  db.$queryRaw<DailyExpenseByMethodRow[]>`
+    SELECT to_char(sp.payment_date, 'YYYY-MM-DD') AS day,
+           pm.name AS method,
+           sum(sp.amount)::float8 AS amount
+    FROM supplier_payments sp
+    JOIN payment_methods pm ON pm.id = sp.payment_method_id AND pm.organization_id = sp.organization_id
+    WHERE sp.organization_id = ${scope.organizationId}::uuid
+      AND sp.is_deleted = false
+      AND sp.payment_date >= ${toBusinessDay(scope.startDate)}::date
+      AND sp.payment_date <= ${toBusinessDay(scope.endDate)}::date
+    GROUP BY 1, 2
+    ORDER BY 1`;
+
 export interface SellerSalesRow {
   sellerId: string;
   sellerName: string;
