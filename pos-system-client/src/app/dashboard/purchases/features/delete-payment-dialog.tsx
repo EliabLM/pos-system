@@ -6,7 +6,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useDeletePurchasePayment, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
-import { formatBusinessDateTime } from "@/lib/date-utils"
+import { reopenedInstallments, reopenedText } from "./payment-plan"
+import { day } from "./purchase-days"
 import { balanceAfterDelete, formatPurchaseMoney } from "./purchase-payments"
 
 interface DeletePaymentDialogProps {
@@ -15,13 +16,11 @@ interface DeletePaymentDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const day = (value: string) =>
-  formatBusinessDateTime(value, "shortDay").replace(/\./g, "").replace(/ de /g, " ").replace(/^0/, "")
-
 export default function DeletePaymentDialog({ purchase, payment, onOpenChange }: DeletePaymentDialogProps) {
   const remove = useDeletePurchasePayment(purchase.id)
   const [serverError, setServerError] = useState<string | null>(null)
   const advance = purchase.status === "PENDING"
+  const reopened = payment ? reopenedText(reopenedInstallments(purchase, payment.id, new Date()), day) : ""
 
   const handleOpenChange = (open: boolean) => {
     if (!open) setServerError(null)
@@ -62,7 +61,8 @@ export default function DeletePaymentDialog({ purchase, payment, onOpenChange }:
             <p className="text-sm text-muted-foreground">
               {advance ? "Lo que falta por pagar de " : "El saldo de "}
               {purchase.purchaseNumber} vuelve a{" "}
-              {formatPurchaseMoney(balanceAfterDelete(purchase, payment.amount))}. El borrado queda en la Bitácora.
+              {formatPurchaseMoney(balanceAfterDelete(purchase, payment.amount))}
+              {reopened ? ` y ${reopened}` : ""}. El borrado queda en la Bitácora.
             </p>
           </>
         )}

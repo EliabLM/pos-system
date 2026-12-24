@@ -309,13 +309,20 @@ export async function cancelPurchase(
   return findPurchaseOrThrow(tx, actor, purchase.id);
 }
 
-const listSelect = {
-  id: true,
-  purchaseNumber: true,
+const payableSelect = {
   status: true,
   total: true,
   paymentsTracked: true,
-  payments: { where: { isDeleted: false }, select: { amount: true } },
+  planFrequency: true,
+  planInstallment: true,
+  planFirstDate: true,
+  payments: { where: { isDeleted: false }, select: { amount: true, paymentDate: true } },
+} satisfies Prisma.PurchaseSelect;
+
+const listSelect = {
+  id: true,
+  purchaseNumber: true,
+  ...payableSelect,
   purchaseDate: true,
   receivedDate: true,
   createdAt: true,
@@ -328,6 +335,7 @@ export type PurchaseListItem = Prisma.PurchaseGetPayload<{ select: typeof listSe
 export interface PurchaseListFilters {
   status?: PurchaseStatus | undefined;
   paymentStatus?: PurchasePaymentStatus | undefined;
+  overdue?: boolean | undefined;
   supplierId?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
@@ -335,22 +343,29 @@ export interface PurchaseListFilters {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function idsWithPaymentStatus(
+async function idsWithPayable(
   db: Pick<PrismaClient, 'purchase'>,
   scope: { organizationId: string; isDeleted: boolean },
-  paymentStatus: PurchasePaymentStatus,
+  { paymentStatus, overdue }: Pick<PurchaseListFilters, 'paymentStatus' | 'overdue'>,
 ): Promise<string[]> {
   const received = await db.purchase.findMany({
-    where: { ...scope, status: 'RECEIVED', paymentsTracked: paymentStatus !== 'NO_PAYMENT_DATA' },
-    select: {
-      id: true,
-      status: true,
-      total: true,
-      paymentsTracked: true,
-      payments: { where: { isDeleted: false }, select: { amount: true } },
+    where: {
+      ...scope,
+      status: 'RECEIVED',
+      ...(paymentStatus ? { paymentsTracked: paymentStatus !== 'NO_PAYMENT_DATA' } : {}),
+      ...(overdue ? { paymentsTracked: true, planFrequency: { not: null } } : {}),
     },
+    select: { id: true, ...payableSelect },
   });
-  return received.filter((purchase) => purchasePayable(purchase).paymentStatus === paymentStatus).map(({ id }) => id);
+  const now = new Date();
+  return received
+    .filter((purchase) => {
+      const payable = purchasePayable(purchase, now);
+      if (paymentStatus && payable.paymentStatus !== paymentStatus) return false;
+      if (overdue !== undefined && payable.overdue > 0 !== overdue) return false;
+      return true;
+    })
+    .map(({ id }) => id);
 }
 
 const NEWEST_FIRST: Prisma.PurchaseOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
@@ -370,12 +385,14 @@ export async function listPurchases(
     if (!anchor) throw new InvalidCursorError();
     after = anchor.id;
   }
-  const { status, supplierId, from, to, paymentStatus } = filters;
+  const { status, supplierId, from, to, paymentStatus, overdue } = filters;
   const rows = await db.purchase.findMany({
     where: {
       ...scope,
       ...(status ? { status } : {}),
-      ...(paymentStatus ? { id: { in: await idsWithPaymentStatus(db, scope, paymentStatus) } } : {}),
+      ...(paymentStatus || overdue !== undefined
+        ? { id: { in: await idsWithPayable(db, scope, { paymentStatus, overdue }) } }
+        : {}),
       ...(supplierId ? { supplierId } : {}),
       ...(from || to
         ? {

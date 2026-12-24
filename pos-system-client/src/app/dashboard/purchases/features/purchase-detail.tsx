@@ -8,20 +8,19 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { usePurchaseById, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
-import { formatBusinessDateTime } from "@/lib/date-utils"
+import { businessDayKey } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { ReceivedPurchaseDialog } from "./below-cost-received"
 import CancelBlockedDialog from "./cancel-blocked-dialog"
 import DeletePaymentDialog from "./delete-payment-dialog"
 import EditPaymentDialog from "./edit-payment-dialog"
+import { installmentNote, planDescription, type Installment } from "./payment-plan"
+import PaymentPlanDialog from "./payment-plan-dialog"
+import { day, dayAndTime } from "./purchase-days"
 import { formatPurchaseMoney, payableNow, purchaseStateOf } from "./purchase-payments"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
 import RecordPaymentDialog from "./record-payment-dialog"
 import { useCancelPurchaseFlow } from "./use-cancel-purchase-flow"
-
-const day = (value: string) =>
-  formatBusinessDateTime(value, "shortDay").replace(/\./g, "").replace(/ de /g, " ").replace(/^0/, "")
-const dayAndTime = (value: string) => `${day(value)}, ${formatBusinessDateTime(value, "time")}`
 
 function Row({ label, value, strong, className }: { label: string; value: React.ReactNode; strong?: boolean; className?: string }) {
   return (
@@ -129,6 +128,94 @@ function PaymentsCard({
   )
 }
 
+const INSTALLMENT_STATES: Record<Installment["status"], { label: string; badge: string; dot: string }> = {
+  PAID: {
+    label: "Pagada",
+    badge: "border-transparent bg-green-500/10 text-green-700 dark:text-green-400",
+    dot: "bg-green-500 border-green-500",
+  },
+  OVERDUE: {
+    label: "Vencida",
+    badge: "border-transparent bg-red-500/10 text-red-600 dark:text-red-400",
+    dot: "bg-red-600 border-red-600",
+  },
+  UPCOMING: { label: "Por venir", badge: "border-border bg-transparent text-foreground", dot: "border-muted-foreground/50" },
+}
+
+function PlanCard({ purchase, onEdit }: { purchase: PurchaseDetail; onEdit: () => void }) {
+  const today = businessDayKey(new Date())
+  const { plan, installments } = purchase
+  const canEdit = purchase.balance > 0
+  return (
+    <Card data-testid="payment-plan">
+      <CardHeader className="flex flex-col items-start justify-between gap-4 space-y-0 sm:flex-row">
+        <div className="min-w-0 space-y-1">
+          <CardTitle>Plan de pagos</CardTitle>
+          <CardDescription>
+            {plan
+              ? planDescription(plan, day)
+              : "Sin plan: la pagas cuando puedas. Suma a lo que debes, pero nunca sale vencida."}
+          </CardDescription>
+        </div>
+        {plan && canEdit && (
+          <Button variant="outline" onClick={onEdit} className="shrink-0">
+            Cambiar plan
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        {!plan ? (
+          canEdit && (
+            <Button variant="outline" onClick={onEdit}>
+              <IconPlus className="h-4 w-4" />
+              Definir plan
+            </Button>
+          )
+        ) : (
+          <div className="text-sm">
+            <div className="hidden grid-cols-[9rem_8rem_6rem_1fr] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+              <span>Fecha</span>
+              <span className="text-right">Valor</span>
+              <span>Estado</span>
+              <span />
+            </div>
+            {installments.map((installment) => {
+              const state = INSTALLMENT_STATES[installment.status]
+              const note = installmentNote(installment, { today, last: installments.length > 1 && installment.number === installments.length })
+              return (
+                <div
+                  key={installment.number}
+                  data-testid="installment"
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[9rem_8rem_6rem_1fr]"
+                >
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full border", state.dot)} aria-hidden />
+                    {day(installment.dueDate)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-right tabular-nums",
+                      installment.status === "OVERDUE" && "font-semibold text-red-600 dark:text-red-400",
+                    )}
+                  >
+                    {formatPurchaseMoney(installment.amount)}
+                  </span>
+                  <span>
+                    <Badge variant="outline" className={state.badge}>
+                      {state.label}
+                    </Badge>
+                  </span>
+                  <span className="text-right text-muted-foreground md:text-left">{note}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 function ItemsCard({ purchase }: { purchase: PurchaseDetail }) {
   return (
     <Card>
@@ -208,6 +295,13 @@ function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
               strong
             />
           )}
+          {purchase.overdue > 0 && (
+            <Row
+              label="Vencido"
+              value={<span data-testid="purchase-overdue">{formatPurchaseMoney(purchase.overdue)}</span>}
+              className="text-red-600 dark:text-red-400 [&>span]:!text-red-600 dark:[&>span]:!text-red-400 [&>span:last-child]:font-semibold"
+            />
+          )}
         </CardContent>
       </Card>
       {compra}
@@ -220,6 +314,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
   const [recording, setRecording] = useState(false)
   const [editing, setEditing] = useState<SupplierPaymentView | null>(null)
   const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
+  const [planning, setPlanning] = useState(false)
   const [receiving, setReceiving] = useState(false)
   const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
   const cancelFlow = useCancelPurchaseFlow()
@@ -277,6 +372,9 @@ export default function PurchaseDetailView({ id }: { id: string }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing} onDelete={setDeleting} />
+          {purchase.status === "RECEIVED" && purchase.paymentStatus !== "NO_PAYMENT_DATA" && (purchase.balance > 0 || purchase.plan) && (
+            <PlanCard purchase={purchase} onEdit={() => setPlanning(true)} />
+          )}
           <ItemsCard purchase={purchase} />
         </div>
         <div className="space-y-6">
@@ -294,6 +392,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
         }}
       />
       <DeletePaymentDialog purchase={purchase} payment={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
+      <PaymentPlanDialog purchase={purchase} open={planning} onOpenChange={setPlanning} />
       {receiving && (
         <ReceivePurchaseDialog
           purchaseId={purchase.id}

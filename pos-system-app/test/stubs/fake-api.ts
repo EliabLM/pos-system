@@ -1520,6 +1520,10 @@ export function fakeApi() {
       paid: 0,
       balance: 0,
       paymentStatus: null,
+      overdue: 0,
+      plan: null,
+      installments: [],
+      nextInstallment: null,
       payments: [],
       createdAt: '2026-12-21T15:00:00.000Z',
       updatedAt: '2026-12-21T15:00:00.000Z',
@@ -2190,7 +2194,15 @@ export const assistantConnection = (id: string, fields: Partial<AssistantConnect
   ...fields,
 });
 
-const toPurchaseSummary = ({ items, notes: _notes, payments: _payments, ...rest }: Purchase): PurchaseSummary => ({
+const toPurchaseSummary = ({
+  items,
+  notes: _notes,
+  payments: _payments,
+  plan: _plan,
+  installments: _installments,
+  nextInstallment: _nextInstallment,
+  ...rest
+}: Purchase): PurchaseSummary => ({
   ...rest,
   itemCount: items.length,
 });
@@ -2220,6 +2232,10 @@ export const purchase = (
   paid: 0,
   balance: 0,
   paymentStatus: null,
+  overdue: 0,
+  plan: null,
+  installments: [],
+  nextInstallment: null,
   payments: [],
   createdAt: '2026-12-10T15:00:00.000Z',
   updatedAt: '2026-12-10T15:00:00.000Z',

@@ -16,29 +16,40 @@ const TONES = {
   muted: 'border-transparent bg-muted text-muted-foreground',
 } as const;
 
-export function purchaseStateOf(purchase: { status: PurchaseStatus; paymentStatus: PaymentStatus }): PurchaseState {
+export function purchaseStateOf(purchase: {
+  status: PurchaseStatus;
+  paymentStatus: PaymentStatus;
+  overdue: number;
+}): PurchaseState {
   if (purchase.status === 'PENDING') return { label: 'Pendiente', className: TONES.neutral };
   if (purchase.status === 'CANCELLED') return { label: 'Cancelada', className: TONES.danger };
   switch (purchase.paymentStatus) {
     case 'PAID':
       return { label: 'Pagada', className: TONES.success };
     case 'OWING':
+      if (purchase.overdue > 0) return { label: 'Vencida', className: TONES.danger };
       return { label: 'Con saldo', className: TONES.warning };
     default:
       return { label: 'Sin datos de pago', className: TONES.muted };
   }
 }
 
-export type PurchaseListFilter = 'all' | 'pending' | 'owing';
+export type PurchaseListFilter = 'all' | 'pending' | 'owing' | 'overdue';
 
 export const LIST_FILTERS: { value: PurchaseListFilter; label: string }[] = [
   { value: 'all', label: 'Todas' },
   { value: 'pending', label: 'Pendientes' },
   { value: 'owing', label: 'Con saldo' },
+  { value: 'overdue', label: 'Vencidas' },
 ];
 
-export function listQueryOf(filter: PurchaseListFilter): { status?: 'PENDING'; paymentStatus?: 'OWING' } {
+export function listQueryOf(filter: PurchaseListFilter): {
+  status?: 'PENDING';
+  paymentStatus?: 'OWING';
+  overdue?: 'true';
+} {
   if (filter === 'pending') return { status: 'PENDING' };
+  if (filter === 'overdue') return { overdue: 'true' };
   if (filter === 'owing') return { paymentStatus: 'OWING' };
   return {};
 }

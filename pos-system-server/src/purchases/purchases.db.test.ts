@@ -506,6 +506,7 @@ describe('compras por HTTP', () => {
         paid: 0,
         balance: 0,
         paymentStatus: null,
+        overdue: 0,
         createdAt: expect.any(String),
       });
     });

@@ -5809,6 +5809,19 @@
             }
           },
           {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "description": "Con `true`, solo las que tienen alguna cuota vencida; con `false`, solo las que no",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "supplierId",
             "in": "query",
             "required": false,
@@ -6604,6 +6617,222 @@
         "responses": {
           "200": {
             "description": "La compra con su saldo nuevo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchases/{id}/payment-plan": {
+      "post": {
+        "operationId": "setPurchasePaymentPlan",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Definir o cambiar el plan de pagos de una compra recibida: valor de la cuota, frecuencia y primera fecha. Solo se guarda la regla; las cuotas cubren el saldo por pagar de este momento y la última es lo que reste. Queda en la Bitácora. 422 sin valor de cuota (salvo una sola vez), con fecha inválida o con más de 120 cuotas; 409 si la compra está pendiente, cancelada, pagada o sin datos de pago. Sin `Idempotency-Key`: repetirlo deja el mismo plan. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaymentPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La compra con su plan y sus cuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Purchase"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removePurchasePaymentPlan",
+        "tags": [
+          "Compras"
+        ],
+        "summary": "Quitar el plan de pagos de una compra: el saldo sigue sumando a lo que se debe, pero nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la compra",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La compra sin plan",
             "content": {
               "application/json": {
                 "schema": {
@@ -12238,6 +12467,9 @@
                 "supplier_payment.created",
                 "supplier_payment.updated",
                 "supplier_payment.deleted",
+                "payment_plan.created",
+                "payment_plan.updated",
+                "payment_plan.removed",
                 "stock_movement.created",
                 "stock_movement.deleted",
                 "store.created",
@@ -21906,6 +22138,79 @@
           }
         }
       },
+      "PaymentPlan": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "WEEKLY",
+              "BIWEEKLY",
+              "MONTHLY"
+            ],
+            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
+          },
+          "installmentAmount": {
+            "description": "Valor de cada cuota; la última es lo que reste. `null` si es una sola vez",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la primera cuota (AAAA-MM-DD); puede ser pasado. Los pagos con fecha anterior bajan lo que reparten las cuotas; los de ese día en adelante cubren cuotas, primero la más vieja"
+          }
+        },
+        "required": [
+          "frequency",
+          "installmentAmount",
+          "firstDate"
+        ]
+      },
+      "PaymentPlanInstallment": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día en que vence (AAAA-MM-DD, Colombia)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor de la cuota"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Lo que falta por cubrir de esta cuota"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "OVERDUE",
+              "UPCOMING"
+            ],
+            "description": "`PAID` cubierta, `OVERDUE` vencida (su día ya terminó y le falta algo), `UPCOMING` por venir"
+          }
+        },
+        "required": [
+          "number",
+          "dueDate",
+          "amount",
+          "pending",
+          "status"
+        ]
+      },
       "SupplierPayment": {
         "type": "object",
         "properties": {
@@ -22152,6 +22457,54 @@
             ],
             "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
           },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentPlanInstallment"
+            },
+            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
+          },
+          "nextInstallment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dueDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Lo que falta de esa cuota"
+                  }
+                },
+                "required": [
+                  "dueDate",
+                  "amount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La próxima cuota por venir, o `null`"
+          },
           "payments": {
             "type": "array",
             "items": {
@@ -22183,6 +22536,10 @@
           "paid",
           "balance",
           "paymentStatus",
+          "overdue",
+          "plan",
+          "installments",
+          "nextInstallment",
           "payments",
           "createdAt",
           "updatedAt"
@@ -22259,6 +22616,10 @@
             ],
             "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
           },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -22277,6 +22638,7 @@
           "paid",
           "balance",
           "paymentStatus",
+          "overdue",
           "createdAt"
         ]
       },
@@ -22399,6 +22761,54 @@
             ],
             "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
           },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentPlanInstallment"
+            },
+            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
+          },
+          "nextInstallment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dueDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Lo que falta de esa cuota"
+                  }
+                },
+                "required": [
+                  "dueDate",
+                  "amount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La próxima cuota por venir, o `null`"
+          },
           "payments": {
             "type": "array",
             "items": {
@@ -22437,6 +22847,10 @@
           "paid",
           "balance",
           "paymentStatus",
+          "overdue",
+          "plan",
+          "installments",
+          "nextInstallment",
           "payments",
           "createdAt",
           "updatedAt",
@@ -22609,6 +23023,45 @@
         "required": [
           "payment",
           "purchase"
+        ]
+      },
+      "SetPaymentPlanRequest": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "WEEKLY",
+              "BIWEEKLY",
+              "MONTHLY"
+            ],
+            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
+          },
+          "installmentAmount": {
+            "description": "Valor de cada cuota en COP; obligatorio salvo en `ONCE`, que lo ignora. Como mucho 120 cuotas",
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 9999999999.99,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado"
+          }
+        },
+        "required": [
+          "frequency",
+          "firstDate"
         ]
       },
       "CustomerSummaryReport": {

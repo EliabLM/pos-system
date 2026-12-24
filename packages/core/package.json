@@ -20,6 +20,8 @@
     "./auth/messages": "./dist/domain/auth-messages.js",
     "./auth/options": "./dist/adapters/auth/options.js",
     "./below-cost": "./dist/domain/below-cost.js",
+    "./payment-plan": "./dist/domain/payment-plan.js",
+    "./payment-plans": "./dist/adapters/prisma/payment-plans.js",
     "./purchase-payable": "./dist/domain/purchase-payable.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",

@@ -724,6 +724,24 @@ export interface paths {
         patch: operations["updatePurchasePayment"];
         trace?: never;
     };
+    "/api/v1/purchases/{id}/payment-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Definir o cambiar el plan de pagos de una compra recibida: valor de la cuota, frecuencia y primera fecha. Solo se guarda la regla; las cuotas cubren el saldo por pagar de este momento y la última es lo que reste. Queda en la Bitácora. 422 sin valor de cuota (salvo una sola vez), con fecha inválida o con más de 120 cuotas; 409 si la compra está pendiente, cancelada, pagada o sin datos de pago. Sin `Idempotency-Key`: repetirlo deja el mismo plan. Solo el propietario */
+        post: operations["setPurchasePaymentPlan"];
+        /** Quitar el plan de pagos de una compra: el saldo sigue sumando a lo que se debe, pero nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario */
+        delete: operations["removePurchasePaymentPlan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -3291,6 +3309,37 @@ export interface components {
             /** @description `false` lo desactiva y `true` lo reactiva */
             isActive?: boolean;
         };
+        PaymentPlan: {
+            /**
+             * @description `ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)
+             * @enum {string}
+             */
+            frequency: "ONCE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+            /** @description Valor de cada cuota; la última es lo que reste. `null` si es una sola vez */
+            installmentAmount: number | null;
+            /**
+             * Format: date
+             * @description Día de la primera cuota (AAAA-MM-DD); puede ser pasado. Los pagos con fecha anterior bajan lo que reparten las cuotas; los de ese día en adelante cubren cuotas, primero la más vieja
+             */
+            firstDate: string;
+        };
+        PaymentPlanInstallment: {
+            number: number;
+            /**
+             * Format: date
+             * @description Día en que vence (AAAA-MM-DD, Colombia)
+             */
+            dueDate: string;
+            /** @description Valor de la cuota */
+            amount: number;
+            /** @description Lo que falta por cubrir de esta cuota */
+            pending: number;
+            /**
+             * @description `PAID` cubierta, `OVERDUE` vencida (su día ya terminó y le falta algo), `UPCOMING` por venir
+             * @enum {string}
+             */
+            status: "PAID" | "OVERDUE" | "UPCOMING";
+        };
         SupplierPayment: {
             id: string;
             /**
@@ -3359,6 +3408,19 @@ export interface components {
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** @description Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0 */
+            overdue: number;
+            /** @description El plan de pagos, o `null` si se paga cuando se pueda */
+            plan: components["schemas"]["PaymentPlan"] | null;
+            /** @description Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero */
+            installments: components["schemas"]["PaymentPlanInstallment"][];
+            /** @description La próxima cuota por venir, o `null` */
+            nextInstallment: {
+                /** Format: date */
+                dueDate: string;
+                /** @description Lo que falta de esa cuota */
+                amount: number;
+            } | null;
             /** @description Sus pagos, del más antiguo al más reciente por fecha */
             payments: components["schemas"]["SupplierPayment"][];
             /** Format: date-time */
@@ -3387,6 +3449,8 @@ export interface components {
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** @description Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0 */
+            overdue: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -3427,6 +3491,19 @@ export interface components {
             balance: number;
             /** @description `PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada */
             paymentStatus: ("PAID" | "OWING" | "NO_PAYMENT_DATA") | null;
+            /** @description Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0 */
+            overdue: number;
+            /** @description El plan de pagos, o `null` si se paga cuando se pueda */
+            plan: components["schemas"]["PaymentPlan"] | null;
+            /** @description Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero */
+            installments: components["schemas"]["PaymentPlanInstallment"][];
+            /** @description La próxima cuota por venir, o `null` */
+            nextInstallment: {
+                /** Format: date */
+                dueDate: string;
+                /** @description Lo que falta de esa cuota */
+                amount: number;
+            } | null;
             /** @description Sus pagos, del más antiguo al más reciente por fecha */
             payments: components["schemas"]["SupplierPayment"][];
             /** Format: date-time */
@@ -3497,6 +3574,20 @@ export interface components {
             payment: components["schemas"]["SupplierPayment"];
             /** @description La compra con lo pagado y el saldo nuevos */
             purchase: components["schemas"]["Purchase"];
+        };
+        SetPaymentPlanRequest: {
+            /**
+             * @description `ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)
+             * @enum {string}
+             */
+            frequency: "ONCE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+            /** @description Valor de cada cuota en COP; obligatorio salvo en `ONCE`, que lo ignora. Como mucho 120 cuotas */
+            installmentAmount?: number | null;
+            /**
+             * Format: date
+             * @description Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado
+             */
+            firstDate: string;
         };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
@@ -9279,6 +9370,8 @@ export interface operations {
                 status?: "PENDING" | "RECEIVED" | "CANCELLED";
                 /** @description Solo las recibidas con este estado de pago: `PAID` pagadas, `OWING` con saldo, `NO_PAYMENT_DATA` sin datos de pago */
                 paymentStatus?: "PAID" | "OWING" | "NO_PAYMENT_DATA";
+                /** @description Con `true`, solo las que tienen alguna cuota vencida; con `false`, solo las que no */
+                overdue?: "true" | "false";
                 /** @description Solo las de este proveedor */
                 supplierId?: string;
                 /** @description Desde este día de compra, incluido (AAAA-MM-DD, hora de Colombia) */
@@ -9873,6 +9966,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierPaymentResult"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setPurchasePaymentPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPaymentPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description La compra con su plan y sus cuotas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removePurchasePaymentPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la compra */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La compra sin plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Purchase"];
                 };
             };
             /** @description No autenticado */
@@ -14095,7 +14355,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -17572,6 +17832,8 @@ export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentMethodPage = components['schemas']['PaymentMethodPage'];
 export type PaymentMethodRemoved = components['schemas']['PaymentMethodRemoved'];
 export type PaymentMethodRequest = components['schemas']['PaymentMethodRequest'];
+export type PaymentPlan = components['schemas']['PaymentPlan'];
+export type PaymentPlanInstallment = components['schemas']['PaymentPlanInstallment'];
 export type PendingSale = components['schemas']['PendingSale'];
 export type PendingSaleCount = components['schemas']['PendingSaleCount'];
 export type PendingSalePage = components['schemas']['PendingSalePage'];
@@ -17609,6 +17871,7 @@ export type Seller = components['schemas']['Seller'];
 export type SellerPage = components['schemas']['SellerPage'];
 export type SellerRemoved = components['schemas']['SellerRemoved'];
 export type SellerRequest = components['schemas']['SellerRequest'];
+export type SetPaymentPlanRequest = components['schemas']['SetPaymentPlanRequest'];
 export type Shift = components['schemas']['Shift'];
 export type ShiftCloseResult = components['schemas']['ShiftCloseResult'];
 export type ShiftHistoryItem = components['schemas']['ShiftHistoryItem'];

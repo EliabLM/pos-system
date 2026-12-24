@@ -514,6 +514,13 @@ export type EnumPurchaseStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel> | $Enums.PurchaseStatus
 }
 
+export type EnumPaymentPlanFrequencyNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel> | $Enums.PaymentPlanFrequency | null
+}
+
 export type EnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PurchaseStatus | Prisma.EnumPurchaseStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PurchaseStatus[] | Prisma.ListEnumPurchaseStatusFieldRefInput<$PrismaModel>
@@ -522,6 +529,16 @@ export type EnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
+}
+
+export type EnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel> | $Enums.PaymentPlanFrequency | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel>
 }
 
 export type EnumStockMovementTypeFilter<$PrismaModel = never> = {
@@ -1114,6 +1131,13 @@ export type NestedEnumPurchaseStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel> | $Enums.PurchaseStatus
 }
 
+export type NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel> | $Enums.PaymentPlanFrequency | null
+}
+
 export type NestedEnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PurchaseStatus | Prisma.EnumPurchaseStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PurchaseStatus[] | Prisma.ListEnumPurchaseStatusFieldRefInput<$PrismaModel>
@@ -1122,6 +1146,16 @@ export type NestedEnumPurchaseStatusWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPurchaseStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentPlanFrequency | Prisma.EnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PaymentPlanFrequency[] | Prisma.ListEnumPaymentPlanFrequencyFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPaymentPlanFrequencyNullableWithAggregatesFilter<$PrismaModel> | $Enums.PaymentPlanFrequency | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPaymentPlanFrequencyNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumStockMovementTypeFilter<$PrismaModel = never> = {

@@ -750,6 +750,9 @@ model Purchase {
   total          Decimal        @db.Decimal(12, 2)
   status         PurchaseStatus @default(PENDING)
   paymentsTracked Boolean       @default(true) @map("payments_tracked")
+  planFrequency  PaymentPlanFrequency? @map("plan_frequency")
+  planInstallment Decimal?      @map("plan_installment") @db.Decimal(12, 2)
+  planFirstDate  DateTime?      @map("plan_first_date") @db.Date
   purchaseDate   DateTime       @default(now()) @map("purchase_date") @db.Timestamptz
   receivedDate   DateTime?      @map("received_date") @db.Timestamptz
   notes          String?
@@ -1050,6 +1053,15 @@ model CashMovement {
   @@index([createdById])
   @@index([saleId])
   @@map("cash_movements")
+}
+
+enum PaymentPlanFrequency {
+  ONCE
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+
+  @@map("payment_plan_frequency")
 }
 
 enum PurchaseStatus {

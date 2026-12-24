@@ -93,6 +93,16 @@ export const CashMovementType = {
 export type CashMovementType = (typeof CashMovementType)[keyof typeof CashMovementType]
 
 
+export const PaymentPlanFrequency = {
+  ONCE: 'ONCE',
+  WEEKLY: 'WEEKLY',
+  BIWEEKLY: 'BIWEEKLY',
+  MONTHLY: 'MONTHLY'
+} as const
+
+export type PaymentPlanFrequency = (typeof PaymentPlanFrequency)[keyof typeof PaymentPlanFrequency]
+
+
 export const PurchaseStatus = {
   PENDING: 'PENDING',
   RECEIVED: 'RECEIVED',

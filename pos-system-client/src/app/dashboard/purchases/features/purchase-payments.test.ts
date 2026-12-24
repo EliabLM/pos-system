@@ -14,17 +14,19 @@ import {
 const TODAY = '2026-12-24';
 
 test('el estado de la lista junta el de la compra y el de su pago', () => {
-  assert.equal(purchaseStateOf({ status: 'PENDING', paymentStatus: null }).label, 'Pendiente');
-  assert.equal(purchaseStateOf({ status: 'CANCELLED', paymentStatus: null }).label, 'Cancelada');
-  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'OWING' }).label, 'Con saldo');
-  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'PAID' }).label, 'Pagada');
-  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'NO_PAYMENT_DATA' }).label, 'Sin datos de pago');
+  assert.equal(purchaseStateOf({ status: 'PENDING', paymentStatus: null, overdue: 0 }).label, 'Pendiente');
+  assert.equal(purchaseStateOf({ status: 'CANCELLED', paymentStatus: null, overdue: 0 }).label, 'Cancelada');
+  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'OWING', overdue: 0 }).label, 'Con saldo');
+  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'OWING', overdue: 200_000 }).label, 'Vencida');
+  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'PAID', overdue: 0 }).label, 'Pagada');
+  assert.equal(purchaseStateOf({ status: 'RECEIVED', paymentStatus: 'NO_PAYMENT_DATA', overdue: 0 }).label, 'Sin datos de pago');
 });
 
 test('cada filtro de la lista pide a la API lo suyo', () => {
   assert.deepEqual(listQueryOf('all'), {});
   assert.deepEqual(listQueryOf('pending'), { status: 'PENDING' });
   assert.deepEqual(listQueryOf('owing'), { paymentStatus: 'OWING' });
+  assert.deepEqual(listQueryOf('overdue'), { overdue: 'true' });
 });
 
 test('lo que se puede pagar: el saldo si está recibida, el total menos los anticipos si está pendiente', () => {
