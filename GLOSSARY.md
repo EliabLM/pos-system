@@ -145,6 +145,40 @@ _Evitar_: faltante (es de efectivo)
 Un producto activo cuyo precio de venta es menor que su costo promedio (con costo mayor que 0): cada venta suya da pérdida. Solo lo ve el propietario; se quita solo al corregir el precio o el costo. Igual al costo no cuenta.
 _Evitar_: margen negativo, pérdida (a secas)
 
+### Cuentas por pagar
+
+**Cuentas por pagar**:
+Lo que el negocio les debe a sus proveedores por mercancía: la suma de los saldos por pagar de sus compras recibidas y de sus saldos iniciales. Solo las ve y las maneja el propietario.
+_Evitar_: deudas (son los préstamos del negocio), cartera
+
+**Saldo por pagar**:
+Lo que falta por pagar de una compra recibida o de un saldo inicial: su total menos sus pagos y sus rebajas. El de un proveedor es la suma de los suyos; no hay cuenta corriente aparte. Una compra pendiente no debe nada todavía.
+_Evitar_: saldo por cobrar (es lo que deben los clientes), deuda
+
+**Pago a proveedor**:
+Plata que el propietario entrega por una compra o un saldo inicial, por todo el saldo o por una parte, con fecha, monto y medio de pago. Nunca supera el saldo. No pasa por la caja ni por un turno: si el efectivo salió del cajón, además se registra un Retiro.
+_Evitar_: abono (es de un cliente), gasto, egreso
+
+**Anticipo**:
+Pago a proveedor sobre una compra pendiente. Al recibirla, ya está descontado del saldo por pagar.
+_Evitar_: adelanto, saldo a favor
+
+**Saldo inicial**:
+Lo que el negocio ya le debía a un proveedor por mercancía que no se registró como compra en POS. Tiene monto y fecha, sin productos, y no mueve el stock. Se paga igual que una compra.
+_Evitar_: base (es de la caja), compra vieja
+
+**Plan de pagos**:
+Acuerdo para pagar un saldo en cuotas: valor, frecuencia (semanal, quincenal o mensual) y primera fecha. Un vencimiento único es un plan de una sola cuota. Es opcional: sin plan, el saldo nunca está vencido.
+_Evitar_: financiación, crédito
+
+**Cuota**:
+Cada parte de un plan de pagos, con su fecha. La última es lo que reste. Los pagos cubren primero la más vieja; está **vencida** si pasó su fecha y no se ha cubierto completa.
+_Evitar_: abono, pago (es la plata que se entrega)
+
+**Rebaja del proveedor**:
+Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejemplo por mercancía dañada. Baja el saldo por pagar, pero no es un pago ni una entrada de dinero, y no cambia el stock ni el costo promedio.
+_Evitar_: devolución (es de efectivo), descuento
+
 ### Gastos
 
 **Gasto**:
@@ -155,9 +189,9 @@ _Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
 En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
 _Evitar_: gastos operativos
 
-**Salidas del Flujo de caja**:
-En Flujo de caja, la suma de los gastos del periodo por la fecha del gasto, repartida por medio de pago. El flujo neto es las entradas menos las salidas. Las compras, los retiros de caja y las devoluciones no son salidas.
-_Evitar_: egresos, salidas de efectivo (una salida es también de stock)
+**Entradas y salidas de dinero**:
+Reporte del propietario con todo el dinero que entró y salió del negocio en un periodo, por cualquier medio de pago. Las entradas son los cobros; las salidas, los gastos y los pagos a proveedores, cada uno en su fecha y en su línea. No es el arqueo de una caja: los retiros, los ingresos y las devoluciones no cuentan.
+_Evitar_: flujo de caja (nombre anterior del reporte), egresos
 
 **Categoría de gasto**:
 Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella, sin distinguir mayúsculas. Cada negocio empieza con una lista inicial que el propietario edita: agrega, renombra (el nombre nuevo sale también en los gastos viejos), desactiva y activa. Una desactivada no se escoge al registrar, y sus gastos la conservan y siguen en la lista, el filtro y los reportes. Solo se borra la que no tiene gastos.
