@@ -92,6 +92,28 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 | Marcar una compra que ya lleva sus pagos | 409 «Esta compra ya lleva sus pagos en POS» |
 | Deshacer la marca con pagos | 409 «La compra tiene pagos registrados. Para deshacer la marca, primero borra sus pagos» |
 
+## Rebajas del proveedor (#770)
+
+- **Qué es:** lo que el proveedor descuenta de lo que se le debe (por ejemplo $ 280.000 por 2 pares dañados). Baja el saldo por pagar, pero no es un pago: no cambia el stock, el costo promedio, la caja, el turno ni los reportes de dinero (Entradas y salidas de dinero y Pérdidas y ganancias leen solo pagos, gastos y ventas). Los pares que se devuelven se sacan con una Salida.
+- **Base:** tabla `supplier_discounts` (compra, proveedor, día, monto, motivo, quién), con RLS, llaves compuestas por organización (el conteo de `rls-ci.sql` pasó de 30 a 32), borrado lógico y `CHECK` de monto mayor que 0 y motivo no vacío. Migración `20261224210000_supplier_discounts`. Va siempre a una compra o a un saldo inicial, que es otra fila de `purchases`.
+- **Núcleo:** `purchasePayable` (`@pos/core/purchase-payable`) resta las rebajas junto con los pagos: saldo = total − pagado − rebajado, y devuelve `discounted`. Es el único lugar donde se calcula ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)). Con plan, la rebaja baja lo que reparten las cuotas, como un pago anterior a la primera cuota: cambian las últimas cuotas, y una rebaja nunca cubre una cuota ni cambia lo vencido. Pagar, editar un pago y definir un plan ya descuentan las rebajas. `@pos/core/supplier-discounts` registra, corrige y borra con su registro en la Bitácora (`supplier_discount.created`, `.updated`, `.deleted`) en la misma transacción.
+- **API:** `POST /api/v1/purchases/{id}/discounts` (`{ amount, reason }`, con `Idempotency-Key`; 201 con `{ discount, purchase }`), `PATCH` y `DELETE /api/v1/purchases/{id}/discounts/{discountId}` (sin `Idempotency-Key`). El detalle trae `discounts` y `discounted`; la lista, `discounted`. Solo el propietario: el administrador recibe 403; otra organización, 404.
+- **Bloqueos ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)):** registrar, editar y borrar bloquean la compra antes de leer lo pagado y lo rebajado, igual que un pago: un pago y una rebaja a la vez nunca pasan del saldo.
+- **Web:** en el detalle (`/dashboard/purchases/[id]`), la tarjeta Rebajas (fecha, motivo, monto, lápiz y papelera) bajo el plan, la fila Rebajas del recuadro Saldo y el diálogo «Registrar rebaja» (monto con el saldo como tope, motivo, y el aviso de que no es un pago).
+
+| Regla | Respuesta |
+| --- | --- |
+| Monto mayor que 0, con dos decimales como mucho | 422 «El monto debe ser mayor a 0» |
+| Motivo obligatorio, de 500 caracteres como mucho | 422 «Escribe el motivo de la rebaja» |
+| El monto no supera el saldo por pagar (al editar, el saldo más la propia rebaja) | 422 «La rebaja supera el saldo por pagar de la compra: $ …» |
+| Compra pendiente, cancelada o «Sin datos de pago» | 409 |
+| Editar una rebaja sin cambios | 422 «Envía lo que quieres cambiar»; con los mismos valores no deja registro |
+| Borrar un saldo inicial con rebajas | 409 «El saldo inicial tiene rebajas registradas. Para borrarlo, primero borra sus rebajas» (si también tiene pagos, el mensaje es el de los pagos) |
+| Editar un saldo inicial por debajo de lo pagado y rebajado | 422 «El saldo inicial no puede quedar por debajo de lo ya pagado y rebajado: $ …» |
+| Deshacer «Todavía la debo» con rebajas | 409 «La compra tiene rebajas registradas. Para deshacer la marca, primero borra sus rebajas» |
+
+- **Día:** la rebaja guarda el día de hoy en Colombia al registrarla (el formulario no lo pide) y no se edita.
+
 ## Lo que falta del spec
 
-Pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), rebajas (#770), Excel (#772), Panel (#773) y la app (#775 y siguientes, con el diálogo de recibir en #776 y el saldo inicial y Todavía la debo en #778).
+Pantalla de Cuentas por pagar y ficha del proveedor (#768), pago repartido (#769), la app con las rebajas (#775), Excel (#772), Panel (#773) y la app (#775 y siguientes, con el diálogo de recibir en #776 y el saldo inicial y Todavía la debo en #778).
