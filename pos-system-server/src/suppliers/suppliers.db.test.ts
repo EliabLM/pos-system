@@ -223,7 +223,7 @@ describe('proveedores por HTTP', () => {
 
       expect(res.status).toBe(422);
       expect(res.body.detail).toBe(
-        'No se puede eliminar el proveedor porque tiene 1 compra(s) asociada(s). Desactívelo en su lugar.',
+        'No se puede eliminar el proveedor porque tiene compras o saldos iniciales registrados. Desactívalo en su lugar.',
       );
       expect(names(await list(owner))).toContain('Con compras');
       await db.purchase.deleteMany({ where: { supplierId: id } });

@@ -4094,7 +4094,9 @@ export const PurchaseScalarFieldEnum = {
   purchaseNumber: 'purchaseNumber',
   total: 'total',
   status: 'status',
+  kind: 'kind',
   paymentsTracked: 'paymentsTracked',
+  owedMarkedAt: 'owedMarkedAt',
   planFrequency: 'planFrequency',
   planInstallment: 'planInstallment',
   planFirstDate: 'planFirstDate',
@@ -4738,6 +4740,20 @@ export type EnumPurchaseStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
  * Reference to a field of type 'PurchaseStatus[]'
  */
 export type ListEnumPurchaseStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PurchaseKind'
+ */
+export type EnumPurchaseKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseKind'>
+    
+
+
+/**
+ * Reference to a field of type 'PurchaseKind[]'
+ */
+export type ListEnumPurchaseKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseKind[]'>
     
 
 

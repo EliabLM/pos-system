@@ -22,6 +22,7 @@
     "./below-cost": "./dist/domain/below-cost.js",
     "./payment-plan": "./dist/domain/payment-plan.js",
     "./payment-plans": "./dist/adapters/prisma/payment-plans.js",
+    "./opening-balances": "./dist/adapters/prisma/opening-balances.js",
     "./purchase-payable": "./dist/domain/purchase-payable.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",

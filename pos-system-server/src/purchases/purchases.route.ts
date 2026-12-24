@@ -15,6 +15,14 @@ import {
   type PurchaseWithRelations,
   type ReceivedPurchase,
 } from '@pos/core/purchases';
+import { businessDayKey } from '@pos/core/business-day';
+import {
+  createOpeningBalance,
+  deleteOpeningBalance,
+  markPurchaseStillOwed,
+  undoPurchaseStillOwed,
+  updateOpeningBalance,
+} from '@pos/core/opening-balances';
 import { PAYMENT_PLAN_FREQUENCIES } from '@pos/core/payment-plan';
 import { removePurchasePaymentPlan, setPurchasePaymentPlan } from '@pos/core/payment-plans';
 import { purchasePayable } from '@pos/core/purchase-payable';
@@ -35,6 +43,21 @@ import { money, optionalText } from '../sales/sales.route.js';
 const statusSchema = z
   .enum(['PENDING', 'RECEIVED', 'CANCELLED'])
   .describe('`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada');
+
+const kindSchema = z
+  .enum(['PURCHASE', 'OPENING_BALANCE'])
+  .describe('`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra');
+
+const kindShape = {
+  kind: kindSchema,
+  stillOwed: z
+    .boolean()
+    .describe('Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos'),
+  balanceDate: z.iso
+    .date()
+    .nullable()
+    .describe('Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra'),
+};
 
 const paymentStatusSchema = z
   .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
@@ -139,8 +162,9 @@ const purchaseSchema = component(
   'Purchase',
   z.object({
     id: z.string(),
-    purchaseNumber: z.string().describe('`COMP-AAAAMMDD-0001`, por día de Colombia'),
+    purchaseNumber: z.string().describe('`COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia'),
     status: statusSchema,
+    ...kindShape,
     total: z.number().describe('Suma de los subtotales, calculada por el servidor'),
     purchaseDate: z.iso.datetime(),
     receivedDate: z.iso.datetime().nullable(),
@@ -162,6 +186,7 @@ const purchaseSummary = component(
     id: z.string(),
     purchaseNumber: z.string(),
     status: statusSchema,
+    ...kindShape,
     total: z.number(),
     purchaseDate: z.iso.datetime(),
     receivedDate: z.iso.datetime().nullable(),
@@ -309,6 +334,7 @@ const receiveRequest = component(
 );
 
 const listFilters = z.object({
+  kind: kindSchema.optional().describe('Sin él, solo las compras (`PURCHASE`); con `OPENING_BALANCE`, solo los saldos iniciales'),
   status: statusSchema.optional(),
   paymentStatus: z
     .enum(['PAID', 'OWING', 'NO_PAYMENT_DATA'])
@@ -325,6 +351,39 @@ const listFilters = z.object({
 
 const listQuery = pageQuerySchema.extend(listFilters.shape);
 
+const openingBalanceAmount = money
+  .positive('El monto debe ser mayor a 0')
+  .multipleOf(0.01, 'El monto admite como mucho dos decimales');
+
+const openingBalanceRequest = component(
+  'CreateOpeningBalanceRequest',
+  z.strictObject({
+    supplierId: z.uuid().describe('Proveedor de la organización, también uno desactivado'),
+    amount: openingBalanceAmount.describe('Lo que se le debía en esa fecha, en COP'),
+    date: businessDay.describe('Día de la factura o de la deuda (AAAA-MM-DD, Colombia); no puede ser futuro'),
+    notes: optionalText(500),
+    plan: planRequest.optional().describe('Plan de pagos opcional; se define en la misma transacción'),
+  }),
+  'Saldo inicial nuevo: una deuda anterior a POS, sin productos ni stock',
+);
+
+const updateOpeningBalanceRequest = component(
+  'UpdateOpeningBalanceRequest',
+  z
+    .strictObject({
+      amount: openingBalanceAmount.describe('Monto nuevo; no puede quedar por debajo de lo ya pagado'),
+      date: businessDay.describe('Día nuevo (AAAA-MM-DD, Colombia); no puede ser futuro'),
+      notes: optionalText(500),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un saldo inicial; lo que no se envía se queda como está',
+);
+
+const openingBalanceRemoved = component('OpeningBalanceRemoved', z.object({ id: z.string() }), 'El saldo inicial borrado');
+
+const openingBalanceParams = z.object({ id: z.uuid().describe('Identificador del saldo inicial') });
+
 const purchaseParams = z.object({ id: z.uuid().describe('Identificador de la compra') });
 
 const paymentParams = purchaseParams.extend({ paymentId: z.uuid().describe('Identificador del pago') });
@@ -334,10 +393,17 @@ const toPayment = (payment: SupplierPaymentView): z.output<typeof supplierPaymen
   createdAt: payment.createdAt.toISOString(),
 });
 
+const kindOf = (purchase: { kind: 'PURCHASE' | 'OPENING_BALANCE'; owedMarkedAt: Date | null; purchaseDate: Date }) => ({
+  kind: purchase.kind,
+  stillOwed: purchase.owedMarkedAt !== null,
+  balanceDate: purchase.kind === 'OPENING_BALANCE' ? businessDayKey(purchase.purchaseDate) : null,
+});
+
 const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSchema> => ({
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
   status: purchase.status,
+  ...kindOf(purchase),
   total: purchase.total.toNumber(),
   purchaseDate: purchase.purchaseDate.toISOString(),
   receivedDate: purchase.receivedDate?.toISOString() ?? null,
@@ -377,6 +443,7 @@ const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary>
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
   status: purchase.status,
+  ...kindOf(purchase),
   total: purchase.total.toNumber(),
   purchaseDate: purchase.purchaseDate.toISOString(),
   receivedDate: purchase.receivedDate?.toISOString() ?? null,
@@ -608,6 +675,109 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const { id } = validate(purchaseParams, req.params);
     const purchase = await prisma.$transaction(async (tx) => {
       await removePurchasePaymentPlan(tx, actor, id);
+      return findPurchase(tx, actor, id);
+    });
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/opening-balances',
+    operationId: 'createOpeningBalance',
+    tag: TAG,
+    summary:
+      'Anotar un saldo inicial: lo que ya se le debía a un proveedor por mercancía que no está en POS, con monto, fecha, nota y plan opcional. No mueve el stock ni el costo promedio; se paga, se planea y se consulta igual que una compra recibida (`/purchases/{id}`). 422 con monto de cero o menos, fecha futura o proveedor que no existe. Queda en la Bitácora. Solo el propietario',
+    access: 'session',
+    body: openingBalanceRequest,
+    idempotent: true,
+    responses: { 201: { description: 'El saldo inicial, con su saldo por pagar', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const input = validate(openingBalanceRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'createOpeningBalance', payload: input }, async (tx) => {
+      const id = await createOpeningBalance(tx, actor, input);
+      const purchase = await findPurchase(tx, actor, id);
+      if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+      return { status: 201 as const, body: toPurchase(purchase) };
+    });
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/opening-balances/:id',
+    operationId: 'updateOpeningBalance',
+    tag: TAG,
+    summary:
+      'Corregir un saldo inicial: monto, fecha o nota. El monto no puede quedar por debajo de lo ya pagado (422) y la fecha no puede ser futura. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es un saldo inicial de la organización. Solo el propietario',
+    access: 'session',
+    params: openingBalanceParams,
+    body: updateOpeningBalanceRequest,
+    responses: { 200: { description: 'El saldo inicial como quedó', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(openingBalanceParams, req.params);
+    const changes = validate(updateOpeningBalanceRequest, req.body);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await updateOpeningBalance(tx, actor, id, changes);
+      return findPurchase(tx, actor, id);
+    });
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/opening-balances/:id',
+    operationId: 'deleteOpeningBalance',
+    tag: TAG,
+    summary:
+      'Borrar un saldo inicial sin pagos: borrado lógico, deja de sumar a lo que se debe. 409 si tiene pagos. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario',
+    access: 'session',
+    params: openingBalanceParams,
+    problems: [409],
+    responses: { 200: { description: 'El saldo inicial borrado', schema: openingBalanceRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(openingBalanceParams, req.params);
+    await prisma.$transaction((tx) => deleteOpeningBalance(tx, actor, id));
+    return { status: 200, body: { id } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/purchases/:id/still-owed',
+    operationId: 'markPurchaseStillOwed',
+    tag: TAG,
+    summary:
+      'Todavía la debo: una compra recibida Sin datos de pago pasa a sumar su total a lo que se debe y desde ahí admite pagos con su fecha real y un plan. 409 si no está recibida o ya lleva sus pagos. Queda en la Bitácora. Sin `Idempotency-Key`. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    problems: [409],
+    responses: { 200: { description: 'La compra con su saldo por pagar', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await markPurchaseStillOwed(tx, actor, id);
+      return findPurchase(tx, actor, id);
+    });
+    if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toPurchase(purchase) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/purchases/:id/still-owed',
+    operationId: 'undoPurchaseStillOwed',
+    tag: TAG,
+    summary:
+      'Ya no la debo: deshace Todavía la debo y la compra vuelve a Sin datos de pago, sin plan. 409 si no estaba marcada o si tiene pagos. Queda en la Bitácora. Solo el propietario',
+    access: 'session',
+    params: purchaseParams,
+    problems: [409],
+    responses: { 200: { description: 'La compra otra vez sin datos de pago', schema: purchaseSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(purchaseParams, req.params);
+    const purchase = await prisma.$transaction(async (tx) => {
+      await undoPurchaseStillOwed(tx, actor, id);
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);

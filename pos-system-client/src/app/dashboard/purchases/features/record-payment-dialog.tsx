@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
 import { useRecordPurchasePayment, type PurchaseDetail } from "@/hooks/usePurchases"
+import { purchaseName } from "./opening-balance"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { businessDayKey } from "@/lib/time"
 import { formatPurchaseMoney, paymentErrors, payableNow } from "./purchase-payments"
@@ -91,7 +92,7 @@ function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogP
         <DialogHeader>
           <DialogTitle>{advance ? "Registrar anticipo" : "Registrar pago"}</DialogTitle>
           <DialogDescription>
-            {purchase.purchaseNumber} · {purchase.supplier.name}
+            {purchaseName(purchase).reference} · {purchase.supplier.name}
           </DialogDescription>
         </DialogHeader>
 

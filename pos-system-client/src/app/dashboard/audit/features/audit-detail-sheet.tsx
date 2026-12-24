@@ -106,7 +106,7 @@ export default function AuditDetailSheet({ id, onClose }: { id: string | null; o
                   <Button asChild variant='outline' size='sm'>
                     <Link href={`/dashboard/purchases/${data.link.id}`}>
                       <IconExternalLink className='mr-2 h-4 w-4' />
-                      {LINK_LABELS.purchase}
+                      {data.link.kind === 'OPENING_BALANCE' ? 'Ver el saldo inicial' : LINK_LABELS.purchase}
                       <span className='ml-1 max-w-48 truncate font-normal'>{data.link.label}</span>
                     </Link>
                   </Button>

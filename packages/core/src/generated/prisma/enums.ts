@@ -103,6 +103,14 @@ export const PaymentPlanFrequency = {
 export type PaymentPlanFrequency = (typeof PaymentPlanFrequency)[keyof typeof PaymentPlanFrequency]
 
 
+export const PurchaseKind = {
+  PURCHASE: 'PURCHASE',
+  OPENING_BALANCE: 'OPENING_BALANCE'
+} as const
+
+export type PurchaseKind = (typeof PurchaseKind)[keyof typeof PurchaseKind]
+
+
 export const PurchaseStatus = {
   PENDING: 'PENDING',
   RECEIVED: 'RECEIVED',
