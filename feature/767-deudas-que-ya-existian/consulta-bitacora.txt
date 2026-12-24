@@ -1,0 +1,10 @@
+Consulta: SELECT metadata->>'event' AS evento, new_values->>'amount' AS monto, new_values->>'date' AS fecha FROM audit_logs WHERE metadata->>'event' IN ('opening_balance.created','purchase.still_owed') ORDER BY created_at
+
+         evento          |  monto  |   fecha    
+-------------------------+---------+------------
+ opening_balance.created | 3400000 | 2026-12-12
+ opening_balance.created | 3400000 | 2026-12-12
+ opening_balance.created | 450000  | 2026-11-30
+ purchase.still_owed     |         | 
+(4 rows)
+
