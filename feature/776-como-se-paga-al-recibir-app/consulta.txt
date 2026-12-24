@@ -1,0 +1,12 @@
+Consulta: SELECT p.purchase_number, p.status, p.total, p.plan_frequency, p.plan_installment, p.plan_first_date, (SELECT count(*) FROM supplier_payments s WHERE s.purchase_id=p.id AND NOT s.is_deleted) AS pagos, (SELECT sum(s.amount) FROM supplier_payments s WHERE s.purchase_id=p.id AND NOT s.is_deleted) AS pagado FROM purchases p ORDER BY p.purchase_number
+
+  purchase_number   |  status  |  total   | plan_frequency | plan_installment | plan_first_date | pagos |  pagado  
+--------------------+----------+----------+----------------+------------------+-----------------+-------+----------
+ COMP-000001        | PENDING  | 50000.00 |                |                  |                 |     0 |         
+ COMP-000001        | PENDING  |  2400.50 |                |                  |                 |     0 |         
+ COMP-20261224-0001 | RECEIVED | 50000.00 | WEEKLY         |         10000.00 | 2026-12-31      |     2 | 31200.00
+ COMP-20261224-0002 | RECEIVED | 50000.00 |                |                  |                 |     1 | 50000.00
+ COMP-20261224-0003 | RECEIVED | 50000.00 |                |                  |                 |     0 |         
+ COMP-20261224-0004 | RECEIVED | 50000.00 |                |                  |                 |     1 | 50000.00
+(6 rows)
+
