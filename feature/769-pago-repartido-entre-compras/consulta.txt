@@ -1,0 +1,10 @@
+Consulta: SELECT p.purchase_number, p.kind, sp.payment_date, sp.amount, sp.notes, sp.allocation_id IS NOT NULL AS repartido FROM supplier_payments sp JOIN purchases p ON p.id = sp.purchase_id JOIN suppliers s ON s.id = sp.supplier_id WHERE s.name = 'Distribuidora Andina' AND s.tax_id = (SELECT tax_id FROM suppliers WHERE name = 'Distribuidora Andina' ORDER BY created_at DESC LIMIT 1) AND sp.is_deleted = false ORDER BY sp.created_at, sp.amount DESC
+
+   purchase_number   |      kind       | payment_date |   amount   |          notes           | repartido 
+---------------------+-----------------+--------------+------------+--------------------------+-----------
+ COMP-20261224-0004  | PURCHASE        | 2026-12-12   | 1000000.00 |                          | f
+ COMP-20261224-0004  | PURCHASE        | 2026-12-24   |  330000.00 |                          | f
+ COMP-20261224-0004  | PURCHASE        | 2026-12-24   | 2070000.00 | Abono acordado con Marta | t
+ SALDO-20261224-0004 | OPENING_BALANCE | 2026-12-24   |  450000.00 | Abono acordado con Marta | t
+(4 rows)
+
