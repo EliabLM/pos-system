@@ -69,6 +69,7 @@ const debtLine = component(
     purchaseDate: z.iso.datetime(),
     total: z.number(),
     paid: z.number().describe('Suma de sus pagos'),
+    discounted: z.number().describe('Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos'),
     balance: z.number().describe('Saldo por pagar, mayor que 0'),
     overdue: z.number(),
     plan: planSchema.nullable(),
@@ -112,6 +113,21 @@ const paymentLine = component(
   'Pago a proveedor con la compra o el saldo inicial a que va',
 );
 
+const discountLine = component(
+  'SupplierDiscountLine',
+  z.object({
+    id: z.string(),
+    purchaseId: z.string(),
+    purchaseNumber: z.string(),
+    kind: kindSchema,
+    balanceDate: z.iso.date().nullable(),
+    discountDate: z.iso.date(),
+    amount: z.number(),
+    reason: z.string(),
+  }),
+  'Rebaja del proveedor con la compra o el saldo inicial a que va',
+);
+
 const supplierAccountSchema = component(
   'SupplierAccount',
   z.object({
@@ -128,6 +144,7 @@ const supplierAccountSchema = component(
     debts: z.array(debtLine).describe('Lo que se le debe, primero lo que tiene algo vencido'),
     others: z.array(otherLine).describe('Sus otras compras, que no suman: las 100 más recientes'),
     payments: z.array(paymentLine).describe('Sus pagos, el más reciente primero: los 100 más recientes'),
+    discounts: z.array(discountLine).describe('Sus rebajas, la más reciente primero: las 100 más recientes'),
   }),
   'Ficha de un proveedor: su saldo, lo que se le debe, sus otras compras y sus pagos',
 );

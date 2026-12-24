@@ -24,6 +24,7 @@ const PAYABLE_SELECT = {
   planInstallment: true,
   planFirstDate: true,
   payments: { where: { isDeleted: false }, select: { amount: true, paymentDate: true } },
+  discounts: { where: { isDeleted: false }, select: { amount: true } },
 } satisfies Prisma.PurchaseSelect;
 
 const debtSelect = { supplier: { select: SUPPLIER_SELECT }, ...PAYABLE_SELECT } satisfies Prisma.PurchaseSelect;
@@ -89,6 +90,11 @@ const ficheSelect = {
     select: { id: true, paymentDate: true, amount: true, notes: true, createdAt: true, paymentMethod: { select: { id: true, name: true } } },
     orderBy: [{ paymentDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   },
+  discounts: {
+    where: { isDeleted: false },
+    select: { id: true, discountDate: true, amount: true, reason: true },
+    orderBy: [{ discountDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+  },
 } satisfies Prisma.PurchaseSelect;
 
 type FichePurchase = Prisma.PurchaseGetPayload<{ select: typeof ficheSelect }>;
@@ -103,6 +109,7 @@ export interface SupplierDebtLine {
   purchaseDate: Date;
   total: number;
   paid: number;
+  discounted: number;
   balance: number;
   overdue: number;
   plan: PurchasePayable['plan'];
@@ -136,6 +143,17 @@ export interface SupplierPaymentLine {
   notes: string | null;
 }
 
+export interface SupplierDiscountLine {
+  id: string;
+  purchaseId: string;
+  purchaseNumber: string;
+  kind: FichePurchase['kind'];
+  balanceDate: string | null;
+  discountDate: string;
+  amount: number;
+  reason: string;
+}
+
 export interface SupplierAccount {
   supplier: { id: string; name: string; contactName: string | null; taxId: string | null; isActive: boolean };
   balance: number;
@@ -144,6 +162,7 @@ export interface SupplierAccount {
   debts: SupplierDebtLine[];
   others: SupplierOtherLine[];
   payments: SupplierPaymentLine[];
+  discounts: SupplierDiscountLine[];
 }
 
 export const SUPPLIER_ACCOUNT_RECENT = 100;
@@ -174,6 +193,7 @@ export async function getSupplierAccount(
   const debts: SupplierDebtLine[] = [];
   const others: SupplierOtherLine[] = [];
   const payments: SupplierPaymentLine[] = [];
+  const discounts: SupplierDiscountLine[] = [];
   const payables: PayableDebt[] = [];
 
   for (const purchase of purchases) {
@@ -193,6 +213,7 @@ export async function getSupplierAccount(
         purchaseDate: purchase.purchaseDate,
         total: Number(purchase.total),
         paid: payable.paid,
+        discounted: payable.discounted,
         balance: payable.balance,
         overdue: payable.overdue,
         plan: payable.plan,
@@ -222,11 +243,24 @@ export async function getSupplierAccount(
         notes: payment.notes,
       });
     }
+    for (const discount of purchase.discounts) {
+      discounts.push({
+        id: discount.id,
+        purchaseId: purchase.id,
+        purchaseNumber: purchase.purchaseNumber,
+        kind: purchase.kind,
+        balanceDate: identity.balanceDate,
+        discountDate: dayOf(discount.discountDate),
+        amount: Number(discount.amount),
+        reason: discount.reason,
+      });
+    }
   }
 
   const { suppliers } = accountsPayableOf(payables, now);
   const own = suppliers[0];
   payments.sort((a, b) => b.paymentDate.localeCompare(a.paymentDate) || b.id.localeCompare(a.id));
+  discounts.sort((a, b) => b.discountDate.localeCompare(a.discountDate) || b.id.localeCompare(a.id));
 
   return {
     supplier: {
@@ -242,5 +276,6 @@ export async function getSupplierAccount(
     debts: debts.sort((a, b) => Number(b.overdue > 0) - Number(a.overdue > 0) || a.purchaseDate.getTime() - b.purchaseDate.getTime()),
     others: others.slice(0, SUPPLIER_ACCOUNT_RECENT),
     payments: payments.slice(0, SUPPLIER_ACCOUNT_RECENT),
+    discounts: discounts.slice(0, SUPPLIER_ACCOUNT_RECENT),
   };
 }

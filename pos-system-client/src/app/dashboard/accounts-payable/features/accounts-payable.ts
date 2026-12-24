@@ -60,3 +60,6 @@ export function debtPlanText(debt: {
       : `Plan: ${formatPurchaseMoney(plan.installmentAmount ?? 0)} ${EVERY[plan.frequency]}`;
   return note ? `${note} · ${text.toLowerCase().replace('plan:', 'plan')}` : text;
 }
+
+export const paidAndDiscounted = (debt: { paid: number; discounted: number }): number =>
+  (Math.round(debt.paid * 100) + Math.round(debt.discounted * 100)) / 100;

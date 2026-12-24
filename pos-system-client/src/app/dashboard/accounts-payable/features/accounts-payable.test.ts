@@ -5,6 +5,7 @@ import {
   debtPlanText,
   debtStateOf,
   nextDueText,
+  paidAndDiscounted,
   shortDay,
   upcomingText,
 } from './accounts-payable';
@@ -49,4 +50,9 @@ test('el plan se resume en una línea y un saldo inicial suma su nota', () => {
     text({ plan: null, notes: 'Factura de noviembre, antes de POS', kind: 'OPENING_BALANCE' }),
     'Factura de noviembre, antes de POS · sin plan',
   );
+});
+
+test('lo pagado y las rebajas se suman sin errores de coma flotante', () => {
+  assert.equal(paidAndDiscounted({ paid: 240_000, discounted: 50_000 }), 290_000);
+  assert.equal(paidAndDiscounted({ paid: 0.1, discounted: 0.2 }), 0.3);
 });

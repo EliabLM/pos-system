@@ -51,6 +51,7 @@ describe('cuentas por pagar por HTTP', () => {
     supplierId: string;
     total: number;
     payments?: { amount: number; date: string; deleted?: boolean }[];
+    discounts?: { amount: number; reason: string; deleted?: boolean }[];
     plan?: { frequency: 'ONCE' | 'WEEKLY'; installment: number | null; firstDate: string };
     status?: 'PENDING' | 'RECEIVED' | 'CANCELLED';
     tracked?: boolean;
@@ -91,6 +92,20 @@ describe('cuentas por pagar por HTTP', () => {
           paymentMethodId: debt.methodId ?? transfer,
           createdById: debt.createdById ?? alpha.owner.id,
           isDeleted: payment.deleted ?? false,
+        },
+      });
+    }
+    for (const discount of debt.discounts ?? []) {
+      await db.supplierDiscount.create({
+        data: {
+          organizationId,
+          supplierId: debt.supplierId,
+          purchaseId: purchase.id,
+          discountDate: asDate(today),
+          amount: discount.amount,
+          reason: discount.reason,
+          createdById: debt.createdById ?? alpha.owner.id,
+          isDeleted: discount.deleted ?? false,
         },
       });
     }
@@ -152,6 +167,10 @@ describe('cuentas por pagar por HTTP', () => {
       supplierId: suppliers.empaques!,
       total: 640_000,
       payments: [{ amount: 240_000, date: day(-30) }],
+      discounts: [
+        { amount: 50_000, reason: 'Dos cajas golpeadas' },
+        { amount: 999_000, reason: 'Borrada', deleted: true },
+      ],
     });
     await seed({ supplierId: suppliers.hoy!, total: 30_000, plan: { frequency: 'ONCE', installment: null, firstDate: day(0) } });
     await seed({ supplierId: suppliers.dia7!, total: 70_000, plan: { frequency: 'ONCE', installment: null, firstDate: day(7) } });
@@ -169,6 +188,7 @@ describe('cuentas por pagar por HTTP', () => {
 
   afterAll(async () => {
     const organizationId = { in: [alpha.organization.id, beta.organization.id] };
+    await db.supplierDiscount.deleteMany({ where: { organizationId } });
     await db.supplierPayment.deleteMany({ where: { organizationId } });
     await db.purchase.deleteMany({ where: { organizationId } });
     await db.supplier.deleteMany({ where: { organizationId } });
@@ -182,7 +202,7 @@ describe('cuentas por pagar por HTTP', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
-        total: 2_400_000 + 450_000 + 280_000 + 1_000_000 + 400_000 + 30_000 + 70_000 + 90_000,
+        total: 2_400_000 + 450_000 + 280_000 + 1_000_000 + 350_000 + 30_000 + 70_000 + 90_000,
         overdue: 600_000 + 280_000,
         overdueSuppliers: 2,
         suppliers: 7,
@@ -224,7 +244,7 @@ describe('cuentas por pagar por HTTP', () => {
       ['Distribuidora La Sabana', 2_850_000, 600_000],
       ['Lácteos Pradera Verde', 280_000, 280_000],
       ['Granja Alta', 1_000_000, 0],
-      ['Empaques del Valle', 400_000, 0],
+      ['Empaques del Valle', 350_000, 0],
       ['Vence en 8 días', 90_000, 0],
       ['Vence en 7 días', 70_000, 0],
       ['Vence hoy', 30_000, 0],
@@ -318,8 +338,12 @@ describe('cuentas por pagar por HTTP', () => {
     it('un proveedor desactivado muestra su saldo', async () => {
       const res = await send('get', ACCOUNT, owner, { id: suppliers.empaques! });
 
-      expect(res.body).toMatchObject({ supplier: { isActive: false }, balance: 400_000, overdue: 0, next: null });
+      expect(res.body).toMatchObject({ supplier: { isActive: false }, balance: 350_000, overdue: 0, next: null });
       expect(res.body.debts).toHaveLength(1);
+      expect(res.body.debts[0]).toMatchObject({ total: 640_000, paid: 240_000, discounted: 50_000, balance: 350_000 });
+      expect(res.body.discounts).toEqual([
+        expect.objectContaining({ amount: 50_000, reason: 'Dos cajas golpeadas', discountDate: today }),
+      ]);
     });
 
     it('un proveedor sin saldo responde en cero', async () => {

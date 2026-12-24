@@ -13,12 +13,14 @@ const debt = (
   total: number,
   payments: { amount: number; paymentDate: string }[],
   plan: Plan,
+  discounts: number[] = [],
 ): PayableDebt => {
   const purchase: PayablePurchase = {
     status: 'RECEIVED',
     total,
     paymentsTracked: true,
     payments: payments.map((payment) => ({ amount: payment.amount, paymentDate: day(payment.paymentDate) })),
+    discounts: discounts.map((amount) => ({ amount })),
     planFrequency: plan?.frequency ?? null,
     planInstallment: plan?.installment ?? null,
     planFirstDate: plan ? day(plan.firstDate) : null,
@@ -109,13 +111,28 @@ describe('cuentas por pagar de una organización', () => {
     });
   });
 
+  it('una rebaja baja el saldo y el total, y una compra cubierta por rebajas no suma', () => {
+    const discounted = accountsPayableOf(
+      [
+        debt(sabana, 640_000, [{ amount: 240_000, paymentDate: '2026-12-01' }], null, [50_000]),
+        debt(lacteos, 280_000, [], null, [280_000]),
+      ],
+      now,
+    );
+
+    expect(discounted.summary.total).toBe(350_000);
+    expect(discounted.suppliers.map(({ supplier, balance }) => [supplier.name, balance])).toEqual([
+      ['Distribuidora La Sabana', 350_000],
+    ]);
+  });
+
   it('una compra pendiente o sin datos de pago no suma', () => {
     const pending = purchasePayable(
-      { status: 'PENDING', total: 900_000, paymentsTracked: true, payments: [], planFrequency: null, planInstallment: null, planFirstDate: null },
+      { status: 'PENDING', total: 900_000, paymentsTracked: true, payments: [], discounts: [], planFrequency: null, planInstallment: null, planFirstDate: null },
       now,
     );
     const noData = purchasePayable(
-      { status: 'RECEIVED', total: 865_000, paymentsTracked: false, payments: [], planFrequency: null, planInstallment: null, planFirstDate: null },
+      { status: 'RECEIVED', total: 865_000, paymentsTracked: false, payments: [], discounts: [], planFrequency: null, planInstallment: null, planFirstDate: null },
       now,
     );
     const none = accountsPayableOf(

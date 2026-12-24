@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useSupplierAccount, type SupplierAccountView } from "@/hooks/useAccountsPayable"
 import { formatPurchaseMoney, purchaseStateOf } from "../../purchases/features/purchase-payments"
 import OpeningBalanceDialog from "../../purchases/features/opening-balance-dialog"
-import { debtPlanText, debtStateOf, nextDueText, shortDay } from "./accounts-payable"
+import { debtPlanText, debtStateOf, nextDueText, paidAndDiscounted, shortDay } from "./accounts-payable"
 import PayDebtDialog, { debtTitle } from "./pay-debt-dialog"
 
 type Account = SupplierAccountView
@@ -46,7 +46,7 @@ function Debts({ account }: { account: Account }) {
             <div className="hidden grid-cols-[minmax(0,2fr)_7rem_8rem_8rem_minmax(0,1.3fr)_6rem] gap-4 border-b px-3 py-2 text-muted-foreground lg:grid">
               <span>Compra o saldo inicial</span>
               <span className="text-right">Total</span>
-              <span className="text-right">Pagado</span>
+              <span className="text-right">Pagado y rebajas</span>
               <span className="text-right">Saldo</span>
               <span>Próxima cuota</span>
               <span>Estado</span>
@@ -71,8 +71,8 @@ function Debts({ account }: { account: Account }) {
                     <span className="tabular-nums">{formatPurchaseMoney(debt.total)}</span>
                   </p>
                   <p className="text-right text-muted-foreground lg:text-foreground">
-                    <span className="lg:hidden">Pagado </span>
-                    <span className="tabular-nums">{formatPurchaseMoney(debt.paid)}</span>
+                    <span className="lg:hidden">Pagado y rebajas </span>
+                    <span className="tabular-nums">{formatPurchaseMoney(paidAndDiscounted(debt))}</span>
                   </p>
                   <p className="font-bold tabular-nums lg:text-right">
                     <span className="mr-1 text-sm font-normal text-muted-foreground lg:hidden">Saldo</span>
@@ -133,6 +133,38 @@ function Others({ account }: { account: Account }) {
             })}
           </div>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function Discounts({ account }: { account: Account }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Rebajas</CardTitle>
+        <CardDescription>Lo que el proveedor te descontó. Bajan el saldo, pero no son pagos.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="text-sm">
+          {account.discounts.map((discount) => (
+            <Link
+              key={discount.id}
+              href={`/dashboard/purchases/${discount.purchaseId}`}
+              data-testid="supplier-discount-line"
+              className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-b py-3 hover:bg-muted/50"
+            >
+              <span className="font-medium">{shortDay(discount.discountDate, true)}</span>
+              <span className="text-right font-medium tabular-nums">{formatPurchaseMoney(discount.amount)}</span>
+              <span className="min-w-0 break-words text-muted-foreground">
+                {discount.reason} ·{" "}
+                {discount.kind === "OPENING_BALANCE" && discount.balanceDate
+                  ? `Saldo inicial ${shortDay(discount.balanceDate)}`
+                  : discount.purchaseNumber}
+              </span>
+            </Link>
+          ))}
+        </div>
       </CardContent>
     </Card>
   )
@@ -287,6 +319,7 @@ export default function SupplierAccountScreen({ supplierId }: { supplierId: stri
         <Others account={account} />
         <Payments account={account} />
       </div>
+      {account.discounts.length > 0 && <Discounts account={account} />}
 
       <PayDebtDialog debts={account.debts} open={paying} onOpenChange={setPaying} />
       <OpeningBalanceDialog

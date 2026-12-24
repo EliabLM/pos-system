@@ -24756,6 +24756,10 @@
             "type": "number",
             "description": "Suma de sus pagos"
           },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
           "balance": {
             "type": "number",
             "description": "Saldo por pagar, mayor que 0"
@@ -24794,6 +24798,7 @@
           "purchaseDate",
           "total",
           "paid",
+          "discounted",
           "balance",
           "overdue",
           "plan",
@@ -24968,6 +24973,61 @@
           "notes"
         ]
       },
+      "SupplierDiscountLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseId": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discountDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseId",
+          "purchaseNumber",
+          "kind",
+          "balanceDate",
+          "discountDate",
+          "amount",
+          "reason"
+        ]
+      },
       "SupplierAccount": {
         "type": "object",
         "properties": {
@@ -25040,6 +25100,13 @@
               "$ref": "#/components/schemas/SupplierPaymentLine"
             },
             "description": "Sus pagos, el más reciente primero: los 100 más recientes"
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDiscountLine"
+            },
+            "description": "Sus rebajas, la más reciente primero: las 100 más recientes"
           }
         },
         "required": [
@@ -25049,7 +25116,8 @@
           "next",
           "debts",
           "others",
-          "payments"
+          "payments",
+          "discounts"
         ]
       },
       "CustomerSummaryReport": {
