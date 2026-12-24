@@ -1,0 +1,8 @@
+Consulta: SELECT metadata->>'event' AS evento, action, new_values->>'frequency' AS frecuencia, new_values->>'installmentAmount' AS cuota, new_values->>'firstDate' AS primera_fecha FROM audit_logs WHERE metadata->>'event' LIKE 'payment_plan.%' ORDER BY created_at
+
+        evento        | action | frecuencia | cuota  | primera_fecha 
+----------------------+--------+------------+--------+---------------
+ payment_plan.created | CREATE | MONTHLY    | 320000 | 2027-01-05
+ payment_plan.created | CREATE | WEEKLY     | 600000 | 2026-12-19
+(2 rows)
+
