@@ -438,7 +438,8 @@ export const ModelName = {
   OauthAccessToken: 'OauthAccessToken',
   OauthClientAssertion: 'OauthClientAssertion',
   ExpenseCategory: 'ExpenseCategory',
-  Expense: 'Expense'
+  Expense: 'Expense',
+  SupplierPayment: 'SupplierPayment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -454,7 +455,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3566,6 +3567,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SupplierPayment: {
+      payload: Prisma.$SupplierPaymentPayload<ExtArgs>
+      fields: Prisma.SupplierPaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SupplierPaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SupplierPaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.SupplierPaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SupplierPaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        findMany: {
+          args: Prisma.SupplierPaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>[]
+        }
+        create: {
+          args: Prisma.SupplierPaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        createMany: {
+          args: Prisma.SupplierPaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SupplierPaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.SupplierPaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        update: {
+          args: Prisma.SupplierPaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.SupplierPaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SupplierPaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SupplierPaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.SupplierPaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SupplierPaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.SupplierPaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSupplierPayment>
+        }
+        groupBy: {
+          args: Prisma.SupplierPaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SupplierPaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SupplierPaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SupplierPaymentCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4019,6 +4094,7 @@ export const PurchaseScalarFieldEnum = {
   purchaseNumber: 'purchaseNumber',
   total: 'total',
   status: 'status',
+  paymentsTracked: 'paymentsTracked',
   purchaseDate: 'purchaseDate',
   receivedDate: 'receivedDate',
   notes: 'notes',
@@ -4377,6 +4453,25 @@ export const ExpenseScalarFieldEnum = {
 } as const
 
 export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
+
+
+export const SupplierPaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  supplierId: 'supplierId',
+  purchaseId: 'purchaseId',
+  paymentDate: 'paymentDate',
+  amount: 'amount',
+  paymentMethodId: 'paymentMethodId',
+  notes: 'notes',
+  createdById: 'createdById',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type SupplierPaymentScalarFieldEnum = (typeof SupplierPaymentScalarFieldEnum)[keyof typeof SupplierPaymentScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -4891,6 +4986,7 @@ export type GlobalOmitConfig = {
   oauthClientAssertion?: Prisma.OauthClientAssertionOmit
   expenseCategory?: Prisma.ExpenseCategoryOmit
   expense?: Prisma.ExpenseOmit
+  supplierPayment?: Prisma.SupplierPaymentOmit
 }
 
 /* Types for Logging */

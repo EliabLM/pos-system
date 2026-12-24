@@ -503,6 +503,9 @@ describe('compras por HTTP', () => {
         receivedDate: null,
         supplier: { id: alphaStock.supplierId, name: 'Distribuidora Andina' },
         itemCount: 2,
+        paid: 0,
+        balance: 0,
+        paymentStatus: null,
         createdAt: expect.any(String),
       });
     });

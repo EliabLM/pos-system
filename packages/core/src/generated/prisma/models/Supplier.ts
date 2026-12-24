@@ -265,6 +265,7 @@ export type SupplierWhereInput = {
   purchases?: Prisma.PurchaseListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   tenantPurchases?: Prisma.PurchaseListRelationFilter
+  payments?: Prisma.SupplierPaymentListRelationFilter
 }
 
 export type SupplierOrderByWithRelationInput = {
@@ -286,6 +287,7 @@ export type SupplierOrderByWithRelationInput = {
   purchases?: Prisma.PurchaseOrderByRelationAggregateInput
   organization?: Prisma.OrganizationOrderByWithRelationInput
   tenantPurchases?: Prisma.PurchaseOrderByRelationAggregateInput
+  payments?: Prisma.SupplierPaymentOrderByRelationAggregateInput
 }
 
 export type SupplierWhereUniqueInput = Prisma.AtLeast<{
@@ -311,6 +313,7 @@ export type SupplierWhereUniqueInput = Prisma.AtLeast<{
   purchases?: Prisma.PurchaseListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   tenantPurchases?: Prisma.PurchaseListRelationFilter
+  payments?: Prisma.SupplierPaymentListRelationFilter
 }, "id" | "organizationId_id">
 
 export type SupplierOrderByWithAggregationInput = {
@@ -373,6 +376,7 @@ export type SupplierCreateInput = {
   purchases?: Prisma.PurchaseCreateNestedManyWithoutSupplierInput
   organization: Prisma.OrganizationCreateNestedOneWithoutSuppliersInput
   tenantPurchases?: Prisma.PurchaseCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierUncheckedCreateInput = {
@@ -393,6 +397,7 @@ export type SupplierUncheckedCreateInput = {
   deletedAt?: Date | string | null
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutSupplierInput
   tenantPurchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierUpdateInput = {
@@ -413,6 +418,7 @@ export type SupplierUpdateInput = {
   purchases?: Prisma.PurchaseUpdateManyWithoutSupplierNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSuppliersNestedInput
   tenantPurchases?: Prisma.PurchaseUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUncheckedUpdateInput = {
@@ -433,6 +439,7 @@ export type SupplierUncheckedUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutSupplierNestedInput
   tenantPurchases?: Prisma.PurchaseUncheckedUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierCreateManyInput = {
@@ -632,6 +639,20 @@ export type SupplierUpdateOneRequiredWithoutTenantPurchasesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SupplierUpdateToOneWithWhereWithoutTenantPurchasesInput, Prisma.SupplierUpdateWithoutTenantPurchasesInput>, Prisma.SupplierUncheckedUpdateWithoutTenantPurchasesInput>
 }
 
+export type SupplierCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.SupplierCreateWithoutPaymentsInput, Prisma.SupplierUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.SupplierCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.SupplierWhereUniqueInput
+}
+
+export type SupplierUpdateOneRequiredWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.SupplierCreateWithoutPaymentsInput, Prisma.SupplierUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.SupplierCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.SupplierUpsertWithoutPaymentsInput
+  connect?: Prisma.SupplierWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SupplierUpdateToOneWithWhereWithoutPaymentsInput, Prisma.SupplierUpdateWithoutPaymentsInput>, Prisma.SupplierUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type SupplierCreateWithoutOrganizationInput = {
   id?: string
   name: string
@@ -649,6 +670,7 @@ export type SupplierCreateWithoutOrganizationInput = {
   deletedAt?: Date | string | null
   purchases?: Prisma.PurchaseCreateNestedManyWithoutSupplierInput
   tenantPurchases?: Prisma.PurchaseCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierUncheckedCreateWithoutOrganizationInput = {
@@ -668,6 +690,7 @@ export type SupplierUncheckedCreateWithoutOrganizationInput = {
   deletedAt?: Date | string | null
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutSupplierInput
   tenantPurchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierCreateOrConnectWithoutOrganizationInput = {
@@ -734,6 +757,7 @@ export type SupplierCreateWithoutPurchasesInput = {
   deletedAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutSuppliersInput
   tenantPurchases?: Prisma.PurchaseCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierUncheckedCreateWithoutPurchasesInput = {
@@ -753,6 +777,7 @@ export type SupplierUncheckedCreateWithoutPurchasesInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   tenantPurchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutTenantSupplierInput
+  payments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierCreateOrConnectWithoutPurchasesInput = {
@@ -777,6 +802,7 @@ export type SupplierCreateWithoutTenantPurchasesInput = {
   deletedAt?: Date | string | null
   purchases?: Prisma.PurchaseCreateNestedManyWithoutSupplierInput
   organization: Prisma.OrganizationCreateNestedOneWithoutSuppliersInput
+  payments?: Prisma.SupplierPaymentCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierUncheckedCreateWithoutTenantPurchasesInput = {
@@ -796,6 +822,7 @@ export type SupplierUncheckedCreateWithoutTenantPurchasesInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutSupplierInput
+  payments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutSupplierInput
 }
 
 export type SupplierCreateOrConnectWithoutTenantPurchasesInput = {
@@ -831,6 +858,7 @@ export type SupplierUpdateWithoutPurchasesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSuppliersNestedInput
   tenantPurchases?: Prisma.PurchaseUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUncheckedUpdateWithoutPurchasesInput = {
@@ -850,6 +878,7 @@ export type SupplierUncheckedUpdateWithoutPurchasesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tenantPurchases?: Prisma.PurchaseUncheckedUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUpsertWithoutTenantPurchasesInput = {
@@ -880,6 +909,7 @@ export type SupplierUpdateWithoutTenantPurchasesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchases?: Prisma.PurchaseUpdateManyWithoutSupplierNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSuppliersNestedInput
+  payments?: Prisma.SupplierPaymentUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUncheckedUpdateWithoutTenantPurchasesInput = {
@@ -899,6 +929,103 @@ export type SupplierUncheckedUpdateWithoutTenantPurchasesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutSupplierNestedInput
+}
+
+export type SupplierCreateWithoutPaymentsInput = {
+  id?: string
+  name: string
+  contactName?: string | null
+  email?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  purchases?: Prisma.PurchaseCreateNestedManyWithoutSupplierInput
+  organization: Prisma.OrganizationCreateNestedOneWithoutSuppliersInput
+  tenantPurchases?: Prisma.PurchaseCreateNestedManyWithoutTenantSupplierInput
+}
+
+export type SupplierUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  organizationId: string
+  name: string
+  contactName?: string | null
+  email?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  purchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutSupplierInput
+  tenantPurchases?: Prisma.PurchaseUncheckedCreateNestedManyWithoutTenantSupplierInput
+}
+
+export type SupplierCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.SupplierWhereUniqueInput
+  create: Prisma.XOR<Prisma.SupplierCreateWithoutPaymentsInput, Prisma.SupplierUncheckedCreateWithoutPaymentsInput>
+}
+
+export type SupplierUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.SupplierUpdateWithoutPaymentsInput, Prisma.SupplierUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.SupplierCreateWithoutPaymentsInput, Prisma.SupplierUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.SupplierWhereInput
+}
+
+export type SupplierUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.SupplierWhereInput
+  data: Prisma.XOR<Prisma.SupplierUpdateWithoutPaymentsInput, Prisma.SupplierUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type SupplierUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purchases?: Prisma.PurchaseUpdateManyWithoutSupplierNestedInput
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutSuppliersNestedInput
+  tenantPurchases?: Prisma.PurchaseUpdateManyWithoutTenantSupplierNestedInput
+}
+
+export type SupplierUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutSupplierNestedInput
+  tenantPurchases?: Prisma.PurchaseUncheckedUpdateManyWithoutTenantSupplierNestedInput
 }
 
 export type SupplierCreateManyOrganizationInput = {
@@ -935,6 +1062,7 @@ export type SupplierUpdateWithoutOrganizationInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchases?: Prisma.PurchaseUpdateManyWithoutSupplierNestedInput
   tenantPurchases?: Prisma.PurchaseUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUncheckedUpdateWithoutOrganizationInput = {
@@ -954,6 +1082,7 @@ export type SupplierUncheckedUpdateWithoutOrganizationInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   purchases?: Prisma.PurchaseUncheckedUpdateManyWithoutSupplierNestedInput
   tenantPurchases?: Prisma.PurchaseUncheckedUpdateManyWithoutTenantSupplierNestedInput
+  payments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutSupplierNestedInput
 }
 
 export type SupplierUncheckedUpdateManyWithoutOrganizationInput = {
@@ -981,11 +1110,13 @@ export type SupplierUncheckedUpdateManyWithoutOrganizationInput = {
 export type SupplierCountOutputType = {
   purchases: number
   tenantPurchases: number
+  payments: number
 }
 
 export type SupplierCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   purchases?: boolean | SupplierCountOutputTypeCountPurchasesArgs
   tenantPurchases?: boolean | SupplierCountOutputTypeCountTenantPurchasesArgs
+  payments?: boolean | SupplierCountOutputTypeCountPaymentsArgs
 }
 
 /**
@@ -1012,6 +1143,13 @@ export type SupplierCountOutputTypeCountTenantPurchasesArgs<ExtArgs extends runt
   where?: Prisma.PurchaseWhereInput
 }
 
+/**
+ * SupplierCountOutputType without action
+ */
+export type SupplierCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SupplierPaymentWhereInput
+}
+
 
 export type SupplierSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1032,6 +1170,7 @@ export type SupplierSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   purchases?: boolean | Prisma.Supplier$purchasesArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   tenantPurchases?: boolean | Prisma.Supplier$tenantPurchasesArgs<ExtArgs>
+  payments?: boolean | Prisma.Supplier$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.SupplierCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["supplier"]>
 
@@ -1096,6 +1235,7 @@ export type SupplierInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   purchases?: boolean | Prisma.Supplier$purchasesArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   tenantPurchases?: boolean | Prisma.Supplier$tenantPurchasesArgs<ExtArgs>
+  payments?: boolean | Prisma.Supplier$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.SupplierCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SupplierIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1111,6 +1251,7 @@ export type $SupplierPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     purchases: Prisma.$PurchasePayload<ExtArgs>[]
     organization: Prisma.$OrganizationPayload<ExtArgs>
     tenantPurchases: Prisma.$PurchasePayload<ExtArgs>[]
+    payments: Prisma.$SupplierPaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1525,6 +1666,7 @@ export interface Prisma__SupplierClient<T, Null = never, ExtArgs extends runtime
   purchases<T extends Prisma.Supplier$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Supplier$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   tenantPurchases<T extends Prisma.Supplier$tenantPurchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Supplier$tenantPurchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payments<T extends Prisma.Supplier$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Supplier$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2015,6 +2157,30 @@ export type Supplier$tenantPurchasesArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.PurchaseScalarFieldEnum | Prisma.PurchaseScalarFieldEnum[]
+}
+
+/**
+ * Supplier.payments
+ */
+export type Supplier$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SupplierPayment
+   */
+  select?: Prisma.SupplierPaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SupplierPayment
+   */
+  omit?: Prisma.SupplierPaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierPaymentInclude<ExtArgs> | null
+  where?: Prisma.SupplierPaymentWhereInput
+  orderBy?: Prisma.SupplierPaymentOrderByWithRelationInput | Prisma.SupplierPaymentOrderByWithRelationInput[]
+  cursor?: Prisma.SupplierPaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SupplierPaymentScalarFieldEnum | Prisma.SupplierPaymentScalarFieldEnum[]
 }
 
 /**

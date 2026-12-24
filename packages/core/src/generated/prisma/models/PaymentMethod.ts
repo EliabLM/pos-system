@@ -219,6 +219,7 @@ export type PaymentMethodWhereInput = {
   tenantSalePayments?: Prisma.SalePaymentListRelationFilter
   pendingSalePayments?: Prisma.PendingSalePaymentListRelationFilter
   expenses?: Prisma.ExpenseListRelationFilter
+  supplierPayments?: Prisma.SupplierPaymentListRelationFilter
 }
 
 export type PaymentMethodOrderByWithRelationInput = {
@@ -236,6 +237,7 @@ export type PaymentMethodOrderByWithRelationInput = {
   tenantSalePayments?: Prisma.SalePaymentOrderByRelationAggregateInput
   pendingSalePayments?: Prisma.PendingSalePaymentOrderByRelationAggregateInput
   expenses?: Prisma.ExpenseOrderByRelationAggregateInput
+  supplierPayments?: Prisma.SupplierPaymentOrderByRelationAggregateInput
 }
 
 export type PaymentMethodWhereUniqueInput = Prisma.AtLeast<{
@@ -257,6 +259,7 @@ export type PaymentMethodWhereUniqueInput = Prisma.AtLeast<{
   tenantSalePayments?: Prisma.SalePaymentListRelationFilter
   pendingSalePayments?: Prisma.PendingSalePaymentListRelationFilter
   expenses?: Prisma.ExpenseListRelationFilter
+  supplierPayments?: Prisma.SupplierPaymentListRelationFilter
 }, "id" | "organizationId_id">
 
 export type PaymentMethodOrderByWithAggregationInput = {
@@ -303,6 +306,7 @@ export type PaymentMethodCreateInput = {
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateInput = {
@@ -319,6 +323,7 @@ export type PaymentMethodUncheckedCreateInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUpdateInput = {
@@ -335,6 +340,7 @@ export type PaymentMethodUpdateInput = {
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateInput = {
@@ -351,6 +357,7 @@ export type PaymentMethodUncheckedUpdateInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodCreateManyInput = {
@@ -546,6 +553,20 @@ export type PaymentMethodUpdateOneRequiredWithoutExpensesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentMethodUpdateToOneWithWhereWithoutExpensesInput, Prisma.PaymentMethodUpdateWithoutExpensesInput>, Prisma.PaymentMethodUncheckedUpdateWithoutExpensesInput>
 }
 
+export type PaymentMethodCreateNestedOneWithoutSupplierPaymentsInput = {
+  create?: Prisma.XOR<Prisma.PaymentMethodCreateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedCreateWithoutSupplierPaymentsInput>
+  connectOrCreate?: Prisma.PaymentMethodCreateOrConnectWithoutSupplierPaymentsInput
+  connect?: Prisma.PaymentMethodWhereUniqueInput
+}
+
+export type PaymentMethodUpdateOneRequiredWithoutSupplierPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentMethodCreateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedCreateWithoutSupplierPaymentsInput>
+  connectOrCreate?: Prisma.PaymentMethodCreateOrConnectWithoutSupplierPaymentsInput
+  upsert?: Prisma.PaymentMethodUpsertWithoutSupplierPaymentsInput
+  connect?: Prisma.PaymentMethodWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentMethodUpdateToOneWithWhereWithoutSupplierPaymentsInput, Prisma.PaymentMethodUpdateWithoutSupplierPaymentsInput>, Prisma.PaymentMethodUncheckedUpdateWithoutSupplierPaymentsInput>
+}
+
 export type PaymentMethodCreateWithoutOrganizationInput = {
   id?: string
   name: string
@@ -559,6 +580,7 @@ export type PaymentMethodCreateWithoutOrganizationInput = {
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateWithoutOrganizationInput = {
@@ -574,6 +596,7 @@ export type PaymentMethodUncheckedCreateWithoutOrganizationInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodCreateOrConnectWithoutOrganizationInput = {
@@ -630,6 +653,7 @@ export type PaymentMethodCreateWithoutSalePaymentsInput = {
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateWithoutSalePaymentsInput = {
@@ -645,6 +669,7 @@ export type PaymentMethodUncheckedCreateWithoutSalePaymentsInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodCreateOrConnectWithoutSalePaymentsInput = {
@@ -665,6 +690,7 @@ export type PaymentMethodCreateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateWithoutTenantSalePaymentsInput = {
@@ -680,6 +706,7 @@ export type PaymentMethodUncheckedCreateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodCreateOrConnectWithoutTenantSalePaymentsInput = {
@@ -711,6 +738,7 @@ export type PaymentMethodUpdateWithoutSalePaymentsInput = {
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateWithoutSalePaymentsInput = {
@@ -726,6 +754,7 @@ export type PaymentMethodUncheckedUpdateWithoutSalePaymentsInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUpsertWithoutTenantSalePaymentsInput = {
@@ -752,6 +781,7 @@ export type PaymentMethodUpdateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateWithoutTenantSalePaymentsInput = {
@@ -767,6 +797,7 @@ export type PaymentMethodUncheckedUpdateWithoutTenantSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodCreateWithoutPendingSalePaymentsInput = {
@@ -782,6 +813,7 @@ export type PaymentMethodCreateWithoutPendingSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutPaymentMethodInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateWithoutPendingSalePaymentsInput = {
@@ -797,6 +829,7 @@ export type PaymentMethodUncheckedCreateWithoutPendingSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodCreateOrConnectWithoutPendingSalePaymentsInput = {
@@ -828,6 +861,7 @@ export type PaymentMethodUpdateWithoutPendingSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutPaymentMethodNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateWithoutPendingSalePaymentsInput = {
@@ -843,6 +877,7 @@ export type PaymentMethodUncheckedUpdateWithoutPendingSalePaymentsInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodCreateWithoutExpensesInput = {
@@ -858,6 +893,7 @@ export type PaymentMethodCreateWithoutExpensesInput = {
   salePayments?: Prisma.SalePaymentCreateNestedManyWithoutPaymentMethodInput
   tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodUncheckedCreateWithoutExpensesInput = {
@@ -873,6 +909,7 @@ export type PaymentMethodUncheckedCreateWithoutExpensesInput = {
   salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
 }
 
 export type PaymentMethodCreateOrConnectWithoutExpensesInput = {
@@ -904,6 +941,7 @@ export type PaymentMethodUpdateWithoutExpensesInput = {
   salePayments?: Prisma.SalePaymentUpdateManyWithoutPaymentMethodNestedInput
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateWithoutExpensesInput = {
@@ -919,6 +957,87 @@ export type PaymentMethodUncheckedUpdateWithoutExpensesInput = {
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
+}
+
+export type PaymentMethodCreateWithoutSupplierPaymentsInput = {
+  id?: string
+  name: string
+  type: $Enums.PaymentType
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  organization: Prisma.OrganizationCreateNestedOneWithoutPaymentMethodsInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutPaymentMethodInput
+  tenantSalePayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantPaymentMethodInput
+  pendingSalePayments?: Prisma.PendingSalePaymentCreateNestedManyWithoutPaymentMethodInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutPaymentMethodInput
+}
+
+export type PaymentMethodUncheckedCreateWithoutSupplierPaymentsInput = {
+  id?: string
+  organizationId: string
+  name: string
+  type: $Enums.PaymentType
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
+  tenantSalePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantPaymentMethodInput
+  pendingSalePayments?: Prisma.PendingSalePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+}
+
+export type PaymentMethodCreateOrConnectWithoutSupplierPaymentsInput = {
+  where: Prisma.PaymentMethodWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentMethodCreateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedCreateWithoutSupplierPaymentsInput>
+}
+
+export type PaymentMethodUpsertWithoutSupplierPaymentsInput = {
+  update: Prisma.XOR<Prisma.PaymentMethodUpdateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedUpdateWithoutSupplierPaymentsInput>
+  create: Prisma.XOR<Prisma.PaymentMethodCreateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedCreateWithoutSupplierPaymentsInput>
+  where?: Prisma.PaymentMethodWhereInput
+}
+
+export type PaymentMethodUpdateToOneWithWhereWithoutSupplierPaymentsInput = {
+  where?: Prisma.PaymentMethodWhereInput
+  data: Prisma.XOR<Prisma.PaymentMethodUpdateWithoutSupplierPaymentsInput, Prisma.PaymentMethodUncheckedUpdateWithoutSupplierPaymentsInput>
+}
+
+export type PaymentMethodUpdateWithoutSupplierPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutPaymentMethodsNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutPaymentMethodNestedInput
+  tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
+  pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+}
+
+export type PaymentMethodUncheckedUpdateWithoutSupplierPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
+  pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodCreateManyOrganizationInput = {
@@ -945,6 +1064,7 @@ export type PaymentMethodUpdateWithoutOrganizationInput = {
   tenantSalePayments?: Prisma.SalePaymentUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateWithoutOrganizationInput = {
@@ -960,6 +1080,7 @@ export type PaymentMethodUncheckedUpdateWithoutOrganizationInput = {
   tenantSalePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodNestedInput
   pendingSalePayments?: Prisma.PendingSalePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
 export type PaymentMethodUncheckedUpdateManyWithoutOrganizationInput = {
@@ -983,6 +1104,7 @@ export type PaymentMethodCountOutputType = {
   tenantSalePayments: number
   pendingSalePayments: number
   expenses: number
+  supplierPayments: number
 }
 
 export type PaymentMethodCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -990,6 +1112,7 @@ export type PaymentMethodCountOutputTypeSelect<ExtArgs extends runtime.Types.Ext
   tenantSalePayments?: boolean | PaymentMethodCountOutputTypeCountTenantSalePaymentsArgs
   pendingSalePayments?: boolean | PaymentMethodCountOutputTypeCountPendingSalePaymentsArgs
   expenses?: boolean | PaymentMethodCountOutputTypeCountExpensesArgs
+  supplierPayments?: boolean | PaymentMethodCountOutputTypeCountSupplierPaymentsArgs
 }
 
 /**
@@ -1030,6 +1153,13 @@ export type PaymentMethodCountOutputTypeCountExpensesArgs<ExtArgs extends runtim
   where?: Prisma.ExpenseWhereInput
 }
 
+/**
+ * PaymentMethodCountOutputType without action
+ */
+export type PaymentMethodCountOutputTypeCountSupplierPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SupplierPaymentWhereInput
+}
+
 
 export type PaymentMethodSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1046,6 +1176,7 @@ export type PaymentMethodSelect<ExtArgs extends runtime.Types.Extensions.Interna
   tenantSalePayments?: boolean | Prisma.PaymentMethod$tenantSalePaymentsArgs<ExtArgs>
   pendingSalePayments?: boolean | Prisma.PaymentMethod$pendingSalePaymentsArgs<ExtArgs>
   expenses?: boolean | Prisma.PaymentMethod$expensesArgs<ExtArgs>
+  supplierPayments?: boolean | Prisma.PaymentMethod$supplierPaymentsArgs<ExtArgs>
   _count?: boolean | Prisma.PaymentMethodCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentMethod"]>
 
@@ -1094,6 +1225,7 @@ export type PaymentMethodInclude<ExtArgs extends runtime.Types.Extensions.Intern
   tenantSalePayments?: boolean | Prisma.PaymentMethod$tenantSalePaymentsArgs<ExtArgs>
   pendingSalePayments?: boolean | Prisma.PaymentMethod$pendingSalePaymentsArgs<ExtArgs>
   expenses?: boolean | Prisma.PaymentMethod$expensesArgs<ExtArgs>
+  supplierPayments?: boolean | Prisma.PaymentMethod$supplierPaymentsArgs<ExtArgs>
   _count?: boolean | Prisma.PaymentMethodCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PaymentMethodIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1111,6 +1243,7 @@ export type $PaymentMethodPayload<ExtArgs extends runtime.Types.Extensions.Inter
     tenantSalePayments: Prisma.$SalePaymentPayload<ExtArgs>[]
     pendingSalePayments: Prisma.$PendingSalePaymentPayload<ExtArgs>[]
     expenses: Prisma.$ExpensePayload<ExtArgs>[]
+    supplierPayments: Prisma.$SupplierPaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1521,6 +1654,7 @@ export interface Prisma__PaymentMethodClient<T, Null = never, ExtArgs extends ru
   tenantSalePayments<T extends Prisma.PaymentMethod$tenantSalePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$tenantSalePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pendingSalePayments<T extends Prisma.PaymentMethod$pendingSalePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$pendingSalePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   expenses<T extends Prisma.PaymentMethod$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  supplierPayments<T extends Prisma.PaymentMethod$supplierPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$supplierPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2053,6 +2187,30 @@ export type PaymentMethod$expensesArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.ExpenseScalarFieldEnum | Prisma.ExpenseScalarFieldEnum[]
+}
+
+/**
+ * PaymentMethod.supplierPayments
+ */
+export type PaymentMethod$supplierPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SupplierPayment
+   */
+  select?: Prisma.SupplierPaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SupplierPayment
+   */
+  omit?: Prisma.SupplierPaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierPaymentInclude<ExtArgs> | null
+  where?: Prisma.SupplierPaymentWhereInput
+  orderBy?: Prisma.SupplierPaymentOrderByWithRelationInput | Prisma.SupplierPaymentOrderByWithRelationInput[]
+  cursor?: Prisma.SupplierPaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SupplierPaymentScalarFieldEnum | Prisma.SupplierPaymentScalarFieldEnum[]
 }
 
 /**

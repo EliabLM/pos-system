@@ -10,6 +10,7 @@ import { audit } from './audit.js';
 import { auditCreated, rowValues } from './bitacora.js';
 import { findBelowCostProducts, type BelowCostProduct } from './products.js';
 import { lockProducts, recordStockLines } from './stock.js';
+import { HAS_PAYMENTS_CANCEL_MESSAGE, livePayments } from './supplier-payments.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const SUPPLIER_MISSING_MESSAGE = 'El proveedor especificado no existe';
@@ -37,6 +38,7 @@ export const purchaseInclude = {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
   _count: { select: { purchaseItems: true } },
+  payments: livePayments,
 } satisfies Prisma.PurchaseInclude;
 
 export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
@@ -292,6 +294,9 @@ export async function cancelPurchase(
   const purchase = await lockPurchase(tx, actor, id);
   if (purchase.status === 'RECEIVED') throw new RuleError('CONFLICT', RECEIVED_CANCEL_MESSAGE);
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', ALREADY_CANCELLED_MESSAGE);
+  if (await tx.supplierPayment.count({ where: { purchaseId: purchase.id, isDeleted: false } })) {
+    throw new RuleError('CONFLICT', HAS_PAYMENTS_CANCEL_MESSAGE);
+  }
 
   const why = reason?.trim();
   const notes = why ? [purchase.notes, `CANCELADO: ${why}`].filter(Boolean).join('\n') : purchase.notes;
@@ -308,6 +313,8 @@ const listSelect = {
   purchaseNumber: true,
   status: true,
   total: true,
+  paymentsTracked: true,
+  payments: { where: { isDeleted: false }, select: { amount: true } },
   purchaseDate: true,
   receivedDate: true,
   createdAt: true,
