@@ -33,8 +33,8 @@ const financialReports: FinancialReportCard[] = [
   },
   {
     id: 'cash-flow',
-    title: 'Flujo de Caja',
-    description: 'Entradas y salidas de efectivo por método de pago con flujo neto',
+    title: 'Entradas y salidas de dinero',
+    description: 'Lo que cobraste, los gastos y los pagos a proveedores por método de pago, con el neto',
     icon: IconCashBanknote,
     href: '/dashboard/reports/financial/cash-flow',
   },
@@ -76,7 +76,7 @@ export default function FinancialReportsPage(): React.ReactElement {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Reportes Financieros</h1>
           <p className="mt-1 text-muted-foreground">
-            Análisis de rentabilidad, ganancias, pérdidas y flujo de caja
+            Análisis de rentabilidad, ganancias, pérdidas y entradas y salidas de dinero
           </p>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function FinancialReportsPage(): React.ReactElement {
               </p>
               <p className="text-sm text-green-700 dark:text-green-300">
                 Todos los reportes incluyen filtros por fecha y tienda, exportación a Excel,
-                y visualizaciones interactivas de márgenes, rentabilidad y flujo de caja.
+                y visualizaciones interactivas de márgenes, rentabilidad y entradas y salidas de dinero.
               </p>
             </div>
           </div>

@@ -106,7 +106,7 @@ test('P0 reportes: un rango propio cuenta las ventas de los dos extremos y no la
 
   await openReport(page, '/financial/cash-flow');
   await chooseRange(page, FROM, TO);
-  await expect(card(page, 'Entradas de Efectivo')).toContainText(INSIDE);
+  await expect(card(page, 'Entradas')).toContainText(INSIDE);
 });
 
 test('P0 reportes: una fecha final que no sirve se explica en el campo y no vuelve a pedir el reporte', async ({ page }) => {

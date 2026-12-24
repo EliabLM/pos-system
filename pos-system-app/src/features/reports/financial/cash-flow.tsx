@@ -14,7 +14,9 @@ import { defineReport } from '../report-screen';
 import { COLORS } from '../sales/distribution';
 import { expensesLink, outgoing, STORE_NOTE } from './shared';
 
-const NOT_COUNTED = 'Las compras, los retiros de caja y las devoluciones no cuentan como salidas.';
+const CASH_FLOW_STORE_NOTE = `${STORE_NOTE} ni los pagos a proveedores`;
+const NOT_COUNTED =
+  'Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan como salidas.';
 
 const shareOf = (amount: number, total: number) => (amount / (total || 1)) * 100;
 
@@ -24,20 +26,21 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
   return (
     <>
       <Stats>
-        <Stat wide label="Entradas de efectivo" value={price.format(summary.cashInflows)} />
-        <Stat label="Salidas (gastos)" value={price.format(summary.cashOutflows)} tone="negative" />
-        <Stat label="Flujo neto" value={price.format(summary.netCashFlow)} tone={toneOfProfit(summary.netCashFlow)} />
+        <Stat wide label="Entradas" value={price.format(summary.cashInflows)} />
+        <Stat label="Gastos" value={price.format(summary.expenseOutflows)} tone="negative" />
+        <Stat label="Pagos a proveedores" value={price.format(summary.supplierPaymentOutflows)} tone="negative" />
+        <Stat wide label="Neto" value={price.format(summary.netCashFlow)} tone={toneOfProfit(summary.netCashFlow)} />
       </Stats>
-      <Section title="Tendencia de flujo de caja" description="Evolución de entradas, salidas y flujo neto en el período">
+      <Section title="Tendencia de entradas y salidas" description="Evolución de entradas, salidas y neto en el período">
         <LineChart
           labels={data.map((row) => periodLabel(row.period, query))}
           series={[
             { name: 'Entradas', color: 'green', values: data.map((row) => row.inflows) },
             { name: 'Salidas', color: 'red', values: data.map((row) => row.outflows) },
-            { name: 'Flujo neto', color: 'blue', filled: false, values: data.map((row) => row.net) },
+            { name: 'Neto', color: 'blue', filled: false, values: data.map((row) => row.net) },
           ]}
           formatValue={price.format}
-          accessibilityLabel="Gráfica de la tendencia de flujo de caja"
+          accessibilityLabel="Gráfica de la tendencia de entradas y salidas"
         />
       </Section>
       {cashByMethod.length > 0 && (
@@ -59,7 +62,11 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
       )}
       <Section
         title="Salidas por medio de pago"
-        description={query.storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos de todo el negocio'}
+        description={
+          query.storeId
+            ? `Gastos de esta tienda. ${CASH_FLOW_STORE_NOTE}`
+            : 'Gastos y pagos a proveedores de todo el negocio'
+        }
         aside={price.format(summary.cashOutflows)}>
         {outflowsByMethod.length > 0 ? (
           <Ledger
@@ -72,19 +79,26 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
           />
         ) : (
           <View>
-            <Text style={[styles.none, { color: colors.textMuted }]}>No registraste gastos en este período.</Text>
+            <Text style={[styles.none, { color: colors.textMuted }]}>No registraste gastos ni pagos a proveedores en este período.</Text>
           </View>
         )}
         <Link {...expensesLink(query)} />
       </Section>
-      <Section title="Resumen de flujo de caja" description="Cálculo del flujo neto de efectivo">
+      <Section title="Resumen de entradas y salidas" description="Cálculo del neto de dinero">
         <Ledger
           rows={[
-            { key: 'in', label: 'Entradas de efectivo', value: price.format(summary.cashInflows) },
-            { key: 'out', label: 'Salidas (gastos)', value: outgoing(summary.cashOutflows), tone: 'negative' },
+            { key: 'in', label: 'Entradas', value: price.format(summary.cashInflows) },
+            { key: 'expenses', label: 'Gastos', value: outgoing(summary.expenseOutflows), tone: 'negative' },
+            {
+              key: 'suppliers',
+              label: 'Pagos a proveedores',
+              value: outgoing(summary.supplierPaymentOutflows),
+              tone: 'negative',
+            },
+            { key: 'out', label: 'Salidas', value: outgoing(summary.cashOutflows), tone: 'negative' },
             {
               key: 'net',
-              label: 'Flujo neto de efectivo',
+              label: 'Neto',
               value: price.format(summary.netCashFlow),
               tone: toneOfProfit(summary.netCashFlow),
               strong: true,
@@ -92,15 +106,15 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
           ]}
         />
       </Section>
-      <Footnote text={query.storeId ? `${NOT_COUNTED} ${STORE_NOTE}.` : NOT_COUNTED} />
+      <Footnote text={query.storeId ? `${NOT_COUNTED} ${CASH_FLOW_STORE_NOTE}.` : NOT_COUNTED} />
     </>
   );
 }
 
 export const cashFlow = defineReport<CashFlowReport>({
   slug: 'cash-flow',
-  title: 'Flujo de caja',
-  description: 'Lo que cobraste y los gastos que pagaste, por medio de pago, con el flujo neto',
+  title: 'Entradas y salidas de dinero',
+  description: 'Lo que cobraste, los gastos y los pagos a proveedores, por medio de pago, con el neto',
   read: (query) => unwrap(api.GET('/api/v1/reports/financial/cash-flow', { params: { query } })),
   excel: (query, signal) =>
     api.GET('/api/v1/reports/financial/cash-flow/export', { params: { query }, parseAs: 'arrayBuffer', signal }),
