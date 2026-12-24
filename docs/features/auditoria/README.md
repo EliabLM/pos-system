@@ -61,6 +61,9 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `organization.created` | Se crea el negocio en el onboarding, por la web o la app (#600) | sus datos (correo como `***`), el giro y cuántos catálogos se sembraron |
 | `expense.created` | El propietario registra un gasto (#579) | fecha, monto, ids de categoría, medio de pago y tienda (desde #600; antes, sus nombres), nota |
 | `expense.updated` | El propietario corrige un gasto (#574); si no cambia nada, no se audita | solo los campos que cambiaron, con su valor anterior y el nuevo |
+| `supplier_payment.created` | El propietario registra un pago o un anticipo a una compra (#763) | compra y su número, proveedor, fecha, monto, medio de pago, nota |
+| `supplier_payment.updated` | El propietario corrige un pago (#764); si no cambia nada, no se audita | solo los campos que cambiaron, con su valor anterior y el nuevo |
+| `supplier_payment.deleted` | El propietario borra un pago (#764), borrado lógico | cómo estaba: compra y su número, proveedor, fecha, monto, medio de pago, nota |
 | `expense_category.created` | El propietario agrega una categoría de gasto (#576) | nombre y si está activa (desde #600) |
 | `expense_category.updated` | Renombra, desactiva o activa una categoría de gasto (#576); si no cambia nada, no se audita | solo lo que cambió (nombre, activa), antes y después |
 | `expense_category.deleted` | Borra una categoría de gasto sin gastos (#576), borrado lógico | nombre y si estaba activa |

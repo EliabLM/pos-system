@@ -12,6 +12,7 @@ Una compra guardaba su total y su estado, pero no si se había pagado. El propie
 - **Un pago va siempre a una compra o a un saldo inicial.** El que se hace a un proveedor se reparte entre los suyos, primero lo que vence antes, y deja un pago en cada uno.
 - **Solo paga el propietario, y el pago no toca la caja, el turno ni el arqueo**, igual que un gasto ([0063](./0063-un-gasto-es-del-propietario-y-no-pasa-por-la-caja.md)). Si el efectivo salió del cajón, además se registra un Retiro, que no cuenta en el reporte.
 - **El pago sí es una salida en el reporte del dinero del negocio**, en su fecha y aparte de los gastos. El reporte deja de llamarse Flujo de caja y pasa a ser Entradas y salidas de dinero, porque el nombre hacía pensar en la caja. Pérdidas y ganancias no cambia: la mercancía cuenta como costo de ventas al venderse.
+- **Un pago mal anotado se edita o se borra en cualquier momento.** Editar valida solo los campos que cambian (el pago conserva su medio aunque ya esté inactivo) y borrar es lógico; los dos dejan su registro en la Bitácora y el saldo cambia de inmediato. Es lo que permite cancelar una compra pendiente que solo tenía un anticipo.
 - **El plan de pagos guarda la regla, no las cuotas:** valor, frecuencia y primera fecha. Las cuotas y lo vencido se calculan, y los pagos cubren primero la más vieja.
 - **Las compras recibidas antes de este cambio quedan sin datos de pago** y no suman a lo que se debe. El propietario activa las que todavía debe.
 
