@@ -8,10 +8,9 @@ import { IconPlus } from "@tabler/icons-react"
 import { usePurchases } from "@/hooks/usePurchases"
 import { cn } from "@/lib/utils"
 import { LIST_FILTERS, listQueryOf, type PurchaseListFilter } from "./purchase-payments"
-import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import DataTable from "./data-table"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
-import { ReceivedPurchaseDialog } from "./below-cost-received"
+import { ReceivedPurchaseDialog, type ReceivedNotice } from "./below-cost-received"
 
 export default function PurchasesList() {
   const router = useRouter()
@@ -21,7 +20,7 @@ export default function PurchasesList() {
 
   const purchases = purchasesData?.purchases || []
   const [receivingId, setReceivingId] = useState<string | null>(null)
-  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
+  const [received, setReceived] = useState<ReceivedNotice | null>(null)
 
   return (
     <div className="space-y-4 p-8 pt-6">
@@ -68,11 +67,11 @@ export default function PurchasesList() {
           purchaseId={receivingId}
           open
           onOpenChange={(open) => !open && setReceivingId(null)}
-          onReceived={setBelowCost}
+          onReceived={(products, message) => setReceived({ belowCost: products, message, purchaseId: receivingId })}
         />
       )}
-      {belowCost.length > 0 && (
-        <ReceivedPurchaseDialog belowCost={belowCost} onClose={() => setBelowCost([])} />
+      {received && received.belowCost.length > 0 && (
+        <ReceivedPurchaseDialog {...received} onClose={() => setReceived(null)} />
       )}
     </div>
   )

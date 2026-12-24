@@ -4,6 +4,7 @@ import { unwrap } from '@pos/api-client';
 import type {
   Purchase as ApiPurchase,
   PurchaseSummary,
+  ReceivePurchaseRequest,
   ReceivedPurchase,
   RecordSupplierPaymentRequest,
   SetPaymentPlanRequest,
@@ -77,6 +78,8 @@ export interface PurchaseDetail {
 }
 
 export type PaymentPlanInput = SetPaymentPlanRequest;
+
+export type ReceiveTerms = ReceivePurchaseRequest;
 
 export type ReceivedPurchaseView = PurchaseDetail & { belowCost: ReceivedPurchase['belowCost'] };
 
@@ -218,7 +221,7 @@ export const useReceivePurchase = () => {
   const user = useStore((state) => state.user);
 
   return useIdempotentMutation(
-    async ({ purchaseId }: { purchaseId: string }, idempotencyKey) => {
+    async ({ purchaseId, terms }: { purchaseId: string; terms?: ReceiveTerms }, idempotencyKey) => {
       if (!user?.organizationId) {
         throw new Error('Usuario no tiene organización asignada');
       }
@@ -226,6 +229,7 @@ export const useReceivePurchase = () => {
       const received = await unwrap(
         api.POST('/api/v1/purchases/{id}/receive', {
           params: { path: { id: purchaseId }, header: { 'Idempotency-Key': idempotencyKey } },
+          ...(terms ? { body: terms } : {}),
         }),
       );
       return { ...toDetail(received), belowCost: received.belowCost } satisfies ReceivedPurchaseView;
@@ -246,12 +250,6 @@ export const useReceivePurchase = () => {
         queryClient.invalidateQueries({
           queryKey: ['stockMovements'],
         });
-
-        toast.success('Compra recibida exitosamente. Stock actualizado.');
-      },
-      onError: (error) => {
-        console.error('Error recibiendo la compra:', error);
-        toast.error(error.message || 'Error al recibir la compra');
       },
     },
   );

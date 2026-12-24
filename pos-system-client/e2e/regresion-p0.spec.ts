@@ -43,6 +43,9 @@ test('P0 compra y recepción por OWNER aumentan stock y generan movimiento', asy
   await loginUI(page, OWNER);
   await selectPurchaseItems(page);
   await page.getByRole('button', { name: 'Guardar y Recibir' }).click();
+  const receiveDialog = page.getByRole('dialog', { name: 'Recibir Compra' });
+  await receiveDialog.getByRole('radio', { name: /Queda debiendo/ }).click();
+  await receiveDialog.getByRole('button', { name: 'Confirmar Recepción' }).click();
   await expect(page).toHaveURL(/\/dashboard\/purchases(?:\?|$)/);
   await expect.poll(async () => (await db.product.findUniqueOrThrow({ where: { id: product.id } })).currentStock).toBe(before + 2);
   const purchase = await db.purchase.findFirstOrThrow({ where: { organizationId: org.id, status: 'RECEIVED', purchaseItems: { some: { productId: product.id, quantity: 2 } } }, orderBy: { createdAt: 'desc' } });
