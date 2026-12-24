@@ -91,3 +91,46 @@ export function paymentErrors(draft: PaymentDraft, payable: number, today: strin
     paymentMethodId: draft.paymentMethodId ? null : 'Escoge el medio de pago.',
   };
 }
+
+export function editLimit(purchase: PayableView, currentAmount: number): number {
+  const payable = payableNow(purchase) ?? 0;
+  return (toCents(payable) + toCents(currentAmount)) / 100;
+}
+
+export function balanceAfterDelete(purchase: PayableView, amount: number): number {
+  if (purchase.status === 'PENDING') {
+    return Math.max(toCents(purchase.total) - toCents(purchase.paid) + toCents(amount), 0) / 100;
+  }
+  return (toCents(purchase.balance) + toCents(amount)) / 100;
+}
+
+interface EditablePayment {
+  amount: number;
+  paymentDate: string;
+  paymentMethod: { id: string };
+  notes: string | null;
+}
+
+export interface PaymentEdit {
+  amount: number;
+  paymentDate: string;
+  paymentMethodId: string;
+  notes: string;
+}
+
+export interface PaymentChanges {
+  amount?: number;
+  paymentDate?: string;
+  paymentMethodId?: string;
+  notes?: string | null;
+}
+
+export function changedPayment(payment: EditablePayment, edit: PaymentEdit): PaymentChanges {
+  const notes = edit.notes.trim() || null;
+  return {
+    ...(toCents(edit.amount) !== toCents(payment.amount) ? { amount: edit.amount } : {}),
+    ...(edit.paymentDate !== payment.paymentDate ? { paymentDate: edit.paymentDate } : {}),
+    ...(edit.paymentMethodId !== payment.paymentMethod.id ? { paymentMethodId: edit.paymentMethodId } : {}),
+    ...(notes !== payment.notes ? { notes } : {}),
+  };
+}

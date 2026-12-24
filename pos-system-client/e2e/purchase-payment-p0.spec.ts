@@ -78,3 +78,61 @@ test('P0 — pagar una parte de una compra recibida deja el saldo nuevo en el de
   expect(saved.amount.toNumber()).toBe(1_000_000);
   expect(await db.cashMovement.count({ where: { organizationId: business.organizationId } })).toBe(0);
 });
+
+test('P0 — corregir y borrar un pago cambia el saldo, y con el único anticipo borrado la compra pendiente se cancela', async ({ page }) => {
+  if (!business) throw new Error('falta el negocio de la prueba');
+  const { organizationId } = business;
+  const supplier = await db.supplier.findFirstOrThrow({ where: { organizationId, name: SUPPLIER } });
+  const cash = await db.paymentMethod.findFirstOrThrow({ where: { organizationId, name: 'Efectivo' } });
+  const received = await db.purchase.findFirstOrThrow({ where: { organizationId, purchaseNumber } });
+  const pending = await db.purchase.create({
+    data: { organizationId, supplierId: supplier.id, purchaseNumber: `ANT-${Date.now()}`, total: 800_000, status: 'PENDING' },
+  });
+  await db.supplierPayment.create({
+    data: {
+      organizationId,
+      supplierId: supplier.id,
+      purchaseId: pending.id,
+      paymentDate: new Date('2026-12-20T00:00:00.000Z'),
+      amount: 300_000,
+      paymentMethodId: cash.id,
+      createdById: business.userId,
+    },
+  });
+  await loginUI(page, business.owner);
+
+  await page.goto(`/dashboard/purchases/${received.id}`);
+  await page.getByRole('button', { name: /^Editar pago del/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar pago' });
+  await expect(edit.getByText('Máximo: $ 3.400.000')).toBeVisible();
+  await edit.getByLabel('Monto').fill('1500000');
+  await edit.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(edit).toBeHidden();
+  await expect.poll(async () => pesos(await page.getByTestId('purchase-balance').textContent())).toBe('$ 1.900.000');
+  const changed = await db.auditLog.findFirstOrThrow({
+    where: { organizationId, metadata: { path: ['event'], equals: 'supplier_payment.updated' } },
+  });
+  expect(changed.oldValues).toEqual({ amount: 1_000_000 });
+  expect(changed.newValues).toEqual({ amount: 1_500_000 });
+
+  await page.getByRole('button', { name: /^Borrar pago del/ }).click();
+  const confirm = page.getByRole('dialog', { name: '¿Borrar este pago?' });
+  await expect(confirm).toContainText(`El saldo de ${purchaseNumber} vuelve a $ 3.400.000`);
+  await confirm.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(confirm).toBeHidden();
+  await expect.poll(async () => pesos(await page.getByTestId('purchase-balance').textContent())).toBe('$ 3.400.000');
+  expect(await db.supplierPayment.count({ where: { purchaseId: received.id, isDeleted: false } })).toBe(0);
+  expect(await db.supplierPayment.count({ where: { purchaseId: received.id, isDeleted: true } })).toBe(1);
+
+  await page.goto(`/dashboard/purchases/${pending.id}`);
+  await page.getByRole('button', { name: 'Cancelar compra' }).click();
+  await expect(page.getByRole('dialog', { name: 'Todavía no se puede cancelar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await page.getByRole('button', { name: /^Borrar anticipo del/ }).click();
+  await page.getByRole('dialog', { name: '¿Borrar este anticipo?' }).getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(page.getByText('Todavía no hay anticipos.')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar compra' }).click();
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(page.getByText('Cancelada').first()).toBeVisible();
+  expect((await db.purchase.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe('CANCELLED');
+});

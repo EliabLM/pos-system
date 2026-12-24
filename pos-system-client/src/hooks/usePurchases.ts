@@ -7,6 +7,7 @@ import type {
   ReceivedPurchase,
   RecordSupplierPaymentRequest,
   SupplierPayment,
+  UpdateSupplierPaymentRequest,
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
@@ -17,6 +18,7 @@ type PurchasePaymentStatus = PurchaseSummary['paymentStatus'];
 
 export type SupplierPaymentView = SupplierPayment;
 export type RecordPaymentInput = RecordSupplierPaymentRequest;
+export type UpdatePaymentInput = UpdateSupplierPaymentRequest;
 
 interface PurchaseFilters {
   supplierId?: string;
@@ -298,4 +300,45 @@ export const useRecordPurchasePayment = (purchaseId: string) => {
       },
     },
   );
+};
+
+const useRefreshedPurchase = (purchaseId: string) => {
+  const queryClient = useQueryClient();
+  const user = useStore((state) => state.user);
+
+  return (purchase: ApiPurchase) => {
+    const detail = toDetail(purchase);
+    queryClient.setQueryData(['purchase', purchaseId], detail);
+    queryClient.invalidateQueries({ queryKey: ['purchases', user?.organizationId] });
+    return detail;
+  };
+};
+
+export const useUpdatePurchasePayment = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async ({ paymentId, changes }: { paymentId: string; changes: UpdatePaymentInput }) => {
+      const result = await unwrap(
+        api.PATCH('/api/v1/purchases/{id}/payments/{paymentId}', {
+          params: { path: { id: purchaseId, paymentId } },
+          body: changes,
+        }),
+      );
+      return { payment: result.payment, purchase: refresh(result.purchase) };
+    },
+  });
+};
+
+export const useDeletePurchasePayment = (purchaseId: string) => {
+  const refresh = useRefreshedPurchase(purchaseId);
+
+  return useMutation({
+    mutationFn: async (paymentId: string) =>
+      refresh(
+        await unwrap(
+          api.DELETE('/api/v1/purchases/{id}/payments/{paymentId}', { params: { path: { id: purchaseId, paymentId } } }),
+        ),
+      ),
+  });
 };
