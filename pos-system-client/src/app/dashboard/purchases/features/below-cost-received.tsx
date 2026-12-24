@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { IconCheck, IconPencil, IconTrendingDown } from '@tabler/icons-react';
 import { lossPerUnit, type PricedProduct } from '@pos/core/below-cost';
 import type { ReceivedBelowCostProduct } from '@pos/core/purchases';
@@ -131,11 +132,21 @@ export const ReceivedBelowCostList = ({
   );
 };
 
+export interface ReceivedNotice {
+  belowCost: ReceivedBelowCostProduct[];
+  message: string;
+  purchaseId: string;
+}
+
 export const ReceivedPurchaseDialog = ({
   belowCost,
+  message = '',
+  purchaseId,
   onClose,
 }: {
   belowCost: ReceivedBelowCostProduct[];
+  message?: string;
+  purchaseId?: string;
   onClose: () => void;
 }) => {
   const [products, setProducts] = useState(belowCost);
@@ -152,12 +163,19 @@ export const ReceivedPurchaseDialog = ({
             <IconCheck className="size-5 text-green-600" />
             Compra recibida
           </DialogTitle>
-          <DialogDescription>Compra recibida correctamente. El inventario ha sido actualizado.</DialogDescription>
+          <DialogDescription>
+            El inventario ha sido actualizado. {message}
+          </DialogDescription>
         </DialogHeader>
 
         <ReceivedBelowCostList products={products} onEdit={setEditingId} />
 
         <DialogFooter>
+          {purchaseId && (
+            <Button type="button" variant="outline" asChild>
+              <Link href={`/dashboard/purchases/${purchaseId}`}>Ver la compra</Link>
+            </Button>
+          )}
           <Button type="button" onClick={onClose}>
             Listo
           </Button>

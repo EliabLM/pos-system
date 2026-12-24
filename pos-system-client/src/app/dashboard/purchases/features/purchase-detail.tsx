@@ -3,14 +3,13 @@
 import { useState } from "react"
 import Link from "next/link"
 import { IconLoader2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
-import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { usePurchaseById, type PurchaseDetail, type SupplierPaymentView } from "@/hooks/usePurchases"
 import { businessDayKey } from "@/lib/time"
 import { cn } from "@/lib/utils"
-import { ReceivedPurchaseDialog } from "./below-cost-received"
+import { ReceivedPurchaseDialog, type ReceivedNotice } from "./below-cost-received"
 import CancelBlockedDialog from "./cancel-blocked-dialog"
 import DeletePaymentDialog from "./delete-payment-dialog"
 import EditPaymentDialog from "./edit-payment-dialog"
@@ -316,7 +315,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
   const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
   const [planning, setPlanning] = useState(false)
   const [receiving, setReceiving] = useState(false)
-  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
+  const [received, setReceived] = useState<ReceivedNotice | null>(null)
   const cancelFlow = useCancelPurchaseFlow()
 
   if (isLoading) {
@@ -398,10 +397,16 @@ export default function PurchaseDetailView({ id }: { id: string }) {
           purchaseId={purchase.id}
           open
           onOpenChange={(open) => !open && setReceiving(false)}
-          onReceived={setBelowCost}
+          onReceived={(belowCost, message) => setReceived({ belowCost, message, purchaseId: purchase.id })}
         />
       )}
-      {belowCost.length > 0 && <ReceivedPurchaseDialog belowCost={belowCost} onClose={() => setBelowCost([])} />}
+      {received && received.belowCost.length > 0 && (
+        <ReceivedPurchaseDialog
+          belowCost={received.belowCost}
+          message={received.message}
+          onClose={() => setReceived(null)}
+        />
+      )}
       <CancelBlockedDialog purchase={cancelFlow.blocked} onClose={cancelFlow.closeBlocked} />
     </div>
   )

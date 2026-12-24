@@ -664,7 +664,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario */
+        /** Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. En el mismo paso, y en la misma transacción, puede registrar el pago de lo que falta (el total menos los anticipos) y un plan de pagos que cubra lo que quede: si algo falla no queda nada. Sin cuerpo, la compra queda debiendo lo que falte, sin plan; si los anticipos cubren el total, queda pagada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 422 con un pago mayor que lo que falta, un medio de pago inactivo o de tipo crédito, o un plan inválido; 409 si no está pendiente o con un plan sobre una compra ya pagada. Solo el propietario */
         post: operations["receivePurchase"];
         delete?: never;
         options?: never;
@@ -3588,6 +3588,20 @@ export interface components {
              * @description Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado
              */
             firstDate: string;
+        };
+        ReceivePurchaseRequest: {
+            /** @description Pago que se registra al recibir, sin caja ni turno. Sin él, la compra queda debiendo lo que falta */
+            payment?: {
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
+                 */
+                paymentMethodId: string;
+                /** @description Monto en COP, con fecha de hoy; no puede pasar de lo que falta por pagar (el total menos los anticipos). Sin él, se paga todo lo que falta: «Pagada completa» */
+                amount?: number;
+            };
+            /** @description Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan */
+            plan?: components["schemas"]["SetPaymentPlanRequest"];
         };
         CustomerSummaryReport: {
             /** @description Clientes del negocio */
@@ -9603,7 +9617,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReceivePurchaseRequest"];
+            };
+        };
         responses: {
             /** @description La compra recibida */
             200: {
@@ -17852,6 +17870,7 @@ export type PurchaseSummary = components['schemas']['PurchaseSummary'];
 export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type PurchaseSupplierDetail = components['schemas']['PurchaseSupplierDetail'];
 export type Ready = components['schemas']['Ready'];
+export type ReceivePurchaseRequest = components['schemas']['ReceivePurchaseRequest'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
 export type RecordSupplierPaymentRequest = components['schemas']['RecordSupplierPaymentRequest'];

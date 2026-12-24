@@ -18,7 +18,7 @@ export interface Operation {
   description?: string;
   security: Record<string, string[]>[];
   parameters?: ({ $ref: string } | JsonSchema)[];
-  requestBody?: { required: true; content: Content };
+  requestBody?: { required: boolean; content: Content };
   responses: Record<string, { description: string; content?: Content }>;
 }
 
@@ -181,7 +181,7 @@ function operation(route: ApiRoute): Operation {
     summary: route.summary,
     security: route.access === 'session' ? SESSION_SECURITY : [],
     ...(parameters.length > 0 ? { parameters } : {}),
-    ...(route.body ? { requestBody: { required: true as const, content: jsonContent(route.body) } } : {}),
+    ...(route.body ? { requestBody: { required: !route.bodyOptional, content: jsonContent(route.body) } } : {}),
     ...(route.upload ? { requestBody: { required: true as const, content: uploadContent(route.upload) } } : {}),
     responses: Object.fromEntries([
       ...Object.entries(route.responses).map(([status, spec]) => [

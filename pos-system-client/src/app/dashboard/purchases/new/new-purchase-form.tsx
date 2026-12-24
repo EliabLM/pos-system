@@ -42,9 +42,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 import { useStore } from '@/store';
 import { useActiveProducts } from '@/hooks/useProducts';
-import { useCreatePurchase, useReceivePurchase } from '@/hooks/usePurchases';
-import type { ReceivedBelowCostProduct } from '@pos/core/purchases';
-import { ReceivedPurchaseDialog } from '../features/below-cost-received';
+import { useCreatePurchase } from '@/hooks/usePurchases';
+import { ReceivedPurchaseDialog, type ReceivedNotice } from '../features/below-cost-received';
+import ReceivePurchaseDialog from '../features/receive-purchase-dialog';
 import { hasProductDetail } from '@/interfaces';
 
 import SupplierCombobox from './features/supplier-combobox';
@@ -88,8 +88,8 @@ export default function NewPurchaseForm() {
   const user = useStore((state) => state.user);
   const organizationId = user?.organizationId || '';
   const createPurchaseMutation = useCreatePurchase();
-  const receivePurchaseMutation = useReceivePurchase();
-  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([]);
+  const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [received, setReceived] = useState<ReceivedNotice | null>(null);
 
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
@@ -232,16 +232,9 @@ export default function NewPurchaseForm() {
       });
 
       if (shouldReceive && purchase) {
-        const received = await receivePurchaseMutation.mutateAsync({
-          purchaseId: purchase.id,
-        });
-        toast.success(
-          'Compra creada y recibida correctamente. Inventario actualizado.'
-        );
-        if (received && received.belowCost.length > 0) {
-          setBelowCost(received.belowCost);
-          return;
-        }
+        toast.success('Compra creada. Dime cómo la pagas para recibirla.');
+        setReceivingId(purchase.id);
+        return;
       } else {
         toast.success('Compra creada exitosamente');
       }
@@ -281,7 +274,7 @@ export default function NewPurchaseForm() {
   }, [searchTerm]);
 
   const isProcessing =
-    createPurchaseMutation.isPending || receivePurchaseMutation.isPending;
+    createPurchaseMutation.isPending || receivingId !== null;
 
   return (
     <Form {...form}>
@@ -785,9 +778,23 @@ export default function NewPurchaseForm() {
           }}
         />
       </form>
-      {belowCost.length > 0 && (
+      {receivingId && !received && (
+        <ReceivePurchaseDialog
+          purchaseId={receivingId}
+          open
+          onOpenChange={(open) => {
+            if (!open) router.push('/dashboard/purchases');
+          }}
+          onReceived={(belowCost, message) => {
+            if (belowCost.length === 0) router.push('/dashboard/purchases');
+            else setReceived({ belowCost, message, purchaseId: receivingId });
+          }}
+        />
+      )}
+      {received && (
         <ReceivedPurchaseDialog
-          belowCost={belowCost}
+          belowCost={received.belowCost}
+          message={received.message}
           onClose={() => router.push('/dashboard/purchases')}
         />
       )}

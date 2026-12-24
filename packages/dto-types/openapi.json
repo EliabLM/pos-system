@@ -6113,7 +6113,7 @@
         "tags": [
           "Compras"
         ],
-        "summary": "Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 409 si no está pendiente. Solo el propietario",
+        "summary": "Recibir una compra pendiente: cada producto suma su cantidad al stock como una Entrada. En el mismo paso, y en la misma transacción, puede registrar el pago de lo que falta (el total menos los anticipos) y un plan de pagos que cubra lo que quede: si algo falla no queda nada. Sin cuerpo, la compra queda debiendo lo que falte, sin plan; si los anticipos cubren el total, queda pagada. El costo de cada producto pasa a su promedio ponderado y la respuesta lista los que quedaron con Precio bajo el costo. 422 con un pago mayor que lo que falta, un medio de pago inactivo o de tipo crédito, o un plan inválido; 409 si no está pendiente o con un plan sobre una compra ya pagada. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -6135,6 +6135,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceivePurchaseRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "La compra recibida",
@@ -23063,6 +23073,37 @@
           "frequency",
           "firstDate"
         ]
+      },
+      "ReceivePurchaseRequest": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "description": "Pago que se registra al recibir, sin caja ni turno. Sin él, la compra queda debiendo lo que falta",
+            "type": "object",
+            "properties": {
+              "paymentMethodId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+              },
+              "amount": {
+                "description": "Monto en COP, con fecha de hoy; no puede pasar de lo que falta por pagar (el total menos los anticipos). Sin él, se paga todo lo que falta: «Pagada completa»",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 9999999999.99,
+                "multipleOf": 0.01
+              }
+            },
+            "required": [
+              "paymentMethodId"
+            ]
+          },
+          "plan": {
+            "description": "Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan",
+            "$ref": "#/components/schemas/SetPaymentPlanRequest"
+          }
+        }
       },
       "CustomerSummaryReport": {
         "type": "object",

@@ -5,13 +5,14 @@ import { averageCostChanges, type CostChange } from '../../domain/average-cost.j
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { purchasePayable, type PurchasePaymentStatus } from '../../domain/purchase-payable.js';
+import { paidCentsOf, purchasePayable, type PurchasePaymentStatus } from '../../domain/purchase-payable.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import { audit } from './audit.js';
 import { auditCreated, rowValues } from './bitacora.js';
 import { findBelowCostProducts, type BelowCostProduct } from './products.js';
 import { lockProducts, recordStockLines } from './stock.js';
-import { HAS_PAYMENTS_CANCEL_MESSAGE, livePayments } from './supplier-payments.js';
+import { setPurchasePaymentPlan, type NewPaymentPlan } from './payment-plans.js';
+import { HAS_PAYMENTS_CANCEL_MESSAGE, livePayments, recordPurchasePayment } from './supplier-payments.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const SUPPLIER_MISSING_MESSAGE = 'El proveedor especificado no existe';
@@ -21,6 +22,7 @@ export const RECEIVED_CANCEL_MESSAGE =
 export const ALREADY_CANCELLED_MESSAGE = 'La compra ya está cancelada';
 export const ALREADY_RECEIVED_MESSAGE = 'La compra ya fue recibida';
 export const CANCELLED_RECEIVE_MESSAGE = 'No se puede recibir una compra cancelada';
+export const ADVANCES_COVER_MESSAGE = 'Los anticipos ya cubren el total de la compra: no queda nada por pagar';
 export const TOTAL_TOO_LARGE_MESSAGE = 'El total de la compra no puede pasar de 9.999.999.999,99';
 const MAX_TOTAL_CENTS = 999_999_999_999;
 
@@ -62,6 +64,16 @@ export interface NewPurchase {
   purchaseDate?: Date | undefined;
   notes?: string | null | undefined;
   items: PurchaseItemInput[];
+}
+
+export interface ReceiptPayment {
+  paymentMethodId: string;
+  amount?: number | undefined;
+}
+
+export interface ReceiptPaymentTerms {
+  payment?: ReceiptPayment | undefined;
+  plan?: NewPaymentPlan | undefined;
 }
 
 const cents = (amount: number) => Math.round(amount * 100);
@@ -219,11 +231,17 @@ export async function receivePurchase(
   tx: Prisma.TransactionClient,
   actor: Actor,
   id: string,
+  terms: ReceiptPaymentTerms = {},
 ): Promise<ReceivedPurchase> {
   assertOwner(actor);
   const purchase = await lockPurchase(tx, actor, id);
   if (purchase.status === 'RECEIVED') throw new RuleError('CONFLICT', ALREADY_RECEIVED_MESSAGE);
   if (purchase.status === 'CANCELLED') throw new RuleError('CONFLICT', CANCELLED_RECEIVE_MESSAGE);
+  const owed = terms.payment
+    ? cents(Number(purchase.total.toString())) -
+      paidCentsOf({ payments: await tx.supplierPayment.findMany({ where: { purchaseId: purchase.id, isDeleted: false }, select: { amount: true } }) })
+    : 0;
+  if (terms.payment && owed <= 0) throw new RuleError('INVALID', ADVANCES_COVER_MESSAGE);
 
   const items = await tx.purchaseItem.findMany({
     where: { purchaseId: purchase.id, isDeleted: false },
@@ -272,6 +290,13 @@ export async function receivePurchase(
         }
       : {}),
   });
+  if (terms.payment) {
+    await recordPurchasePayment(tx, actor, purchase.id, {
+      amount: terms.payment.amount ?? fromCents(owed),
+      paymentMethodId: terms.payment.paymentMethodId,
+    });
+  }
+  if (terms.plan) await setPurchasePaymentPlan(tx, actor, purchase.id, terms.plan);
   const previousCosts = new Map(onHand.map((row) => [row.id, Number(row.cost)]));
   const belowCost = (await findBelowCostProducts(tx, actor, {}, { ids: productIds })).map((product) => {
     const previousCost = previousCosts.get(product.id) ?? product.costPrice;

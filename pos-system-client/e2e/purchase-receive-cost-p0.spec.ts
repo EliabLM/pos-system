@@ -56,6 +56,9 @@ test('P0 — recibir una compra con otro costo deja el costo promedio y no cambi
   await page.getByRole('spinbutton', { name: `Cantidad de ${PRODUCT}` }).fill('10');
   await typeMoney(page.getByRole('textbox', { name: `Precio unitario de ${PRODUCT}` }), '1.400.000');
   await page.getByRole('button', { name: 'Guardar y Recibir' }).click();
+  const receiveDialog = page.getByRole('dialog', { name: 'Recibir Compra' });
+  await receiveDialog.getByRole('radio', { name: /Queda debiendo/ }).click();
+  await receiveDialog.getByRole('button', { name: 'Confirmar Recepción' }).click();
   await expect(page).toHaveURL(/\/dashboard\/purchases(?:\?|$)/);
 
   const product = () => db.product.findFirstOrThrow({ where: { organizationId, name: PRODUCT } });

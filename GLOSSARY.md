@@ -110,7 +110,7 @@ Pedido de mercancía a un proveedor, con sus productos, cantidades y costos. Est
 _Evitar_: orden de compra, pedido
 
 **Recepción**:
-Llegada de la mercancía de una compra pendiente: la compra queda recibida y cada producto suma su cantidad al stock como una Entrada y su costo pasa a ser el costo promedio. Se recibe completa.
+Llegada de la mercancía de una compra pendiente: la compra queda recibida y cada producto suma su cantidad al stock como una Entrada y su costo pasa a ser el costo promedio. Se recibe completa. Al recibirla se dice cómo se paga: pagada completa (se registra un pago por lo que falta después de los anticipos), o queda debiendo, con un pago inicial y un plan de pagos opcionales; sin decir nada, queda debiendo sin plan. Si los anticipos ya cubren el total, queda pagada sin pedir otro pago.
 _Evitar_: ingreso de mercancía
 
 **Costo promedio**:
