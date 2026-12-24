@@ -1,0 +1,24 @@
+Consulta: SELECT p.purchase_number, p.status, p.total, p.plan_frequency, p.plan_installment, p.plan_first_date::date AS first_date, (SELECT string_agg(sp.amount::text || ' ' || pm.name, ' + ' ORDER BY sp.created_at) FROM supplier_payments sp JOIN payment_methods pm ON pm.id = sp.payment_method_id WHERE sp.purchase_id = p.id AND NOT sp.is_deleted) AS pagos FROM purchases p WHERE p.purchase_number LIKE 'COMP-2026%' ORDER BY p.purchase_number
+
+  purchase_number   |  status  |   total   | plan_frequency | plan_installment | first_date |                  pagos                  
+--------------------+----------+-----------+----------------+------------------+------------+-----------------------------------------
+ COMP-20261224-0001 | RECEIVED | 511200.00 | WEEKLY         |        100000.00 | 2026-12-31 | 200000.00 Efectivo + 111200.00 Efectivo
+ COMP-20261224-0002 | RECEIVED | 511200.00 |                |                  |            | 511200.00 Efectivo
+ COMP-20261224-0003 | PENDING  | 511200.00 |                |                  |            | 200000.00 Efectivo
+ COMP-20261224-0004 | RECEIVED | 511200.00 | WEEKLY         |        100000.00 | 2026-12-31 | 200000.00 Efectivo + 111200.00 Efectivo
+ COMP-20261224-0005 | RECEIVED | 511200.00 |                |                  |            | 511200.00 Efectivo
+ COMP-20261224-0006 | RECEIVED | 511200.00 |                |                  |            | 200000.00 Efectivo + 311200.00 Efectivo
+ COMP-20261224-0007 | RECEIVED | 999999.00 |                |                  |            | 
+ COMP-20261224-0008 | RECEIVED | 511200.00 | WEEKLY         |        100000.00 | 2026-12-31 | 200000.00 Efectivo + 111200.00 Efectivo
+ COMP-20261224-0009 | RECEIVED | 511200.00 |                |                  |            | 511200.00 Efectivo
+ COMP-20261224-0010 | RECEIVED | 511200.00 |                |                  |            | 200000.00 Efectivo + 311200.00 Efectivo
+ COMP-20261224-0011 | RECEIVED | 999999.00 |                |                  |            | 
+(11 rows)
+
+Consulta: SELECT count(*) AS movimientos_de_caja FROM cash_movements
+
+ movimientos_de_caja 
+---------------------
+                   0
+(1 row)
+
