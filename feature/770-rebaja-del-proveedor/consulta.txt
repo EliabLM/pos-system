@@ -1,0 +1,8 @@
+Consulta: SELECT d.amount, d.reason, d.discount_date, d.is_deleted, p.purchase_number, p.total, (SELECT sum(amount) FROM supplier_payments sp WHERE sp.purchase_id = p.id AND NOT sp.is_deleted) AS pagado FROM supplier_discounts d JOIN purchases p ON p.id = d.purchase_id ORDER BY d.created_at
+
+  amount   |              reason               | discount_date | is_deleted |  purchase_number   |   total    |   pagado   
+-----------+-----------------------------------+---------------+------------+--------------------+------------+------------
+ 280000.00 | 2 bultos de arroz mojados         | 2026-12-24    | f          | COMP-20261224-0001 | 3400000.00 | 1000000.00
+ 100000.00 | 1 caja de lenteja con fecha corta | 2026-12-24    | t          | COMP-20261224-0001 | 3400000.00 | 1000000.00
+(2 rows)
+
