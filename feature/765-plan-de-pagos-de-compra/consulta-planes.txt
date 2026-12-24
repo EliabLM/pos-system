@@ -1,0 +1,8 @@
+Consulta: SELECT purchase_number, total, plan_frequency, plan_installment, plan_first_date, plan_set_at IS NOT NULL AS con_fecha_del_plan FROM purchases WHERE plan_frequency IS NOT NULL ORDER BY purchase_number
+
+  purchase_number   |   total    | plan_frequency | plan_installment | plan_first_date | con_fecha_del_plan 
+--------------------+------------+----------------+------------------+-----------------+--------------------
+ COMP-20261224-0003 |  640000.00 | MONTHLY        |        320000.00 | 2027-01-05      | t
+ COMP-20261224-0004 | 3400000.00 | WEEKLY         |        600000.00 | 2026-12-19      | t
+(2 rows)
+
