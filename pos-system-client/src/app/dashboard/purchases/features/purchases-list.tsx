@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { IconPlus } from "@tabler/icons-react"
 import { usePurchases } from "@/hooks/usePurchases"
+import { cn } from "@/lib/utils"
+import { LIST_FILTERS, listQueryOf, type PurchaseListFilter } from "./purchase-payments"
 import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import DataTable from "./data-table"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
@@ -14,7 +16,8 @@ import { ReceivedPurchaseDialog } from "./below-cost-received"
 export default function PurchasesList() {
   const router = useRouter()
 
-  const { data: purchasesData, isLoading, isFetching } = usePurchases()
+  const [filter, setFilter] = useState<PurchaseListFilter>("all")
+  const { data: purchasesData, isLoading, isFetching } = usePurchases(listQueryOf(filter))
 
   const purchases = purchasesData?.purchases || []
   const [receivingId, setReceivingId] = useState<string | null>(null)
@@ -28,16 +31,30 @@ export default function PurchasesList() {
             <div>
               <CardTitle>Compras</CardTitle>
               <CardDescription>
-                Gestiona las órdenes de compra de tu organización
+                Compras a proveedores y su recepción
               </CardDescription>
             </div>
             <Button onClick={() => router.push("/dashboard/purchases/new")}>
               <IconPlus className="mr-2 h-4 w-4" />
-              Crear nueva compra
+              Nueva compra
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar compras">
+            {LIST_FILTERS.map((option) => (
+              <Button
+                key={option.value}
+                size="sm"
+                variant={filter === option.value ? "default" : "outline"}
+                aria-pressed={filter === option.value}
+                className={cn(filter === option.value && "pointer-events-none")}
+                onClick={() => setFilter(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
           <DataTable
             data={purchases}
             loading={isLoading}

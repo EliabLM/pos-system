@@ -1,0 +1,264 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { IconLoader2, IconPlus } from "@tabler/icons-react"
+import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { usePurchaseById, type PurchaseDetail } from "@/hooks/usePurchases"
+import { formatBusinessDateTime } from "@/lib/date-utils"
+import { cn } from "@/lib/utils"
+import { ReceivedPurchaseDialog } from "./below-cost-received"
+import CancelBlockedDialog from "./cancel-blocked-dialog"
+import { formatPurchaseMoney, payableNow, purchaseStateOf } from "./purchase-payments"
+import ReceivePurchaseDialog from "./receive-purchase-dialog"
+import RecordPaymentDialog from "./record-payment-dialog"
+import { useCancelPurchaseFlow } from "./use-cancel-purchase-flow"
+
+const day = (value: string) =>
+  formatBusinessDateTime(value, "shortDay").replace(/\./g, "").replace(/ de /g, " ").replace(/^0/, "")
+const dayAndTime = (value: string) => `${day(value)}, ${formatBusinessDateTime(value, "time")}`
+
+function Row({ label, value, strong, className }: { label: string; value: React.ReactNode; strong?: boolean; className?: string }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-4 border-b py-2.5 text-sm last:border-b-0", className)}>
+      <span className={strong ? "text-base font-semibold" : "text-muted-foreground"}>{label}</span>
+      <span className={cn("text-right tabular-nums", strong ? "text-base font-semibold" : "font-medium")}>{value}</span>
+    </div>
+  )
+}
+
+function StateBadge({ purchase }: { purchase: PurchaseDetail }) {
+  const state = purchaseStateOf(purchase)
+  return (
+    <Badge variant="outline" className={state.className}>
+      {state.label}
+    </Badge>
+  )
+}
+
+function PaymentsCard({ purchase, onRecord }: { purchase: PurchaseDetail; onRecord: () => void }) {
+  const advance = purchase.status === "PENDING"
+  const payable = payableNow(purchase)
+  const untracked = purchase.paymentStatus === "NO_PAYMENT_DATA"
+  return (
+    <Card>
+      <CardHeader className="flex flex-col items-start justify-between gap-4 space-y-0 sm:flex-row">
+        <div className="space-y-1">
+          <CardTitle>{advance ? "Anticipos" : "Pagos"}</CardTitle>
+          {advance && (
+            <CardDescription>Pagos antes de recibirla. Al recibirla, el saldo ya los descuenta.</CardDescription>
+          )}
+          {untracked && (
+            <CardDescription>
+              Se recibió antes de registrar pagos en POS: no tiene datos de pago y no suma a lo que debes.
+            </CardDescription>
+          )}
+        </div>
+        {payable !== null && payable > 0 && (
+          <Button variant={advance ? "outline" : "default"} onClick={onRecord} className="shrink-0">
+            <IconPlus className="h-4 w-4" />
+            {advance ? "Registrar anticipo" : "Registrar pago"}
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        {purchase.payments.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">
+            {advance ? "Todavía no hay anticipos." : "Todavía no hay pagos."}
+          </p>
+        ) : (
+          <div className="text-sm">
+            <div className="hidden grid-cols-[7rem_1fr_1fr_8rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+              <span>Fecha</span>
+              <span>Medio de pago</span>
+              <span>Nota</span>
+              <span className="text-right">Monto</span>
+            </div>
+            {purchase.payments.map((payment) => (
+              <div
+                key={payment.id}
+                data-testid="supplier-payment"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[7rem_1fr_1fr_8rem] md:items-center"
+              >
+                <span className="md:order-none">{day(payment.paymentDate)}</span>
+                <span className="text-right font-medium tabular-nums md:order-last">{formatPurchaseMoney(payment.amount)}</span>
+                <span className="text-muted-foreground md:text-foreground">{payment.paymentMethod.name}</span>
+                <span className="col-span-2 break-words text-muted-foreground md:col-span-1">{payment.notes ?? ""}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function ItemsCard({ purchase }: { purchase: PurchaseDetail }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Productos</CardTitle>
+      </CardHeader>
+      <CardContent className="text-sm">
+        {purchase.purchaseItems.map((item) => (
+          <div key={item.id} className="flex items-start justify-between gap-4 border-b py-2.5 last:border-b-0">
+            <div className="min-w-0">
+              <p className="break-words font-medium">{item.product.name}</p>
+              <p className="text-muted-foreground">
+                {item.quantity} × {formatPurchaseMoney(item.unitPrice)}
+              </p>
+            </div>
+            <span className="tabular-nums">{formatPurchaseMoney(item.quantity * item.unitPrice)}</span>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
+function SummaryCards({ purchase }: { purchase: PurchaseDetail }) {
+  const units = purchase.purchaseItems.reduce((sum, item) => sum + item.quantity, 0)
+  const compra = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Compra</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Row label="Estado" value={<StateBadge purchase={purchase} />} />
+        {purchase.status === "PENDING" && (
+          <>
+            <Row label="Total" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
+            <Row label="Anticipos" value={formatPurchaseMoney(purchase.paid)} />
+            <Row
+              label="Faltará al recibirla"
+              value={formatPurchaseMoney(payableNow(purchase) ?? 0)}
+              className="[&>span:last-child]:font-semibold"
+            />
+            <p className="pt-3 text-sm text-muted-foreground">
+              Una compra pendiente no cuenta como deuda: todavía la puedes cancelar.
+            </p>
+          </>
+        )}
+        {purchase.status !== "PENDING" && (
+          <>
+            <Row label="Proveedor" value={purchase.supplier.name} />
+            <Row label="Fecha" value={dayAndTime(purchase.purchaseDate)} />
+            <Row label="Productos" value={`${purchase.purchaseItems.length} · ${units.toLocaleString("es-CO")} unidades`} />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  )
+  if (purchase.status !== "RECEIVED") return compra
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>Saldo</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Row label="Total" value={formatPurchaseMoney(purchase.total)} className="[&>span:last-child]:font-semibold" />
+          <Row label="Pagado" value={formatPurchaseMoney(purchase.paid)} />
+          {purchase.paymentStatus === "NO_PAYMENT_DATA" ? (
+            <Row label="Saldo por pagar" value="Sin datos de pago" strong />
+          ) : (
+            <Row
+              label="Saldo por pagar"
+              value={
+                <span data-testid="purchase-balance" className={purchase.balance === 0 ? "text-green-600 dark:text-green-400" : undefined}>
+                  {formatPurchaseMoney(purchase.balance)}
+                </span>
+              }
+              strong
+            />
+          )}
+        </CardContent>
+      </Card>
+      {compra}
+    </>
+  )
+}
+
+export default function PurchaseDetailView({ id }: { id: string }) {
+  const { data: purchase, isLoading, error } = usePurchaseById(id)
+  const [recording, setRecording] = useState(false)
+  const [receiving, setReceiving] = useState(false)
+  const [belowCost, setBelowCost] = useState<ReceivedBelowCostProduct[]>([])
+  const cancelFlow = useCancelPurchaseFlow()
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <IconLoader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+  if (!purchase) {
+    return (
+      <div className="space-y-4 p-4 md:p-8">
+        <p className="text-muted-foreground">{error?.message ?? "Compra no encontrada"}</p>
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/purchases">Volver a Compras</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  const subtitle =
+    purchase.status === "RECEIVED" && purchase.receivedDate
+      ? `recibida el ${day(purchase.receivedDate)}`
+      : purchase.status === "CANCELLED"
+        ? `cancelada · ${day(purchase.purchaseDate)}`
+        : day(purchase.purchaseDate)
+
+  return (
+    <div className="space-y-6 p-4 md:p-8 md:pt-6">
+      <nav className="text-sm text-muted-foreground" aria-label="Ruta">
+        <Link href="/dashboard/purchases" className="hover:text-foreground">
+          Compras
+        </Link>
+        <span className="mx-2">/</span>
+        <span className="text-foreground">{purchase.purchaseNumber}</span>
+      </nav>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold md:text-3xl">Compra {purchase.purchaseNumber}</h1>
+          <p className="text-sm text-muted-foreground">
+            {purchase.supplier.name} · {subtitle}
+          </p>
+        </div>
+        {purchase.status === "PENDING" && (
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={cancelFlow.cancelling} onClick={() => cancelFlow.start(purchase)}>
+              Cancelar compra
+            </Button>
+            <Button onClick={() => setReceiving(true)}>Recibir</Button>
+          </div>
+        )}
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+          <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} />
+          <ItemsCard purchase={purchase} />
+        </div>
+        <div className="space-y-6">
+          <SummaryCards purchase={purchase} />
+        </div>
+      </div>
+      <RecordPaymentDialog purchase={purchase} open={recording} onOpenChange={setRecording} />
+      {receiving && (
+        <ReceivePurchaseDialog
+          purchaseId={purchase.id}
+          open
+          onOpenChange={(open) => !open && setReceiving(false)}
+          onReceived={setBelowCost}
+        />
+      )}
+      {belowCost.length > 0 && <ReceivedPurchaseDialog belowCost={belowCost} onClose={() => setBelowCost([])} />}
+      <CancelBlockedDialog purchase={cancelFlow.blocked} onClose={cancelFlow.closeBlocked} />
+    </div>
+  )
+}
