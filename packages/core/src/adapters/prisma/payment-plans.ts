@@ -41,10 +41,10 @@ function installmentOf(input: NewPaymentPlan): number | null {
   const amount = input.installmentAmount;
   if (amount === null || amount === undefined) throw new RuleError('INVALID', INSTALLMENT_REQUIRED_MESSAGE);
   if (!Number.isFinite(amount) || amount <= 0) throw new RuleError('INVALID', INSTALLMENT_AMOUNT_MESSAGE);
-  const cents = Math.round(amount * 100);
-  if (Math.abs(cents - amount * 100) > 1e-6) throw new RuleError('INVALID', INSTALLMENT_DECIMALS_MESSAGE);
-  if (cents > MAX_CENTS) throw new RuleError('INVALID', INSTALLMENT_AMOUNT_MESSAGE);
-  return cents / 100;
+  if (amount > MAX_CENTS / 100) throw new RuleError('INVALID', INSTALLMENT_AMOUNT_MESSAGE);
+  const fixed = amount.toFixed(2);
+  if (Number(fixed) !== amount) throw new RuleError('INVALID', INSTALLMENT_DECIMALS_MESSAGE);
+  return amount;
 }
 
 interface LockedPurchase {

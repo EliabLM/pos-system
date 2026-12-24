@@ -203,6 +203,15 @@ describe('plan de pagos de una compra por HTTP', () => {
     ]);
   });
 
+  it('una cuota de miles de millones con centavos se acepta exacta', async () => {
+    const id = await receivedPurchase(9_500_000_000);
+
+    const res = await setPlan(id, weekly(daysFromToday(1), 9_000_000_000.12));
+
+    expect(res.status).toBe(200);
+    expect(res.body.installments.map((row: { amount: number }) => row.amount)).toEqual([9_000_000_000.12, 499_999_999.88]);
+  });
+
   it('quincenal son 15 días', async () => {
     const id = await receivedPurchase(1_500_000);
 
