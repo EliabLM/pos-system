@@ -44,6 +44,22 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
+test('P0 — el propietario descarga sus cuentas por pagar en Excel', async ({ page }) => {
+  if (!business) throw new Error('falta el negocio de la prueba');
+  await loginUI(page, business.owner);
+
+  await page.getByRole('link', { name: 'Cuentas por pagar' }).click();
+  await expect(page.getByTestId('payable-supplier')).toHaveCount(2);
+
+  const download = page.waitForEvent('download');
+  await page.getByTestId('payable-excel').click();
+  const file = await download;
+
+  expect(file.suggestedFilename()).toMatch(/^cuentas-por-pagar-\d{2}-[a-z]{3}-\d{4}\.xlsx$/);
+  await expect(page.getByText('una fila por compra o saldo inicial con saldo')).toBeVisible();
+  await expect(page.getByTestId('payable-excel')).toBeEnabled();
+});
+
 test('P0 — el propietario ve lo que debe, abre un proveedor y le paga la parte vencida', async ({ page }) => {
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);

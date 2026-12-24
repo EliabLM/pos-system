@@ -13,6 +13,7 @@ const NUMBER_FORMATS: Record<CellFormat, string | null> = {
   perMonth: '0.00" compras/mes"',
   ml: '0"ml"',
   alcohol: '0.##"%"',
+  date: 'dd/mm/yyyy',
 };
 
 const MAX_WIDTH = 50;
@@ -45,13 +46,13 @@ export async function buildWorkbook(report: ReportSheet, generatedAt: Date): Pro
     const added = worksheet.addRow(report.keys.map((key) => row[key] ?? null));
     report.keys.forEach((key, index) => {
       const format = NUMBER_FORMATS[report.formats[key] ?? 'text'];
-      if (format && typeof row[key] === 'number') added.getCell(index + 1).numFmt = format;
+      if (format && (typeof row[key] === 'number' || row[key] instanceof Date)) added.getCell(index + 1).numFmt = format;
     });
   }
 
   report.keys.forEach((key, index) => {
     const column = worksheet.getColumn(index + 1);
-    const widest = report.rows.reduce((width, row) => Math.max(width, String(row[key] ?? '').length), headers[index]!.length);
+    const widest = report.rows.reduce((width, row) => Math.max(width, (row[key] instanceof Date ? 10 : String(row[key] ?? '').length)), headers[index]!.length);
     column.width = Math.min(widest + 2, MAX_WIDTH);
   });
 

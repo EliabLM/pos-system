@@ -1,5 +1,6 @@
 import type { Prisma } from '@pos/core/prisma/client';
 import type { Actor } from '@pos/core/actor-error';
+import { getPayableDebtRows } from '@pos/core/accounts-payable';
 import { getBusinessType } from '@pos/core/business-config';
 import { getCustomerActivityReport, getCustomerSegmentsReport, getTopCustomersReport } from '@pos/core/customer-reports';
 import { getCashFlowReport, getProfitabilityReport, getProfitLossReport } from '@pos/core/financial-reports';
@@ -20,9 +21,9 @@ import {
 } from '@pos/core/sales-reports';
 import { toBusinessDay } from '@pos/core/business-day';
 
-export type Cell = string | number | null;
+export type Cell = string | number | Date | null;
 export type SheetRow = Record<string, Cell>;
-export type CellFormat = 'text' | 'cop' | 'pct' | 'int' | 'qty' | 'dec' | 'perMonth' | 'ml' | 'alcohol';
+export type CellFormat = 'text' | 'cop' | 'pct' | 'int' | 'qty' | 'dec' | 'perMonth' | 'ml' | 'alcohol' | 'date';
 type ColumnGroup = keyof typeof REPORT_COLUMNS;
 
 export interface ReportSheet {
@@ -419,5 +420,50 @@ export async function customersRetention({ tx, actor }: SheetContext, range: Rep
       promedio_gastado: segment.averageSpent,
       dias_ultima_compra: segment.daysSinceLastPurchase ?? 'N/A',
     })),
+  });
+}
+
+const calendarDay = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+
+const sumOf = (values: number[]): number => values.reduce((sum, value) => sum + Math.round(value * 100), 0) / 100;
+
+export async function payablesDebts({ tx, actor }: SheetContext, now: Date = new Date()) {
+  const { summary, rows } = await getPayableDebtRows(tx, actor, now);
+  return sheet('payables.debts', 'accountsPayable', {
+    sheetName: 'Cuentas por pagar',
+    fileSlug: 'cuentas-por-pagar',
+    formats: {
+      fecha: 'date',
+      total: 'cop',
+      pagado: 'cop',
+      rebajas: 'cop',
+      saldo: 'cop',
+      vencido: 'cop',
+      proxima_fecha: 'date',
+    },
+    rows: [
+      ...rows.map((row) => ({
+        proveedor: row.supplier.name,
+        numero: row.kind === 'OPENING_BALANCE' ? 'Saldo inicial' : row.purchaseNumber,
+        fecha: calendarDay(row.date),
+        total: row.total,
+        pagado: row.paid,
+        rebajas: row.discounted,
+        saldo: row.balance,
+        vencido: row.overdue,
+        proxima_fecha: row.nextDueDate ? calendarDay(row.nextDueDate) : null,
+      })),
+      {
+        proveedor: 'Total',
+        numero: null,
+        fecha: null,
+        total: sumOf(rows.map((row) => row.total)),
+        pagado: sumOf(rows.map((row) => row.paid)),
+        rebajas: sumOf(rows.map((row) => row.discounted)),
+        saldo: summary.total,
+        vencido: summary.overdue,
+        proxima_fecha: null,
+      },
+    ],
   });
 }

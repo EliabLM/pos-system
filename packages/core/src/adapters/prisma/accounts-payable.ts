@@ -27,13 +27,33 @@ const PAYABLE_SELECT = {
   discounts: { where: { isDeleted: false }, select: { amount: true } },
 } satisfies Prisma.PurchaseSelect;
 
-const debtSelect = { supplier: { select: SUPPLIER_SELECT }, ...PAYABLE_SELECT } satisfies Prisma.PurchaseSelect;
+const debtSelect = {
+  supplier: { select: SUPPLIER_SELECT },
+  purchaseNumber: true,
+  kind: true,
+  purchaseDate: true,
+  ...PAYABLE_SELECT,
+} satisfies Prisma.PurchaseSelect;
 
 type Db = Pick<PrismaClient, 'purchase' | 'supplier'>;
+
+export interface PayableDebtRow {
+  supplier: PayableDebt['supplier'];
+  purchaseNumber: string;
+  kind: 'PURCHASE' | 'OPENING_BALANCE';
+  date: string;
+  total: number;
+  paid: number;
+  discounted: number;
+  balance: number;
+  overdue: number;
+  nextDueDate: string | null;
+}
 
 export interface AccountsPayable {
   summary: AccountsPayableSummary;
   suppliers: SupplierBalance[];
+  rows: PayableDebtRow[];
 }
 
 async function loadAccountsPayable(db: Db, actor: Actor, now: Date): Promise<AccountsPayable> {
@@ -46,7 +66,44 @@ async function loadAccountsPayable(db: Db, actor: Actor, now: Date): Promise<Acc
     supplier: purchase.supplier,
     payable: purchasePayable(purchase, now),
   }));
-  return accountsPayableOf(debts, now);
+  const figures = accountsPayableOf(debts, now);
+  const order = new Map(figures.suppliers.map((row, index) => [row.supplier.id, index]));
+  const rows = purchases
+    .flatMap((purchase, index): PayableDebtRow[] => {
+      const { payable } = debts[index]!;
+      if (payable.paymentStatus !== 'OWING' || payable.balance <= 0) return [];
+      return [
+        {
+          supplier: purchase.supplier,
+          purchaseNumber: purchase.purchaseNumber,
+          kind: purchase.kind,
+          date: businessDayKey(purchase.purchaseDate),
+          total: Number(purchase.total),
+          paid: payable.paid,
+          discounted: payable.discounted,
+          balance: payable.balance,
+          overdue: payable.overdue,
+          nextDueDate: payable.nextInstallment?.dueDate ?? null,
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        order.get(a.supplier.id)! - order.get(b.supplier.id)! ||
+        Number(b.overdue > 0) - Number(a.overdue > 0) ||
+        a.date.localeCompare(b.date) ||
+        a.purchaseNumber.localeCompare(b.purchaseNumber),
+    );
+  return { ...figures, rows };
+}
+
+export async function getPayableDebtRows(
+  db: Db,
+  actor: Actor,
+  now: Date = new Date(),
+): Promise<{ summary: AccountsPayableSummary; rows: PayableDebtRow[] }> {
+  const { summary, rows } = await loadAccountsPayable(db, actor, now);
+  return { summary, rows };
 }
 
 export async function getAccountsPayableSummary(

@@ -152,7 +152,7 @@ Lo que el negocio les debe a sus proveedores por mercancía: la suma de los sald
 _Evitar_: deudas (son los préstamos del negocio), cartera
 
 **Vencido y próximos 7 días**:
-En Cuentas por pagar, lo **vencido** es la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia; lo de **próximos 7 días**, lo que falta de las cuotas con vencimiento desde hoy hasta siete días después, ambos incluidos, sin lo vencido. Ninguna de las dos cifras incluye compras pendientes ni «Sin datos de pago».
+En Cuentas por pagar, lo **vencido** es la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia; lo de **próximos 7 días**, lo que falta de las cuotas con vencimiento desde hoy hasta siete días después, ambos incluidos, sin lo vencido. Ninguna de las dos cifras incluye compras pendientes ni «Sin datos de pago». El Excel de Cuentas por pagar trae una fila por compra recibida o saldo inicial con saldo y una fila Total con las mismas cifras de la pantalla.
 
 **Saldo por pagar**:
 Lo que falta por pagar de una compra recibida o de un saldo inicial: su total menos sus pagos y sus rebajas. El de un proveedor es la suma de los suyos; no hay cuenta corriente aparte. Una compra pendiente no debe nada todavía.

@@ -134,6 +134,16 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Cancelar con anticipos:** «Todavía no se puede cancelar» explica que primero hay que borrarlos; la API responde además 409 si se intenta.
 - **Pruebas:** lógica en vitest (`purchase-payments.test.ts`, `payment-plan.test.ts`, `purchase-discounts.test.ts`) y pantallas con la API simulada (`purchase-payables.test.tsx`), con el ejemplo de la compra de $ 3.400.000.
 
+## Descargar Cuentas por pagar en Excel (#772)
+
+- **API:** `GET /api/v1/accounts-payable/export` (solo propietario; el administrador recibe 403, sin sesión 401) devuelve el `.xlsx` armado en el servidor ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-servidor.md)) y deja `report.exported` en la Bitácora en la misma operación, con el reporte `payables.debts` y sin filtros; si el registro falla, no hay archivo. El archivo se llama `cuentas-por-pagar-24-dic-2026.xlsx` (día de Colombia). La app usa el mismo archivo (#777).
+- **Filas:** una por compra recibida o saldo inicial con saldo (las pendientes, las «Sin datos de pago», las pagadas y las canceladas no salen; el proveedor desactivado sí). Orden de la pantalla: primero el proveedor con algo vencido, y dentro de él lo vencido y lo más viejo. Columnas: Proveedor, Número («Saldo inicial» en un saldo inicial), Fecha, Total, Pagado, Rebajas, Saldo, Vencido y Próxima fecha. Los montos son números con formato `$ #,##0` y las dos fechas son fechas de Excel (`dd/mm/aaaa`).
+- **Fila Total:** como en los demás reportes, cierra con «Total». Saldo y Vencido son las cifras de la pantalla (`getAccountsPayableSummary`); Total, Pagado y Rebajas son la suma de las filas. La prueba de paridad compara la fila Total y la suma de las filas con `GET /accounts-payable`.
+- **Una sola cuenta:** `getPayableDebtRows` de `@pos/core/accounts-payable` sale de la misma carga que la pantalla (`purchasePayable` y `accountsPayableOf`, [ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)); no repite ninguna fórmula.
+- **Web:** en Cuentas por pagar, el botón «Descargar Excel» (sale cuando hay saldo) pasa a «Preparando Excel…» con un indicador mientras la API arma el archivo, y al terminar avisa «Se descargó cuentas-por-pagar-24-dic-2026.xlsx: una fila por compra o saldo inicial con saldo.».
+- **Pruebas:** `accounts-payable-excel.db.test.ts` contra Postgres (cifras exactas, tipos de celda, paridad, otra organización, Bitácora, 403 y 401, sin deudas) y un P0 de la web que descarga el archivo.
+- **Falta:** compartir el Excel desde la app (#777).
+
 ## Lo que falta del spec
 
-Pago repartido (#769), Excel (#772), Panel (#773) y la app (con el diálogo de recibir en #776, Cuentas por pagar y la ficha del proveedor en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).
+Pago repartido (#769), compartir el Excel desde la app (#777), Panel (#773) y la app (con el diálogo de recibir en #776, Cuentas por pagar y la ficha del proveedor en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).

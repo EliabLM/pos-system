@@ -84,7 +84,7 @@ describe('la Bitácora describe en español cada código (#602)', () => {
       expect(describeWith('auth.login_failed', {}, { reason })).toBe(label);
     }
     expect(describeWith('auth.login_failed', {}, { reason: 'OTRO' })).toBe('Intento fallido');
-    expect(EXCEL_REPORT_CODES).toHaveLength(15);
+    expect(EXCEL_REPORT_CODES).toHaveLength(16);
     for (const report of EXCEL_REPORT_CODES) {
       const label = EXCEL_REPORTS[report].label;
       expect(label).not.toBe(report);

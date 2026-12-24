@@ -2306,6 +2306,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de cuentas por pagar: una fila por compra o saldo inicial con saldo, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403 */
+        get: operations["exportAccountsPayable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4365,7 +4382,7 @@ export interface components {
              * @description El reporte que se exporta a Excel
              * @enum {string}
              */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -4392,7 +4409,7 @@ export interface components {
         };
         ReportExport: {
             /** @enum {string} */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -19018,6 +19035,71 @@ export interface operations {
             };
             /** @description Datos inválidos */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportAccountsPayable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de cuentas por pagar: una fila por compra o saldo inicial con saldo, con las mismas cifras de la pantalla */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

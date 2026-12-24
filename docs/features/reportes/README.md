@@ -24,7 +24,7 @@ servidor y la web lo descarga ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-
 
 ## Exportar a Excel deja su registro (#601)
 
-Cada exportación a Excel de uno de los 15 reportes que la tienen queda en la
+Cada exportación a Excel de uno de los reportes que la tienen queda en la
 [Bitácora](../auditoria/README.md) como `report.exported`, con el reporte y sus filtros
 (`from`, `to`, `storeId` y, en el detallado, `period`). El archivo se arma solo si el
 registro se confirma. Desde #631 el endpoint `/export` de cada reporte registra y arma el
@@ -32,7 +32,9 @@ archivo en la misma operación (por `exportReport` de `@pos/core/report-exports`
 lo descarga sin registrar aparte (#678), y si el registro falla, avisa y no hay archivo.
 `POST /api/v1/reports/exports` (con `Idempotency-Key`) queda para quien arma el archivo
 por su cuenta. Los códigos de los reportes están en
-`@pos/core/report-export`.
+`@pos/core/report-export`. Desde #772 hay un código más, `payables.debts` (Cuentas por
+pagar, sin rango de fechas), con su ruta `GET /api/v1/accounts-payable/export`: ver
+[Cuentas por pagar](../cuentas-por-pagar/README.md).
 
 ## El Excel que arma la API (#631)
 

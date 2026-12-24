@@ -3,12 +3,12 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { IconCheck, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { IconCheck, IconChevronRight, IconFileTypeXls, IconLoader2, IconPlus } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAccountsPayableSummary, useSuppliersWithBalance } from "@/hooks/useAccountsPayable"
+import { useAccountsPayableExcel, useAccountsPayableSummary, useSuppliersWithBalance } from "@/hooks/useAccountsPayable"
 import { cn } from "@/lib/utils"
 import { formatPurchaseMoney } from "../../purchases/features/purchase-payments"
 import { countText, nextDueText, upcomingText } from "./accounts-payable"
@@ -90,6 +90,7 @@ export default function AccountsPayableScreen() {
   const [annotating, setAnnotating] = useState(false)
   const summary = useAccountsPayableSummary()
   const page = useSuppliersWithBalance(cursors[cursors.length - 1])
+  const excel = useAccountsPayableExcel()
 
   const loading = summary.isLoading || (page.isLoading && !page.data)
   const failed = summary.isError || page.isError
@@ -106,10 +107,28 @@ export default function AccountsPayableScreen() {
             Lo que les debes a tus proveedores. Los pagos no tocan la caja ni el turno.
           </p>
         </div>
-        <Button variant="outline" className="shrink-0 self-start" onClick={() => setAnnotating(true)}>
-          <IconPlus className="h-4 w-4" />
-          Anotar saldo inicial
-        </Button>
+        <div className="flex shrink-0 flex-wrap gap-2 self-start">
+          {!loading && !failed && data && data.suppliers > 0 && (
+            <Button
+              variant="outline"
+              data-testid="payable-excel"
+              disabled={excel.isDownloading}
+              aria-busy={excel.isDownloading}
+              onClick={() => void excel.download()}
+            >
+              {excel.isDownloading ? (
+                <IconLoader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconFileTypeXls className="h-4 w-4" aria-hidden="true" />
+              )}
+              {excel.isDownloading ? "Preparando Excel…" : "Descargar Excel"}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setAnnotating(true)}>
+            <IconPlus className="h-4 w-4" />
+            Anotar saldo inicial
+          </Button>
+        </div>
       </div>
 
       {loading ? (

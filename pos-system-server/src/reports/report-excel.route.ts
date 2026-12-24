@@ -1,5 +1,5 @@
 import { fromNodeHeaders } from 'better-auth/node';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { toBusinessDay } from '@pos/core/business-day';
 import { prisma } from '@pos/core/db';
@@ -21,6 +21,7 @@ import {
   inventoryRotation,
   inventoryStockStatus,
   inventoryValuation,
+  payablesDebts,
   salesByCategory,
   salesByPaymentMethod,
   salesByProduct,
@@ -47,6 +48,8 @@ interface ExportDefinition<Parsed extends Query> {
   query: z.ZodObject;
   parse: (input: unknown) => Parsed;
   sheet: (context: SheetContext, query: Parsed) => Promise<ReportSheet>;
+  tag?: string;
+  fileSuffix?: () => string;
 }
 
 const FILTER_KEYS = ['from', 'to', 'storeId', 'period', 'categoryId', 'brandId', 'productId', 'paymentMethodId'] as const;
@@ -63,9 +66,16 @@ const filtersOf = (query: Query): ReportExportFilters => {
   return filters as ReportExportFilters;
 };
 
-const fileNameOf = (slug: string, query: Query): string => {
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+const dayInWords = (): string => {
+  const [year, month, day] = toBusinessDay(new Date()).split('-');
+  return `${day}-${MONTHS[Number(month) - 1]}-${year}`;
+};
+
+const fileNameOf = (slug: string, query: Query, fileSuffix?: () => string): string => {
   const { from, to } = query;
-  const suffix = typeof from === 'string' && typeof to === 'string' ? `${from}_${to}` : toBusinessDay(new Date());
+  const suffix = fileSuffix ? fileSuffix() : typeof from === 'string' && typeof to === 'string' ? `${from}_${to}` : toBusinessDay(new Date());
   return `${slug}-${suffix}.xlsx`;
 };
 
@@ -79,7 +89,7 @@ export const createReportExcelRoutes = (actors: ActorResolver) => {
       method: 'get',
       path: definition.path,
       operationId: definition.operationId,
-      tag: TAG,
+      tag: definition.tag ?? TAG,
       summary: `El Excel de ${definition.what}, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. ${AUDITED}. ${OWNER_ONLY}`,
       access: 'session',
       query: definition.query,
@@ -106,7 +116,7 @@ export const createReportExcelRoutes = (actors: ActorResolver) => {
         body: file,
         headers: {
           'content-type': XLSX_MEDIA_TYPE,
-          'content-disposition': `attachment; filename="${fileNameOf(slug, query)}"`,
+          'content-disposition': `attachment; filename="${fileNameOf(slug, query, definition.fileSuffix)}"`,
         },
       };
     });
@@ -251,6 +261,17 @@ export const createReportExcelRoutes = (actors: ActorResolver) => {
       query: customerQuery,
       parse: ranged(customerQuery) as (input: unknown) => Range,
       sheet: (context, query) => customersRetention(context, rangeOf(query)),
+    }),
+    define({
+      report: 'payables.debts',
+      path: '/accounts-payable/export',
+      operationId: 'exportAccountsPayable',
+      what: 'cuentas por pagar: una fila por compra o saldo inicial con saldo, con las mismas cifras de la pantalla',
+      tag: 'Cuentas por pagar',
+      fileSuffix: dayInWords,
+      query: z.object({}),
+      parse: plain(z.object({})),
+      sheet: (context) => payablesDebts(context),
     }),
   ];
 };
