@@ -1,4 +1,4 @@
-import type { Purchase } from '@pos/dto-types';
+import type { Purchase, SupplierDiscount, SupplierPayment } from '@pos/dto-types';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -6,16 +6,20 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { announce, Notice } from '@/features/expenses/notice';
 import { failureOf } from '@/features/shift/failure';
-import { money } from '@/features/shift/format';
-import { Row } from '@/features/shift/row';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
+import { CancelBlockedSheet } from './cancel-blocked';
 import { CancelPurchaseSheet } from './cancel-purchase';
 import { ReceivedBelowCost } from './below-cost-received';
+import { DeleteDiscountSheet, DeletePaymentSheet } from './delete-sheets';
+import { DiscountSheet } from './discount-sheet';
 import { NewStock } from './new-stock';
+import { PaymentSheet } from './payment-sheet';
+import { PlanSheet } from './plan-sheet';
+import { ItemsCard, DiscountsCard, PaymentsCard, PlanCard, StateCard } from './purchase-cards';
+import { payableNow } from './purchase-payments';
 import { ReceivePurchase } from './receive-purchase';
-import { purchaseDay, STATUS_LABELS, StatusBadge } from './status';
 import { useCancelPurchase } from './use-change-purchases';
 import { usePurchase } from './use-purchases';
 import { useReceivePurchase } from './use-receive-purchase';
@@ -60,12 +64,27 @@ interface DetailProps {
   warning: string | undefined;
 }
 
+type Sheet =
+  | { kind: 'payment'; payment?: SupplierPayment }
+  | { kind: 'deletePayment'; payment: SupplierPayment }
+  | { kind: 'discount'; discount?: SupplierDiscount }
+  | { kind: 'deleteDiscount'; discount: SupplierDiscount }
+  | { kind: 'plan' }
+  | { kind: 'cancel' }
+  | { kind: 'blocked' };
+
 function Detail({ purchase, notice, warning }: DetailProps) {
   const colors = useColors();
   const receive = useReceivePurchase();
   const cancel = useCancelPurchase();
-  const [cancelling, setCancelling] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const products = [...new Map(purchase.items.map((item) => [item.productId, item.productName]))];
+  const close = () => setSheet(null);
+  const pending = purchase.status === 'PENDING';
+  const received = purchase.status === 'RECEIVED' && purchase.paymentStatus !== 'NO_PAYMENT_DATA';
+  const payable = payableNow(purchase) ?? 0;
+  const busy = receive.isPending || cancel.isPending;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -74,7 +93,7 @@ function Detail({ purchase, notice, warning }: DetailProps) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         {notice}
-        {warning && purchase.status === 'PENDING' && (
+        {warning && pending && (
           <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
             {warning}
           </Text>
@@ -82,15 +101,7 @@ function Detail({ purchase, notice, warning }: DetailProps) {
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Compra {purchase.purchaseNumber}
         </Text>
-        <Card>
-          <View accessible accessibilityLabel={`Estado: ${STATUS_LABELS[purchase.status]}`} style={styles.status}>
-            <Text style={{ color: colors.textMuted }}>Estado</Text>
-            <StatusBadge status={purchase.status} />
-          </View>
-          <Row label="Proveedor" value={purchase.supplier.name} />
-          <Row label="Fecha" value={purchaseDay(purchase.purchaseDate)} />
-          {purchase.notes && <Text style={{ color: colors.textMuted }}>{purchase.notes}</Text>}
-        </Card>
+        <StateCard purchase={purchase} />
         {purchase.status === 'CANCELLED' && (
           <Text style={{ color: colors.textMuted }}>Esta compra se canceló. No movió el inventario.</Text>
         )}
@@ -103,20 +114,24 @@ function Detail({ purchase, notice, warning }: DetailProps) {
           </Card>
         )}
         {receive.isSuccess && <ReceivedBelowCost items={receive.data.belowCost} />}
-        <Card>
-          {purchase.items.map((item) => (
-            <View key={item.id} style={styles.item}>
-              <View style={styles.itemText}>
-                <Text style={[styles.name, { color: colors.text }]}>{item.productName}</Text>
-                <Text style={{ color: colors.textMuted }}>
-                  {item.quantity} × {money.format(item.unitCost)}
-                </Text>
-              </View>
-              <Text style={[styles.name, { color: colors.text }]}>{money.format(item.subtotal)}</Text>
-            </View>
-          ))}
-          <Row label="Total" value={money.format(purchase.total)} />
-        </Card>
+        {purchase.status !== 'CANCELLED' && (
+          <PaymentsCard
+            purchase={purchase}
+            onEdit={(payment) => setSheet({ kind: 'payment', payment })}
+            onDelete={(payment) => setSheet({ kind: 'deletePayment', payment })}
+          />
+        )}
+        {received && (purchase.balance > 0 || purchase.plan) && (
+          <PlanCard purchase={purchase} onEdit={() => setSheet({ kind: 'plan' })} />
+        )}
+        {received && (purchase.balance > 0 || purchase.discounts.length > 0) && (
+          <DiscountsCard
+            purchase={purchase}
+            onEdit={(discount) => setSheet({ kind: 'discount', discount })}
+            onDelete={(discount) => setSheet({ kind: 'deleteDiscount', discount })}
+          />
+        )}
+        <ItemsCard purchase={purchase} />
         {receive.isError && (
           <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
             {failureOf(receive.error)}
@@ -127,28 +142,72 @@ function Detail({ purchase, notice, warning }: DetailProps) {
             {failureOf(cancel.error)}
           </Text>
         )}
-        {purchase.status === 'PENDING' && (
-          <>
-            <ReceivePurchase id={purchase.id} receive={receive} />
-            <Button
-              title="Cancelar compra"
-              variant="danger"
-              disabled={receive.isPending || cancel.isPending}
-              onPress={() => setCancelling(true)}
-            />
-          </>
-        )}
       </ScrollView>
       <Notice />
-      {cancelling && purchase.status === 'PENDING' && (
+      {(pending || (received && purchase.balance > 0)) && (
+        <View style={[styles.bar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+          {pending && asking && <ReceivePurchase id={purchase.id} receive={receive} onStop={() => setAsking(false)} />}
+          {pending && !asking && (
+            <>
+              <Button title="Recibir" disabled={busy} onPress={() => setAsking(true)} />
+              <View style={styles.pair}>
+                {payable > 0 && (
+                  <View style={styles.half}>
+                    <Button title="Anticipo" variant="outline" disabled={busy} onPress={() => setSheet({ kind: 'payment' })} />
+                  </View>
+                )}
+                <View style={styles.half}>
+                  <Button
+                    title="Cancelar compra"
+                    variant="outline"
+                    disabled={busy}
+                    onPress={() => setSheet({ kind: purchase.paid > 0 ? 'blocked' : 'cancel' })}
+                  />
+                </View>
+              </View>
+            </>
+          )}
+          {received && (
+            <View style={styles.pair}>
+              <View style={styles.half}>
+                <Button title="Rebaja" variant="outline" onPress={() => setSheet({ kind: 'discount' })} />
+              </View>
+              <View style={styles.wide}>
+                <Button title="Registrar pago" onPress={() => setSheet({ kind: 'payment' })} />
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+      {sheet?.kind === 'payment' && (
+        <PaymentSheet
+          purchase={purchase}
+          payment={sheet.payment}
+          onDelete={(payment) => setSheet({ kind: 'deletePayment', payment })}
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === 'deletePayment' && <DeletePaymentSheet purchase={purchase} payment={sheet.payment} onClose={close} />}
+      {sheet?.kind === 'discount' && (
+        <DiscountSheet
+          purchase={purchase}
+          discount={sheet.discount}
+          onDelete={(discount) => setSheet({ kind: 'deleteDiscount', discount })}
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === 'deleteDiscount' && <DeleteDiscountSheet purchase={purchase} discount={sheet.discount} onClose={close} />}
+      {sheet?.kind === 'plan' && <PlanSheet purchase={purchase} onClose={close} />}
+      {sheet?.kind === 'blocked' && <CancelBlockedSheet purchase={purchase} onClose={close} />}
+      {sheet?.kind === 'cancel' && pending && (
         <CancelPurchaseSheet
           purchase={purchase}
           loading={cancel.isPending}
-          onClose={() => setCancelling(false)}
+          onClose={close}
           onConfirm={() =>
             cancel.mutate(purchase.id, {
               onSuccess: () => announce('Compra cancelada correctamente'),
-              onSettled: () => setCancelling(false),
+              onSettled: close,
             })
           }
         />
@@ -159,12 +218,13 @@ function Detail({ purchase, notice, warning }: DetailProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  status: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },
   message: { padding: 24, gap: 16 },
   content: { padding: 16, gap: 12, width: '100%', maxWidth: 432, alignSelf: 'center' },
   title: { fontSize: 20, fontWeight: '600' },
-  item: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  itemText: { flex: 1, gap: 2 },
+  bar: { borderTopWidth: 1, padding: 16, gap: 8 },
+  pair: { flexDirection: 'row', gap: 8 },
+  half: { flex: 1 },
+  wide: { flex: 1.5 },
   name: { fontSize: 15, fontWeight: '500' },
 });

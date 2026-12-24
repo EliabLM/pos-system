@@ -8,14 +8,20 @@ export const PAGE_SIZE = 20;
 
 export type PurchaseStatus = Purchase['status'];
 
-export const usePurchases = (status: PurchaseStatus | null) =>
+export interface PurchasesQuery {
+  status?: PurchaseStatus;
+  paymentStatus?: 'OWING';
+  overdue?: 'true';
+}
+
+export const usePurchases = (filter: PurchasesQuery) =>
   useInfiniteQuery({
-    queryKey: ['purchases', 'list', status],
+    queryKey: ['purchases', 'list', filter],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/purchases', {
           params: {
-            query: { limit: PAGE_SIZE, ...(status ? { status } : {}), ...(pageParam ? { cursor: pageParam } : {}) },
+            query: { limit: PAGE_SIZE, ...filter, ...(pageParam ? { cursor: pageParam } : {}) },
           },
         }),
       ),

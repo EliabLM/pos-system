@@ -89,6 +89,7 @@ describe('cancelar una compra', () => {
     expect(api.details.get('p-Arroz')?.currentStock).toBe(3);
 
     await act(async () => router.back());
+    await press('Pendientes');
     expect(await screen.findByText('No hay compras pendientes')).toBeTruthy();
   });
 
@@ -105,11 +106,11 @@ describe('cancelar una compra', () => {
   it('si ya no está pendiente dice por qué y muestra cómo quedó', async () => {
     await openPending();
     await press('Cancelar compra');
-    api.purchases = api.purchases.map((item) => ({ ...item, status: 'RECEIVED' }));
+    api.purchases = api.purchases.map((item) => ({ ...item, status: 'RECEIVED', paymentStatus: 'OWING' }));
     await press('Sí, cancelar');
 
     expect(await screen.findByText('No se puede cancelar una compra recibida')).toBeTruthy();
-    expect(await screen.findByLabelText('Estado: Recibida')).toBeTruthy();
+    expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancelar compra' })).toBeNull();
   });
 });
@@ -117,6 +118,7 @@ describe('cancelar una compra', () => {
 describe('compras pendientes', () => {
   it('el propietario ve solo las pendientes y en una, el proveedor, los productos y el total', async () => {
     await openPurchases();
+    await press('Pendientes');
 
     const row = await screen.findByRole('button', { name: /Distribuidora Sur, \$\s?28\.000/ });
     expect(screen.queryByText(/Molinos del Valle/)).toBeNull();
@@ -150,13 +152,14 @@ describe('recibir una compra', () => {
     expect(api.receiveRequests).toEqual([]);
     await press('Sí, recibir');
 
-    expect(await screen.findByLabelText('Estado: Recibida')).toBeTruthy();
+    expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
     expect(await screen.findByLabelText('Arroz, stock nuevo: 13')).toBeTruthy();
     expect(await screen.findByLabelText('Panela, stock nuevo: 4')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Recibir' })).toBeNull();
     expect(api.receiveRequests).toEqual([{ id: 'pu-COMP-20261210-0002', key: KEY }]);
 
     await act(async () => router.back());
+    await press('Pendientes');
     expect(await screen.findByText('No hay compras pendientes')).toBeTruthy();
   });
 
@@ -191,7 +194,7 @@ describe('recibir una compra', () => {
     await press('Recibir');
     await press('Reintentar');
 
-    expect(await screen.findByLabelText('Estado: Recibida')).toBeTruthy();
+    expect(await screen.findByLabelText('Estado: Con saldo')).toBeTruthy();
     expect(api.sentKeys).toHaveLength(2);
     expect(api.sentKeys[1]).toBe(api.sentKeys[0]);
   });

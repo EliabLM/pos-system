@@ -17,7 +17,7 @@ async function receive() {
   await screen.findByRole('header', { name: 'Compra COMP-20261210-0002' });
   await press('Recibir');
   await press('Sí, recibir');
-  await screen.findByLabelText('Estado: Recibida');
+  await screen.findByLabelText('Estado: Con saldo');
 }
 
 beforeEach(async () => {
