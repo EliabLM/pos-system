@@ -3921,6 +3921,8 @@ export interface components {
             upcoming: {
                 /** @description Lo que vence entre `from` y `to`, sin lo vencido */
                 amount: number;
+                /** @description Cuántas cuotas suman ese monto */
+                count: number;
                 /**
                  * Format: date
                  * @description Hoy en Colombia (AAAA-MM-DD)

@@ -60,6 +60,22 @@ test('P0 — el propietario descarga sus cuentas por pagar en Excel', async ({ p
   await expect(page.getByTestId('payable-excel')).toBeEnabled();
 });
 
+test('P0 — el Panel muestra la tarjeta con las cifras de Cuentas por pagar y la abre', async ({ page }) => {
+  if (!business) throw new Error('falta el negocio de la prueba');
+  await loginUI(page, business.owner);
+
+  const card = page.getByTestId('dashboard-accounts-payable');
+  await expect(card).toBeVisible();
+  await expect.poll(async () => pesos(await card.getByTestId('dashboard-payable-overdue').textContent())).toBe('$ 1.000.000');
+  await expect(card).toContainText('1 proveedor');
+  expect(pesos(await card.getByTestId('dashboard-payable-upcoming').textContent())).toBe('$ 500.000');
+  await expect(card).toContainText('1 cuota');
+
+  await card.getByRole('link', { name: 'Ver cuentas por pagar' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/accounts-payable$/);
+  await expect.poll(async () => pesos(await page.getByTestId('payable-overdue').textContent())).toBe('$ 1.000.000');
+});
+
 test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago entre sus compras', async ({ page }) => {
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);
@@ -107,6 +123,7 @@ test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago 
 test('P0 — el administrador no ve la entrada y la pantalla lo devuelve al panel', async ({ page }) => {
   await loginUI(page, ADMIN);
   await expect(page.getByRole('link', { name: 'Cuentas por pagar' })).toHaveCount(0);
+  await expect(page.getByTestId('dashboard-accounts-payable')).toHaveCount(0);
 
   await page.goto('/dashboard/accounts-payable');
   await expect(page).toHaveURL(/\/dashboard$/);

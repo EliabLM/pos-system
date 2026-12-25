@@ -44,6 +44,7 @@ const summarySchema = component(
     suppliers: z.int().describe('Cuántos proveedores tienen saldo'),
     upcoming: z.object({
       amount: z.number().describe('Lo que vence entre `from` y `to`, sin lo vencido'),
+      count: z.int().describe('Cuántas cuotas suman ese monto'),
       from: z.iso.date().describe('Hoy en Colombia (AAAA-MM-DD)'),
       to: z.iso.date().describe('Siete días después de hoy, incluido'),
     }),

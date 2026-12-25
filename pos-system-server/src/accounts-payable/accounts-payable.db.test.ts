@@ -206,7 +206,7 @@ describe('cuentas por pagar por HTTP', () => {
         overdue: 600_000 + 280_000,
         overdueSuppliers: 2,
         suppliers: 7,
-        upcoming: { amount: 600_000 + 500_000 + 30_000 + 70_000, from: today, to: day(7) },
+        upcoming: { amount: 600_000 + 500_000 + 30_000 + 70_000, count: 4, from: today, to: day(7) },
       });
     });
 
@@ -224,6 +224,7 @@ describe('cuentas por pagar por HTTP', () => {
 
       expect(res.body).toMatchObject({ total: 7_777_000, overdue: 7_777_000, overdueSuppliers: 1, suppliers: 1 });
       expect(res.body.upcoming.amount).toBe(0);
+      expect(res.body.upcoming.count).toBe(0);
     });
 
     it('un administrador recibe 403', async () => {

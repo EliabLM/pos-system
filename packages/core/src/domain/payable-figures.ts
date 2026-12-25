@@ -37,7 +37,7 @@ export interface AccountsPayableSummary {
   overdue: number;
   overdueSuppliers: number;
   suppliers: number;
-  upcoming: UpcomingWindow & { amount: number };
+  upcoming: UpcomingWindow & { amount: number; count: number };
 }
 
 const cents = (amount: number) => Math.round(amount * 100);
@@ -50,17 +50,21 @@ export function upcomingWindow(now: Date = new Date()): UpcomingWindow {
 function nextDueOf(
   installments: PurchasePayable['installments'],
   window: UpcomingWindow,
-): { next: NextDue | null; upcomingCents: number } {
+): { next: NextDue | null; upcomingCents: number; upcomingCount: number } {
   let upcomingCents = 0;
+  let upcomingCount = 0;
   let next: { dueDate: string; cents: number } | null = null;
   for (const installment of installments) {
     if (installment.status !== 'UPCOMING') continue;
     const pending = cents(installment.pending);
-    if (installment.dueDate <= window.to) upcomingCents += pending;
+    if (installment.dueDate <= window.to) {
+      upcomingCents += pending;
+      upcomingCount += 1;
+    }
     if (next === null || installment.dueDate < next.dueDate) next = { dueDate: installment.dueDate, cents: pending };
     else if (installment.dueDate === next.dueDate) next.cents += pending;
   }
-  return { next: next ? { dueDate: next.dueDate, amount: next.cents / 100 } : null, upcomingCents };
+  return { next: next ? { dueDate: next.dueDate, amount: next.cents / 100 } : null, upcomingCents, upcomingCount };
 }
 
 export function accountsPayableOf(
@@ -73,12 +77,14 @@ export function accountsPayableOf(
     { supplier: PayableSupplier; balance: number; overdue: number; next: { dueDate: string; cents: number } | null }
   >();
   let upcomingCents = 0;
+  let upcomingCount = 0;
 
   for (const { supplier, payable } of debts) {
     const balance = cents(payable.balance);
     if (payable.paymentStatus !== 'OWING' || balance <= 0) continue;
-    const { next, upcomingCents: upcoming } = nextDueOf(payable.installments, window);
+    const { next, upcomingCents: upcoming, upcomingCount: count } = nextDueOf(payable.installments, window);
     upcomingCents += upcoming;
+    upcomingCount += count;
     const entry = bySupplier.get(supplier.id) ?? { supplier, balance: 0, overdue: 0, next: null };
     entry.balance += balance;
     entry.overdue += cents(payable.overdue);
@@ -112,7 +118,7 @@ export function accountsPayableOf(
       overdue: suppliers.reduce((sum, row) => sum + row.overdueCents, 0) / 100,
       overdueSuppliers: suppliers.filter((row) => row.overdueCents > 0).length,
       suppliers: suppliers.length,
-      upcoming: { ...window, amount: upcomingCents / 100 },
+      upcoming: { ...window, amount: upcomingCents / 100, count: upcomingCount },
     },
     suppliers: suppliers.map((row) => ({
       supplier: row.supplier,

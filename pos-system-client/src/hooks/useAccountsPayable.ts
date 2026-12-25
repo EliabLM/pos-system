@@ -22,12 +22,12 @@ const PAGE_LIMIT = 20;
 
 const useScope = () => useStore((state) => state.user?.organizationId);
 
-export const useAccountsPayableSummary = () => {
+export const useAccountsPayableSummary = (enabled = true) => {
   const organizationId = useScope();
   return useQuery({
     queryKey: ['purchases', organizationId, 'accounts-payable', 'summary'],
     queryFn: () => unwrap(api.GET('/api/v1/accounts-payable')),
-    enabled: !!organizationId,
+    enabled: enabled && !!organizationId,
     staleTime: 60 * 1000,
   });
 };

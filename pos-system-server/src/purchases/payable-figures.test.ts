@@ -71,7 +71,7 @@ describe('cuentas por pagar de una organización', () => {
   });
 
   it('los próximos 7 días no incluyen lo vencido ni lo que vence después', () => {
-    expect(result.summary.upcoming).toEqual({ amount: 600_000 + 500_000, from: '2026-12-24', to: '2026-12-31' });
+    expect(result.summary.upcoming).toEqual({ amount: 600_000 + 500_000, count: 2, from: '2026-12-24', to: '2026-12-31' });
   });
 
   it('una cuota que vence hoy cuenta como próxima y la del octavo día no', () => {
@@ -85,6 +85,7 @@ describe('cuentas por pagar de una organización', () => {
     );
 
     expect(edge.summary.upcoming.amount).toBe(170_000);
+    expect(edge.summary.upcoming.count).toBe(2);
     expect(edge.summary.overdue).toBe(0);
   });
 
@@ -107,7 +108,7 @@ describe('cuentas por pagar de una organización', () => {
       overdue: 0,
       overdueSuppliers: 0,
       suppliers: 0,
-      upcoming: { amount: 0, from: '2026-12-24', to: '2026-12-31' },
+      upcoming: { amount: 0, count: 0, from: '2026-12-24', to: '2026-12-31' },
     });
   });
 
