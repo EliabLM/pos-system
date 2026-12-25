@@ -188,7 +188,8 @@ model User {
   name  String
   image String? // avatar URL
 
-  emailVerified Boolean @default(false) @map("email_verified")
+  emailVerified   Boolean   @default(false) @map("email_verified")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
 
   // Soft delete pattern
   isActive  Boolean   @default(true) @map("is_active")
@@ -1485,6 +1486,7 @@ model SupplierDiscount {
 
 enum NoticeKind {
   DUE_NOTICE
+  EMAIL_CONFIRMATION
 
   @@map("notice_kind")
 }

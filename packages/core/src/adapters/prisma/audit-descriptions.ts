@@ -14,6 +14,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'user.password_changed': 'Cambio de contraseña',
   'user.removed': 'Usuario dado de baja',
   'user.restored': 'Usuario restaurado',
+  'user.email_verified': 'Correo confirmado',
   'sale.created': 'Venta registrada',
   'sale.updated': 'Venta modificada',
   'sale.cancelled': 'Venta anulada',
@@ -350,6 +351,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'business_setting.updated':
       return `${target}: ${text(before.value)} → ${text(after.value)}`;
     case 'organization.created':
+    case 'user.email_verified':
       return target;
     case 'user.password_changed':
       return [

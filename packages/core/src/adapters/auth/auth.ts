@@ -6,6 +6,12 @@ import { auditSafely } from '../prisma/audit.js';
 import { ALREADY_IN_ORGANIZATION_MESSAGE, INVALID_CREDENTIALS_MESSAGE } from '../../domain/auth-messages.js';
 import { systemDb } from '../prisma/db.js';
 import { withJsonListNulls } from './json-lists.js';
+import { withUserUpdatesByEmail } from './user-by-email.js';
+import {
+  EMAIL_CONFIRMATION_TTL_SECONDS,
+  assertLatestEmailConfirmation,
+  recordEmailConfirmed,
+} from './email-confirmation.js';
 import { problemContentType, withMembershipRules } from './member-guard.js';
 import { ACTIVE_MEMBERSHIP_ORDER, ACTIVE_MEMBERSHIP_WHERE } from '../prisma/membership-rules.js';
 import { createOwnSeller, ensureOwnSellers } from '../prisma/own-seller.js';
@@ -31,6 +37,7 @@ export interface AuthEntry<Plugins extends BetterAuthPlugin[]> {
 
 const DEFAULT_SIGN_IN_MAX_ATTEMPTS = 5;
 const PASSWORD_CHANGE_PATH = '/change-password';
+const SEND_VERIFICATION_EMAIL_PATH = '/send-verification-email';
 
 function signInMaxAttempts(): number {
   const value = Number(process.env.AUTH_SIGN_IN_MAX_ATTEMPTS);
@@ -196,7 +203,9 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
   assertAuthEnv(process.env);
 
   const options = buildAuthOptions({
-    database: prismaAdapter(withMembershipRules(withJsonListNulls(systemDb), systemDb), { provider: 'postgresql' }),
+    database: prismaAdapter(withMembershipRules(withUserUpdatesByEmail(withJsonListNulls(systemDb), systemDb), systemDb), {
+      provider: 'postgresql',
+    }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: baseURL ?? process.env.BETTER_AUTH_URL,
     secureCookies: secureCookiesFromEnv(process.env.HTTPS_ENABLED),
@@ -211,13 +220,16 @@ export function createAuth<Plugins extends BetterAuthPlugin[]>({
     onSessionCreated: (session) => auditSession('auth.login', session),
     onSignOut: (session) => auditSession('auth.logout', session),
     onSignInFailed: recordFailedSignIn,
+    emailConfirmationTtlSeconds: EMAIL_CONFIRMATION_TTL_SECONDS,
+    checkEmailConfirmation: assertLatestEmailConfirmation,
+    onEmailConfirmed: (userId) => recordEmailConfirmed(userId, activeOrganizationFor),
   });
 
   const auth = betterAuth({
     ...options,
     advanced: { ...options.advanced, ...(cookiePrefix ? { cookiePrefix } : {}) },
     ...(trustedOrigins ? { trustedOrigins } : {}),
-    disabledPaths: [PASSWORD_CHANGE_PATH, ...(disabledPaths ?? [])],
+    disabledPaths: [PASSWORD_CHANGE_PATH, SEND_VERIFICATION_EMAIL_PATH, ...(disabledPaths ?? [])],
     plugins: [...options.plugins, problemContentType, ...plugins],
   });
   return auth;

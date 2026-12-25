@@ -109,6 +109,7 @@ const WRITES: Record<string, readonly AuditEvent[]> = {
 
 const BETTER_AUTH: Record<string, readonly AuditEvent[]> = {
   'auth:createAuth': ['auth.login', 'auth.logout', 'auth.login_failed', 'invitation.accepted'],
+  'email-confirmation:recordEmailConfirmed': ['user.email_verified'],
   'invitations:createInvitation': ['invitation.created', 'invitation.cancelled'],
   'invitations:cancelInvitation': ['invitation.cancelled'],
 };
@@ -120,6 +121,7 @@ const BETTER_AUTH_EVENTS: readonly AuditEvent[] = [
   'invitation.created',
   'invitation.cancelled',
   'invitation.accepted',
+  'user.email_verified',
 ];
 
 const INNER_WRITES: Record<string, string> = {
@@ -173,6 +175,8 @@ const WRITE_SITES: Record<string, readonly string[]> = {
   'due-notices:claimNoticeDelivery': ['noticeDelivery.createMany', 'noticeDelivery.updateMany'],
   'due-notices:markNoticeDeliveryFailed': ['noticeDelivery.updateMany'],
   'due-notices:markNoticeDeliverySent': ['noticeDelivery.updateMany'],
+  'email-confirmation:issueEmailConfirmation': ['verification.create', 'verification.deleteMany'],
+  'email-confirmation:recordEmailConfirmed': ['user.update', 'verification.deleteMany'],
   'expense-categories:createExpenseCategory': ['expenseCategory.create'],
   'expense-categories:deleteExpenseCategory': ['expenseCategory.update'],
   'expense-categories:updateExpenseCategory': ['expenseCategory.update'],
@@ -289,6 +293,8 @@ const NOT_BUSINESS_WRITES = new Set([
   'due-notices:claimNoticeDelivery',
   'due-notices:markNoticeDeliverySent',
   'due-notices:markNoticeDeliveryFailed',
+  'email-confirmation:issueEmailConfirmation',
+  'email-confirmation:requestEmailConfirmation',
   'assistant-connections:recordAssistantUse',
   'assistant:chooseConnectionOrganization',
   'product-writes:discardUnusedProductImage',
@@ -311,7 +317,11 @@ const NOT_BUSINESS_WRITES = new Set([
 const READS_AND_LOCKS = new Set([
   'accounts-payable:loadPayableDebts',
   'due-notices:listDueNoticeOrganizations',
-  'due-notices:loadOrganizationDueNotice',
+  'due-notices:loadOrganizationNotices',
+  'email-confirmation:emailConfirmationLink',
+  'email-confirmation:emailConfirmationClaims',
+  'email-confirmation:assertLatestEmailConfirmation',
+  'email-confirmation:getEmailConfirmationStatus',
   'accounts-payable:getAccountsPayableSummary',
   'accounts-payable:getAccountsPayableView',
   'accounts-payable:getPayableDebtRows',

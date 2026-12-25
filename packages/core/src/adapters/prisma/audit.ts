@@ -20,6 +20,7 @@ const EVENTS = {
   'user.password_changed': { action: 'PASSWORD_CHANGE', theme: 'USERS' },
   'user.removed': { action: 'SOFT_DELETE', theme: 'USERS' },
   'user.restored': { action: 'RESTORE', theme: 'USERS' },
+  'user.email_verified': { action: 'EMAIL_VERIFIED', theme: 'USERS' },
   'sale.created': { action: 'CREATE', theme: 'SALES' },
   'sale.updated': { action: 'UPDATE', theme: 'SALES' },
   'sale.cancelled': { action: 'UPDATE', theme: 'SALES' },

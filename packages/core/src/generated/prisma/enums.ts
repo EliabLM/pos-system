@@ -173,7 +173,8 @@ export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction]
 
 
 export const NoticeKind = {
-  DUE_NOTICE: 'DUE_NOTICE'
+  DUE_NOTICE: 'DUE_NOTICE',
+  EMAIL_CONFIRMATION: 'EMAIL_CONFIRMATION'
 } as const
 
 export type NoticeKind = (typeof NoticeKind)[keyof typeof NoticeKind]

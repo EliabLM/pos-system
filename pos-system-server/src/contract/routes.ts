@@ -12,7 +12,9 @@ import { createExpenseRoutes } from '../expenses/expenses.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createImageRoutes } from '../images/images.route.js';
 import { createInvitationRoutes } from '../invitations/invitations.route.js';
+import { createEmailConfirmationRoutes } from '../me/email-confirmation.route.js';
 import { createMeAccessRoute, createMeRoute } from '../me/me.route.js';
+import type { EmailSender } from '../notices/email-sender.js';
 import { createOrganizationRoute } from '../organizations/organizations.route.js';
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
@@ -47,6 +49,8 @@ export interface V1Dependencies {
   imageStorage: ImageStorage | null;
   maxImageUploadBytes: number;
   imageUploadsPerHour: number;
+  emailSender: EmailSender | null;
+  emailConfirmationsPerHour?: number;
 }
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
@@ -61,6 +65,11 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createHealthRoutes(deps.checkDatabase),
   createMeRoute(deps.actors, { paymentReceipts: deps.imageStorage !== null }),
   createMeAccessRoute(deps.actors),
+  ...createEmailConfirmationRoutes(deps.actors, {
+    sender: deps.emailSender,
+    webUrl: deps.webUrl,
+    ...(deps.emailConfirmationsPerHour ? { resendsPerHour: deps.emailConfirmationsPerHour } : {}),
+  }),
   createOrganizationRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
   ...createProductWriteRoutes(deps.actors, { storage: deps.imageStorage, imageUrl: productImageUrl }),

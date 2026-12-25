@@ -30,6 +30,7 @@ export type UserMinAggregateOutputType = {
   name: string | null
   image: string | null
   emailVerified: boolean | null
+  emailVerifiedAt: Date | null
   isActive: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
@@ -45,6 +46,7 @@ export type UserMaxAggregateOutputType = {
   name: string | null
   image: string | null
   emailVerified: boolean | null
+  emailVerifiedAt: Date | null
   isActive: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
@@ -60,6 +62,7 @@ export type UserCountAggregateOutputType = {
   name: number
   image: number
   emailVerified: number
+  emailVerifiedAt: number
   isActive: number
   isDeleted: number
   deletedAt: number
@@ -77,6 +80,7 @@ export type UserMinAggregateInputType = {
   name?: true
   image?: true
   emailVerified?: true
+  emailVerifiedAt?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -92,6 +96,7 @@ export type UserMaxAggregateInputType = {
   name?: true
   image?: true
   emailVerified?: true
+  emailVerifiedAt?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -107,6 +112,7 @@ export type UserCountAggregateInputType = {
   name?: true
   image?: true
   emailVerified?: true
+  emailVerifiedAt?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -195,6 +201,7 @@ export type UserGroupByOutputType = {
   name: string
   image: string | null
   emailVerified: boolean
+  emailVerifiedAt: Date | null
   isActive: boolean
   isDeleted: boolean
   deletedAt: Date | null
@@ -231,6 +238,7 @@ export type UserWhereInput = {
   name?: Prisma.StringFilter<"User"> | string
   image?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -270,6 +278,7 @@ export type UserOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -312,6 +321,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"User"> | string
   image?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -351,6 +361,7 @@ export type UserOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -372,6 +383,7 @@ export type UserScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   image?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   emailVerified?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   isDeleted?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
@@ -387,6 +399,7 @@ export type UserCreateInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -426,6 +439,7 @@ export type UserUncheckedCreateInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -465,6 +479,7 @@ export type UserUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -504,6 +519,7 @@ export type UserUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -543,6 +559,7 @@ export type UserCreateManyInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -558,6 +575,7 @@ export type UserUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -573,6 +591,7 @@ export type UserUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -598,6 +617,7 @@ export type UserCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -613,6 +633,7 @@ export type UserMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -628,6 +649,7 @@ export type UserMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -995,6 +1017,7 @@ export type UserCreateWithoutOpenedShiftsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1033,6 +1056,7 @@ export type UserUncheckedCreateWithoutOpenedShiftsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1076,6 +1100,7 @@ export type UserCreateWithoutClosedShiftsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1114,6 +1139,7 @@ export type UserUncheckedCreateWithoutClosedShiftsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1168,6 +1194,7 @@ export type UserUpdateWithoutOpenedShiftsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1206,6 +1233,7 @@ export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1255,6 +1283,7 @@ export type UserUpdateWithoutClosedShiftsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1293,6 +1322,7 @@ export type UserUncheckedUpdateWithoutClosedShiftsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1331,6 +1361,7 @@ export type UserCreateWithoutSessionsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1369,6 +1400,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1423,6 +1455,7 @@ export type UserUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1461,6 +1494,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1499,6 +1533,7 @@ export type UserCreateWithoutAuditLogsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1537,6 +1572,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1591,6 +1627,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1629,6 +1666,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1667,6 +1705,7 @@ export type UserCreateWithoutSellersInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1705,6 +1744,7 @@ export type UserUncheckedCreateWithoutSellersInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1759,6 +1799,7 @@ export type UserUpdateWithoutSellersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1797,6 +1838,7 @@ export type UserUncheckedUpdateWithoutSellersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1835,6 +1877,7 @@ export type UserCreateWithoutSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1873,6 +1916,7 @@ export type UserUncheckedCreateWithoutSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1927,6 +1971,7 @@ export type UserUpdateWithoutSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1965,6 +2010,7 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2003,6 +2049,7 @@ export type UserCreateWithoutRequestedPendingSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2041,6 +2088,7 @@ export type UserUncheckedCreateWithoutRequestedPendingSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2084,6 +2132,7 @@ export type UserCreateWithoutResolvedPendingSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2122,6 +2171,7 @@ export type UserUncheckedCreateWithoutResolvedPendingSalesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2176,6 +2226,7 @@ export type UserUpdateWithoutRequestedPendingSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2214,6 +2265,7 @@ export type UserUncheckedUpdateWithoutRequestedPendingSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2263,6 +2315,7 @@ export type UserUpdateWithoutResolvedPendingSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2301,6 +2354,7 @@ export type UserUncheckedUpdateWithoutResolvedPendingSalesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2339,6 +2393,7 @@ export type UserCreateWithoutStockMovementsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2377,6 +2432,7 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2431,6 +2487,7 @@ export type UserUpdateWithoutStockMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2469,6 +2526,7 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2507,6 +2565,7 @@ export type UserCreateWithoutMembershipsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2545,6 +2604,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2599,6 +2659,7 @@ export type UserUpdateWithoutMembershipsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2637,6 +2698,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2675,6 +2737,7 @@ export type UserCreateWithoutInvitationsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2713,6 +2776,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2767,6 +2831,7 @@ export type UserUpdateWithoutInvitationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2805,6 +2870,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2843,6 +2909,7 @@ export type UserCreateWithoutAccountsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2881,6 +2948,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2935,6 +3003,7 @@ export type UserUpdateWithoutAccountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2973,6 +3042,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3011,6 +3081,7 @@ export type UserCreateWithoutCashMovementsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3049,6 +3120,7 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3103,6 +3175,7 @@ export type UserUpdateWithoutCashMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3141,6 +3214,7 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3179,6 +3253,7 @@ export type UserCreateWithoutIdempotencyKeysInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3217,6 +3292,7 @@ export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3271,6 +3347,7 @@ export type UserUpdateWithoutIdempotencyKeysInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3309,6 +3386,7 @@ export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3347,6 +3425,7 @@ export type UserCreateWithoutOauthClientsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3385,6 +3464,7 @@ export type UserUncheckedCreateWithoutOauthClientsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3439,6 +3519,7 @@ export type UserUpdateWithoutOauthClientsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3477,6 +3558,7 @@ export type UserUncheckedUpdateWithoutOauthClientsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3515,6 +3597,7 @@ export type UserCreateWithoutOauthConsentsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3553,6 +3636,7 @@ export type UserUncheckedCreateWithoutOauthConsentsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3607,6 +3691,7 @@ export type UserUpdateWithoutOauthConsentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3645,6 +3730,7 @@ export type UserUncheckedUpdateWithoutOauthConsentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3683,6 +3769,7 @@ export type UserCreateWithoutOauthRefreshTokensInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3721,6 +3808,7 @@ export type UserUncheckedCreateWithoutOauthRefreshTokensInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3775,6 +3863,7 @@ export type UserUpdateWithoutOauthRefreshTokensInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3813,6 +3902,7 @@ export type UserUncheckedUpdateWithoutOauthRefreshTokensInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3851,6 +3941,7 @@ export type UserCreateWithoutOauthAccessTokensInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3889,6 +3980,7 @@ export type UserUncheckedCreateWithoutOauthAccessTokensInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3943,6 +4035,7 @@ export type UserUpdateWithoutOauthAccessTokensInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3981,6 +4074,7 @@ export type UserUncheckedUpdateWithoutOauthAccessTokensInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4019,6 +4113,7 @@ export type UserCreateWithoutCreatedExpensesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4057,6 +4152,7 @@ export type UserUncheckedCreateWithoutCreatedExpensesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4111,6 +4207,7 @@ export type UserUpdateWithoutCreatedExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4149,6 +4246,7 @@ export type UserUncheckedUpdateWithoutCreatedExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4187,6 +4285,7 @@ export type UserCreateWithoutCreatedSupplierPaymentsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4225,6 +4324,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierPaymentsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4279,6 +4379,7 @@ export type UserUpdateWithoutCreatedSupplierPaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4317,6 +4418,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierPaymentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4355,6 +4457,7 @@ export type UserCreateWithoutCreatedSupplierDiscountsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4393,6 +4496,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierDiscountsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4447,6 +4551,7 @@ export type UserUpdateWithoutCreatedSupplierDiscountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4485,6 +4590,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierDiscountsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4523,6 +4629,7 @@ export type UserCreateWithoutNoticeDeliveriesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4561,6 +4668,7 @@ export type UserUncheckedCreateWithoutNoticeDeliveriesInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4615,6 +4723,7 @@ export type UserUpdateWithoutNoticeDeliveriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4653,6 +4762,7 @@ export type UserUncheckedUpdateWithoutNoticeDeliveriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4691,6 +4801,7 @@ export type UserCreateWithoutCreatedPaymentReceiptsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4729,6 +4840,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptsInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4783,6 +4895,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4821,6 +4934,7 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4859,6 +4973,7 @@ export type UserCreateWithoutCreatedPaymentReceiptLinksInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4897,6 +5012,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptLinksInput = {
   name: string
   image?: string | null
   emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4951,6 +5067,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptLinksInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4989,6 +5106,7 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5265,6 +5383,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   name?: boolean
   image?: boolean
   emailVerified?: boolean
+  emailVerifiedAt?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5305,6 +5424,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   image?: boolean
   emailVerified?: boolean
+  emailVerifiedAt?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5320,6 +5440,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   image?: boolean
   emailVerified?: boolean
+  emailVerifiedAt?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5335,6 +5456,7 @@ export type UserSelectScalar = {
   name?: boolean
   image?: boolean
   emailVerified?: boolean
+  emailVerifiedAt?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5344,7 +5466,7 @@ export type UserSelectScalar = {
   passwordChangedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "emailVerifiedAt" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
   requestedPendingSales?: boolean | Prisma.User$requestedPendingSalesArgs<ExtArgs>
@@ -5409,6 +5531,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     name: string
     image: string | null
     emailVerified: boolean
+    emailVerifiedAt: Date | null
     isActive: boolean
     isDeleted: boolean
     deletedAt: Date | null
@@ -5868,6 +5991,7 @@ export interface UserFieldRefs {
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly image: Prisma.FieldRef<"User", 'String'>
   readonly emailVerified: Prisma.FieldRef<"User", 'Boolean'>
+  readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly isDeleted: Prisma.FieldRef<"User", 'Boolean'>
   readonly deletedAt: Prisma.FieldRef<"User", 'DateTime'>

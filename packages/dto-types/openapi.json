@@ -392,6 +392,156 @@
         }
       }
     },
+    "/api/v1/me/email-confirmation": {
+      "get": {
+        "operationId": "getEmailConfirmation",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Si falta confirmar mi correo para recibir el aviso de vencimientos, para que la web y la app lo recuerden. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La confirmación del correo de quien llama",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailConfirmation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "resendEmailConfirmation",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos. Sin Idempotency-Key: repetirlo envía otro enlace",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El enlace salió",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailConfirmation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations": {
       "post": {
         "operationId": "createOrganization",
@@ -14334,6 +14484,7 @@
                 "user.password_changed",
                 "user.removed",
                 "user.restored",
+                "user.email_verified",
                 "sale.created",
                 "sale.updated",
                 "sale.cancelled",
@@ -23035,6 +23186,38 @@
         "required": [
           "email",
           "storeId"
+        ]
+      },
+      "EmailConfirmation": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "El correo de la cuenta, al que va la confirmación"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "El correo está confirmado"
+          },
+          "sent": {
+            "type": "boolean",
+            "description": "POS ya envió al menos una confirmación a este correo"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "POS puede enviar correos: sin llave de Resend es `false` y no se muestra nada"
+          },
+          "needsConfirmation": {
+            "type": "boolean",
+            "description": "Falta confirmar el correo: hay envío de correos, ya salió una confirmación y no se ha abierto el enlace"
+          }
+        },
+        "required": [
+          "email",
+          "verified",
+          "sent",
+          "available",
+          "needsConfirmation"
         ]
       },
       "Me": {

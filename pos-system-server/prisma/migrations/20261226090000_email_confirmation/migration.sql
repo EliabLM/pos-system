@@ -1,0 +1,3 @@
+ALTER TYPE "notice_kind" ADD VALUE 'EMAIL_CONFIRMATION';
+
+ALTER TABLE "users" ADD COLUMN "email_verified_at" TIMESTAMPTZ;

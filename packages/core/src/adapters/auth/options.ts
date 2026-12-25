@@ -36,6 +36,9 @@ export interface AuthOptionsInput {
   onSessionCreated?: (session: AuthSessionInfo) => Promise<void>;
   onSignInFailed?: (attempt: FailedSignIn) => Promise<void>;
   onSignOut?: (session: AuthSessionInfo) => Promise<void>;
+  emailConfirmationTtlSeconds?: number;
+  checkEmailConfirmation?: (token: unknown) => Promise<void>;
+  onEmailConfirmed?: (userId: string) => Promise<void>;
 }
 
 export interface AcceptedInvitation {
@@ -65,6 +68,8 @@ export interface FailedSignIn {
 }
 
 const SIGN_IN_PATH = '/sign-in/email';
+const VERIFY_EMAIL_PATH = '/verify-email';
+const DEFAULT_EMAIL_CONFIRMATION_TTL_SECONDS = 60 * 60;
 const ACCEPT_INVITATION_PATH = '/organization/accept-invitation';
 
 export function channelFromOrigin(webOrigins: readonly string[]): (headers: Headers | undefined) => EntryChannel {
@@ -158,6 +163,12 @@ export function buildAuthOptions(input: AuthOptionsInput) {
         verify: ({ hash, password }: { hash: string; password: string }) => bcrypt.compare(password, hash),
       },
     },
+    emailVerification: {
+      expiresIn: input.emailConfirmationTtlSeconds ?? DEFAULT_EMAIL_CONFIRMATION_TTL_SECONDS,
+      afterEmailVerification: async (user: { id: string }) => {
+        await input.onEmailConfirmed?.(user.id);
+      },
+    },
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: 24 * 60 * 60,
@@ -189,6 +200,7 @@ export function buildAuthOptions(input: AuthOptionsInput) {
       before: createAuthMiddleware(async (ctx) => {
         checkOrganizationPath(ctx.path, Boolean(ctx.request));
         if (ctx.path === '/sign-up/email') checkSignUp(ctx.body);
+        if (ctx.path === VERIFY_EMAIL_PATH) await input.checkEmailConfirmation?.(ctx.query?.token);
       }),
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path === ACCEPT_INVITATION_PATH) {

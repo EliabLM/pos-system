@@ -41,6 +41,7 @@
     "./customers": "./dist/adapters/prisma/customers.js",
     "./dashboard": "./dist/adapters/prisma/dashboard.js",
     "./due-notice": "./dist/domain/due-notice.js",
+    "./email-confirmation": "./dist/adapters/auth/email-confirmation.js",
     "./due-notices": "./dist/adapters/prisma/due-notices.js",
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",

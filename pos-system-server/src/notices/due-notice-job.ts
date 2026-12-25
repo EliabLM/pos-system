@@ -4,13 +4,16 @@ import { isDueNoticeHour } from '@pos/core/due-notice';
 import {
   claimNoticeDelivery,
   listDueNoticeOrganizations,
-  loadOrganizationDueNotice,
+  loadOrganizationNotices,
   markNoticeDeliveryFailed,
   markNoticeDeliverySent,
-  type OrganizationDueNotice,
+  type OrganizationNotices,
+  type OwnerNotice,
 } from '@pos/core/due-notices';
+import { emailConfirmationLink, issueEmailConfirmation } from '@pos/core/email-confirmation';
 import { runAsTenant } from '@pos/core/tenant';
-import { renderDueNoticeEmail } from './due-notice-email.js';
+import { renderDueNoticeEmail, type RenderedEmail } from './due-notice-email.js';
+import { renderEmailConfirmationEmail } from './email-confirmation-email.js';
 import { EmailSendError, type EmailSender } from './email-sender.js';
 
 export const DUE_NOTICE_EVERY_MS = 5 * 60 * 1000;
@@ -29,32 +32,49 @@ export interface DueNoticeRun {
 
 const failureOf = (error: unknown) => (error instanceof EmailSendError ? { status: error.status } : { error: 'unexpected' });
 
+const SENT_LOG = { DUE_NOTICE: 'aviso de vencimientos enviado', EMAIL_CONFIRMATION: 'confirmación del correo enviada' } as const;
+const FAILED_LOG = { DUE_NOTICE: 'aviso de vencimientos no enviado', EMAIL_CONFIRMATION: 'confirmación del correo no enviada' } as const;
+
+async function emailOf(
+  deps: DueNoticeJobDependencies,
+  organizationName: string,
+  owner: OwnerNotice,
+  deliveryId: string,
+  now: Date,
+): Promise<RenderedEmail> {
+  if (owner.kind === 'DUE_NOTICE') {
+    return renderDueNoticeEmail({ organizationName, recipientName: owner.recipient.name, notice: owner.notice, webUrl: deps.webUrl });
+  }
+  const token = await issueEmailConfirmation({ userId: owner.recipient.userId, email: owner.recipient.email, nonce: deliveryId }, now);
+  return renderEmailConfirmationEmail({ organizationName, link: emailConfirmationLink(deps.webUrl, token) });
+}
+
 async function sendOrganization(
   deps: DueNoticeJobDependencies,
-  { organization, recipients, notice }: OrganizationDueNotice,
+  { organization, day, notices }: OrganizationNotices,
   clock: () => Date,
   run: DueNoticeRun,
 ): Promise<void> {
-  for (const recipient of recipients) {
+  for (const owner of notices) {
     const now = clock();
     if (!isDueNoticeHour(now)) return;
     const claim = await claimNoticeDelivery(
       prisma,
-      { organizationId: organization.id, userId: recipient.userId, day: notice.day, kind: 'DUE_NOTICE' },
+      { organizationId: organization.id, userId: owner.recipient.userId, day, kind: owner.kind },
       now,
     );
     if (!claim) continue;
-    const email = renderDueNoticeEmail({ organizationName: organization.name, recipientName: recipient.name, notice, webUrl: deps.webUrl });
     const context = { organizationId: organization.id, deliveryId: claim.id, attempt: claim.attempt };
     try {
-      const { id } = await deps.sender.send({ to: recipient.email, ...email, idempotencyKey: `notice-delivery/${claim.id}` });
+      const email = await emailOf(deps, organization.name, owner, claim.id, now);
+      const { id } = await deps.sender.send({ to: owner.recipient.email, ...email, idempotencyKey: `notice-delivery/${claim.id}` });
       await markNoticeDeliverySent(prisma, claim, id, clock());
       run.sent += 1;
-      deps.logger.info(context, 'aviso de vencimientos enviado');
+      deps.logger.info(context, SENT_LOG[owner.kind]);
     } catch (error) {
       await markNoticeDeliveryFailed(prisma, claim);
       run.failed += 1;
-      deps.logger.warn({ ...context, ...failureOf(error) }, 'aviso de vencimientos no enviado');
+      deps.logger.warn({ ...context, ...failureOf(error) }, FAILED_LOG[owner.kind]);
     }
   }
 }
@@ -69,7 +89,7 @@ export async function runDueNotices(deps: DueNoticeJobDependencies): Promise<Due
       await runAsTenant(organizationId, async () => {
         const now = clock();
         if (!isDueNoticeHour(now)) return;
-        const due = await loadOrganizationDueNotice(prisma, organizationId, now);
+        const due = await loadOrganizationNotices(prisma, organizationId, now);
         if (due) await sendOrganization(deps, due, clock, run);
       });
     } catch (error) {

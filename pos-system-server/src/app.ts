@@ -26,6 +26,8 @@ import { docsPage } from './contract/docs.js';
 import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
 import { createV1Routes } from './contract/routes.js';
+import type { EmailSender } from './notices/email-sender.js';
+import { emailSenderFromEnv } from './notices/resend.js';
 
 export interface AppDependencies {
   checkDatabase?: ReadinessCheck;
@@ -39,6 +41,8 @@ export interface AppDependencies {
   assistantLimits?: typeof ASSISTANT_RATE_LIMIT;
   assistantTools?: readonly AnyAssistantTool[];
   confirmationKeys?: ConfirmationKeys;
+  emailSender?: EmailSender | null;
+  emailConfirmationsPerHour?: number;
 }
 
 const confirmationSecret = () => env.BETTER_AUTH_SECRET ?? randomBytes(32).toString('hex');
@@ -82,6 +86,8 @@ export function createApp(deps: AppDependencies = {}) {
     imageStorage,
     maxImageUploadBytes: deps.maxImageUploadBytes ?? maxUploadBytes(),
     imageUploadsPerHour: deps.imageUploadsPerHour ?? IMAGE_UPLOADS_PER_HOUR,
+    emailSender: deps.emailSender === undefined ? emailSenderFromEnv(env) : deps.emailSender,
+    ...(deps.emailConfirmationsPerHour ? { emailConfirmationsPerHour: deps.emailConfirmationsPerHour } : {}),
   });
   const contract = buildOpenApi(routes);
 
