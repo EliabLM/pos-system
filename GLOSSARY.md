@@ -190,6 +190,14 @@ _Evitar_: abono global, cuenta corriente
 Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejemplo por mercancía dañada. Baja el saldo por pagar, pero no es un pago ni una entrada de dinero, y no cambia el stock ni el costo promedio. Se registra sobre una compra recibida o un saldo inicial, con el día de hoy; con plan, cambian las últimas cuotas. Un saldo inicial con rebajas no se borra.
 _Evitar_: devolución (es de efectivo), descuento
 
+**Aviso de vencimientos**:
+Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días. Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo.
+_Evitar_: notificación (será la del celular), recordatorio, alerta
+
+**Correo confirmado**:
+Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que POS le envió. No hace falta para entrar; sí para recibir el Aviso de vencimientos.
+_Evitar_: correo verificado, correo válido
+
 ### Gastos
 
 **Gasto**:
