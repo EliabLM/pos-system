@@ -51,7 +51,7 @@ const summary: AccountsPayableSummary = {
   overdue: 880_000,
   overdueSuppliers: 2,
   suppliers: 4,
-  upcoming: { amount: 1_100_000, from: '2026-12-24', to: '2026-12-31' },
+  upcoming: { amount: 1_100_000, count: 3, from: '2026-12-24', to: '2026-12-31' },
 };
 
 const balance = (name: string, fields: Partial<SupplierBalance> & { isActive?: boolean }): SupplierBalance => {
@@ -247,7 +247,7 @@ describe('Cuentas por pagar', () => {
   });
 
   it('sin deudas explica cómo anotar una que ya existía', async () => {
-    api.payablesSummary = { ...summary, total: 0, overdue: 0, overdueSuppliers: 0, suppliers: 0, upcoming: { ...summary.upcoming, amount: 0 } };
+    api.payablesSummary = { ...summary, total: 0, overdue: 0, overdueSuppliers: 0, suppliers: 0, upcoming: { ...summary.upcoming, amount: 0, count: 0 } };
     api.payableSuppliers = [];
     await openList();
 
