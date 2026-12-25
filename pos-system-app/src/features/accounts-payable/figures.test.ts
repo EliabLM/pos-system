@@ -91,8 +91,8 @@ describe('cifras de Cuentas por pagar', () => {
 
   it('dice por qué una deuda sin plan va como va', () => {
     const owed = { notes: null, kind: 'PURCHASE' as const, plan: null, total: 640_000, paid: 240_000, discounted: 0 };
-    expect(debtNote(owed)).toMatch(/^Pagado \$\s?240\.000 de \$\s?640\.000$/);
-    expect(debtNote({ ...owed, discounted: 100_000 })).toMatch(/^Pagado \$\s?340\.000 de \$\s?640\.000$/);
+    expect(debtNote(owed)).toMatch(/^Pagado y rebajas \$\s?240\.000 de \$\s?640\.000$/);
+    expect(debtNote({ ...owed, discounted: 100_000 })).toMatch(/^Pagado y rebajas \$\s?340\.000 de \$\s?640\.000$/);
     expect(debtNote({ ...owed, kind: 'OPENING_BALANCE', notes: 'Factura de noviembre' })).toBe('Sin plan · Factura de noviembre');
   });
 

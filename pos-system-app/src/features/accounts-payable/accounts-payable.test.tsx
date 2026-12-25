@@ -471,7 +471,7 @@ describe('pago repartido', () => {
     expect(api.supplierAccounts.get('su-Distribuidora La Sabana')?.payments).toHaveLength(5);
   });
 
-  it('si el envío no tuvo respuesta, conserva lo escrito y reintenta con la misma clave sin duplicar', async () => {
+  it('si el envío no tuvo respuesta, conserva lo escrito y Reintentar usa la misma clave, avisa y cierra la hoja', async () => {
     await openSupplier();
     await fill('2.300.000');
     const section = await screen.findByLabelText('Así se reparte');
@@ -484,10 +484,58 @@ describe('pago repartido', () => {
     api.offline = false;
     await pressLast('Reintentar');
 
-    expect(await screen.findByText(/Pago registrado: 2 pagos, uno en cada compra/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByLabelText('Monto')).toBeNull());
+    expect(await screen.findByText(/Pago registrado: 2 pagos, uno en cada compra\. Saldo: \$\s?270\.000\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Registrar pago' })).toBeTruthy();
     expect(api.splitRequests).toHaveLength(2);
     expect(api.splitRequests[1]?.key).toBe(api.splitRequests[0]?.key);
     expect(api.supplierAccounts.get('su-Distribuidora La Sabana')?.payments).toHaveLength(5);
+  });
+
+  it('si el reintento responde que el reparto cambió, muestra el nuevo y pide confirmarlo', async () => {
+    await openSupplier();
+    await fill('2.300.000');
+    const section = await screen.findByLabelText('Así se reparte');
+    await waitFor(() => expect(within(section).getAllByLabelText(/, se paga /)).toHaveLength(2));
+    api.offline = true;
+    await pressLast('Registrar pago');
+    expect(await screen.findByText(/No sabemos si se guardó/)).toBeTruthy();
+    api.offline = false;
+    api.splitConflict = () => {
+      api.supplierAccounts.set(
+        'su-Distribuidora La Sabana',
+        account({ balance: 1_970_000, overdue: 0, debts: account().debts.map((debt) => (debt.id === 'pu-C-0214' ? { ...debt, paid: 1_600_000, balance: 1_520_000, overdue: 0 } : debt)) }),
+      );
+    };
+    await pressLast('Reintentar');
+
+    expect(await screen.findByText(/El reparto cambió\./)).toBeTruthy();
+    expect(await screen.findByText(/Saldo con Distribuidora La Sabana: \$\s?1\.970\.000/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Confirmar pago' })).toBeTruthy();
+    expect(api.supplierAccounts.get('su-Distribuidora La Sabana')?.payments).toHaveLength(3);
+  });
+
+  it('si la vista previa falla, deja Reintentar y la pide otra vez', async () => {
+    await openSupplier();
+    api.failPayables = true;
+    await fill('2.300.000');
+
+    expect(await screen.findByText('Error interno')).toBeTruthy();
+    api.failPayables = false;
+    await pressLast('Reintentar');
+
+    expect(await screen.findByLabelText(/^C-0214 · 12 dic, se paga \$\s?2\.120\.000/)).toBeTruthy();
+  });
+
+  it('si el saldo bajó mientras tanto, la vista previa relee el saldo', async () => {
+    await openSupplier();
+    await press('Registrar pago');
+    await screen.findByLabelText('Monto');
+    api.supplierAccounts.set('su-Distribuidora La Sabana', account({ balance: 1_970_000 }));
+    await type('Monto', '2.300.000');
+
+    expect(await screen.findByText(/Saldo con Distribuidora La Sabana: \$\s?1\.970\.000/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Monto').props.value).toBe('1.970.000'));
   });
 
   it('con efectivo avisa que no toca la caja y sugiere un Retiro', async () => {

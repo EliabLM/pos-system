@@ -107,7 +107,7 @@ export const balanceChanged = (before: number, after: number | undefined): boole
 
 export function debtNote(debt: Pick<SupplierDebtLine, 'plan' | 'notes' | 'kind' | 'paid' | 'discounted' | 'total'>): string {
   if (debt.plan || debt.kind === 'OPENING_BALANCE') return debtPlanText(debt);
-  return `Pagado ${purchaseMoney(paidAndDiscounted(debt))} de ${purchaseMoney(debt.total)}`;
+  return `Pagado y rebajas ${purchaseMoney(paidAndDiscounted(debt))} de ${purchaseMoney(debt.total)}`;
 }
 
 export function otherTitle(other: Pick<SupplierOtherLine, 'kind' | 'balanceDate' | 'purchaseNumber' | 'purchaseDate'>): string {

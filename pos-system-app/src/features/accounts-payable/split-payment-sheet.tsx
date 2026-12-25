@@ -1,6 +1,6 @@
 import { ApiClientError } from '@pos/api-client';
 import type { PaymentAllocation } from '@pos/dto-types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { dayKey } from '@/features/audit/format';
@@ -26,6 +26,8 @@ interface SplitPaymentSheetProps {
   refreshBalance: () => Promise<number | undefined>;
   onClose: () => void;
 }
+
+const OVER_BALANCE = /^(El pago supera|No le debes)/;
 
 export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBalance, onClose }: SplitPaymentSheetProps) {
   const colors = useColors();
@@ -73,6 +75,10 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
     onClose();
   }
 
+  function retry() {
+    record.retry({ onSuccess: onSaved, onError: (error) => void review(error) });
+  }
+
   function save() {
     setSubmitted(true);
     if (locked || Object.values(errors).some(Boolean) || !preview) return;
@@ -90,8 +96,8 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
 
   async function review(error: Error) {
     if (!(error instanceof ApiClientError) || (error.status !== 409 && error.status !== 422)) return;
-    const overBalance = /^(El pago supera|No le debes)/.test(error.message);
-    const fresh = error.status === 409 || overBalance ? await refreshBalance() : undefined;
+    const exceeds = OVER_BALANCE.test(error.message);
+    const fresh = error.status === 409 || exceeds ? await refreshBalance() : undefined;
     if (error.status !== 409 && !balanceChanged(balance, fresh)) return;
     if (fresh !== undefined) {
       setBalance(fresh);
@@ -101,6 +107,18 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
     record.forget();
     setChanged(true);
   }
+
+  const overBalance = previewError !== null && allocation.error instanceof ApiClientError && allocation.error.status === 422 && OVER_BALANCE.test(allocation.error.message);
+
+  useEffect(() => {
+    if (!overBalance) return;
+    void refreshBalance().then((fresh) => {
+      if (fresh === undefined || !balanceChanged(balance, fresh)) return;
+      setBalance(fresh);
+      setAmountText(typedAmount.format(conflictAmount(amount, fresh)));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overBalance]);
 
   const failure = record.isError && !changed ? failureOf(record.error) : null;
 
@@ -171,9 +189,12 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
           Primero la cuota sin pagar más vieja; lo que no tiene plan va al final, por fecha. Queda un pago en cada una.
         </Text>
         {previewError ? (
-          <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
-            {previewError}
-          </Text>
+          <>
+            <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+              {previewError}
+            </Text>
+            <Button title="Reintentar" variant="outline" loading={allocation.isFetching} onPress={() => void allocation.refetch()} />
+          </>
         ) : !preview ? (
           <Text style={[styles.small, { color: colors.textMuted }]}>Escribe el monto para ver cómo se reparte.</Text>
         ) : (
@@ -205,7 +226,7 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
         </Text>
       )}
       {record.inDoubt ? (
-        <InDoubt write={record} review="las compras del proveedor" reread={rereadPayables} onDiscarded={onClose} />
+        <InDoubt write={record} review="las compras del proveedor" reread={rereadPayables} onRetry={retry} onDiscarded={onClose} />
       ) : (
         <Button
           title={locked ? 'Guardando...' : changed ? 'Confirmar pago' : 'Registrar pago'}
