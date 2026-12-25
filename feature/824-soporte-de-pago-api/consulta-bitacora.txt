@@ -1,0 +1,9 @@
+Consulta: SELECT action, target_type, metadata->>'event' AS evento, new_values::text AS valores FROM audit_logs WHERE target_type = 'supplier_payment' AND action = 'CREATE' AND new_values ? 'receipts' ORDER BY created_at
+
+ action |   target_type    |             evento             |                                                                                                  valores                                                                                                   
+--------+------------------+--------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CREATE | supplier_payment | supplier_payment.receipt_added | {"amount": 20000, "receipts": 1, "purchaseId": "01a2aeb8-b7bc-70ca-ae38-2c8efe3927a1", "supplierId": "01a2aeb8-b67b-7a99-a353-b69ce54891e8", "paymentDate": "2026-12-25", "purchaseNumber": "COMP-000001"}
+ CREATE | supplier_payment | supplier_payment.receipt_added | {"amount": 20000, "receipts": 2, "purchaseId": "01a2aeb8-b7bc-70ca-ae38-2c8efe3927a1", "supplierId": "01a2aeb8-b67b-7a99-a353-b69ce54891e8", "paymentDate": "2026-12-25", "purchaseNumber": "COMP-000001"}
+ CREATE | supplier_payment | supplier_payment.receipt_added | {"amount": 20000, "receipts": 3, "purchaseId": "01a2aeb8-b7bc-70ca-ae38-2c8efe3927a1", "supplierId": "01a2aeb8-b67b-7a99-a353-b69ce54891e8", "paymentDate": "2026-12-25", "purchaseNumber": "COMP-000001"}
+(3 rows)
+
