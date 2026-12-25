@@ -1,0 +1,7 @@
+Consulta: SELECT p.amount, p.notes, l.target_type, count(*) AS fotos, bool_and(r.storage_key LIKE r.organization_id || '/payment-receipts/%') AS clave_privada FROM supplier_payments p JOIN payment_receipt_links l ON l.target_id = p.id JOIN payment_receipts r ON r.id = l.receipt_id GROUP BY p.amount, p.notes, l.target_type
+
+  amount  |          notes           |   target_type    | fotos | clave_privada 
+----------+--------------------------+------------------+-------+---------------
+ 20000.00 | Abono con recibo firmado | SUPPLIER_PAYMENT |     3 | t
+(1 row)
+
