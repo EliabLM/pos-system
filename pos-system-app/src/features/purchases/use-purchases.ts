@@ -9,6 +9,8 @@ export const PAGE_SIZE = 20;
 export type PurchaseStatus = Purchase['status'];
 
 export interface PurchasesQuery {
+  kind?: Purchase['kind'];
+  supplierId?: string;
   status?: PurchaseStatus;
   paymentStatus?: 'OWING';
   overdue?: 'true';

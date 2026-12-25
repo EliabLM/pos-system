@@ -11,6 +11,7 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { FormSheet, TextField } from './form-sheet';
 import { FREQUENCIES, planErrors, planPreview, type PaymentPlanFrequency } from './payment-plan';
+import { purchaseName } from './opening-balance';
 import { purchaseMoney } from './purchase-payments';
 import { purchaseDayOf } from './status';
 import { useRemovePlan, useSetPlan } from './use-purchase-payables';
@@ -135,7 +136,7 @@ export function PlanSheet({ purchase, onClose }: { purchase: Purchase; onClose: 
           onPress={() =>
             remove.mutate(undefined, {
               onSuccess: () => {
-                announce(`Plan de pagos quitado. ${purchase.purchaseNumber} sigue sumando a lo que debes, sin vencer.`);
+                announce(`Plan de pagos quitado. ${purchase.kind === 'OPENING_BALANCE' ? purchaseName(purchase).subject : purchase.purchaseNumber} sigue sumando a lo que debes, sin vencer.`);
                 onClose();
               },
             })

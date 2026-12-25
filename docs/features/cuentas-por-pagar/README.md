@@ -184,7 +184,20 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Envío sin respuesta (ADR 0051):** la hoja se bloquea con lo escrito y deja «Reintentar» (misma clave, no se paga dos veces) o «Descartar» (relee antes de soltar); Reintentar repite el mismo intento con los mismos avisos (cierra la hoja si guardó, o muestra el reparto nuevo si respondió 409). Si la vista previa falla, sale el error con «Reintentar»; si dice que el pago supera el saldo, la hoja relee el saldo.
 - **Qué se repite a mano ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)):** solo los textos y el redondeo a centavos de `figures.ts` (`allocationNote`, `debtNote`, `conflictAmount`...); cifras, orden, estados y reparto son los de la API.
 - **Pruebas:** lógica en vitest (`figures.test.ts`) y pantallas con la API simulada (`accounts-payable.test.tsx`): Más para propietario y administrador, las cifras del Design (total $ 4.250.000, vencido $ 880.000, próximos 7 días $ 1.100.000), el orden, el vacío, el error, el refresco que falla sin borrar, el Excel, la ficha, el pago de $ 2.300.000 repartido en $ 2.120.000 y $ 180.000, el reparto que cambió a $ 1.970.000 y el envío sin respuesta.
-- **Fuera de este ticket:** «Anotar saldo inicial» y «Todavía la debo» en la app son de #778; la ficha no los muestra todavía.
+- **Fuera de este ticket:** «Anotar saldo inicial» y «Todavía la debo» en la app son de #778 (ver «Deudas que ya existían en la app (#778)»).
+
+## Deudas que ya existían en la app (#778)
+
+- **Dónde se anota:** «Anotar saldo inicial» está en el detalle del proveedor (Más › Configuración › Proveedores, sección «Saldos iniciales», que lista los de ese proveedor con su monto, lo pagado, lo que falta y su estado) y en la ficha de Cuentas por pagar. Abre una pantalla completa (`opening-balance-sheet.tsx`) con monto, fecha (DD/MM/AAAA, nunca futura, hoy por defecto), nota y «Definir un plan de pagos» (cuota, primera fecha y frecuencia, con las cuotas que saldrían antes de guardar). Manda `POST /opening-balances` con `Idempotency-Key` y abre el detalle del saldo; los pagos que ya hizo se anotan desde ahí, con su fecha real, o se anota el saldo solo por lo que falta.
+- **Detalle de un saldo inicial** (`purchases/[id]`, el mismo de una compra): título «Saldo inicial · 30 nov» en lugar de `SALDO-…`, «Editar» arriba, la tarjeta con Estado, Proveedor y Nota, Pagos (Monto, Pagado, Rebajas, Saldo por pagar, Vencido), Plan de pagos, Rebajas (solo si hay), «No mueve el stock. Se puede borrar mientras no tenga pagos ni rebajas.» y «Borrar saldo inicial» (solo sin pagos ni rebajas, con confirmación). Sin productos. Registrar pago, rebaja y plan son los de #775; los textos dicen «Lo que falta del saldo inicial del 30 nov» y «Saldo inicial · 30 nov», nunca el número.
+- **Editar:** monto, fecha y nota; manda solo lo que cambió (`PATCH /opening-balances/{id}`, sin clave). Con pagos, el aviso «Ya pagado: $ 100.000. No puede bajar de ahí.» y el 422 de la API si baja de lo pagado y rebajado.
+- **Todavía la debo:** una compra recibida «Sin datos de pago» muestra «¿Ya la pagaste?» en lugar de Pagos; «Todavía la debo» pide confirmación («¿Todavía debes la C-0198? Pasa a sumar $ 865.000 a lo que le debes a …») y llama `POST /purchases/{id}/still-owed`. Marcada, muestra Pagos, Plan, Registrar pago y Rebaja, y «Ya no la debo» (`DELETE`, sin confirmación, solo sin pagos ni rebajas).
+- **Los bloqueos son los de la API:** borrar un saldo con pagos o rebajas, deshacer la marca con pagos o rebajas y marcar una compra que ya lleva sus pagos muestran el mensaje de la API en el detalle (el de borrar, dentro de la confirmación; los otros dos, arriba del título, porque el detalle se vuelve a leer y la tarjeta cambia).
+- **Envío sin respuesta (ADR 0051):** crear usa `useIdempotentMutation` con `InDoubt`: la pantalla se bloquea con lo escrito, «Reintentar» manda la misma clave (con `onRetry`, como la pantalla de recibir) y no crea el saldo dos veces; «Descartar» relee antes de soltar. Editar, borrar, marcar y deshacer no llevan clave (repetirlos deja lo mismo) y no se bloquean.
+- **Qué se repite a mano ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)):** las validaciones y los textos de `opening-balance.ts` (monto mayor que 0, fecha no futura, no bajar de lo pagado, qué cambió, el nombre «Saldo inicial · 30 nov», cuándo se ofrecen Borrar y Ya no la debo); el saldo, el estado y el vencido son los de la API.
+- **Solo propietario:** el detalle y los saldos están detrás de `OwnerOnly`; un administrador no pide nada. El aislamiento por organización y el 403 del administrador son los de la API (`opening-balances.db.test.ts`, #767).
+- **Pruebas:** lógica en vitest (`opening-balance.test.ts`) y pantallas con la API simulada (`opening-balance.test.tsx`): saldo de $ 450.000 del 30 nov con y sin plan (3 cuotas de $ 150.000), monto en 0 y fecha futura, envío sin respuesta, editar, borrar, los bloqueos, un pago de $ 100.000 con fecha pasada y Todavía la debo de la C-0198 ($ 865.000).
+- **Fuera de este ticket:** la tarjeta de Inicio, #779. No se probó en teléfono (sin simulador en el VPS).
 
 ## Cuentas por pagar en el asistente (#774)
 
@@ -199,4 +212,4 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 
 ## Lo que falta del spec
 
-Panel (#773), el saldo inicial y Todavía la debo en la app (#778) y la tarjeta de Inicio (#779).
+Panel (#773) y la tarjeta de Inicio (#779).

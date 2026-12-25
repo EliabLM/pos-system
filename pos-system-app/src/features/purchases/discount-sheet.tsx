@@ -106,7 +106,7 @@ export function DiscountSheet({ purchase, discount, onDelete, onClose }: Discoun
         </Text>
       )}
       {!discount && record.inDoubt ? (
-        <InDoubt write={record} review="las rebajas de la compra" reread={rereadPurchases} onDiscarded={onClose} />
+        <InDoubt write={record} review={`las rebajas ${purchase.kind === 'OPENING_BALANCE' ? 'del saldo inicial' : 'de la compra'}`} reread={rereadPurchases} onDiscarded={onClose} />
       ) : (
         <>
           <Button title={locked ? 'Guardando...' : discount ? 'Guardar cambios' : 'Guardar rebaja'} loading={locked} onPress={save} />

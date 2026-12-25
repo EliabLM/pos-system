@@ -167,7 +167,7 @@ export function PaymentSheet({ purchase, payment, onDelete, onClose }: PaymentSh
         </Text>
       )}
       {!payment && record.inDoubt ? (
-        <InDoubt write={record} review="los pagos de la compra" reread={rereadPurchases} onDiscarded={onClose} />
+        <InDoubt write={record} review={`los pagos ${purchase.kind === 'OPENING_BALANCE' ? 'del saldo inicial' : 'de la compra'}`} reread={rereadPurchases} onDiscarded={onClose} />
       ) : (
         <>
           <Button

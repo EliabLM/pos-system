@@ -230,6 +230,7 @@ export function fakeApi() {
     dropNextReceiveAnswer: false,
     payableRequests: [] as { method: string; path: string; key: string | null; body: unknown }[],
     dropNextPayableAnswer: false,
+    delayMs: 0,
     receiveBelowCost: [] as PurchaseBelowCostProduct[],
     suppliers: [] as Supplier[],
     supplierQueries: [] as URLSearchParams[],
@@ -280,6 +281,7 @@ export function fakeApi() {
     openSessions: () => sessions.size,
     fetch: async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const request = new Request(input, init);
+      if (api.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, api.delayMs));
       const answer = await api.answer(request);
       if (!api.dropNextAnswer || !request.headers.get('idempotency-key')) return answer;
       api.dropNextAnswer = false;
@@ -1340,8 +1342,12 @@ export function fakeApi() {
         const status = query.get('status');
         const paymentStatus = query.get('paymentStatus');
         const overdue = query.get('overdue') === 'true';
+        const kind = query.get('kind') ?? 'PURCHASE';
+        const supplierId = query.get('supplierId');
         const found = api.purchases
           .map(derivePayables)
+          .filter((item) => item.kind === kind)
+          .filter((item) => !supplierId || item.supplier.id === supplierId)
           .filter((item) => !status || item.status === status)
           .filter((item) => !paymentStatus || item.paymentStatus === paymentStatus)
           .filter((item) => !overdue || item.overdue > 0);
@@ -1403,6 +1409,18 @@ export function fakeApi() {
           throw new TypeError('Network request failed');
         }
         return Response.json(received);
+      }
+      const opening = /^\/api\/v1\/opening-balances(?:\/([^/]+))?$/.exec(pathname);
+      if (opening) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeOpening(request, opening[1] ?? null);
+      }
+      const stillOwed = /^\/api\/v1\/purchases\/([^/]+)\/still-owed$/.exec(pathname)?.[1];
+      if (stillOwed) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeStillOwed(request, stillOwed);
       }
       const payable = /^\/api\/v1\/purchases\/([^/]+)\/(payments|discounts|payment-plan)(?:\/([^/]+))?$/.exec(pathname);
       if (payable) {
@@ -1674,6 +1692,96 @@ export function fakeApi() {
     };
     const purchase = store({ ...found, discounts: [...found.discounts, discount] });
     return settle({ discount, purchase }, 201);
+  }
+  async function writeOpening(request: Request, id: string | null) {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as Record<string, unknown>);
+    api.payableRequests.push({ method: request.method, path: id ? `opening-balances/${id}` : 'opening-balances', key, body });
+    const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+    const pesos = (value: number) => `$ ${value.toLocaleString('es-CO')}`;
+    if (!id) {
+      if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+      const sent = JSON.stringify(body);
+      const replay = payableReplies.get(key);
+      if (replay) {
+        if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+        return Response.json(replay.answer, { status: 201 });
+      }
+      const fields = body as { supplierId: string; amount: number; date: string; notes?: string | null; plan?: NonNullable<Purchase['plan']> };
+      const owner = api.suppliers.find((item) => item.id === fields.supplierId);
+      if (!owner) return problem(422, 'El proveedor especificado no existe');
+      if (!(fields.amount > 0)) return problem(422, 'El monto debe ser mayor a 0');
+      if (fields.date > today) return problem(422, 'La fecha del saldo inicial no puede ser futura');
+      const compact = fields.date.replaceAll('-', '');
+      const created: Purchase = derivePayables({
+        ...purchase(`SALDO-${compact}-000${api.purchases.length + 1}`, owner.name, [], {
+          id: `pu-saldo-${api.purchases.length + 1}`,
+          status: 'RECEIVED',
+          kind: 'OPENING_BALANCE',
+          balanceDate: fields.date,
+          total: fields.amount,
+          purchaseDate: `${fields.date}T17:00:00.000Z`,
+          receivedDate: `${fields.date}T17:00:00.000Z`,
+          notes: fields.notes ?? null,
+          paymentStatus: 'OWING',
+          plan: fields.plan
+            ? { frequency: fields.plan.frequency, installmentAmount: fields.plan.frequency === 'ONCE' ? null : (fields.plan.installmentAmount ?? null), firstDate: fields.plan.firstDate }
+            : null,
+        }),
+        supplier: { id: owner.id, name: owner.name, contactName: null, taxId: null, email: null },
+      });
+      api.purchases = [created, ...api.purchases];
+      payableReplies.set(key, { body: sent, answer: created });
+      if (api.dropNextPayableAnswer) {
+        api.dropNextPayableAnswer = false;
+        api.offline = true;
+        throw new TypeError('Network request failed');
+      }
+      return Response.json(created, { status: 201 });
+    }
+    const found = api.purchases.find((item) => item.id === id && item.kind === 'OPENING_BALANCE');
+    if (!found) return problem(404, 'Saldo inicial no encontrado');
+    const current = derivePayables(found);
+    if (request.method === 'DELETE') {
+      if (current.paid > 0) return problem(409, 'El saldo inicial tiene pagos registrados. Para borrarlo, primero borra sus pagos');
+      if (current.discounted > 0) return problem(409, 'El saldo inicial tiene rebajas registradas. Para borrarlo, primero borra sus rebajas');
+      api.purchases = api.purchases.filter((item) => item.id !== id);
+      return Response.json({ id });
+    }
+    const changes = body as { amount?: number; date?: string; notes?: string | null };
+    const settled = Math.round(current.paid * 100) + Math.round(current.discounted * 100);
+    if (changes.amount !== undefined && !(changes.amount > 0)) return problem(422, 'El monto debe ser mayor a 0');
+    if (changes.amount !== undefined && Math.round(changes.amount * 100) < settled) {
+      return problem(422, `El saldo inicial no puede quedar por debajo de lo ya pagado${current.discounted > 0 ? ' y rebajado' : ''}: ${pesos(settled / 100)}`);
+    }
+    if (changes.date && changes.date > today) return problem(422, 'La fecha del saldo inicial no puede ser futura');
+    const updated: Purchase = derivePayables({
+      ...found,
+      ...(changes.amount !== undefined ? { total: changes.amount } : {}),
+      ...(changes.date ? { balanceDate: changes.date, purchaseDate: `${changes.date}T17:00:00.000Z`, receivedDate: `${changes.date}T17:00:00.000Z` } : {}),
+      ...(changes.notes !== undefined ? { notes: changes.notes } : {}),
+    });
+    api.purchases = api.purchases.map((item) => (item.id === id ? updated : item));
+    return Response.json(updated);
+  }
+  async function writeStillOwed(request: Request, id: string) {
+    api.payableRequests.push({ method: request.method, path: 'still-owed', key: request.headers.get('idempotency-key'), body: null });
+    const found = api.purchases.find((item) => item.id === id);
+    if (!found) return problem(404, 'Compra no encontrada');
+    const current = derivePayables(found);
+    if (request.method === 'POST') {
+      if (found.status !== 'RECEIVED') return problem(409, 'Solo una compra recibida se puede marcar con Todavía la debo');
+      if (found.paymentStatus !== 'NO_PAYMENT_DATA') return problem(409, 'Esta compra ya lleva sus pagos en POS');
+      const marked = derivePayables({ ...found, stillOwed: true, paymentStatus: 'OWING' });
+      api.purchases = api.purchases.map((item) => (item.id === id ? marked : item));
+      return Response.json(marked);
+    }
+    if (!found.stillOwed) return problem(409, 'Esta compra no está marcada con Todavía la debo');
+    if (current.paid > 0) return problem(409, 'La compra tiene pagos registrados. Para deshacer la marca, primero borra sus pagos');
+    if (current.discounted > 0) return problem(409, 'La compra tiene rebajas registradas. Para deshacer la marca, primero borra sus rebajas');
+    const undone: Purchase = { ...found, stillOwed: false, paymentStatus: 'NO_PAYMENT_DATA', plan: null, balance: 0, overdue: 0, installments: [], nextInstallment: null };
+    api.purchases = api.purchases.map((item) => (item.id === id ? undone : item));
+    return Response.json(derivePayables(undone));
   }
   async function createPurchase(request: Request) {
     const key = request.headers.get('idempotency-key');

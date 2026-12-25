@@ -49,8 +49,14 @@ export function StateCard({ purchase }: { purchase: Purchase }) {
         <StatusBadge purchase={purchase} />
       </View>
       <Row label="Proveedor" value={purchase.supplier.name} />
-      <Row label="Fecha" value={dateTime.format(new Date(purchase.purchaseDate))} />
-      {purchase.notes && <Text style={{ color: colors.textMuted }}>{purchase.notes}</Text>}
+      {purchase.kind === 'OPENING_BALANCE' ? (
+        purchase.notes && <Row label="Nota" value={purchase.notes} />
+      ) : (
+        <>
+          <Row label="Fecha" value={dateTime.format(new Date(purchase.purchaseDate))} />
+          {purchase.notes && <Text style={{ color: colors.textMuted }}>{purchase.notes}</Text>}
+        </>
+      )}
     </Panel>
   );
 }
@@ -67,7 +73,14 @@ export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) 
   const noun = advance ? 'anticipo' : 'pago';
   const untracked = purchase.paymentStatus === 'NO_PAYMENT_DATA';
   const received = purchase.status === 'RECEIVED' && !untracked;
-  const empty = advance ? 'Todavía no hay anticipos.' : 'Todavía no hay pagos.';
+  const opening = purchase.kind === 'OPENING_BALANCE';
+  const empty = advance
+    ? 'Todavía no hay anticipos.'
+    : opening
+      ? 'Si ya le pagaste algo, anótalo con su fecha real.'
+      : purchase.stillOwed
+        ? 'Anota los pagos que ya hiciste, con su fecha real.'
+        : 'Todavía no hay pagos.';
 
   return (
     <Panel>
@@ -77,11 +90,6 @@ export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) 
       />
       {advance && (
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>Pagos antes de recibirla. Al recibirla, el saldo ya los descuenta.</Text>
-      )}
-      {untracked && (
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-          Se recibió antes de registrar pagos en POS: no tiene datos de pago y no suma a lo que debes.
-        </Text>
       )}
       {purchase.payments.length === 0 && !untracked && <Text style={{ color: colors.textMuted }}>{empty}</Text>}
       {purchase.payments.map((payment) => (
@@ -108,7 +116,7 @@ export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) 
         </View>
       ))}
       <View style={[styles.totals, { borderTopColor: colors.border }]}>
-        <Row label="Total" value={purchaseMoney(purchase.total)} strong={!advance && !received} />
+        <Row label={opening ? 'Monto' : 'Total'} value={purchaseMoney(purchase.total)} strong={!advance && !received} />
         {advance && (
           <>
             <Row label="Anticipos" value={purchaseMoney(purchase.paid)} />
@@ -162,7 +170,13 @@ export function PlanCard({ purchase, onEdit }: { purchase: Purchase; onEdit: () 
         }
       />
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-        {plan ? planDescription(plan, purchaseDayOf) : 'Sin plan: la pagas cuando puedas. Suma a lo que debes, pero nunca sale vencida.'}
+        {plan
+          ? planDescription(plan, purchaseDayOf)
+          : purchase.kind === 'OPENING_BALANCE'
+            ? 'Sin plan: nunca sale vencido.'
+            : purchase.stillOwed
+              ? 'Sin plan: nunca sale vencida.'
+              : 'Sin plan: la pagas cuando puedas. Suma a lo que debes, pero nunca sale vencida.'}
       </Text>
       {!plan && canEdit && <Button title="+ Definir plan" variant="outline" onPress={onEdit} />}
       {plan &&

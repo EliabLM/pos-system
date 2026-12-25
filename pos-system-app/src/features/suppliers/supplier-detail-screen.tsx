@@ -7,6 +7,7 @@ import { since } from '@/features/customers/customer-statistics';
 import { DetailCard } from '@/features/customers/detail-card';
 import { ReadFailure } from '@/features/customers/read-failure';
 import { Notice } from '@/features/expenses/notice';
+import { SupplierOpeningBalances } from '@/features/purchases/supplier-opening-balances';
 import { money } from '@/features/shift/format';
 import { type Colors, radius, useColors } from '@/ui/theme';
 import { DeleteSupplier, ToggleSupplier } from './supplier-actions';
@@ -49,6 +50,7 @@ function Detail({ supplier, failure }: { supplier: Supplier; failure: ReactNode 
         </View>
 
         <Statistics supplierId={supplier.id} />
+        <SupplierOpeningBalances supplier={{ id: supplier.id, name: supplier.name }} />
         <RecentPurchases supplierId={supplier.id} />
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
