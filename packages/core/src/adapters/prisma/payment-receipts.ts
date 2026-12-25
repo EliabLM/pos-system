@@ -97,6 +97,28 @@ async function linkCounts(tx: Prisma.TransactionClient, organizationId: string, 
   return new Map(groups.map((group) => [group.targetId, group._count._all]));
 }
 
+const siblingsOf = (tx: Prisma.TransactionClient, organizationId: string, allocationId: string | null) =>
+  allocationId
+    ? tx.supplierPayment.findMany({
+        where: { organizationId, allocationId, isDeleted: false },
+        select: paymentSelect,
+        orderBy: { id: 'asc' },
+      })
+    : Promise.resolve([]);
+
+async function lockPaymentParts(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  requested: LockedPayment,
+  purchaseId: string,
+  paymentId: string,
+) {
+  await lockPurchasesOf(tx, organizationId, [requested, ...(await siblingsOf(tx, organizationId, requested.allocationId))]);
+  const payment = await livePayment(tx, organizationId, purchaseId, paymentId);
+  const targets = payment.allocationId ? await siblingsOf(tx, organizationId, payment.allocationId) : [payment];
+  return { payment, targets };
+}
+
 const receiptsOf = async (tx: Prisma.TransactionClient, organizationId: string, paymentId: string) =>
   (await receiptsOfPayments(tx, organizationId, [paymentId])).get(paymentId) ?? [];
 
@@ -114,18 +136,7 @@ export async function addPaymentReceipt(
   if (!isOrgPaymentReceiptKey(key, organizationId) || !(await storage.exists(key))) {
     throw new RuleError('INVALID', RECEIPT_KEY_MESSAGE);
   }
-  const siblings = (allocationId: string | null) =>
-    allocationId
-      ? tx.supplierPayment.findMany({
-          where: { organizationId, allocationId, isDeleted: false },
-          select: paymentSelect,
-          orderBy: { id: 'asc' },
-        })
-      : Promise.resolve([]);
-
-  await lockPurchasesOf(tx, organizationId, [requested, ...(await siblings(requested.allocationId))]);
-  const payment = await livePayment(tx, organizationId, purchaseId, paymentId);
-  const targets = payment.allocationId ? await siblings(payment.allocationId) : [payment];
+  const { payment, targets } = await lockPaymentParts(tx, organizationId, requested, purchaseId, paymentId);
 
   const existing = await tx.paymentReceipt.findUnique({ where: { storageKey: key }, select: { id: true } });
   const linked = new Set(
@@ -182,26 +193,30 @@ export async function removePaymentReceipt(
 ): Promise<PaymentReceiptRemoval> {
   assertOwner(actor);
   const { organizationId } = actor;
-  await lockPurchasesOf(tx, organizationId, [await livePayment(tx, organizationId, purchaseId, paymentId)]);
-  const payment = await livePayment(tx, organizationId, purchaseId, paymentId);
+  const requested = await livePayment(tx, organizationId, purchaseId, paymentId);
+  const { payment, targets } = await lockPaymentParts(tx, organizationId, requested, purchaseId, paymentId);
   if (!UUID.test(receiptId)) throw new RuleError('NOT_FOUND', RECEIPT_NOT_FOUND_MESSAGE);
-  const link = await tx.paymentReceiptLink.findFirst({
-    where: { organizationId, receiptId, targetType: TARGET, targetId: payment.id },
-    select: { id: true, receipt: { select: { storageKey: true } } },
+  const links = await tx.paymentReceiptLink.findMany({
+    where: { organizationId, receiptId, targetType: TARGET, targetId: { in: targets.map((target) => target.id) } },
+    select: { id: true, targetId: true, receipt: { select: { storageKey: true } } },
   });
-  if (!link) throw new RuleError('NOT_FOUND', RECEIPT_NOT_FOUND_MESSAGE);
+  const own = links.find((link) => link.targetId === payment.id);
+  if (!own) throw new RuleError('NOT_FOUND', RECEIPT_NOT_FOUND_MESSAGE);
 
-  await tx.paymentReceiptLink.delete({ where: { id: link.id } });
+  await tx.paymentReceiptLink.deleteMany({ where: { id: { in: links.map((link) => link.id) } } });
   const stillLinked = await tx.paymentReceiptLink.count({ where: { organizationId, receiptId } });
   if (stillLinked === 0) await tx.paymentReceipt.delete({ where: { id: receiptId } });
 
-  const receipts = await receiptsOf(tx, organizationId, payment.id);
-  await audit(tx, actor, 'supplier_payment.receipt_removed', {
-    targetType: 'supplier_payment',
-    targetId: payment.id,
-    oldValues: valuesOf(payment, receipts.length),
-  });
-  return { receipts, unusedKey: stillLinked === 0 ? link.receipt.storageKey : null };
+  const unlinked = new Set(links.map((link) => link.targetId));
+  const remaining = await receiptsOfPayments(tx, organizationId, [...unlinked]);
+  for (const target of targets.filter((part) => unlinked.has(part.id))) {
+    await audit(tx, actor, 'supplier_payment.receipt_removed', {
+      targetType: 'supplier_payment',
+      targetId: target.id,
+      oldValues: valuesOf(target, remaining.get(target.id)?.length ?? 0),
+    });
+  }
+  return { receipts: remaining.get(payment.id) ?? [], unusedKey: stillLinked === 0 ? own.receipt.storageKey : null };
 }
 
 export async function findVisiblePaymentReceiptKey(

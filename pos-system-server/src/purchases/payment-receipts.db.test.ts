@@ -257,7 +257,7 @@ describe('soportes de los pagos a proveedor por HTTP', () => {
     });
   });
 
-  it('un pago repartido muestra la misma foto en cada compra; quitarla de una no la quita de las otras', async () => {
+  const splitPayment = async () => {
     const supplier = (await db.supplier.create({ data: { organizationId: alpha.organization.id, name: `Reparto ${randomUUID().slice(0, 6)}` } })).id;
     await purchase(alpha.organization.id, supplier, 500_000);
     await purchase(alpha.organization.id, supplier, 300_000);
@@ -273,6 +273,11 @@ describe('soportes de los pagos a proveedor por HTTP', () => {
     expect(split.status).toBe(201);
     const [first, second] = split.body.payments as { id: string; purchaseId: string }[];
     if (!first || !second) throw new Error('reparto sin dos pagos');
+    return [first, second] as const;
+  };
+
+  it('un pago repartido muestra la misma foto en cada compra; quitarla de una la quita de todas, con un registro por parte', async () => {
+    const [first, second] = await splitPayment();
     const key = await uploaded();
 
     const linked = await attach(first.purchaseId, first.id, key);
@@ -284,11 +289,50 @@ describe('soportes de los pagos a proveedor por HTTP', () => {
     expect(onSecond?.id).toBe(onFirst?.id);
     expect(await db.paymentReceipt.count({ where: { storageKey: key } })).toBe(1);
 
-    expect((await detach(first.purchaseId, first.id, onFirst?.id ?? '')).status).toBe(200);
+    const removed = await detach(first.purchaseId, first.id, onFirst?.id ?? '');
+
+    expect(removed.status).toBe(200);
+    expect(removed.body.receipts).toEqual([]);
     expect(await receiptsOf(first.purchaseId, first.id)).toEqual([]);
-    expect(await receiptsOf(second.purchaseId, second.id)).toHaveLength(1);
-    expect(await storage.exists(key)).toBe(true);
-    expect((await view(onSecond?.url ?? '', owner)).status).toBe(200);
+    expect(await receiptsOf(second.purchaseId, second.id)).toEqual([]);
+    expect(await db.paymentReceipt.count({ where: { storageKey: key } })).toBe(0);
+    expect(await storage.exists(key)).toBe(false);
+    expect((await view(onSecond?.url ?? '', owner)).status).toBe(404);
+    const [goneFirst] = await auditOf('supplier_payment.receipt_removed', first.id);
+    const [goneSecond] = await auditOf('supplier_payment.receipt_removed', second.id);
+    expect(goneFirst?.oldValues).toMatchObject({ purchaseId: first.purchaseId, receipts: 0 });
+    expect(goneSecond?.oldValues).toMatchObject({ purchaseId: second.purchaseId, receipts: 0 });
+  });
+
+  it('dos quitas a la vez de la misma foto en las partes de un reparto no dejan el archivo huérfano', async () => {
+    const [first, second] = await splitPayment();
+    const key = await uploaded();
+    const [receipt] = (await attach(first.purchaseId, first.id, key)).body.receipts as Receipt[];
+
+    const results = await Promise.all([
+      detach(first.purchaseId, first.id, receipt?.id ?? ''),
+      detach(second.purchaseId, second.id, receipt?.id ?? ''),
+    ]);
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 404]);
+    expect(await db.paymentReceiptLink.count({ where: { receiptId: receipt?.id ?? '' } })).toBe(0);
+    expect(await db.paymentReceipt.count({ where: { storageKey: key } })).toBe(0);
+    expect(await storage.exists(key)).toBe(false);
+  });
+
+  it('un reparto con 3 fotos acepta otra después de quitar una', async () => {
+    const [first, second] = await splitPayment();
+    for (let index = 0; index < 3; index++) {
+      expect((await attach(first.purchaseId, first.id, await uploaded())).status).toBe(201);
+    }
+    const [oldest] = await receiptsOf(first.purchaseId, first.id);
+    expect((await detach(first.purchaseId, first.id, oldest?.id ?? '')).status).toBe(200);
+
+    const added = await attach(first.purchaseId, first.id, await uploaded());
+
+    expect(added.status).toBe(201);
+    expect(await receiptsOf(first.purchaseId, first.id)).toHaveLength(3);
+    expect(await receiptsOf(second.purchaseId, second.id)).toHaveLength(3);
   });
 
   it('editar el pago conserva sus fotos; al borrarlo dejan de verse, pero se guardan', async () => {

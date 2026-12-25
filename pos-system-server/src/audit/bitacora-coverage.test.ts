@@ -235,7 +235,7 @@ const WRITE_SITES: Record<string, readonly string[]> = {
   'supplier-payment-allocation:recordSupplierPayment': ['supplierPayment.create'],
   'supplier-payments:deletePurchasePayment': ['supplierPayment.update'],
   'payment-receipts:addPaymentReceipt': ['paymentReceipt.upsert', 'paymentReceiptLink.createMany'],
-  'payment-receipts:removePaymentReceipt': ['paymentReceipt.delete', 'paymentReceiptLink.delete'],
+  'payment-receipts:removePaymentReceipt': ['paymentReceipt.delete', 'paymentReceiptLink.deleteMany'],
   'supplier-discounts:recordPurchaseDiscount': ['supplierDiscount.create'],
   'supplier-discounts:updatePurchaseDiscount': ['supplierDiscount.update'],
   'supplier-discounts:deletePurchaseDiscount': ['supplierDiscount.update'],
