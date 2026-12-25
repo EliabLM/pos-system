@@ -1,0 +1,11 @@
+Consulta: SELECT p.purchase_number, sp.amount, sp.payment_date, sp.allocation_id IS NOT NULL AS repartido FROM supplier_payments sp JOIN purchases p ON p.id = sp.purchase_id WHERE sp.is_deleted = false ORDER BY sp.created_at
+
+  purchase_number   |   amount   | payment_date | repartido 
+--------------------+------------+--------------+-----------
+ COMP-20261224-0001 | 3400000.00 | 2026-12-24   | t
+ COMP-20261224-0002 |  300000.00 | 2026-12-24   | t
+ COMP-20261224-0003 |  600000.00 | 2026-12-24   | f
+ COMP-20261224-0003 | 2800000.00 | 2026-12-24   | t
+ COMP-20261224-0004 |  200000.00 | 2026-12-24   | t
+(5 rows)
+
