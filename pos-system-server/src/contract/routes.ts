@@ -1,5 +1,5 @@
 import type { ActorResolver } from '@pos/core/actor';
-import { keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
+import { createImageUploadQuota, keyFromProductImagePath, type ImageStorage } from '@pos/core/images';
 import type { InvitationAuth } from '@pos/core/invitations';
 import { createAssistantConnectionRoutes } from '../assistant/connections.route.js';
 import { createAuditLogRoutes } from '../audit/audit-logs.route.js';
@@ -17,6 +17,7 @@ import { createOrganizationRoute } from '../organizations/organizations.route.js
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createAccountsPayableRoutes } from '../accounts-payable/accounts-payable.route.js';
+import { createPaymentReceiptRoutes } from '../purchases/payment-receipts.route.js';
 import { createPurchaseRoutes } from '../purchases/purchases.route.js';
 import { createCustomerReportRoutes } from '../reports/customer-reports.route.js';
 import { createReportExcelRoutes } from '../reports/report-excel.route.js';
@@ -50,13 +51,15 @@ export interface V1Dependencies {
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   const apiImageUrl = (key: string) => new URL(`/api/v1/images/${key}`, deps.apiUrl).href;
+  const receiptUrl = (id: string) => new URL(`/api/v1/payment-receipts/${id}`, deps.apiUrl).href;
+  const quota = createImageUploadQuota(deps.imageUploadsPerHour);
   const productImageUrl = (stored: string) => {
     const key = deps.imageStorage ? keyFromProductImagePath(stored) : null;
     return key ? apiImageUrl(key) : new URL(stored, deps.webUrl).href;
   };
   return [
   ...createHealthRoutes(deps.checkDatabase),
-  createMeRoute(deps.actors),
+  createMeRoute(deps.actors, { paymentReceipts: deps.imageStorage !== null }),
   createMeAccessRoute(deps.actors),
   createOrganizationRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
@@ -65,7 +68,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
     storage: deps.imageStorage,
     maxBytes: deps.maxImageUploadBytes,
     imageUrl: apiImageUrl,
-    uploadsPerHour: deps.imageUploadsPerHour,
+    quota,
   }),
   ...createCatalogRoutes(deps.actors),
   ...createCatalogWriteRoutes(deps.actors),
@@ -73,7 +76,13 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createCashRegisterRoutes(deps.actors),
   ...createSupplierRoutes(deps.actors),
   ...createStockMovementRoutes(deps.actors, productImageUrl),
-  ...createPurchaseRoutes(deps.actors),
+  ...createPurchaseRoutes(deps.actors, receiptUrl),
+  ...createPaymentReceiptRoutes(deps.actors, {
+    storage: deps.imageStorage,
+    maxBytes: deps.maxImageUploadBytes,
+    quota,
+    receiptUrl,
+  }),
   ...createAccountsPayableRoutes(deps.actors),
   ...createExpenseRoutes(deps.actors),
   ...createBusinessConfigRoutes(deps.actors),

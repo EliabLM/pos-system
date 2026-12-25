@@ -45,6 +45,7 @@ describe('inicio de sesión por la API y GET /api/v1/me', () => {
           organization: tenant.organization,
           role,
           store,
+          features: { paymentReceipts: false },
         });
       }
     }

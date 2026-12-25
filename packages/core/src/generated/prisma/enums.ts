@@ -111,6 +111,15 @@ export const PurchaseKind = {
 export type PurchaseKind = (typeof PurchaseKind)[keyof typeof PurchaseKind]
 
 
+export const PaymentReceiptTarget = {
+  SUPPLIER_PAYMENT: 'SUPPLIER_PAYMENT',
+  LOAN: 'LOAN',
+  LOAN_PAYMENT: 'LOAN_PAYMENT'
+} as const
+
+export type PaymentReceiptTarget = (typeof PaymentReceiptTarget)[keyof typeof PaymentReceiptTarget]
+
+
 export const PurchaseStatus = {
   PENDING: 'PENDING',
   RECEIVED: 'RECEIVED',

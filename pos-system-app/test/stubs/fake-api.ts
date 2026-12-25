@@ -1385,6 +1385,7 @@ export function fakeApi() {
             notes: null,
             createdBy: { id: 'u-owner', name: 'Eliab' },
             createdAt: '2026-12-24T15:00:00.000Z',
+            receipts: [],
           });
         }
         const owed = Math.max(Math.round(found.total * 100) - sumCents(payments), 0) / 100;
@@ -1658,6 +1659,7 @@ export function fakeApi() {
         notes: fields.notes ?? null,
         createdBy: { id: 'u-owner', name: 'Eliab' },
         createdAt: '2026-12-24T15:00:00.000Z',
+        receipts: [],
       };
       const purchase = store({ ...found, payments: [...found.payments, payment] });
       return settle({ payment, purchase }, 201);

@@ -7,6 +7,7 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { discountedCentsOf, paidCentsOf, payableCents, toCents } from '../../domain/purchase-payable.js';
 import { AMOUNT_DECIMALS_MESSAGE, AMOUNT_MESSAGE, AMOUNT_TOO_LARGE_MESSAGE, amountInCents } from '../../domain/money-amount.js';
 import { audit, auditChanges } from './audit.js';
+import { receiptsOfPayments, type PaymentReceiptRef } from './payment-receipts.js';
 
 const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const FUTURE_DATE_MESSAGE = 'La fecha del pago no puede ser futura';
@@ -41,6 +42,7 @@ export interface SupplierPaymentView {
   notes: string | null;
   createdBy: { id: string; name: string };
   createdAt: Date;
+  receipts: PaymentReceiptRef[];
 }
 
 export const supplierPaymentSelect = {
@@ -64,7 +66,7 @@ type SupplierPaymentRow = Prisma.SupplierPaymentGetPayload<{ select: typeof supp
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 
-export const toSupplierPaymentView = (row: SupplierPaymentRow): SupplierPaymentView => ({
+export const toSupplierPaymentView = (row: SupplierPaymentRow, receipts: PaymentReceiptRef[] = []): SupplierPaymentView => ({
   id: row.id,
   paymentDate: dayOf(row.paymentDate),
   amount: row.amount.toNumber(),
@@ -72,6 +74,7 @@ export const toSupplierPaymentView = (row: SupplierPaymentRow): SupplierPaymentV
   notes: row.notes,
   createdBy: row.createdBy,
   createdAt: row.createdAt,
+  receipts,
 });
 
 export function paymentDay(value: string | undefined, now: Date): string {
@@ -205,7 +208,8 @@ export async function updatePurchasePayment(
   const { organizationId } = actor;
   if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
   const { purchase, payment } = await lockPayment(tx, organizationId, purchaseId, paymentId);
-  const current = toSupplierPaymentView(payment);
+  const receipts = (await receiptsOfPayments(tx, organizationId, [payment.id])).get(payment.id) ?? [];
+  const current = toSupplierPaymentView(payment, receipts);
 
   const paymentDate =
     changes.paymentDate === undefined || changes.paymentDate === current.paymentDate
@@ -243,7 +247,7 @@ export async function updatePurchasePayment(
     select: supplierPaymentSelect,
   });
   await audit(tx, actor, 'supplier_payment.updated', { targetType: 'supplier_payment', targetId: payment.id, ...diff });
-  return toSupplierPaymentView(row);
+  return toSupplierPaymentView(row, receipts);
 }
 
 export async function deletePurchasePayment(

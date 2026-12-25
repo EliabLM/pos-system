@@ -95,7 +95,9 @@ export const ModelName = {
   Expense: 'Expense',
   SupplierPayment: 'SupplierPayment',
   SupplierDiscount: 'SupplierDiscount',
-  NoticeDelivery: 'NoticeDelivery'
+  NoticeDelivery: 'NoticeDelivery',
+  PaymentReceipt: 'PaymentReceipt',
+  PaymentReceiptLink: 'PaymentReceiptLink'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -948,6 +950,30 @@ export const NoticeDeliveryScalarFieldEnum = {
 } as const
 
 export type NoticeDeliveryScalarFieldEnum = (typeof NoticeDeliveryScalarFieldEnum)[keyof typeof NoticeDeliveryScalarFieldEnum]
+
+
+export const PaymentReceiptScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  storageKey: 'storageKey',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type PaymentReceiptScalarFieldEnum = (typeof PaymentReceiptScalarFieldEnum)[keyof typeof PaymentReceiptScalarFieldEnum]
+
+
+export const PaymentReceiptLinkScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  receiptId: 'receiptId',
+  targetType: 'targetType',
+  targetId: 'targetId',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type PaymentReceiptLinkScalarFieldEnum = (typeof PaymentReceiptLinkScalarFieldEnum)[keyof typeof PaymentReceiptLinkScalarFieldEnum]
 
 
 export const SortOrder = {

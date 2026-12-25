@@ -2,10 +2,11 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { IconLoader2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
+import { IconLoader2, IconPencil, IconPhoto, IconPlus, IconTrash } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
 import { usePurchaseById, type PurchaseDetail, type SupplierDiscountView, type SupplierPaymentView } from "@/hooks/usePurchases"
 import { businessDayKey } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -18,6 +19,7 @@ import { canDeleteOpeningBalance, canUndoStillOwed, openingBalanceTitle } from "
 import OpeningBalanceDialog from "./opening-balance-dialog"
 import { installmentNote, planDescription, type Installment } from "./payment-plan"
 import PaymentPlanDialog from "./payment-plan-dialog"
+import PaymentReceiptsDialog from "./payment-receipts-dialog"
 import { day, dayAndTime } from "./purchase-days"
 import { formatPurchaseMoney, payableNow, purchaseStateOf } from "./purchase-payments"
 import ReceivePurchaseDialog from "./receive-purchase-dialog"
@@ -48,12 +50,18 @@ function PaymentsCard({
   onRecord,
   onEdit,
   onDelete,
+  onReceipts,
 }: {
   purchase: PurchaseDetail
   onRecord: () => void
   onEdit: (payment: SupplierPaymentView) => void
   onDelete: (payment: SupplierPaymentView) => void
+  onReceipts: (payment: SupplierPaymentView) => void
 }) {
+  const receiptsEnabled = usePaymentReceiptsEnabled()
+  const columns = receiptsEnabled
+    ? "md:grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_7rem_4.5rem]"
+    : "md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)_8rem_4.5rem]"
   const advance = purchase.status === "PENDING"
   const payable = payableNow(purchase)
   const untracked = purchase.paymentStatus === "NO_PAYMENT_DATA"
@@ -90,10 +98,11 @@ function PaymentsCard({
           <p className="py-4 text-sm text-muted-foreground">{empty}</p>
         ) : (
           <div className="text-sm">
-            <div className="hidden grid-cols-[7rem_1fr_1fr_8rem_4.5rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+            <div className={cn("hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid", columns)}>
               <span>Fecha</span>
-              <span>Medio de pago</span>
-              <span>Nota</span>
+              <span>{receiptsEnabled ? "Medio y nota" : "Medio de pago"}</span>
+              {!receiptsEnabled && <span>Nota</span>}
+              {receiptsEnabled && <span>Soporte</span>}
               <span className="text-right">Monto</span>
               <span className="sr-only">Acciones</span>
             </div>
@@ -101,13 +110,27 @@ function PaymentsCard({
               <div
                 key={payment.id}
                 data-testid="supplier-payment"
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[7rem_1fr_1fr_8rem_4.5rem] md:items-center"
+                className={cn("grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b px-3 py-3 md:items-center", columns)}
               >
-                <span className="md:order-none">{day(payment.paymentDate)}</span>
-                <span className="text-right font-medium tabular-nums md:order-last">{formatPurchaseMoney(payment.amount)}</span>
-                <span className="text-muted-foreground md:text-foreground">{payment.paymentMethod.name}</span>
-                <span className="col-span-2 break-words text-muted-foreground md:col-span-1">{payment.notes ?? ""}</span>
-                <div className="col-span-2 flex justify-end gap-1 md:col-span-1">
+                <span className="md:order-1">{day(payment.paymentDate)}</span>
+                <span className={cn("text-right font-medium tabular-nums", receiptsEnabled ? "md:order-4" : "md:order-5")}>{formatPurchaseMoney(payment.amount)}</span>
+                {receiptsEnabled ? (
+                  <span className="col-span-2 min-w-0 md:order-2 md:col-span-1">
+                    <span className="block text-muted-foreground md:text-foreground">{payment.paymentMethod.name}</span>
+                    {payment.notes && <span className="block break-words text-muted-foreground">{payment.notes}</span>}
+                  </span>
+                ) : (
+                  <>
+                    <span className="text-muted-foreground md:order-2 md:text-foreground">{payment.paymentMethod.name}</span>
+                    <span className="col-span-2 break-words text-muted-foreground md:order-3 md:col-span-1">{payment.notes ?? ""}</span>
+                  </>
+                )}
+                {receiptsEnabled && (
+                  <span className="-ml-2 md:order-3">
+                    <ReceiptsButton payment={payment} onClick={() => onReceipts(payment)} />
+                  </span>
+                )}
+                <div className={cn("flex justify-end gap-1", receiptsEnabled ? "md:order-5" : "col-span-2 md:order-6 md:col-span-1")}>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -133,6 +156,33 @@ function PaymentsCard({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function ReceiptsButton({ payment, onClick }: { payment: SupplierPaymentView; onClick: () => void }) {
+  const count = payment.receipts.length
+  return count > 0 ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-8 gap-1.5 px-2 tabular-nums"
+      onClick={onClick}
+      aria-label={`Ver soporte del pago del ${day(payment.paymentDate)}: ${count} ${count === 1 ? "foto" : "fotos"}`}
+    >
+      <IconPhoto className="h-4 w-4" />
+      {count}
+    </Button>
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-8 gap-1.5 px-2 font-normal text-muted-foreground"
+      onClick={onClick}
+      aria-label={`Agregar soporte al pago del ${day(payment.paymentDate)}`}
+    >
+      <IconPlus className="h-3.5 w-3.5" />
+      Agregar
+    </Button>
   )
 }
 
@@ -458,6 +508,7 @@ export default function PurchaseDetailView({ id }: { id: string }) {
   const [recording, setRecording] = useState(false)
   const [editing, setEditing] = useState<SupplierPaymentView | null>(null)
   const [deleting, setDeleting] = useState<SupplierPaymentView | null>(null)
+  const [receiptsOf, setReceiptsOf] = useState<string | null>(null)
   const [planning, setPlanning] = useState(false)
   const [discounting, setDiscounting] = useState(false)
   const [editingDiscount, setEditingDiscount] = useState<SupplierDiscountView | null>(null)
@@ -560,7 +611,10 @@ export default function PurchaseDetailView({ id }: { id: string }) {
           {untracked && purchase.payments.length === 0 ? (
             <StillOwedCard purchase={purchase} />
           ) : (
-            <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing} onDelete={setDeleting} />
+            <PaymentsCard purchase={purchase} onRecord={() => setRecording(true)} onEdit={setEditing}
+              onDelete={setDeleting}
+              onReceipts={(payment) => setReceiptsOf(payment.id)}
+            />
           )}
           {purchase.status === "RECEIVED" && !untracked && (purchase.balance > 0 || purchase.plan) && (
             <PlanCard purchase={purchase} onEdit={() => setPlanning(true)} />
@@ -590,6 +644,11 @@ export default function PurchaseDetailView({ id }: { id: string }) {
         }}
       />
       <DeletePaymentDialog purchase={purchase} payment={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
+      <PaymentReceiptsDialog
+        purchase={purchase}
+        payment={purchase.payments.find((payment) => payment.id === receiptsOf) ?? null}
+        onOpenChange={(open) => !open && setReceiptsOf(null)}
+      />
       <PaymentPlanDialog purchase={purchase} open={planning} onOpenChange={setPlanning} />
       <RecordDiscountDialog purchase={purchase} open={discounting} onOpenChange={setDiscounting} />
       <EditDiscountDialog

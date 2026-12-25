@@ -16,6 +16,7 @@ export function userFromMe(me: Me): SessionUser {
     storeId: me.store?.id ?? null,
     organization: me.organization,
     store: me.store,
+    paymentReceipts: me.features.paymentReceipts,
   };
 }
 

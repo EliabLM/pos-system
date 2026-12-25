@@ -186,6 +186,7 @@ describe('pagos de una compra por HTTP', () => {
         notes: 'Pago inicial',
         createdBy: { id: alpha.owner.id, name: alpha.owner.name },
         createdAt: expect.any(String),
+        receipts: [],
       });
       expect(res.body.purchase).toMatchObject({ id, paid: 1_000_000, balance: 2_400_000, paymentStatus: 'OWING' });
       expect(res.body.purchase.payments).toEqual([res.body.payment]);

@@ -20,6 +20,7 @@ export interface SessionUser {
   storeId: string | null;
   organization: { id: string; name: string };
   store: { id: string; name: string } | null;
+  paymentReceipts?: boolean;
 }
 
 export interface User {

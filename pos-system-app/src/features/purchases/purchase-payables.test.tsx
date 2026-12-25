@@ -26,6 +26,7 @@ const payment = (id: string, method: string, amount: number, paymentDate: string
   notes,
   createdBy: { id: 'u1', name: 'Eliab' },
   createdAt: '2026-12-12T15:00:00.000Z',
+  receipts: [],
 });
 
 const discount: SupplierDiscount = {

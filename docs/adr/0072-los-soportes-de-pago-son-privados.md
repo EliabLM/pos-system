@@ -1,6 +1,6 @@
 # Los soportes de pago son privados
 
-> **Fecha:** 2026-12-25 · **Estado:** Propuesta (spec #819).
+> **Fecha:** 2026-12-25 · **Estado:** Aceptada (spec #819). Implementada para los pagos a proveedores en la API y la web (#824).
 > **Aplica a:** pagos a proveedores, `@pos/core/images`, las rutas de imágenes de la API y la limpieza de imágenes huérfanas.
 
 Un pago a proveedor va a poder llevar la foto del recibo firmado. Las imágenes de hoy son de productos y las abre cualquiera que tenga su enlace ([0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)). Un recibo lleva firmas y a veces cédulas o cuentas bancarias. En el grill del 25-dic con Eliab se decidió que no puede seguir esa regla.
