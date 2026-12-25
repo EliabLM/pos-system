@@ -30,6 +30,8 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
   - **Editar, desactivar, reactivar y eliminar un cliente** (`PATCH` y `DELETE /customers/{id}`, #645, spec #625): repetir una edición deja lo mismo y no vuelve a auditar, y repetir un borrado responde 404 sin tocar nada. Crearlo sí lleva la clave: un cliente sin documento ni correo se podría duplicar.
   - **Borrar un movimiento de stock** (`DELETE /stock-movements/{id}`, #352): repetirlo responde 404 sin tocar nada. Aunque el anterior pase a ser el último, su id es otro.
 
+- **Excepción (spec #808, #811):** reenviar la confirmación del correo (`POST /me/email-confirmation`) no exige la clave. Repetirla envía otro enlace y el anterior deja de servir, así que un reintento deja un solo enlace válido; el límite de 3 por hora acota los correos.
+
 - **Excepción (spec #342, #357):** crear la organización (`POST /organizations`) no exige la clave. Las claves se guardan por organización y quien llama todavía no tiene una. Una persona solo puede crear una organización: repetir la petición responde 403 y dos a la vez se esperan en la base (la segunda recibe 409). El cliente que no recibió la respuesta pregunta `GET /me`.
 
 ## Opciones consideradas

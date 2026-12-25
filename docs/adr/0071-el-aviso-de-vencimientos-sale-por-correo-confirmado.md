@@ -8,7 +8,7 @@ POS solo mostraba lo vencido dentro de sus pantallas: quien no entraba no se ent
 ## Decisión
 
 - **Un correo por propietario, negocio y día, a las 7:00 a. m. de Colombia.** Sale si una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae siempre todo lo vencido y lo de los próximos 7 días, con las cifras de Cuentas por pagar ([0015](./0015-una-cifra-se-calcula-en-un-solo-lugar.md)).
-- **Ninguna cifra sale a un correo sin confirmar.** El registro acepta cualquier correo, también uno ajeno o mal escrito. La confirmación se pide cuando toca el primer aviso y no cambia quién puede entrar.
+- **Ninguna cifra sale a un correo sin confirmar.** El registro acepta cualquier correo, también uno ajeno o mal escrito. La confirmación se pide cuando toca el primer aviso y no cambia quién puede entrar. Usa el campo y el enlace de Better Auth (7 días); solo sirve el último enlace, y el primer aviso llega la mañana siguiente a confirmar (#811).
 - **Viene encendido y cada propietario apaga el suyo**, en "Mi perfil" o desde el correo. El enlace del correo no apaga al abrirse: pide pulsar un botón, porque algunos antivirus abren los enlaces.
 - **La tarea corre dentro de la API, y la base decide quién envía.** Cada aviso tiene una fila única que se reserva antes de enviar, y Resend recibe una clave de idempotencia tomada de ella. Así un reinicio o dos copias de la API no lo mandan dos veces. Reintenta hasta las 12:00 m.; después, ese día se salta.
 - **La tarea no tiene actor.** Recorre los negocios de uno en uno y lee cada uno con su propio aislamiento ([0016](./0016-el-actor-abre-el-aislamiento.md)).

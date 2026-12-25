@@ -195,7 +195,7 @@ Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 d�
 _Evitar_: notificación (será la del celular), recordatorio, alerta
 
 **Correo confirmado**:
-Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que POS le envió. No hace falta para entrar; sí para recibir el Aviso de vencimientos.
+Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que POS le envió («Confirme su correo»). El enlace dura 7 días y solo sirve el último. No hace falta para entrar; sí para recibir el Aviso de vencimientos, que llega desde la mañana siguiente a confirmar.
 _Evitar_: correo verificado, correo válido
 
 ### Gastos
