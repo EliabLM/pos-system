@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ActorError, type Actor } from '../../domain/actor.js';
-import { productImageKey } from '../../domain/image-keys.js';
+import { paymentReceiptKey, productImageKey } from '../../domain/image-keys.js';
 import {
   ImageTooManyPixelsError,
   MAX_INPUT_MEGAPIXELS,
@@ -79,11 +79,12 @@ export async function readUploadedImage(request: UploadRequest, maxBytes: number
   return Buffer.from(await file.arrayBuffer());
 }
 
-export async function uploadProductImage(
+async function uploadImage(
   storage: ImageStorage,
   actor: Pick<Actor, 'organizationId' | 'role'>,
   input: Buffer,
   maxBytes: number,
+  keyOf: (organizationId: string, id: string) => string,
 ): Promise<{ key: string }> {
   if (actor.role !== 'OWNER') throw new ActorError('FORBIDDEN');
   if (input.length > maxBytes) throw tooLarge(maxBytes);
@@ -99,7 +100,21 @@ export async function uploadProductImage(
     throw new ImageUploadError(422, 'No se pudo procesar la imagen');
   }
 
-  const key = productImageKey(actor.organizationId, randomUUID());
+  const key = keyOf(actor.organizationId, randomUUID());
   await storage.put(key, output, WEBP);
   return { key };
 }
+
+export const uploadProductImage = (
+  storage: ImageStorage,
+  actor: Pick<Actor, 'organizationId' | 'role'>,
+  input: Buffer,
+  maxBytes: number,
+): Promise<{ key: string }> => uploadImage(storage, actor, input, maxBytes, productImageKey);
+
+export const uploadPaymentReceiptImage = (
+  storage: ImageStorage,
+  actor: Pick<Actor, 'organizationId' | 'role'>,
+  input: Buffer,
+  maxBytes: number,
+): Promise<{ key: string }> => uploadImage(storage, actor, input, maxBytes, paymentReceiptKey);

@@ -1,10 +1,15 @@
 export {
+  PAYMENT_RECEIPT_FOLDER,
   PRODUCT_IMAGE_FOLDER,
   PRODUCT_IMAGE_PATH,
   assertValidKey,
+  isOrgPaymentReceiptKey,
   isOrgProductImageKey,
+  isPaymentReceiptKey,
+  isStoredImageKey,
   isValidKey,
   keyFromProductImagePath,
+  paymentReceiptKey,
   productImageKey,
   productImagePath,
 } from '../../domain/image-keys.js';
@@ -29,8 +34,8 @@ export {
   processProductImage,
   type DetectedImageType,
 } from './product-image.js';
-export { ImageUploadError, readUploadedImage, uploadProductImage, type ImageUploadStatus, type UploadRequest } from './upload.js';
-export { IMAGE_CACHE_CONTROL, imageEtag } from './serve.js';
+export { ImageUploadError, readUploadedImage, uploadPaymentReceiptImage, uploadProductImage, type ImageUploadStatus, type UploadRequest } from './upload.js';
+export { IMAGE_CACHE_CONTROL, PRIVATE_IMAGE_CACHE_CONTROL, imageEtag } from './serve.js';
 export { copyImagesToStorage, type CopySummary } from './copy.js';
 export { ORPHAN_AGE_MS, sweepOrphanImages, type SweepSummary } from './sweep.js';
 export { IMAGE_UPLOADS_PER_HOUR, createImageUploadQuota, type ImageUploadQuota } from './quota.js';

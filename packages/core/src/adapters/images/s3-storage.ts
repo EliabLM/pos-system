@@ -7,7 +7,7 @@ import {
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
-import { assertValidKey, isValidKey } from '../../domain/image-keys.js';
+import { assertStoredImageKey as assertValidKey, isStoredImageKey as isValidKey } from '../../domain/image-keys.js';
 import { WEBP, type ListableImageStorage, type ListedImage, type StoredImage } from './storage.js';
 
 export interface S3Config {

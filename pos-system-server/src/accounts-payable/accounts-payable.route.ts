@@ -276,7 +276,7 @@ const toAllocation = (preview: PaymentAllocationPreview): z.output<typeof alloca
 
 const toSplit = (result: RecordedSplitPayment): z.output<typeof splitPaymentResult> => ({
   ...result,
-  payments: result.payments.map((payment) => ({ ...payment, createdAt: payment.createdAt.toISOString() })),
+  payments: result.payments.map(({ receipts: _receipts, ...payment }) => ({ ...payment, createdAt: payment.createdAt.toISOString() })),
 });
 
 const supplierParams = z.object({ id: z.uuid().describe('Identificador del proveedor') });

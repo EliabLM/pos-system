@@ -40,6 +40,7 @@ import {
   updatePurchasePayment,
   type SupplierPaymentView,
 } from '@pos/core/supplier-payments';
+import type { PaymentReceiptRef } from '@pos/core/payment-receipts';
 import { defineRoute } from '../contract/route.js';
 import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
 import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
@@ -124,6 +125,16 @@ const planShape = {
     .describe('La próxima cuota por venir, o `null`'),
 };
 
+export const paymentReceiptSchema = component(
+  'PaymentReceipt',
+  z.object({
+    id: z.string(),
+    url: z.string().describe('URL absoluta de la foto en la API: solo la abre un propietario de la organización con sesión'),
+    createdAt: z.iso.datetime().describe('Cuándo se agregó a este pago'),
+  }),
+  'Soporte de pago: una foto del recibo firmado o de la transferencia',
+);
+
 const supplierPaymentSchema = component(
   'SupplierPayment',
   z.object({
@@ -138,6 +149,7 @@ const supplierPaymentSchema = component(
     notes: z.string().nullable(),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
     createdAt: z.iso.datetime(),
+    receipts: z.array(paymentReceiptSchema).describe('Sus soportes, hasta 3, del primero que se agregó al último'),
   }),
   'Pago a proveedor: plata que el propietario entregó por una compra. No pasa por la caja ni por un turno',
 );
@@ -457,9 +469,15 @@ const paymentParams = purchaseParams.extend({ paymentId: z.uuid().describe('Iden
 
 const discountParams = purchaseParams.extend({ discountId: z.uuid().describe('Identificador de la rebaja') });
 
-const toPayment = (payment: SupplierPaymentView): z.output<typeof supplierPaymentSchema> => ({
+export type ReceiptUrl = (receiptId: string) => string;
+
+export const toPaymentReceipts = (receipts: readonly PaymentReceiptRef[], receiptUrl: ReceiptUrl) =>
+  receipts.map((receipt) => ({ id: receipt.id, url: receiptUrl(receipt.id), createdAt: receipt.createdAt.toISOString() }));
+
+const toPayment = (payment: SupplierPaymentView, receiptUrl: ReceiptUrl): z.output<typeof supplierPaymentSchema> => ({
   ...payment,
   createdAt: payment.createdAt.toISOString(),
+  receipts: toPaymentReceipts(payment.receipts, receiptUrl),
 });
 
 const toDiscount = (discount: SupplierDiscountView): z.output<typeof supplierDiscountSchema> => ({
@@ -473,7 +491,7 @@ const kindOf = (purchase: { kind: 'PURCHASE' | 'OPENING_BALANCE'; owedMarkedAt: 
   balanceDate: purchase.kind === 'OPENING_BALANCE' ? businessDayKey(purchase.purchaseDate) : null,
 });
 
-const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSchema> => ({
+const toPurchase = (purchase: PurchaseWithRelations, receiptUrl: ReceiptUrl): z.output<typeof purchaseSchema> => ({
   id: purchase.id,
   purchaseNumber: purchase.purchaseNumber,
   status: purchase.status,
@@ -498,14 +516,14 @@ const toPurchase = (purchase: PurchaseWithRelations): z.output<typeof purchaseSc
     subtotal: item.subtotal.toNumber(),
   })),
   ...purchasePayable(purchase),
-  payments: purchase.payments.map((payment) => toPayment(toSupplierPaymentView(payment))),
+  payments: purchase.payments.map((payment) => toPayment(toSupplierPaymentView(payment, payment.receipts), receiptUrl)),
   discounts: purchase.discounts.map((discount) => toDiscount(toSupplierDiscountView(discount))),
   createdAt: purchase.createdAt.toISOString(),
   updatedAt: purchase.updatedAt.toISOString(),
 });
 
-const toReceived = (purchase: ReceivedPurchase): z.output<typeof receivedPurchaseSchema> => ({
-  ...toPurchase(purchase),
+const toReceived = (purchase: ReceivedPurchase, receiptUrl: ReceiptUrl): z.output<typeof receivedPurchaseSchema> => ({
+  ...toPurchase(purchase, receiptUrl),
   belowCost: purchase.belowCost,
 });
 
@@ -531,7 +549,11 @@ const toSummary = (purchase: PurchaseListItem): z.output<typeof purchaseSummary>
 const TAG = 'Compras';
 const OWNER = { roles: ['OWNER'] } as const;
 
-export const createPurchaseRoutes = (actors: ActorResolver) => [
+export const createPurchaseRoutes = (actors: ActorResolver, receiptUrl: ReceiptUrl) => {
+  const purchaseBody = (purchase: PurchaseWithRelations) => toPurchase(purchase, receiptUrl);
+  const paymentBody = (payment: SupplierPaymentView) => toPayment(payment, receiptUrl);
+  const receivedBody = (purchase: ReceivedPurchase) => toReceived(purchase, receiptUrl);
+  return [
   defineRoute({
     method: 'get',
     path: '/purchases',
@@ -568,7 +590,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const { id } = validate(purchaseParams, req.params);
     const purchase = await findPurchase(prisma, actor, id);
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'post',
@@ -592,7 +614,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
         notes: input.notes,
         items: input.items.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitCost })),
       });
-      return { status: 201 as const, body: toPurchase(purchase) };
+      return { status: 201 as const, body: purchaseBody(purchase) };
     });
   }),
   defineRoute({
@@ -616,7 +638,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const terms = validate(receiveRequest, req.body ?? {});
     return runIdempotent(prisma, actor, { key, operation: 'receivePurchase', payload: { id, ...terms } }, async (tx) => ({
       status: 200 as const,
-      body: toReceived(await receivePurchase(tx, actor, id, terms)),
+      body: receivedBody(await receivePurchase(tx, actor, id, terms)),
     }));
   }),
   defineRoute({
@@ -636,7 +658,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
     const { id } = validate(purchaseParams, req.params);
     const { reason } = validate(cancelRequest, req.body);
     const purchase = await prisma.$transaction((tx) => cancelPurchase(tx, actor, id, reason));
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'post',
@@ -664,7 +686,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
         const payment = await recordPurchasePayment(tx, actor, id, input);
         const purchase = await findPurchase(tx, actor, id);
         if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-        return { status: 201 as const, body: { payment: toPayment(payment), purchase: toPurchase(purchase) } };
+        return { status: 201 as const, body: { payment: paymentBody(payment), purchase: purchaseBody(purchase) } };
       },
     );
   }),
@@ -687,7 +709,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       const payment = await updatePurchasePayment(tx, actor, id, paymentId, changes);
       const purchase = await findPurchase(tx, actor, id);
       if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-      return { payment: toPayment(payment), purchase: toPurchase(purchase) };
+      return { payment: paymentBody(payment), purchase: purchaseBody(purchase) };
     });
     return { status: 200, body };
   }),
@@ -710,7 +732,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
       return found;
     });
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'post',
@@ -738,7 +760,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
         const discount = await recordPurchaseDiscount(tx, actor, id, input);
         const purchase = await findPurchase(tx, actor, id);
         if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-        return { status: 201 as const, body: { discount: toDiscount(discount), purchase: toPurchase(purchase) } };
+        return { status: 201 as const, body: { discount: toDiscount(discount), purchase: purchaseBody(purchase) } };
       },
     );
   }),
@@ -762,7 +784,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       const discount = await updatePurchaseDiscount(tx, actor, id, discountId, changes);
       const purchase = await findPurchase(tx, actor, id);
       if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-      return { discount: toDiscount(discount), purchase: toPurchase(purchase) };
+      return { discount: toDiscount(discount), purchase: purchaseBody(purchase) };
     });
     return { status: 200, body };
   }),
@@ -785,7 +807,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       if (!found) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
       return found;
     });
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'post',
@@ -808,7 +830,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'delete',
@@ -828,7 +850,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'post',
@@ -849,7 +871,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       const id = await createOpeningBalance(tx, actor, input);
       const purchase = await findPurchase(tx, actor, id);
       if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-      return { status: 201 as const, body: toPurchase(purchase) };
+      return { status: 201 as const, body: purchaseBody(purchase) };
     });
   }),
   defineRoute({
@@ -872,7 +894,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'delete',
@@ -910,7 +932,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
   defineRoute({
     method: 'delete',
@@ -931,6 +953,7 @@ export const createPurchaseRoutes = (actors: ActorResolver) => [
       return findPurchase(tx, actor, id);
     });
     if (!purchase) throw new RuleError('NOT_FOUND', PURCHASE_NOT_FOUND_MESSAGE);
-    return { status: 200, body: toPurchase(purchase) };
+    return { status: 200, body: purchaseBody(purchase) };
   }),
 ];
+};

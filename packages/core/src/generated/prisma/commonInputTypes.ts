@@ -700,6 +700,23 @@ export type EnumNoticeDeliveryStatusWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumNoticeDeliveryStatusFilter<$PrismaModel>
 }
 
+export type EnumPaymentReceiptTargetFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentReceiptTarget | Prisma.EnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel> | $Enums.PaymentReceiptTarget
+}
+
+export type EnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentReceiptTarget | Prisma.EnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel> | $Enums.PaymentReceiptTarget
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1355,6 +1372,23 @@ export type NestedEnumNoticeDeliveryStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumNoticeDeliveryStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumNoticeDeliveryStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPaymentReceiptTargetFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentReceiptTarget | Prisma.EnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel> | $Enums.PaymentReceiptTarget
+}
+
+export type NestedEnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PaymentReceiptTarget | Prisma.EnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PaymentReceiptTarget[] | Prisma.ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel> | $Enums.PaymentReceiptTarget
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
 }
 
 

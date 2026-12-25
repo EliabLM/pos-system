@@ -70,6 +70,8 @@ model Organization {
   supplierPayments  SupplierPayment[]
   supplierDiscounts SupplierDiscount[]
   noticeDeliveries  NoticeDelivery[]
+  paymentReceipts   PaymentReceipt[]
+  paymentReceiptLinks PaymentReceiptLink[]
 }
 
 model Store {
@@ -224,6 +226,8 @@ model User {
   oauthAccessTokens   OauthAccessToken[]
   oauthRefreshTokens  OauthRefreshToken[]
   noticeDeliveries    NoticeDelivery[]
+  createdPaymentReceipts PaymentReceipt[] @relation("payment_receipts_created_by")
+  createdPaymentReceiptLinks PaymentReceiptLink[] @relation("payment_receipt_links_created_by")
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -1079,6 +1083,14 @@ enum PurchaseKind {
   @@map("purchase_kind")
 }
 
+enum PaymentReceiptTarget {
+  SUPPLIER_PAYMENT
+  LOAN
+  LOAN_PAYMENT
+
+  @@map("payment_receipt_target")
+}
+
 enum PurchaseStatus {
   PENDING
   RECEIVED
@@ -1505,4 +1517,37 @@ model NoticeDelivery {
   @@unique([organizationId, userId, day, kind])
   @@index([userId])
   @@map("notice_deliveries")
+}
+
+model PaymentReceipt {
+  id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  storageKey     String               @unique @map("storage_key")
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  createdBy      User                 @relation("payment_receipts_created_by", fields: [createdById], references: [id])
+  links          PaymentReceiptLink[] @relation("payment_receipt_links_org_receipt_fkey")
+
+  @@unique([organizationId, id], map: "payment_receipts_organization_id_id_key")
+  @@index([createdById])
+  @@map("payment_receipts")
+}
+
+model PaymentReceiptLink {
+  id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  receiptId      String               @map("receipt_id") @db.Uuid
+  targetType     PaymentReceiptTarget @map("target_type")
+  targetId       String               @map("target_id") @db.Uuid
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  createdBy      User                 @relation("payment_receipt_links_created_by", fields: [createdById], references: [id])
+  receipt        PaymentReceipt       @relation("payment_receipt_links_org_receipt_fkey", fields: [organizationId, receiptId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "payment_receipt_links_org_receipt_fkey")
+
+  @@unique([receiptId, targetType, targetId])
+  @@index([organizationId, targetType, targetId])
+  @@index([createdById])
+  @@map("payment_receipt_links")
 }

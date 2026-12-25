@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch';
-import type { ImageUpload, paths, Problem } from '@pos/dto-types';
+import type { ImageUpload, PaymentReceiptUpload, paths, Problem } from '@pos/dto-types';
 
 type Cookie = string | null | undefined;
 
@@ -80,6 +80,13 @@ export function uploadImage(api: ApiClient, file: Blob | NativeFile, name = 'ima
   if (typeof Blob !== 'undefined' && file instanceof Blob) form.append('file', file, name);
   else form.append('file', file as unknown as Blob);
   return unwrap(api.POST('/api/v1/images', { body: form as unknown as { file: string } }));
+}
+
+export function uploadPaymentReceipt(api: ApiClient, file: Blob | NativeFile, name = 'soporte'): Promise<PaymentReceiptUpload> {
+  const form = new FormData();
+  if (typeof Blob !== 'undefined' && file instanceof Blob) form.append('file', file, name);
+  else form.append('file', file as unknown as Blob);
+  return unwrap(api.POST('/api/v1/payment-receipts', { body: form as unknown as { file: string } }));
 }
 
 export async function discardImage(api: ApiClient, key: string): Promise<void> {

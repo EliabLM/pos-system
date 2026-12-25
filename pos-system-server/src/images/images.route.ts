@@ -8,7 +8,6 @@ import { prisma } from '@pos/core/db';
 import {
   IMAGE_CACHE_CONTROL,
   IMAGE_UPLOADS_PER_HOUR,
-  createImageUploadQuota,
   imageEtag,
   isOrgProductImageKey,
   isValidKey,
@@ -16,6 +15,7 @@ import {
   readUploadedImage,
   uploadProductImage,
   type ImageStorage,
+  type ImageUploadQuota,
 } from '@pos/core/images';
 import { discardUnusedProductImage } from '@pos/core/product-writes';
 import { defineRoute } from '../contract/route.js';
@@ -34,7 +34,7 @@ export interface ImageRoutesOptions {
   storage: ImageStorage | null;
   maxBytes: number;
   imageUrl: (key: string) => string;
-  uploadsPerHour: number;
+  quota: ImageUploadQuota;
 }
 
 const NOT_CONFIGURED = 'El almacenamiento de imágenes no está configurado';
@@ -50,7 +50,7 @@ const uploadRequest = (req: Request) => ({
 });
 
 export const createImageRoutes = (actors: ActorResolver, options: ImageRoutesOptions) => {
-  const quota = createImageUploadQuota(options.uploadsPerHour);
+  const { quota } = options;
   return [
   defineRoute({
     method: 'post',

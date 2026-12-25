@@ -14,6 +14,7 @@ import { lockProducts, recordStockLines } from './stock.js';
 import { setPurchasePaymentPlan, type NewPaymentPlan } from './payment-plans.js';
 import { liveDiscounts } from './supplier-discounts.js';
 import { HAS_PAYMENTS_CANCEL_MESSAGE, livePayments, recordPurchasePayment } from './supplier-payments.js';
+import { receiptsOfPayments, type PaymentReceiptRef } from './payment-receipts.js';
 
 export const PURCHASE_NOT_FOUND_MESSAGE = 'Compra no encontrada';
 export const SUPPLIER_MISSING_MESSAGE = 'El proveedor especificado no existe';
@@ -47,7 +48,11 @@ export const purchaseInclude = {
   discounts: liveDiscounts,
 } satisfies Prisma.PurchaseInclude;
 
-export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
+type PurchaseRow = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
+
+export type PurchasePaymentWithReceipts = PurchaseRow['payments'][number] & { receipts: PaymentReceiptRef[] };
+
+export type PurchaseWithRelations = Omit<PurchaseRow, 'payments'> & { payments: PurchasePaymentWithReceipts[] };
 
 export interface ReceivedBelowCostProduct extends BelowCostProduct {
   previousCost: number;
@@ -178,15 +183,21 @@ export async function createPurchase(
 }
 
 export async function findPurchase(
-  db: Pick<PrismaClient, 'purchase'> | Prisma.TransactionClient,
+  db: Pick<PrismaClient, 'purchase' | 'paymentReceiptLink'> | Prisma.TransactionClient,
   actor: Actor,
   id: string,
 ): Promise<PurchaseWithRelations | null> {
   assertOwner(actor);
-  return db.purchase.findFirst({
+  const purchase = await db.purchase.findFirst({
     where: { id, organizationId: actor.organizationId, isDeleted: false },
     include: purchaseInclude,
   });
+  if (!purchase) return null;
+  const receipts = await receiptsOfPayments(db, actor.organizationId, purchase.payments.map((payment) => payment.id));
+  return {
+    ...purchase,
+    payments: purchase.payments.map((payment) => ({ ...payment, receipts: receipts.get(payment.id) ?? [] })),
+  };
 }
 
 async function findPurchaseOrThrow(tx: Prisma.TransactionClient, actor: Actor, id: string) {

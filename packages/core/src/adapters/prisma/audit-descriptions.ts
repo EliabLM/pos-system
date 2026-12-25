@@ -63,6 +63,8 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'supplier_payment.created': 'Pago a proveedor registrado',
   'supplier_payment.updated': 'Pago a proveedor modificado',
   'supplier_payment.deleted': 'Pago a proveedor borrado',
+  'supplier_payment.receipt_added': 'Soporte de pago agregado',
+  'supplier_payment.receipt_removed': 'Soporte de pago quitado',
   'supplier_discount.created': 'Rebaja del proveedor registrada',
   'supplier_discount.updated': 'Rebaja del proveedor modificada',
   'supplier_discount.deleted': 'Rebaja del proveedor borrada',
@@ -283,6 +285,11 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         text(named(values, 'paymentMethodId', 'paymentMethod')),
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
+    }
+    case 'supplier_payment.receipt_added':
+    case 'supplier_payment.receipt_removed': {
+      const values = entry.event === 'supplier_payment.receipt_removed' ? before : after;
+      return `${purchaseLabel(entry.purchase, values)} · pago por ${amount(values.amount)} del ${text(values.paymentDate)}`;
     }
     case 'supplier_payment.updated':
       return withPurchase(entry.purchase, [

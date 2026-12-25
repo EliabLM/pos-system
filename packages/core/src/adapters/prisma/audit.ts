@@ -69,6 +69,8 @@ const EVENTS = {
   'supplier_payment.created': { action: 'CREATE', theme: 'PURCHASES' },
   'supplier_payment.updated': { action: 'UPDATE', theme: 'PURCHASES' },
   'supplier_payment.deleted': { action: 'SOFT_DELETE', theme: 'PURCHASES' },
+  'supplier_payment.receipt_added': { action: 'CREATE', theme: 'PURCHASES' },
+  'supplier_payment.receipt_removed': { action: 'DELETE', theme: 'PURCHASES' },
   'supplier_discount.created': { action: 'CREATE', theme: 'PURCHASES' },
   'supplier_discount.updated': { action: 'UPDATE', theme: 'PURCHASES' },
   'supplier_discount.deleted': { action: 'SOFT_DELETE', theme: 'PURCHASES' },

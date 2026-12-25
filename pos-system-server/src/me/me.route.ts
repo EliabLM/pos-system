@@ -15,10 +15,21 @@ const me = component(
     organization: named,
     role: z.enum(['OWNER', 'ADMIN']).describe('OWNER: propietario. ADMIN: administrador de una tienda'),
     store: named.nullable().describe('Tienda asignada; `null` si no tiene'),
+    features: z
+      .object({
+        paymentReceipts: z
+          .boolean()
+          .describe('Si puede adjuntar soportes a los pagos a proveedor: solo el propietario, y solo con el almacenamiento de imágenes configurado'),
+      })
+      .describe('Lo que la web y la app muestran según el servidor'),
   }),
 );
 
-export const createMeRoute = (actors: ActorResolver) =>
+export interface MeFeatures {
+  paymentReceipts: boolean;
+}
+
+export const createMeRoute = (actors: ActorResolver, features: MeFeatures) =>
   defineRoute({
     method: 'get',
     path: '/me',
@@ -29,7 +40,13 @@ export const createMeRoute = (actors: ActorResolver) =>
     responses: { 200: { description: 'La persona de la sesión', schema: me } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
-    return { status: 200, body: await getActorProfile(actor) };
+    return {
+      status: 200,
+      body: {
+        ...(await getActorProfile(actor)),
+        features: { paymentReceipts: features.paymentReceipts && actor.role === 'OWNER' },
+      },
+    };
   });
 
 const access = component(

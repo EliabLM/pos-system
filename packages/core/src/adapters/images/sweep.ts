@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../generated/prisma/client.js';
-import { isValidKey } from '../../domain/image-keys.js';
+import { isPaymentReceiptKey, isStoredImageKey } from '../../domain/image-keys.js';
 import type { ListableImageStorage } from './storage.js';
 
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
@@ -16,7 +16,7 @@ export interface SweepSummary {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function sweepOrphanImages(
-  db: Pick<PrismaClient, 'product' | 'organization'>,
+  db: Pick<PrismaClient, 'product' | 'organization' | 'paymentReceipt'>,
   storage: ListableImageStorage,
   { apply, now = new Date() }: { apply: boolean; now?: Date },
 ): Promise<SweepSummary> {
@@ -32,7 +32,7 @@ export async function sweepOrphanImages(
   };
 
   for await (const { key, lastModified } of storage.list()) {
-    if (!isValidKey(key)) continue;
+    if (!isStoredImageKey(key)) continue;
     if (!lastModified || now.getTime() - lastModified.getTime() < ORPHAN_AGE_MS) {
       summary.recent += 1;
       continue;
@@ -44,7 +44,9 @@ export async function sweepOrphanImages(
         continue;
       }
       const inUse = async () =>
-        (await db.product.findFirst({ where: { image: { contains: fileName } }, select: { id: true } })) !== null;
+        isPaymentReceiptKey(key)
+          ? (await db.paymentReceipt.findFirst({ where: { storageKey: key }, select: { id: true } })) !== null
+          : (await db.product.findFirst({ where: { image: { contains: fileName } }, select: { id: true } })) !== null;
       if ((await inUse()) || (apply && (await inUse()))) {
         summary.referenced += 1;
         continue;

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { assertValidKey } from '../../domain/image-keys.js';
+import { assertStoredImageKey as assertValidKey } from '../../domain/image-keys.js';
 
 export interface StoredImage {
   data: Buffer;
