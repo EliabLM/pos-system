@@ -1,0 +1,157 @@
+### 2027-01-01 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 1 cuota por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $0
+No tiene cuotas vencidas.
+
+Próximos 7 días, hasta el 8 de enero de 2027: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 4 de enero de 2027
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-02: sin aviso
+
+### 2027-01-03: sin aviso
+
+### 2027-01-04 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $0
+No tiene cuotas vencidas.
+
+Próximos 7 días, hasta el 11 de enero de 2027: $1.200.000 (2 cuotas)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 4 de enero de 2027
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 11 de enero de 2027
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-05 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 4 de enero de 2027
+
+Próximos 7 días, hasta el 12 de enero de 2027: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 11 de enero de 2027
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-06: sin aviso
+
+### 2027-01-07: sin aviso
+
+### 2027-01-08 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 4 de enero de 2027
+
+Próximos 7 días, hasta el 15 de enero de 2027: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 11 de enero de 2027
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-09: sin aviso
+
+### 2027-01-10: sin aviso
+
+### 2027-01-11 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 4 de enero de 2027
+
+Próximos 7 días, hasta el 18 de enero de 2027: $600.000 (1 cuota)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, vence el 11 de enero de 2027
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-12 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $1.200.000 (2 cuotas)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 4 de enero de 2027
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 11 de enero de 2027
+
+Próximos 7 días, hasta el 19 de enero de 2027: $0
+No tiene cuotas por vencer en estos días.
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
+
+### 2027-01-13: sin aviso
+
+### 2027-01-14: sin aviso
+
+### 2027-01-15: sin aviso
+
+### 2027-01-16: sin aviso
+
+### 2027-01-17: sin aviso
+
+### 2027-01-18 7:00 a. m.
+
+Para: laura@ejemplo.test
+Asunto: Ferretería El Tornillo: 2 cuotas por pagar a proveedores
+
+Aviso de vencimientos de Ferretería El Tornillo
+
+Buenos días, Laura Prueba. Estas son las cuotas que su negocio debe a sus proveedores.
+
+Vencido: $1.200.000 (2 cuotas)
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 4 de enero de 2027
+- Distribuidora La Sabana, compra COMP-0001: falta $600.000, venció el 11 de enero de 2027
+
+Próximos 7 días, hasta el 25 de enero de 2027: $0
+No tiene cuotas por vencer en estos días.
+
+Ver Cuentas por pagar: https://pos.posagil.com/dashboard/accounts-payable
+
+Recibe este correo porque es propietario de Ferretería El Tornillo en POS Ágil.
