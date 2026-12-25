@@ -13,9 +13,13 @@ export const askPayablesAgain = () => queryClient.invalidateQueries({ queryKey: 
 
 export const rereadPayables = () => queryClient.refetchQueries({ queryKey: ['purchases'] }, { throwOnError: true });
 
-export const usePayablesSummary = () =>
+export const refreshPayablesSummary = () =>
+  void queryClient.refetchQueries({ queryKey: [...ROOT, 'summary'], type: 'active' }, { cancelRefetch: false });
+
+export const usePayablesSummary = (enabled = true) =>
   useQuery({
     queryKey: [...ROOT, 'summary'],
+    enabled,
     queryFn: () => unwrap(api.GET('/api/v1/accounts-payable')),
   });
 
