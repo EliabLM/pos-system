@@ -4544,6 +4544,7 @@ export const SupplierPaymentScalarFieldEnum = {
   amount: 'amount',
   paymentMethodId: 'paymentMethodId',
   notes: 'notes',
+  allocationId: 'allocationId',
   createdById: 'createdById',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',

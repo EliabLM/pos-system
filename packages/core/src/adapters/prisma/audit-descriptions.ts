@@ -265,7 +265,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'supplier_payment.deleted': {
       const values = entry.event === 'supplier_payment.deleted' ? before : after;
       return [
-        `${text(values.purchaseNumber)} por ${amount(values.amount)}`,
+        `${text(values.purchaseNumber)} por ${amount(values.amount)}${typeof values.allocationId === 'string' ? ' (repartido)' : ''}`,
         text(values.paymentDate),
         text(named(values, 'paymentMethodId', 'paymentMethod')),
         ...(typeof values.notes === 'string' ? [values.notes] : []),

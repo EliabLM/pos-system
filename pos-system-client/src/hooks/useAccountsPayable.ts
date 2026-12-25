@@ -1,8 +1,15 @@
 import { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
-import type { AccountsPayableSummary, SupplierAccount, SupplierBalance } from '@pos/dto-types';
+import type {
+  AccountsPayableSummary,
+  PaymentAllocation,
+  RecordSplitSupplierPaymentRequest,
+  SupplierAccount,
+  SupplierBalance,
+} from '@pos/dto-types';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
 import { fetchReportExcel, saveFile } from '@/lib/api/report-download';
 import { useStore } from '@/store';
@@ -68,4 +75,44 @@ export const useAccountsPayableExcel = () => {
   }, []);
 
   return { download, isDownloading };
+};
+
+export type PaymentAllocationView = PaymentAllocation;
+export type SplitPaymentInput = RecordSplitSupplierPaymentRequest;
+
+export const usePaymentAllocation = (supplierId: string, amount: number | null, paymentDate: string | null) => {
+  const organizationId = useScope();
+  return useQuery({
+    queryKey: ['purchases', organizationId, 'accounts-payable', 'allocation', supplierId, amount, paymentDate],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/suppliers/{id}/payment-allocation', {
+          params: { path: { id: supplierId }, query: { amount: amount ?? 0, ...(paymentDate ? { paymentDate } : {}) } },
+        }),
+      ),
+    enabled: !!organizationId && !!supplierId && amount !== null && paymentDate !== null,
+    staleTime: 0,
+    retry: false,
+    placeholderData: (previous) => previous,
+  });
+};
+
+export const useRecordSplitPayment = (supplierId: string) => {
+  const queryClient = useQueryClient();
+  const organizationId = useScope();
+  return useIdempotentMutation(
+    (input: SplitPaymentInput, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/suppliers/{id}/payments', {
+          params: { path: { id: supplierId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    {
+      onSuccess: (result) => {
+        queryClient.invalidateQueries({ queryKey: ['purchases', organizationId] });
+        for (const payment of result.payments) queryClient.invalidateQueries({ queryKey: ['purchase', payment.purchaseId] });
+      },
+    },
+  );
 };

@@ -25,6 +25,8 @@
     "./payment-plans": "./dist/adapters/prisma/payment-plans.js",
     "./opening-balances": "./dist/adapters/prisma/opening-balances.js",
     "./payable-figures": "./dist/domain/payable-figures.js",
+    "./payment-allocation": "./dist/domain/payment-allocation.js",
+    "./supplier-payment-allocation": "./dist/adapters/prisma/supplier-payment-allocation.js",
     "./purchase-payable": "./dist/domain/purchase-payable.js",
     "./business-config": "./dist/adapters/prisma/business-config.js",
     "./business-day": "./dist/domain/business-day.js",
