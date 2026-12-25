@@ -1,6 +1,6 @@
 import { ApiClientError, newIdempotencyKey } from '@pos/api-client';
 import { useMutation, type MutateOptions, type UseMutationOptions } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export const isOutcomeUnknown = (error: Error) => !(error instanceof ApiClientError) || error.status >= 500;
 
@@ -15,6 +15,7 @@ export function useIdempotentMutation<Input, Data>(
 ) {
   const attempt = useRef<{ key: string; input: string; inDoubt: boolean } | null>(null);
   const [inDoubt, setInDoubt] = useState(false);
+  const sent = useRef<MutateOptions<Data, Error, Input> | undefined>(undefined);
 
   function settle(doubt: boolean) {
     attempt.current = doubt && attempt.current ? { ...attempt.current, inDoubt: true } : null;
@@ -36,12 +37,22 @@ export function useIdempotentMutation<Input, Data>(
     },
   });
 
+  const mutateNow = mutation.mutate;
+  const mutate = useCallback(
+    (input: Input, sendOptions?: MutateOptions<Data, Error, Input>) => {
+      sent.current = sendOptions;
+      mutateNow(input, sendOptions);
+    },
+    [mutateNow],
+  );
+
   return {
     ...mutation,
+    mutate,
     inDoubt,
     locked: mutation.isPending || inDoubt,
     retry: (retryOptions?: MutateOptions<Data, Error, Input>) => {
-      if (mutation.variables !== undefined) mutation.mutate(mutation.variables, retryOptions);
+      if (mutation.variables !== undefined) mutation.mutate(mutation.variables, retryOptions ?? sent.current);
     },
     forget: () => {
       settle(false);

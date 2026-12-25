@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import type { Purchase, SupplierDiscount, SupplierPayment } from '@pos/dto-types';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { clearNotice } from '@/features/expenses/notice';
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { serveWith } from '../../../test/screens';
@@ -87,6 +88,7 @@ beforeEach(async () => {
   serveWith(api);
   await signOut();
   queryClient.clear();
+  clearNotice();
 });
 
 describe('detalle de una compra con saldo', () => {
@@ -123,6 +125,7 @@ describe('detalle de una compra con saldo', () => {
     await press('Guardar pago');
 
     expect(await screen.findByText(/Pago registrado\. Saldo: \$\s?1\.520\.000\./)).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Registrar pago' })).toBeNull();
     expect(api.payableRequests).toEqual([
       {
         method: 'POST',
@@ -194,6 +197,24 @@ describe('detalle de una compra con saldo', () => {
     expect(api.payableRequests).toHaveLength(2);
     expect(api.payableRequests[1]?.key).toBe(api.payableRequests[0]?.key);
     expect(api.purchases[0]?.payments).toHaveLength(2);
+  });
+
+  it('un reintento que el servidor rechaza se trata como el envío original y conserva lo escrito', async () => {
+    await openDetail('C-0214');
+    await press('Registrar pago');
+    await type('Monto', '600.000');
+    await pick('Medio de pago', 'Efectivo');
+    api.offline = true;
+    await press('Guardar pago');
+    await screen.findByText(/No sabemos si se guardó/);
+
+    api.offline = false;
+    api.purchases = [owing({ discounts: [{ ...discount, amount: 2_000_000 }] })];
+    await press('Reintentar');
+
+    expect(await screen.findByText(/El pago supera el saldo por pagar de la compra: \$\s?400\.000/)).toBeTruthy();
+    expect(screen.getByLabelText('Monto').props.value).toBe('600.000');
+    expect(screen.getByLabelText('Monto').props.editable).not.toBe(false);
   });
 
   it('descartar un envío sin respuesta relee la compra antes de dejar escribir otra vez', async () => {
@@ -303,6 +324,25 @@ describe('rebajas', () => {
     ]);
     expect(await screen.findByLabelText(/^Rebajas: \$\s?380\.000$/)).toBeTruthy();
     expect(screen.getByLabelText(/^Pagado: \$\s?1\.000\.000$/)).toBeTruthy();
+  });
+
+  it('un envío sin respuesta: reintentar la guarda una vez, avisa y cierra la hoja', async () => {
+    await openDetail('C-0214');
+    await press('Rebaja');
+    await type('Monto', '100.000');
+    await type('Motivo', '1 caja de lenteja con fecha corta');
+    api.dropNextPayableAnswer = true;
+    await press('Guardar rebaja');
+    await screen.findByText(/No sabemos si se guardó/);
+
+    api.offline = false;
+    await press('Reintentar');
+
+    expect(await screen.findByText(/Rebaja registrada\. Saldo: \$\s?2\.020\.000\./)).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Registrar rebaja' })).toBeNull();
+    expect(api.payableRequests).toHaveLength(2);
+    expect(api.payableRequests[1]?.key).toBe(api.payableRequests[0]?.key);
+    expect(api.purchases[0]?.discounts).toHaveLength(2);
   });
 
   it('pide el motivo y no deja pasar del saldo', async () => {
