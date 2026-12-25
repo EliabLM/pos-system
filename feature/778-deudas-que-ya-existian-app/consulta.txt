@@ -1,0 +1,7 @@
+Consulta: SELECT purchase_number, kind, total, purchase_date::date AS dia, notes, deleted_at IS NULL AS vigente FROM purchases WHERE kind='OPENING_BALANCE'
+
+   purchase_number   |      kind       |   total   |    dia     |               notes                | vigente 
+---------------------+-----------------+-----------+------------+------------------------------------+---------
+ SALDO-20261224-0001 | OPENING_BALANCE | 400000.00 | 2026-11-30 | Factura de noviembre, antes de POS | t
+(1 row)
+
