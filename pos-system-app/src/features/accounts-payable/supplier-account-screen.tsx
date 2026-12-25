@@ -9,7 +9,7 @@ import { purchaseMoney, purchaseStateOf } from '@/features/purchases/purchase-pa
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
-import { debtNote, debtStateOf, dayText, dueText, isoDayText, otherNote, otherTitle, paymentTargetText } from './figures';
+import { debtDetails, debtNote, debtStateOf, dayText, dueText, isoDayText, otherNote, otherTitle, paymentTargetText } from './figures';
 import { Pill, Rows, Section } from './payables-ui';
 import { SplitPaymentSheet } from './split-payment-sheet';
 import { askPayablesAgain, useSupplierAccount } from './use-accounts-payable';
@@ -122,14 +122,16 @@ function Detail({ account, notice, refreshing, onRefresh, refreshBalance }: Deta
                 const state = debtStateOf(debt);
                 const title = debt.kind === 'OPENING_BALANCE' && debt.balanceDate ? `Saldo inicial · ${dayText(debt.balanceDate)}` : `${debt.purchaseNumber} · ${isoDayText(debt.purchaseDate)}`;
                 const note = debtNote(debt);
+                const details = debtDetails(debt);
                 return (
                   <PurchaseLink
                     key={debt.id}
                     id={debt.id}
                     first={index === 0}
-                    label={`${title}, ${purchaseMoney(debt.balance)}, ${state.label}, ${note}`}
+                    label={`${title}, ${purchaseMoney(debt.balance)}, ${state.label}, ${[note, ...details].join(', ')}`}
                     title={title}
                     note={note}
+                    details={details}
                     amount={purchaseMoney(debt.balance)}
                     pill={<Pill label={state.label} tone={state.tone} />}
                   />
@@ -225,11 +227,12 @@ interface PurchaseLinkProps {
   label: string;
   title: string;
   note: string;
+  details?: string[];
   amount: string;
   pill?: React.ReactNode;
 }
 
-function PurchaseLink({ id, first, label, title, note, amount, pill }: PurchaseLinkProps) {
+function PurchaseLink({ id, first, label, title, note, details, amount, pill }: PurchaseLinkProps) {
   const colors = useColors();
   return (
     <Pressable
@@ -245,6 +248,9 @@ function PurchaseLink({ id, first, label, title, note, amount, pill }: PurchaseL
         <Text style={[styles.small, styles.shrink, { color: colors.textMuted }]}>{note}</Text>
         {pill}
       </View>
+      {details?.map((detail) => (
+        <Text key={detail} style={[styles.small, { color: colors.textMuted }]}>{detail}</Text>
+      ))}
     </Pressable>
   );
 }

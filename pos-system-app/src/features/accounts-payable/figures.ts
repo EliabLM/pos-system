@@ -120,3 +120,16 @@ export function otherNote(other: Pick<SupplierOtherLine, 'status' | 'paymentStat
   if (other.paymentStatus === 'PAID') return other.paid > 0 ? 'Pagada' : 'Pagada al recibirla';
   return 'Recibida antes de Cuentas por pagar';
 }
+
+export function debtDetails(
+  debt: Pick<SupplierDebtLine, 'plan' | 'kind' | 'total' | 'paid' | 'discounted' | 'nextInstallment'>,
+): string[] {
+  const lines: string[] = [];
+  if (debt.plan || debt.kind === 'OPENING_BALANCE') {
+    lines.push(`Total ${purchaseMoney(debt.total)} · Pagado y rebajas ${purchaseMoney(paidAndDiscounted(debt))}`);
+  }
+  if (debt.nextInstallment) {
+    lines.push(`Próxima: ${dayText(debt.nextInstallment.dueDate)} · ${purchaseMoney(debt.nextInstallment.amount)}`);
+  }
+  return lines;
+}

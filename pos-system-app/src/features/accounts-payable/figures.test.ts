@@ -6,6 +6,7 @@ import {
   balanceChanged,
   conflictAmount,
   countText,
+  debtDetails,
   debtNote,
   debtPlanText,
   debtStateOf,
@@ -102,5 +103,28 @@ describe('cifras de Cuentas por pagar', () => {
     expect(otherNote({ status: 'RECEIVED', paymentStatus: 'PAID', paid: 720_000 })).toBe('Pagada');
     expect(otherNote({ status: 'RECEIVED', paymentStatus: 'PAID', paid: 0 })).toBe('Pagada al recibirla');
     expect(otherNote({ status: 'RECEIVED', paymentStatus: 'NO_PAYMENT_DATA', paid: 0 })).toBe('Recibida antes de Cuentas por pagar');
+  });
+
+  it('da el total, lo pagado y la próxima cuota de una deuda con plan', () => {
+    const planned = {
+      notes: null,
+      kind: 'PURCHASE' as const,
+      plan: { frequency: 'WEEKLY' as const, installmentAmount: 600_000, firstDate: '2026-12-19' },
+      total: 3_400_000,
+      paid: 1_000_000,
+      discounted: 280_000,
+      overdue: 600_000,
+      nextInstallment: { dueDate: '2026-12-26', amount: 600_000 },
+    };
+    const [figures, next] = debtDetails(planned);
+    expect(figures).toMatch(/^Total \$\s?3\.400\.000 · Pagado y rebajas \$\s?1\.280\.000$/);
+    expect(next).toMatch(/^Próxima: 26 dic · \$\s?600\.000$/);
+    expect(debtDetails({ ...planned, nextInstallment: null })).toHaveLength(1);
+  });
+
+  it('no repite lo pagado en una compra sin plan, que ya lo dice su nota', () => {
+    const bare = { notes: null, kind: 'PURCHASE' as const, plan: null, total: 640_000, paid: 240_000, discounted: 0, overdue: 0, nextInstallment: null };
+    expect(debtDetails(bare)).toEqual([]);
+    expect(debtDetails({ ...bare, kind: 'OPENING_BALANCE' as const, total: 450_000, paid: 0 })[0]).toMatch(/^Total \$\s?450\.000 · Pagado y rebajas \$\s?0$/);
   });
 });

@@ -323,10 +323,10 @@ describe('ficha del proveedor', () => {
     expect(screen.getByText('Ricardo Peña · NIT 900.318.442-1')).toBeTruthy();
     expect(screen.getByLabelText(/^Saldo por pagar: \$\s?2\.570\.000$/)).toBeTruthy();
     expect(screen.getByText(/^Vencido \$\s?600\.000$/)).toBeTruthy();
-    expect(screen.getByText(/^Próxima: 26 dic · \$\s?600\.000$/)).toBeTruthy();
+    expect(screen.getAllByText(/^Próxima: 26 dic · \$\s?600\.000$/)).toHaveLength(2);
     const debts = screen.getAllByRole('button', { name: /^(C-0214|Saldo inicial)/ });
-    expect(debts[0]?.props.accessibilityLabel).toMatch(/^C-0214 · 12 dic, \$\s?2\.120\.000, Vencida, Plan: \$\s?600\.000 cada semana$/);
-    expect(debts[1]?.props.accessibilityLabel).toMatch(/^Saldo inicial · 30 nov, \$\s?450\.000, Con saldo, Sin plan · Factura de noviembre$/);
+    expect(debts[0]?.props.accessibilityLabel).toMatch(/^C-0214 · 12 dic, \$\s?2\.120\.000, Vencida, Plan: \$\s?600\.000 cada semana, Total \$\s?3\.400\.000 · Pagado y rebajas \$\s?1\.280\.000, Próxima: 26 dic · \$\s?600\.000$/);
+    expect(debts[1]?.props.accessibilityLabel).toMatch(/^Saldo inicial · 30 nov, \$\s?450\.000, Con saldo, Sin plan · Factura de noviembre, Total \$\s?450\.000 · Pagado y rebajas \$\s?0$/);
   });
 
   it('separa las otras compras, que no suman, y los pagos recientes', async () => {
