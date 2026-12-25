@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor, EntryChannel } from '../../domain/actor.js';
-import { businessDayBounds, businessDayStart } from '../../domain/business-day.js';
+import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 import {
@@ -9,6 +9,7 @@ import {
   EVENT_LABELS,
   referencedIds,
   referencedNameIds,
+  type AuditPurchase,
   UNKNOWN_EVENT_LABEL,
 } from './audit-descriptions.js';
 import { AUDIT_EVENTS, themeOf, type AuditEvent, type AuditTheme } from './audit.js';
@@ -121,6 +122,11 @@ async function catalogNames(db: AuditReadDb, actor: Actor, rows: Row[]): Promise
   return lists.flat();
 }
 
+const eventOf = (row: { metadata: unknown }): string | null => {
+  const { event } = asObject(row.metadata);
+  return typeof event === 'string' ? event : null;
+};
+
 const include = { user: { select: { id: true, name: true } } } satisfies Prisma.AuditLogInclude;
 type Row = Prisma.AuditLogGetPayload<{ include: typeof include }>;
 
@@ -155,6 +161,41 @@ function channelOf(metadata: Record<string, unknown>): Pick<AuditEntryView, 'cha
   };
 }
 
+const PURCHASE_EVENT = /^(supplier_payment|supplier_discount|payment_plan)\./;
+
+async function purchasesOf(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Map<string, AuditPurchase>> {
+  const scoped = rows.filter((row) => row.targetId && UUID.test(row.targetId) && PURCHASE_EVENT.test(eventOf(row) ?? ''));
+  const idsOf = (type: string) => scoped.flatMap((row) => (row.targetType === type && row.targetId ? [row.targetId] : []));
+  const where = (ids: string[]) => ({ id: { in: ids }, organizationId: actor.organizationId });
+  const [payments, discounts] = await Promise.all([
+    db.supplierPayment.findMany({ where: where(idsOf('supplier_payment')), select: { id: true, purchaseId: true } }),
+    db.supplierDiscount.findMany({ where: where(idsOf('supplier_discount')), select: { id: true, purchaseId: true } }),
+  ]);
+  const parentOf = new Map([...payments, ...discounts].map((child) => [child.id, child.purchaseId]));
+  const purchaseIdOf = (row: Row): string | null => {
+    if (row.targetType === 'purchase') return row.targetId;
+    const recorded = referencedIds(row.newValues, 'purchaseId')[0] ?? referencedIds(row.oldValues, 'purchaseId')[0];
+    return (row.targetId && parentOf.get(row.targetId)) || recorded || null;
+  };
+  const ids = [...new Set(scoped.flatMap((row) => purchaseIdOf(row) ?? []))].filter((id) => UUID.test(id));
+  const purchases = ids.length === 0
+    ? []
+    : await db.purchase.findMany({
+        where: where(ids),
+        select: { id: true, purchaseNumber: true, kind: true, purchaseDate: true },
+      });
+  const byId = new Map(
+    purchases.map((purchase) => [
+      purchase.id,
+      { purchaseNumber: purchase.purchaseNumber, kind: purchase.kind, date: businessDayKey(purchase.purchaseDate) },
+    ]),
+  );
+  return new Map(scoped.flatMap((row) => {
+    const purchase = byId.get(purchaseIdOf(row) ?? '');
+    return purchase ? [[row.id, purchase] as const] : [];
+  }));
+}
+
 async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<AuditEntryView[]> {
   const targetIds = (type: string) =>
     rows.flatMap((row) => (row.targetType === type && row.targetId ? [row.targetId] : []));
@@ -162,7 +203,7 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
     rows.flatMap((row) => [...referencedIds(row.newValues, key), ...referencedIds(row.oldValues, key)]);
   const saleIds = [...new Set([...targetIds('sale'), ...valuesOf('saleId')])];
   const registerIds = [...new Set(valuesOf('cashRegisterId'))];
-  const [products, users, sales, registers, catalog] = await Promise.all([
+  const [products, users, sales, registers, catalog, purchaseByRow] = await Promise.all([
     db.product.findMany({
       where: {
         id: {
@@ -196,6 +237,7 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
           select: { id: true, name: true },
         }),
     catalogNames(db, actor, rows),
+    purchasesOf(db, actor, rows),
   ]);
   const names = new Map([...catalog, ...products, ...users].map((target) => [target.id, target.name]));
   const saleById = new Map(sales.map((sale) => [sale.id, { saleNumber: sale.saleNumber, total: sale.total.toNumber() }]));
@@ -224,6 +266,7 @@ async function toEntries(db: AuditReadDb, actor: Actor, rows: Row[]): Promise<Au
         sales: saleById,
         targetId: row.targetId,
         registerName: (registerId && registerById.get(registerId)) || null,
+        purchase: purchaseByRow.get(row.id) ?? null,
       }),
       user: row.user,
       ...channelOf(metadata),

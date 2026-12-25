@@ -92,3 +92,55 @@ describe('la Bitácora describe en español cada código (#602)', () => {
     }
   });
 });
+
+describe('la Bitácora nombra la compra de un pago o una rebaja (#803)', () => {
+  const COMPRA = { purchaseNumber: 'COMP-20261201-0003', kind: 'PURCHASE', date: '2026-12-01' };
+  const SALDO = { purchaseNumber: 'SALDO-20260501-0001', kind: 'OPENING_BALANCE', date: '2026-05-01' };
+  const describePurchase = (event: AuditEvent, oldValues: object, newValues: object, purchase: typeof COMPRA | null) =>
+    describeAuditEntry({ event, targetName: null, oldValues, newValues, names: new Map(), purchase }).replace(/\s/g, ' ');
+
+  it('un pago modificado dice el número de la compra antes del cambio', () => {
+    expect(describePurchase('supplier_payment.updated', { amount: 5000 }, { amount: 7000 }, COMPRA)).toBe(
+      'COMP-20261201-0003 · monto $ 5.000 → $ 7.000',
+    );
+  });
+
+  it('una rebaja modificada dice el número de la compra antes del cambio', () => {
+    expect(describePurchase('supplier_discount.updated', { amount: 2000, reason: 'Merma' }, { amount: 3000, reason: 'Vencido' }, COMPRA)).toBe(
+      'COMP-20261201-0003 · monto $ 2.000 → $ 3.000, motivo Merma → Vencido',
+    );
+  });
+
+  it('en un saldo inicial dice Saldo inicial y su fecha, no el número SALDO', () => {
+    expect(describePurchase('supplier_payment.updated', { amount: 5000 }, { amount: 7000 }, SALDO)).toBe(
+      'Saldo inicial 2026-05-01 · monto $ 5.000 → $ 7.000',
+    );
+    expect(describePurchase('supplier_discount.updated', { amount: 2000 }, { amount: 3000 }, SALDO)).toBe(
+      'Saldo inicial 2026-05-01 · monto $ 2.000 → $ 3.000',
+    );
+  });
+
+  it('registrar y borrar un pago o una rebaja de un saldo inicial dicen Saldo inicial y su fecha', () => {
+    const payment = { purchaseNumber: 'SALDO-20260501-0001', amount: 5000, paymentDate: '2026-12-02', paymentMethod: 'Efectivo' };
+    expect(describePurchase('supplier_payment.created', {}, payment, SALDO)).toBe(
+      'Saldo inicial 2026-05-01 por $ 5.000 · 2026-12-02 · Efectivo',
+    );
+    expect(describePurchase('supplier_payment.deleted', payment, {}, SALDO)).toBe(
+      'Saldo inicial 2026-05-01 por $ 5.000 · 2026-12-02 · Efectivo',
+    );
+    const discount = { purchaseNumber: 'SALDO-20260501-0001', amount: 2000, reason: 'Merma' };
+    expect(describePurchase('supplier_discount.created', {}, discount, SALDO)).toBe('Saldo inicial 2026-05-01 por $ 2.000 · Merma');
+    expect(describePurchase('supplier_discount.deleted', discount, {}, SALDO)).toBe('Saldo inicial 2026-05-01 por $ 2.000 · Merma');
+  });
+
+  it('el plan de pagos de un saldo inicial también dice Saldo inicial', () => {
+    const plan = { purchaseNumber: 'SALDO-20260501-0001', frequency: 'ONCE', firstDate: '2026-12-30' };
+    expect(describePurchase('payment_plan.created', {}, plan, SALDO)).toBe('Saldo inicial 2026-05-01 · Una sola vez el 2026-12-30');
+    expect(describePurchase('payment_plan.removed', plan, {}, SALDO)).toBe('Saldo inicial 2026-05-01');
+  });
+
+  it('si la compra ya no se encuentra, un pago registrado conserva el número guardado y uno modificado solo el cambio', () => {
+    expect(describePurchase('supplier_payment.created', {}, { purchaseNumber: 'COMP-1', amount: 5000 }, null)).toMatch(/^COMP-1 por \$ 5\.000/);
+    expect(describePurchase('supplier_payment.updated', { amount: 5000 }, { amount: 7000 }, null)).toBe('monto $ 5.000 → $ 7.000');
+  });
+});
