@@ -9,6 +9,7 @@ import { radius, useColors } from '@/ui/theme';
 import { reopenedInstallments, reopenedText } from './payment-plan';
 import { balanceAfterDiscountDelete } from './purchase-discounts';
 import { balanceAfterDelete, payableNow, purchaseMoney } from './purchase-payments';
+import { purchaseName } from './opening-balance';
 import { purchaseDayOf } from './status';
 import { useDeleteDiscount, useDeletePayment } from './use-purchase-payables';
 
@@ -52,7 +53,8 @@ export function DeletePaymentSheet({ purchase, payment, onClose }: { purchase: P
   const advance = purchase.status === 'PENDING';
   const after = balanceAfterDelete(purchase, payment.amount);
   const reopened = reopenedText(reopenedInstallments(purchase, payment.id, new Date()), purchaseDayOf);
-  const subject = advance ? `Lo que falta por pagar de ${purchase.purchaseNumber}` : `El saldo de ${purchase.purchaseNumber}`;
+  const name = purchaseName(purchase);
+  const subject = advance ? `Lo que falta por pagar de ${purchase.purchaseNumber}` : name.balanceOf;
 
   return (
     <ConfirmDelete
@@ -88,7 +90,7 @@ export function DeleteDiscountSheet({ purchase, discount, onClose }: { purchase:
       name={discount.reason}
       detail={purchaseDayOf(discount.discountDate)}
       amount={discount.amount}
-      text={`El saldo de ${purchase.purchaseNumber} vuelve a ${purchaseMoney(balanceAfterDiscountDelete(purchase, discount.amount))}. El borrado queda en la Bitácora.`}
+      text={`${purchaseName(purchase).balanceOf} vuelve a ${purchaseMoney(balanceAfterDiscountDelete(purchase, discount.amount))}. El borrado queda en la Bitácora.`}
       loading={remove.isPending}
       error={remove.error}
       onClose={onClose}

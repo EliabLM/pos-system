@@ -534,7 +534,8 @@ describe('compra pagada o sin datos de pago', () => {
     await openDetail('C-0214');
 
     expect(await screen.findByLabelText('Estado: Sin datos de pago')).toBeTruthy();
-    expect(screen.getByText(/Se recibió antes de registrar pagos en POS: no tiene datos de pago y no suma a lo que debes\./)).toBeTruthy();
+    expect(screen.getByText('Esta compra se recibió antes de usar Cuentas por pagar. No suma a lo que debes.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Todavía la debo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Registrar pago' })).toBeNull();
     expect(screen.queryByLabelText(/^Saldo por pagar:/)).toBeNull();
   });

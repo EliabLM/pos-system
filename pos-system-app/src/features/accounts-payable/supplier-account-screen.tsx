@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { Notice } from '@/features/expenses/notice';
 import { purchaseMoney, purchaseStateOf } from '@/features/purchases/purchase-payments';
+import { AddOpeningBalance } from '@/features/purchases/supplier-opening-balances';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
@@ -140,6 +141,8 @@ function Detail({ account, notice, refreshing, onRefresh, refreshBalance }: Deta
             </Rows>
           )}
         </Section>
+
+        <AddOpeningBalance supplier={{ id: supplier.id, name: supplier.name }} />
 
         {account.others.length > 0 && (
           <Section title="Otras compras">
