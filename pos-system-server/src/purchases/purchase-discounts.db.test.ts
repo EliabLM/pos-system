@@ -533,6 +533,28 @@ describe('rebajas del proveedor por HTTP', () => {
       expect(deleted[0]?.oldValues).toMatchObject({ purchaseId: id, amount: 300_000, reason: '2 pares dañados' });
     });
 
+    it('una rebaja modificada dice la compra, y en un saldo inicial dice Saldo inicial y su fecha', async () => {
+      const id = await receivedPurchase();
+      const discountId = await rebated(id, 280_000);
+      await edit(id, discountId, { amount: 300_000 });
+      const balanceId = await opened(450_000);
+      const balanceDiscountId = await rebated(balanceId, 50_000);
+      await edit(balanceId, balanceDiscountId, { amount: 70_000 });
+      await remove(balanceId, balanceDiscountId);
+      const { purchaseNumber } = await db.purchase.findUniqueOrThrow({ where: { id }, select: { purchaseNumber: true } });
+
+      const list = await send('get', '/api/v1/audit-logs', owner, { query: { limit: 100 } });
+      const descriptionOf = (entryId?: string) =>
+        (list.body.data.find((row: { id: string }) => row.id === entryId)?.description as string).replace(/\s/g, ' ');
+      const [purchaseEntry] = await auditOf('supplier_discount.updated', discountId);
+      const [balanceEntry] = await auditOf('supplier_discount.updated', balanceDiscountId);
+      const [balanceDeleted] = await auditOf('supplier_discount.deleted', balanceDiscountId);
+
+      expect(descriptionOf(purchaseEntry?.id)).toBe(`${purchaseNumber} · monto $ 280.000 → $ 300.000`);
+      expect(descriptionOf(balanceEntry?.id)).toBe(`Saldo inicial ${daysFromToday(-24)} · monto $ 50.000 → $ 70.000`);
+      expect(descriptionOf(balanceDeleted?.id)).toBe(`Saldo inicial ${daysFromToday(-24)} por $ 70.000 · 2 pares dañados`);
+    });
+
     it('un registro rechazado no deja nada en la Bitácora y el de una entrada enlaza a la compra', async () => {
       const id = await receivedPurchase(1_000_000);
       const discountId = await rebated(id, 10_000);

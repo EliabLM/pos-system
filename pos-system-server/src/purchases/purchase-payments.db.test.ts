@@ -648,7 +648,7 @@ describe('pagos de una compra por HTTP', () => {
         theme: 'PURCHASES',
         link: { type: 'purchase', id, label: purchaseNumber },
       });
-      expect(shown.body.description).toMatch(/^monto \$\s600\.000 → \$\s800\.000$/);
+      expect(shown.body.description).toMatch(new RegExp(`^${purchaseNumber} · monto \\$\\s600\\.000 → \\$\\s800\\.000$`));
     });
 
     it('un pago borrado, de otra compra, de otra organización o inexistente es 404', async () => {

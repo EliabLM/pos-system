@@ -129,13 +129,26 @@ export interface AuditFacts {
   sales?: ReadonlyMap<string, { saleNumber: string; total: number }>;
   targetId?: string | null;
   registerName?: string | null;
+  purchase?: AuditPurchase | null;
 }
+
+export interface AuditPurchase {
+  purchaseNumber: string;
+  kind: string;
+  date: string;
+}
+
+const purchaseLabel = (purchase: AuditPurchase | null | undefined, values: Values): string =>
+  purchase?.kind === 'OPENING_BALANCE' ? `Saldo inicial ${purchase.date}` : purchase?.purchaseNumber ?? text(values.purchaseNumber);
+
+const withPurchase = (purchase: AuditPurchase | null | undefined, changes: string[]): string =>
+  [...(purchase ? [purchaseLabel(purchase, {})] : []), ...(changes.length > 0 ? [changes.join(', ')] : [])].join(' · ');
 
 export const UNKNOWN_EVENT_LABEL = 'Hizo un cambio';
 
 const idOf = (value: unknown) => (typeof value === 'string' ? value : null);
 
-export const referencedIds = (values: unknown, key: 'saleId' | 'cashRegisterId'): string[] => {
+export const referencedIds = (values: unknown, key: 'saleId' | 'cashRegisterId' | 'purchaseId'): string[] => {
   const id = idOf(asValues(values)[key]);
   return id ? [id] : [];
 };
@@ -265,36 +278,36 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'supplier_payment.deleted': {
       const values = entry.event === 'supplier_payment.deleted' ? before : after;
       return [
-        `${text(values.purchaseNumber)} por ${amount(values.amount)}${typeof values.allocationId === 'string' ? ' (repartido)' : ''}`,
+        `${purchaseLabel(entry.purchase, values)} por ${amount(values.amount)}${typeof values.allocationId === 'string' ? ' (repartido)' : ''}`,
         text(values.paymentDate),
         text(named(values, 'paymentMethodId', 'paymentMethod')),
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
     }
     case 'supplier_payment.updated':
-      return [
+      return withPurchase(entry.purchase, [
         ...('paymentDate' in after ? [`fecha ${text(before.paymentDate)} → ${text(after.paymentDate)}`] : []),
         ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
         ...('paymentMethodId' in after
           ? [`medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`]
           : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
-      ].join(', ');
+      ]);
     case 'supplier_discount.created':
     case 'supplier_discount.deleted': {
       const values = entry.event === 'supplier_discount.deleted' ? before : after;
-      return [`${text(values.purchaseNumber)} por ${amount(values.amount)}`, text(values.reason)].join(' · ');
+      return [`${purchaseLabel(entry.purchase, values)} por ${amount(values.amount)}`, text(values.reason)].join(' · ');
     }
     case 'supplier_discount.updated':
-      return [
+      return withPurchase(entry.purchase, [
         ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
         ...('reason' in after ? [`motivo ${text(before.reason)} → ${text(after.reason)}`] : []),
-      ].join(', ');
+      ]);
     case 'payment_plan.created':
     case 'payment_plan.updated':
-      return `${text(after.purchaseNumber)} · ${planText(after)}`;
+      return `${purchaseLabel(entry.purchase, after)} · ${planText(after)}`;
     case 'payment_plan.removed':
-      return text(before.purchaseNumber);
+      return purchaseLabel(entry.purchase, before);
     case 'opening_balance.created':
     case 'opening_balance.deleted': {
       const values = entry.event === 'opening_balance.deleted' ? before : after;
