@@ -24938,6 +24938,12 @@
                 "type": "number",
                 "description": "Lo que vence entre `from` y `to`, sin lo vencido"
               },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Cuántas cuotas suman ese monto"
+              },
               "from": {
                 "type": "string",
                 "format": "date",
@@ -24953,6 +24959,7 @@
             },
             "required": [
               "amount",
+              "count",
               "from",
               "to"
             ]
