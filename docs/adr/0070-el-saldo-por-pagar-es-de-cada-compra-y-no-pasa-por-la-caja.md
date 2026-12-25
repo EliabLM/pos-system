@@ -27,6 +27,7 @@ Una compra guardaba su total y su estado, pero no si se había pagado. El propie
 
 ## Consecuencias
 
+- El asistente solo consulta las cuentas por pagar (alcance Consultar, solo propietario) con las cifras de la pantalla y, al recibir una compra, avisa cuánto queda debiendo; no registra pagos ni planes (#774).
 - Si el propietario paga con efectivo del cajón y no registra el Retiro, el arqueo da faltante.
 - Al filtrar el reporte por tienda no entran los pagos a proveedores, porque una compra no tiene tienda. Una nota lo dice.
 - Hasta que existan las deudas del negocio (#571), un pago hecho con plata prestada sale como salida sin la entrada del préstamo.

@@ -299,6 +299,7 @@ const NOT_BUSINESS_WRITES = new Set([
 
 const READS_AND_LOCKS = new Set([
   'accounts-payable:getAccountsPayableSummary',
+  'accounts-payable:getAccountsPayableView',
   'accounts-payable:getPayableDebtRows',
   'accounts-payable:getSupplierAccount',
   'accounts-payable:listSuppliersWithBalance',

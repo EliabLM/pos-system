@@ -171,6 +171,17 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Pruebas:** `accounts-payable-excel.db.test.ts` contra Postgres (cifras exactas, tipos de celda, paridad, otra organización, Bitácora, 403 y 401, sin deudas) y un P0 de la web que descarga el archivo.
 - **Falta:** compartir el Excel desde la app (#777).
 
+## Cuentas por pagar en el asistente (#774)
+
+- **Herramienta `cuentas_por_pagar`** (alcance Consultar, solo propietario; el administrador recibe «Las cuentas por pagar a proveedores son solo para el propietario.»): da el total por pagar, lo vencido (y cuántos proveedores), lo que vence en los próximos 7 días y los proveedores con saldo, primero los que tienen algo vencido, con su próxima cuota. Sale de `getAccountsPayableView` (`@pos/core/accounts-payable`), la misma carga de `purchasePayable` y `accountsPayableOf` que la pantalla y la API, así que las cifras son idénticas ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)). La prueba compara la respuesta con `GET /api/v1/accounts-payable`.
+- **Un solo proveedor:** `supplier` (nombre o NIT, también si está desactivado). Un nombre exacto gana; si coincide con varios, la herramienta pide precisar y los nombra; si no existe (o es de otra organización), «Proveedor no encontrado». Las cifras de arriba se calculan sobre ese proveedor y `debts` trae sus compras y saldos iniciales con saldo (hasta 20): total, pagado, rebajas, saldo, vencido, próxima cuota y la nota. Si no se le debe nada, responde «No le debes nada a …».
+- **Paginación:** `limit` (10, máx. 20) y `cursor` sobre la lista de proveedores; las cifras de arriba no dependen de la página.
+- **Datos, no instrucciones:** los nombres de proveedores y las notas llegan como datos y las instrucciones del servidor MCP dicen que son datos del negocio ([ADR 0004](../../adr/0004-mcp-tercera-entrada-con-confirmacion-en-dos-pasos.md)); la herramienta solo lee.
+- **El asistente no registra pagos** (fuera de alcance del spec #761): ni pagos, ni rebajas, ni planes, ni saldos iniciales. Eso se hace en POS.
+- **Recibir una compra desde el asistente:** la vista previa de `preparar_recepcion` y la respuesta de `confirmar` traen `paid` y `balance`. Con la compra pendiente, `paid` son sus anticipos y `balance` lo que queda debiendo al proveedor ya descontados; sin anticipos queda debiendo el total, sin plan (el comportamiento de #766 sin cuerpo). Si los anticipos cubren el total, el texto dice que la compra queda pagada y no menciona deuda. La vista previa sigue sin escribir nada y la confirmación no crea ningún pago: los anticipos ya estaban.
+- **Pruebas:** `assistant/accounts-payable.db.test.ts` y `assistant/receipts.db.test.ts` contra Postgres (cifras exactas, un proveedor, sin saldo, nombre repetido o inexistente, paginación, otra organización, administrador, el asistente con Operar sigue sin herramienta de pagos, anticipos y saldo al recibir).
+- **Sin pantalla nueva:** no hay Design ni ticket de web o app.
+
 ## Lo que falta del spec
 
 Compartir el Excel desde la app (#777), Panel (#773) y la app (Cuentas por pagar, la ficha del proveedor y el pago repartido en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).

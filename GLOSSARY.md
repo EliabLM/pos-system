@@ -148,7 +148,7 @@ _Evitar_: margen negativo, pérdida (a secas)
 ### Cuentas por pagar
 
 **Cuentas por pagar**:
-Lo que el negocio les debe a sus proveedores por mercancía: la suma de los saldos por pagar de sus compras recibidas y de sus saldos iniciales. Solo las ve y las maneja el propietario.
+Lo que el negocio les debe a sus proveedores por mercancía: la suma de los saldos por pagar de sus compras recibidas y de sus saldos iniciales. Solo las ve y las maneja el propietario. El asistente las consulta (`cuentas_por_pagar`, con las mismas cifras de la pantalla) pero no registra pagos.
 _Evitar_: deudas (son los préstamos del negocio), cartera
 
 **Vencido y próximos 7 días**:
@@ -239,5 +239,5 @@ Permiso que una persona da a un asistente sobre una organización, revocable. Se
 _Evitar_: integración, sesión del asistente
 
 **Vista previa** (del asistente):
-Resumen de una venta, un abono, una apertura de turno, un ingreso, un retiro o la decisión del propietario sobre una venta pendiente de aprobación, que el asistente preparó y todavía no se registró. Trae una **clave de confirmación**: con ella, y solo con ella, el asistente la registra si la persona acepta. La clave vence a los 10 minutos, sirve solo a la persona y la conexión que la prepararon, y confirmarla dos veces no registra dos veces. Si el precio o el stock cambiaron desde la vista previa, no se registra y se prepara de nuevo.
+Resumen de una venta, un abono, una apertura de turno, un ingreso, un retiro, la decisión del propietario sobre una venta pendiente de aprobación o la recepción de una compra (que dice cuánto va a quedar debiendo al proveedor, ya descontados los anticipos), que el asistente preparó y todavía no se registró. Trae una **clave de confirmación**: con ella, y solo con ella, el asistente la registra si la persona acepta. La clave vence a los 10 minutos, sirve solo a la persona y la conexión que la prepararon, y confirmarla dos veces no registra dos veces. Si el precio o el stock cambiaron desde la vista previa, no se registra y se prepara de nuevo.
 _Evitar_: borrador, cotización, token

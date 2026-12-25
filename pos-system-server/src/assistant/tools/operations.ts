@@ -372,10 +372,22 @@ export const prepareDecisionTool = defineTool({
   },
 });
 
+const NO_PAYMENT_NOTE = 'Recibir no registra ningún pago: los pagos se anotan en POS.';
+
+function owedLine({ paid, balance, supplier }: { paid: number; balance: number; supplier: string }, future: boolean): string[] {
+  const advances = paid > 0 ? [`Anticipos: ${cop(paid)}.`] : [];
+  if (balance <= 0) {
+    return [...advances, future ? 'Los anticipos cubren el total: la compra queda pagada.' : 'Los anticipos cubrían el total: la compra quedó pagada.'];
+  }
+  return [...advances, `${future ? 'Quedarás debiendo' : 'Quedó debiendo'} ${cop(balance)} a ${supplier}, sin plan de pagos.`];
+}
+
 function receiptText(preview: ReceiptPreview, footer: string): string {
   return [
     `Vista previa de la recepción de la compra ${preview.purchaseNumber} a ${preview.supplier} por ${cop(preview.total)}:`,
     ...preview.items.map((item) => `- ${item.quantity} × ${item.product} a ${cop(item.unitCost)} = ${cop(item.subtotal)}`),
+    ...owedLine(preview, true),
+    NO_PAYMENT_NOTE,
     'Al confirmar, la mercancía entra al inventario y el costo promedio de cada producto se recalcula. La compra no se puede deshacer.',
     footer,
   ].join('\n');
@@ -399,6 +411,8 @@ export const prepareReceiptTool = defineTool({
       purchaseNumber: z.string(),
       supplier: z.string(),
       total: z.number().describe('COP'),
+      paid: z.number().describe('Anticipos ya registrados sobre la compra, COP'),
+      balance: z.number().describe('Lo que quedará debiendo al proveedor al recibirla, ya descontados los anticipos, COP'),
       items: z.array(z.object({ product: z.string(), quantity: z.int(), unitCost: z.number(), subtotal: z.number() })),
     }),
   ),
@@ -426,8 +440,8 @@ const confirmedSchema = z.object({
   store: z.string().optional(),
   cashRegister: z.string().optional(),
   total: z.number().optional(),
-  paid: z.number().optional(),
-  balance: z.number().optional().describe('Saldo por cobrar que queda, COP'),
+  paid: z.number().optional().describe('Lo pagado: en una venta, lo cobrado; en una compra recibida, los anticipos, COP'),
+  balance: z.number().optional().describe('Saldo que queda, COP: por cobrar en una venta, por pagar al proveedor en una compra recibida'),
   credit: z.boolean().optional(),
   dueDate: z.string().nullable().optional(),
   amount: z.number().optional(),
@@ -501,6 +515,7 @@ function confirmedText(done: ConfirmedOperation): string {
       const lines = [
         `Compra ${done.purchaseNumber} de ${done.supplier} recibida por ${cop(done.total)}: ` +
           `${done.items.map((item) => `${item.quantity} × ${item.product}`).join(', ')} entraron al inventario.`,
+        ...owedLine(done, false),
       ];
       if (done.belowCost.length > 0) {
         lines.push(

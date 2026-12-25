@@ -14,6 +14,7 @@ import {
   requestSaleApproval,
   type PendingSaleRecord,
 } from './pending-sales.js';
+import { purchasePayable } from '../../domain/purchase-payable.js';
 import { findPurchase, receivePurchase, PURCHASE_NOT_FOUND_MESSAGE } from './purchases.js';
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
@@ -168,6 +169,8 @@ export interface ReceiptPreview {
   purchaseNumber: string;
   supplier: string;
   total: number;
+  paid: number;
+  balance: number;
   items: { product: string; quantity: number; unitCost: number; subtotal: number }[];
 }
 
@@ -214,6 +217,8 @@ export type ConfirmedOperation =
       purchaseNumber: string;
       supplier: string;
       total: number;
+      paid: number;
+      balance: number;
       items: { product: string; quantity: number }[];
       belowCost: {
         productId: string;
@@ -724,7 +729,7 @@ export async function prepareReceipt(
 ): Promise<Prepared<ReceiptOperation, ReceiptPreview>> {
   return dryRun(db, async (tx) => {
     const purchase = await requireReceivable(tx, actor, id.trim());
-    await receivePurchase(tx, actor, purchase.id);
+    const { paid, balance } = purchasePayable(await receivePurchase(tx, actor, purchase.id));
     return {
       operation: { kind: 'receipt', purchaseId: purchase.id },
       preview: {
@@ -732,6 +737,8 @@ export async function prepareReceipt(
         purchaseNumber: purchase.purchaseNumber,
         supplier: purchase.supplier.name,
         total: purchase.total.toNumber(),
+        paid,
+        balance,
         items: purchase.purchaseItems.map((item) => ({
           product: item.product.name,
           quantity: item.quantity,
@@ -746,12 +753,15 @@ export async function prepareReceipt(
 async function confirmReceipt(tx: Tx, actor: AssistantActor, operation: ReceiptOperation): Promise<ConfirmedOperation> {
   await requireReceivable(tx, actor, operation.purchaseId);
   const received = await receivePurchase(tx, actor, operation.purchaseId);
+  const payable = purchasePayable(received);
   return {
     kind: 'received',
     purchaseId: received.id,
     purchaseNumber: received.purchaseNumber,
     supplier: received.supplier.name,
     total: received.total.toNumber(),
+    paid: payable.paid,
+    balance: payable.balance,
     items: received.purchaseItems.map((item) => ({ product: item.product.name, quantity: item.quantity })),
     belowCost: received.belowCost.map((item) => ({
       productId: item.id,
