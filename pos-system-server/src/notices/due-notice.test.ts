@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueNoticeOf, isDueNoticeHour, type DueNoticeDebt } from '@pos/core/due-notice';
+import { dueNoticeOf, isDueNoticeHour, isFirstMorningAfter, type DueNoticeDebt } from '@pos/core/due-notice';
 import { accountsPayableOf } from '@pos/core/payable-figures';
 import { purchasePayable, type PayablePurchase } from '@pos/core/purchase-payable';
 
@@ -171,6 +171,45 @@ describe('qué cuenta para el aviso', () => {
       ['2026-11-02', 'COMP-0010'],
     ]);
     expect(notice?.installments).toBe(13);
+  });
+});
+
+describe('la primera mañana después de confirmar el correo', () => {
+  const firstMorning = (value: string, inputs: DebtInput[]) =>
+    dueNoticeOf(debtsAt(inputs, at7(value)), at7(value), { firstMorning: true });
+
+  it('sale con lo vencido y lo próximo aunque ninguna regla de siempre toque', () => {
+    expect(dueNoticeOf(debtsAt([reference], at7('2027-01-06')), at7('2027-01-06'))).toBeNull();
+    const notice = firstMorning('2027-01-06', [reference]);
+    expect(notice?.reasons).toEqual(['FIRST_MORNING']);
+    expect(notice?.overdue.total).toBe(600_000);
+    expect(notice?.upcoming.total).toBe(600_000);
+    expect(notice?.installments).toBe(2);
+  });
+
+  it('sale con solo lo de los próximos 7 días', () => {
+    const notice = firstMorning('2026-12-29', [reference]);
+    expect(notice?.reasons).toEqual(['FIRST_MORNING']);
+    expect(notice?.overdue.count).toBe(0);
+    expect(notice?.upcoming.total).toBe(600_000);
+  });
+
+  it('no sale si no hay nada vencido ni de los próximos 7 días', () => {
+    expect(firstMorning('2026-12-20', [reference])).toBeNull();
+    expect(firstMorning('2027-01-06', [{ ...reference, plan: null }])).toBeNull();
+  });
+
+  it('se suma a las razones de siempre sin repetir el aviso', () => {
+    expect(firstMorning('2027-01-04', [reference])?.reasons).toEqual(['DUE_TODAY', 'FIRST_MORNING']);
+  });
+
+  it('es el día de Colombia siguiente al de la confirmación', () => {
+    const confirmed = new Date('2027-01-05T23:30:00.000-05:00');
+    expect(isFirstMorningAfter(confirmed, at7('2027-01-05'))).toBe(false);
+    expect(isFirstMorningAfter(confirmed, at7('2027-01-06'))).toBe(true);
+    expect(isFirstMorningAfter(confirmed, at7('2027-01-07'))).toBe(false);
+    expect(isFirstMorningAfter(new Date('2027-01-06T00:30:00.000-05:00'), at7('2027-01-06'))).toBe(false);
+    expect(isFirstMorningAfter(null, at7('2027-01-06'))).toBe(false);
   });
 });
 

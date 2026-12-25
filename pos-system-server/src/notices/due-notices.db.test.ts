@@ -7,7 +7,8 @@ import { prisma } from '@pos/core/db';
 import { claimNoticeDelivery } from '@pos/core/due-notices';
 import { createApp } from '../app.js';
 import { createTenantFixtures, type Member, type Tenant } from '../test/fixtures.js';
-import { EmailSendError, type EmailMessage, type EmailSender } from './email-sender.js';
+import type { EmailSender } from './email-sender.js';
+import { FakeSender } from '../test/fake-sender.js';
 import { runDueNotices } from './due-notice-job.js';
 
 const WEB_URL = 'https://pos.ejemplo.test';
@@ -16,41 +17,6 @@ const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 const days = (from: string, count: number) =>
   Array.from({ length: count }, (_, index) => new Date(Date.parse(`${from}T00:00:00.000Z`) + index * 86_400_000).toISOString().slice(0, 10));
-
-class FakeSender implements EmailSender {
-  readonly attempts: EmailMessage[] = [];
-  readonly outbox: EmailMessage[] = [];
-  private readonly failures = new Map<string, number>();
-
-  constructor(private readonly delayMs = 5) {}
-
-  failFor(email: string, times: number): void {
-    this.failures.set(email, times);
-  }
-
-  to(email: string): EmailMessage[] {
-    return this.outbox.filter((message) => message.to === email);
-  }
-
-  triesFor(email: string): EmailMessage[] {
-    return this.attempts.filter((message) => message.to === email);
-  }
-
-  async send(message: EmailMessage): Promise<{ id: string }> {
-    this.attempts.push(message);
-    await new Promise((resolve) => setTimeout(resolve, this.delayMs));
-    const left = this.failures.get(message.to) ?? 0;
-    if (left > 0) {
-      this.failures.set(message.to, left - 1);
-      throw new EmailSendError(503);
-    }
-    if (this.outbox.some((sent) => sent.idempotencyKey === message.idempotencyKey)) {
-      return { id: `re-${message.idempotencyKey}` };
-    }
-    this.outbox.push(message);
-    return { id: `fake-${this.outbox.length}` };
-  }
-}
 
 describe('Aviso de vencimientos por correo', () => {
   const app = createApp();
@@ -212,7 +178,7 @@ describe('Aviso de vencimientos por correo', () => {
   });
 
   describe('a quién le llega', () => {
-    it('a cada propietario activo con el correo confirmado, a nadie más', async () => {
+    it('a cada propietario activo con el correo confirmado; al que no lo confirmó, solo la confirmación', async () => {
       const tenant = await fixtures.createTenant('aviso-quien');
       const second = await owner(tenant, 'aviso-quien-socio');
       const unconfirmed = await owner(tenant, 'aviso-quien-sin-confirmar');
@@ -236,8 +202,15 @@ describe('Aviso de vencimientos por correo', () => {
       const sender = new FakeSender();
       await run(sender, at('2027-01-04'));
       const recipients = [tenant.owner, second, tenant.admin, unconfirmed, inactive, revoked, removed, offTenant.owner, deletedTenant.owner];
-      expect(recipients.map((member) => sender.triesFor(member.email).length)).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0]);
-      expect((await deliveriesOf(tenant)).map((row) => row.userId).sort()).toEqual([tenant.owner.id, second.id].sort());
+      expect(recipients.map((member) => sender.triesFor(member.email).length)).toEqual([1, 1, 0, 1, 0, 0, 0, 0, 0]);
+      expect(sender.to(unconfirmed.email)[0]!.subject).toBe(`Confirme su correo para el aviso de vencimientos de ${tenant.organization.name}`);
+      expect((await deliveriesOf(tenant)).map((row) => [row.userId, row.kind]).sort()).toEqual(
+        [
+          [tenant.owner.id, 'DUE_NOTICE'],
+          [second.id, 'DUE_NOTICE'],
+          [unconfirmed.id, 'EMAIL_CONFIRMATION'],
+        ].sort(),
+      );
     });
 
     it('cada negocio recibe solo sus cuotas, y la fila de otro negocio no se ve', async () => {

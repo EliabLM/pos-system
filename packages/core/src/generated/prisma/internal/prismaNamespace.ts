@@ -4069,6 +4069,7 @@ export const UserScalarFieldEnum = {
   name: 'name',
   image: 'image',
   emailVerified: 'emailVerified',
+  emailVerifiedAt: 'emailVerifiedAt',
   isActive: 'isActive',
   isDeleted: 'isDeleted',
   deletedAt: 'deletedAt',

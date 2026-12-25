@@ -25,4 +25,22 @@ describe('logs de la API', () => {
     expect(logs).not.toContain('secreto-bearer');
     expect(logs).toContain('"set-cookie":"[Redacted]"');
   });
+
+  it('no guardan el enlace de confirmar el correo', async () => {
+    let logs = '';
+    const app = createApp({
+      checkDatabase: async () => undefined,
+      log: { level: 'info', stream: { write: (line: string) => void (logs += line) } },
+    });
+
+    await request(app)
+      .get('/api/auth/verify-email')
+      .query({ token: 'secreto.del.enlace', otro: 'si' })
+      .set({ referer: 'https://pos.ejemplo.test/confirmar-correo?token=secreto.del.referer' });
+
+    expect(logs).toContain('/api/auth/verify-email?token=[oculto]&otro=si');
+    expect(logs).not.toContain('secreto.del.enlace');
+    expect(logs).toContain('"referer":"[Redacted]"');
+    expect(logs).not.toContain('secreto.del.referer');
+  });
 });

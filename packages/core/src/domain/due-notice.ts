@@ -10,7 +10,7 @@ export const DUE_NOTICE_LAST_HOUR = 12;
 const OFFSET_MS = 5 * 60 * 60 * 1000;
 const MONDAY = 1;
 
-export type DueNoticeReason = 'DUE_SOON' | 'DUE_TODAY' | 'DUE_YESTERDAY' | 'MONDAY_OVERDUE';
+export type DueNoticeReason = 'DUE_SOON' | 'DUE_TODAY' | 'DUE_YESTERDAY' | 'MONDAY_OVERDUE' | 'FIRST_MORNING';
 
 export interface DueNoticeDebt {
   supplier: PayableSupplier;
@@ -54,6 +54,10 @@ export function isDueNoticeHour(now: Date): boolean {
   return hour >= DUE_NOTICE_FIRST_HOUR && hour < DUE_NOTICE_LAST_HOUR;
 }
 
+export function isFirstMorningAfter(verifiedAt: Date | null, now: Date): boolean {
+  return verifiedAt !== null && addDaysToBusinessDay(businessDayKey(verifiedAt), 1) === businessDayKey(now);
+}
+
 const isMonday = (day: string) => new Date(`${day}T00:00:00.000Z`).getUTCDay() === MONDAY;
 
 function pendingInstallments(debts: DueNoticeDebt[], window: UpcomingWindow): PendingInstallment[] {
@@ -95,7 +99,15 @@ function blockOf(installments: PendingInstallment[]): DueNoticeBlock {
   };
 }
 
-export function dueNoticeOf(debts: DueNoticeDebt[], now: Date = new Date()): DueNotice | null {
+export interface DueNoticeOptions {
+  firstMorning?: boolean;
+}
+
+export function dueNoticeOf(
+  debts: DueNoticeDebt[],
+  now: Date = new Date(),
+  { firstMorning = false }: DueNoticeOptions = {},
+): DueNotice | null {
   const day = businessDayKey(now);
   const window = upcomingWindow(now);
   const installments = pendingInstallments(debts, window);
@@ -108,6 +120,7 @@ export function dueNoticeOf(debts: DueNoticeDebt[], now: Date = new Date()): Due
   if (dueOn(day)) reasons.push('DUE_TODAY');
   if (dueOn(addDaysToBusinessDay(day, -1))) reasons.push('DUE_YESTERDAY');
   if (isMonday(day) && overdue.length > 0) reasons.push('MONDAY_OVERDUE');
+  if (firstMorning && installments.length > 0) reasons.push('FIRST_MORNING');
   if (reasons.length === 0) return null;
 
   return {

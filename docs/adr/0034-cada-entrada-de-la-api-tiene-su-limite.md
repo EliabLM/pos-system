@@ -36,6 +36,10 @@ Desde que la web entra por la API ([0068](./0068-la-web-entra-por-la-api-con-ree
 - Primero se cuenta la persona. Si ya pasó su límite no se cuenta la IP, para no gastar el de otros que salen por la misma.
 - Se cuenta después de comprobar la sesión y el cuerpo: una petición con un campo inválido no gasta intento.
 
+## Reenviar la confirmación del correo
+
+`POST /api/v1/me/email-confirmation` admite 3 por hora por persona (#811): cada uno es un correo de la cuenta de Resend, que comparte un tope diario con Alfolí. Se cuenta después de comprobar que es el propietario, que hay llave y que el correo no está confirmado. El 429 lleva `Retry-After`, para que la pantalla diga a qué hora volver a pedir. El `/send-verification-email` de Better Auth está apagado: no hay otra forma de pedir el correo.
+
 Subir imágenes tiene también su límite por organización ([0005](./0005-imagenes-en-object-storage-servidas-por-la-api.md)). De dónde sale la IP está en el [0006](./0006-ip-del-cliente-la-resuelve-la-api.md).
 
 ## El tamaño del cuerpo

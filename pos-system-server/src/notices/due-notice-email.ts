@@ -46,7 +46,7 @@ function sectionOf(title: string, block: DueNoticeBlock, overdue: boolean, empty
   };
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 function sectionText(section: Section): string[] {
