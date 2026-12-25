@@ -23,7 +23,7 @@ import { useRecordPurchasePayment, type PurchaseDetail } from "@/hooks/usePurcha
 import { purchaseName } from "./opening-balance"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { businessDayKey } from "@/lib/time"
-import { RECEIPT_HINT, failedUploadText, receiptFileProblem } from "./payment-receipts"
+import { RECEIPT_HINT, failedUploadText, guardOpenChange, receiptFileProblem } from "./payment-receipts"
 import { formatPurchaseMoney, paymentErrors, payableNow } from "./purchase-payments"
 import ReceiptField, { type ReceiptTileState } from "./receipt-field"
 
@@ -31,6 +31,7 @@ interface PendingPhoto {
   id: string
   file: File
   src: string
+  key: string | null
   state: ReceiptTileState | "done"
 }
 
@@ -47,9 +48,10 @@ interface RecordPaymentDialogProps {
 }
 
 export default function RecordPaymentDialog({ purchase, open, onOpenChange }: RecordPaymentDialogProps) {
+  const [busy, setBusy] = useState(false)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && <RecordPaymentForm purchase={purchase} onOpenChange={onOpenChange} />}
+    <Dialog open={open} onOpenChange={guardOpenChange(busy, onOpenChange)}>
+      {open && <RecordPaymentForm purchase={purchase} onOpenChange={onOpenChange} onBusyChange={setBusy} />}
     </Dialog>
   )
 }
@@ -60,7 +62,11 @@ const Required = () => (
   </span>
 )
 
-function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogProps, "open">) {
+function RecordPaymentForm({
+  purchase,
+  onOpenChange,
+  onBusyChange,
+}: Omit<RecordPaymentDialogProps, "open"> & { onBusyChange: (busy: boolean) => void }) {
   const today = businessDayKey(new Date())
   const advance = purchase.status === "PENDING"
   const payable = payableNow(purchase) ?? 0
@@ -78,6 +84,12 @@ function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogP
 
   useEffect(() => () => shownPhotos.current.forEach((photo) => URL.revokeObjectURL(photo.src)), [])
 
+  const working = record.isPending || uploading
+  useEffect(() => {
+    onBusyChange(working)
+    return () => onBusyChange(false)
+  }, [working, onBusyChange])
+
   const [amount, setAmount] = useState<number>(NaN)
   const [paymentDate, setPaymentDate] = useState(today)
   const [paymentMethodId, setPaymentMethodId] = useState("")
@@ -93,13 +105,17 @@ function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogP
   const setPhotoState = (id: string, state: PendingPhoto["state"]) =>
     setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, state } : photo)))
 
+  const rememberKey = (id: string, key: string) => {
+    setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, key } : photo)))
+  }
+
   const handleAddPhotos = (files: File[]) => {
     setPhotoError(null)
     const accepted: PendingPhoto[] = []
     for (const file of files) {
       const problem = receiptFileProblem(file)
       if (problem) setPhotoError(problem)
-      else accepted.push({ id: crypto.randomUUID(), file, src: URL.createObjectURL(file), state: "ready" })
+      else accepted.push({ id: crypto.randomUUID(), file, src: URL.createObjectURL(file), key: null, state: "ready" })
     }
     setPhotos((current) => [...current, ...accepted])
   }
@@ -118,7 +134,12 @@ function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogP
     for (const photo of photos.filter((item) => item.state !== "done")) {
       setPhotoState(photo.id, "uploading")
       try {
-        await addReceipt.mutateAsync({ paymentId: payment.id, file: photo.file })
+        await addReceipt.mutateAsync({
+          paymentId: payment.id,
+          file: photo.file,
+          key: photo.key,
+          remember: (key) => rememberKey(photo.id, key),
+        })
         setPhotoState(photo.id, "done")
       } catch {
         failed += 1
@@ -201,7 +222,7 @@ function RecordPaymentForm({ purchase, onOpenChange }: Omit<RecordPaymentDialogP
     )
   }
 
-  const busy = record.isPending || uploading
+  const busy = working
 
   return (
     <DialogContent className="sm:max-w-lg">

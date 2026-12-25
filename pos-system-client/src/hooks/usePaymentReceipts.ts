@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiClientError, unwrap, uploadPaymentReceipt } from '@pos/api-client';
 import type { PaymentReceipt } from '@pos/dto-types';
 import { api } from '@/lib/api/client';
+import { sendReceiptPhoto } from '@/app/dashboard/purchases/features/payment-receipts';
 import { useStore } from '@/store';
 
 export type PaymentReceiptView = PaymentReceipt;
@@ -23,16 +24,31 @@ const useRefreshPurchases = () => {
   };
 };
 
-export async function attachReceiptFile(purchaseId: string, paymentId: string, file: File): Promise<PaymentReceipt[]> {
+export interface ReceiptPhotoToSend {
+  paymentId: string;
+  file: File;
+  key: string | null;
+  remember: (key: string) => void;
+}
+
+export async function attachReceiptFile(purchaseId: string, photo: ReceiptPhotoToSend): Promise<PaymentReceipt[]> {
   try {
-    const { key } = await uploadPaymentReceipt(api, file, file.name);
-    const { receipts } = await unwrap(
-      api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
-        params: { path: { id: purchaseId, paymentId } },
-        body: { key },
-      }),
+    return await sendReceiptPhoto(
+      photo,
+      {
+        upload: async (file) => (await uploadPaymentReceipt(api, file, file.name)).key,
+        link: async (key) =>
+          (
+            await unwrap(
+              api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
+                params: { path: { id: purchaseId, paymentId: photo.paymentId } },
+                body: { key },
+              }),
+            )
+          ).receipts,
+      },
+      photo.remember,
     );
-    return receipts;
   } catch (error) {
     throw new Error(messageOf(error, UPLOAD_FAILED));
   }
@@ -41,7 +57,7 @@ export async function attachReceiptFile(purchaseId: string, paymentId: string, f
 export const useAddPaymentReceipt = (purchaseId: string) => {
   const refresh = useRefreshPurchases();
   return useMutation({
-    mutationFn: ({ paymentId, file }: { paymentId: string; file: File }) => attachReceiptFile(purchaseId, paymentId, file),
+    mutationFn: (photo: ReceiptPhotoToSend) => attachReceiptFile(purchaseId, photo),
     onSettled: refresh,
   });
 };

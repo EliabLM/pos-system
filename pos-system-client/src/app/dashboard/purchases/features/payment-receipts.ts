@@ -28,3 +28,50 @@ export const failedUploadText = (failed: number): string =>
     : `El pago quedó guardado, pero ${failed} fotos no subieron.`
 
 export const receiptSrc = (url: string): string => new URL(url, "http://localhost").pathname
+
+export interface ReceiptPhotoAttempt<F> {
+  file: F
+  key: string | null
+}
+
+export interface ReceiptPhotoSteps<F, R> {
+  upload: (file: F) => Promise<string>
+  link: (key: string) => Promise<R>
+}
+
+export async function sendReceiptPhoto<F, R>(
+  photo: ReceiptPhotoAttempt<F>,
+  steps: ReceiptPhotoSteps<F, R>,
+  remember: (key: string) => void,
+): Promise<R> {
+  let key = photo.key
+  if (key === null) {
+    key = await steps.upload(photo.file)
+    remember(key)
+  }
+  return steps.link(key)
+}
+
+export const guardOpenChange =
+  (busy: boolean, onOpenChange: (open: boolean) => void) =>
+  (open: boolean): void => {
+    if (!open && busy) return
+    onOpenChange(open)
+  }
+
+export type UploadingByPayment<T extends { id: string }> = Readonly<Record<string, readonly T[]>>
+
+export const uploadingOf = <T extends { id: string }>(state: UploadingByPayment<T>, paymentId: string): readonly T[] =>
+  state[paymentId] ?? []
+
+export const withUploading = <T extends { id: string }>(
+  state: UploadingByPayment<T>,
+  paymentId: string,
+  tile: T,
+): UploadingByPayment<T> => ({ ...state, [paymentId]: [...uploadingOf(state, paymentId), tile] })
+
+export const withoutUploading = <T extends { id: string }>(
+  state: UploadingByPayment<T>,
+  paymentId: string,
+  tileId: string,
+): UploadingByPayment<T> => ({ ...state, [paymentId]: uploadingOf(state, paymentId).filter((tile) => tile.id !== tileId) })

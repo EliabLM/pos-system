@@ -8,7 +8,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useAddPaymentReceipt, useRemovePaymentReceipt } from "@/hooks/usePaymentReceipts"
 import type { PurchaseDetail, SupplierPaymentView } from "@/hooks/usePurchases"
 import { purchaseName } from "./opening-balance"
-import { RECEIPT_HINT, receiptFileProblem, receiptSrc } from "./payment-receipts"
+import {
+  RECEIPT_HINT,
+  receiptFileProblem,
+  receiptSrc,
+  uploadingOf,
+  withUploading,
+  withoutUploading,
+  type UploadingByPayment,
+} from "./payment-receipts"
 import { day } from "./purchase-days"
 import { formatPurchaseMoney } from "./purchase-payments"
 import ReceiptField, { RECEIPT_TILE, type ReceiptTile } from "./receipt-field"
@@ -27,11 +35,12 @@ interface PaymentReceiptsDialogProps {
 
 export default function PaymentReceiptsDialog({ purchase, payment, onOpenChange }: PaymentReceiptsDialogProps) {
   const add = useAddPaymentReceipt(purchase.id)
-  const [uploading, setUploading] = useState<ReceiptTile[]>([])
+  const [uploadingByPayment, setUploadingByPayment] = useState<UploadingByPayment<ReceiptTile>>({})
   const [error, setError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<number | null>(null)
   const [removing, setRemoving] = useState<ViewerPhoto | null>(null)
 
+  const uploading = payment ? uploadingOf(uploadingByPayment, payment.id) : []
   const photos: ViewerPhoto[] = (payment?.receipts ?? []).map((receipt) => ({ id: receipt.id, src: receiptSrc(receipt.url) }))
   const tiles: ReceiptTile[] = [...photos.map((photo) => ({ ...photo, state: "ready" as const })), ...uploading]
 
@@ -44,6 +53,7 @@ export default function PaymentReceiptsDialog({ purchase, payment, onOpenChange 
 
   const handleAdd = async (files: File[]) => {
     if (!payment) return
+    const paymentId = payment.id
     setError(null)
     for (const file of files) {
       const problem = receiptFileProblem(file)
@@ -52,14 +62,14 @@ export default function PaymentReceiptsDialog({ purchase, payment, onOpenChange 
         continue
       }
       const tile: ReceiptTile = { id: crypto.randomUUID(), src: URL.createObjectURL(file), state: "uploading" }
-      setUploading((current) => [...current, tile])
+      setUploadingByPayment((current) => withUploading(current, paymentId, tile))
       try {
-        await add.mutateAsync({ paymentId: payment.id, file })
+        await add.mutateAsync({ paymentId, file, key: null, remember: () => undefined })
         toast.success("Foto agregada al soporte del pago.")
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : "No se pudo subir la foto")
       } finally {
-        setUploading((current) => current.filter((item) => item.id !== tile.id))
+        setUploadingByPayment((current) => withoutUploading(current, paymentId, tile.id))
         URL.revokeObjectURL(tile.src)
       }
     }
@@ -157,8 +167,8 @@ function RemoveReceiptDialog({
             </div>
           )}
           <DialogDescription>
-            Deja de verse en este pago. El pago no cambia. Si la foto está también en otra compra del mismo pago repartido, allá
-            se sigue viendo. Queda en la Bitácora.
+            Deja de verse en este pago. El pago no cambia. Si el pago está repartido entre varias compras, deja de verse en
+            todas. Queda en la Bitácora.
           </DialogDescription>
         </div>
         {error && (
