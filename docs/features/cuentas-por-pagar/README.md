@@ -121,9 +121,10 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Vencido:** la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia; sin plan, nunca. **Próximos 7 días:** lo que falta de las cuotas por venir con vencimiento desde hoy hasta siete días después, ambos incluidos, en días de Colombia; una cuota que vence hoy cuenta aquí y no como vencida, y lo vencido no entra.
 - **Orden de la lista:** primero los que tienen algo vencido (más vencido primero), luego por saldo, de mayor a menor, y por nombre. La próxima fecha de un proveedor es su cuota por venir más cercana (con lo que suman las que caen el mismo día); sin cuotas por venir queda vacía.
 - **API (solo el propietario; el administrador recibe 403):** `GET /api/v1/accounts-payable` (`total`, `overdue`, `overdueSuppliers`, `suppliers`, `upcoming { amount, count, from, to }` (`count`: cuántas cuotas suman ese monto)), `GET /api/v1/accounts-payable/suppliers` (por páginas con `cursor` y `limit`; cada fila trae proveedor, `balance`, `overdue` y `next`) y `GET /api/v1/suppliers/{id}/accounts-payable` (la ficha: saldo, `debts` con su plan y próxima cuota, `others` y `payments` y `discounts`, las 100 más recientes de cada una). Otra organización o un proveedor que no existe: 404.
-- **Tarjeta del Panel (web, #773):** solo el propietario. Usa `GET /api/v1/accounts-payable` (las mismas cifras de la pantalla, sin otro cálculo): «Vencido» con sus proveedores y «Próximos 7 días» con sus cuotas; sin nada vencido solo sale la segunda con «Nada vencido». Si no hay nada vencido ni por vencer en 7 días no aparece. No cambia con el filtro de tienda (lo avisa el texto) y «Ver cuentas por pagar» abre la pantalla. El Panel del administrador no cambia. En la app falta la tarjeta de Inicio (#779).
+- **Tarjeta del Panel (web, #773):** solo el propietario. Usa `GET /api/v1/accounts-payable` (las mismas cifras de la pantalla, sin otro cálculo): «Vencido» con sus proveedores y «Próximos 7 días» con sus cuotas; sin nada vencido solo sale la segunda con «Nada vencido». Si no hay nada vencido ni por vencer en 7 días no aparece. No cambia con el filtro de tienda (lo avisa el texto) y «Ver cuentas por pagar» abre la pantalla. El Panel del administrador no cambia. La app tiene la misma tarjeta en Inicio (#779).
 - **Web:** la entrada «Cuentas por pagar» del menú (debajo de Compras, solo propietario) abre `/dashboard/accounts-payable`: tres tarjetas (Total por pagar, Vencido, Próximos 7 días), la lista de proveedores con saldo y, sin deudas, la guía para anotar las que ya existían. Cada proveedor abre su ficha (`/dashboard/accounts-payable/[supplierId]`): saldo, vencido y próxima fecha, «Lo que le debes» (cada fila abre la compra o el saldo inicial), «Otras compras» que no suman (pendientes, pagadas y sin datos de pago), «Pagos» y, si tiene, «Rebajas». La columna «Pagado y rebajas» suma las dos. «Registrar pago» abre el pago repartido (#769). «Anotar saldo inicial» está en la ficha y en la pantalla (en esta pide primero el proveedor activo). Un proveedor desactivado muestra su aviso y se le sigue pagando.
-- **Hecho aparte:** el Excel, #772; la tarjeta del Panel, #773; la app, #777.
+- **Tarjeta de Inicio (app, #779):** solo el propietario, con las mismas cifras y reglas de la del Panel (`src/features/home/home-payables.tsx` sobre `usePayablesSummary()`, la misma consulta de la pantalla): va entre las ventas del día y Precio bajo el costo, no aparece sin nada vencido ni por vencer, no manda la tienda a la API y tocarla abre Cuentas por pagar. Se vuelve a pedir cada vez que Inicio recibe el foco y al arrastrar. Si falla al cargar, muestra el error con «Reintentar» (como Precio bajo el costo). El administrador no la ve ni la pide. Los textos de las cifras se repiten a mano de la web (ADR 0053).
+- **Hecho aparte:** el Excel, #772; la tarjeta del Panel, #773; la app, #777; la tarjeta de Inicio, #779.
 
 ## Pago repartido entre las compras de un proveedor (#769)
 
@@ -197,7 +198,7 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Qué se repite a mano ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)):** las validaciones y los textos de `opening-balance.ts` (monto mayor que 0, fecha no futura, no bajar de lo pagado, qué cambió, el nombre «Saldo inicial · 30 nov», cuándo se ofrecen Borrar y Ya no la debo); el saldo, el estado y el vencido son los de la API.
 - **Solo propietario:** el detalle y los saldos están detrás de `OwnerOnly`; un administrador no pide nada. El aislamiento por organización y el 403 del administrador son los de la API (`opening-balances.db.test.ts`, #767).
 - **Pruebas:** lógica en vitest (`opening-balance.test.ts`) y pantallas con la API simulada (`opening-balance.test.tsx`): saldo de $ 450.000 del 30 nov con y sin plan (3 cuotas de $ 150.000), monto en 0 y fecha futura, envío sin respuesta, editar, borrar, los bloqueos, un pago de $ 100.000 con fecha pasada y Todavía la debo de la C-0198 ($ 865.000).
-- **Fuera de este ticket:** la tarjeta de Inicio, #779. No se probó en teléfono (sin simulador en el VPS).
+- **Fuera de este ticket:** la tarjeta de Inicio, #779 (ya hecha, ver arriba). No se probó en teléfono (sin simulador en el VPS).
 
 ## Cuentas por pagar en el asistente (#774)
 
@@ -212,4 +213,4 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 
 ## Lo que falta del spec
 
-Panel (#773) y la tarjeta de Inicio (#779).
+Nada: la web y la app ya tienen todo lo del spec.

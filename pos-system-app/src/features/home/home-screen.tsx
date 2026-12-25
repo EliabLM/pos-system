@@ -2,11 +2,13 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { refreshPayablesSummary, usePayablesSummary } from '@/features/accounts-payable/use-accounts-payable';
 import { retryMe, useKnownMe } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { BelowCost } from './below-cost';
+import { HomePayables } from './home-payables';
 import { Indicators } from './indicators';
 import { StockAlerts } from './stock-alerts';
 import { StoreSelector, type StoreChoice } from './store-selector';
@@ -26,8 +28,10 @@ export function HomeScreen() {
   const alerts = useStockAlerts(store?.id ?? null);
   const cash = useCashStatus(store?.id ?? null);
   const belowCost = useBelowCost(owner);
+  const payables = usePayablesSummary(owner);
 
   useFocusEffect(refreshDashboard);
+  useFocusEffect(refreshPayablesSummary);
 
   const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
   const error = kpis.error ?? alerts.error;
@@ -37,6 +41,7 @@ export function HomeScreen() {
   const retry = () => {
     retryMe();
     refreshDashboard();
+    refreshPayablesSummary();
   };
 
   const failure = error && (
@@ -70,6 +75,7 @@ export function HomeScreen() {
       {ready ? (
         <>
           <Indicators kpis={kpis.data} />
+          {owner && <HomePayables query={payables} announced={Boolean(error)} />}
           {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}
           <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
           <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />

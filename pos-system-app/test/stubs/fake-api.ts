@@ -256,7 +256,7 @@ export function fakeApi() {
     failExports: false,
     holdReports: null as Promise<void> | null,
     holdExports: null as Promise<void> | null,
-    payablesSummary: null as AccountsPayableSummary | null,
+    payablesSummary: { total: 0, overdue: 0, overdueSuppliers: 0, suppliers: 0, upcoming: { amount: 0, count: 0, from: '2026-12-24', to: '2026-12-31' } } as AccountsPayableSummary,
     payableSuppliers: [] as SupplierBalance[],
     supplierAccounts: new Map<string, SupplierAccount>(),
     allocationOf: ((_supplierId: string, _amount: number) => []) as (supplierId: string, amount: number) => PaymentAllocation['lines'],
