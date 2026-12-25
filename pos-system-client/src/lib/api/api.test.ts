@@ -10,6 +10,7 @@ const ME = {
   organization: { id: 'o-1', name: 'Negocio Inventado' },
   role: 'ADMIN' as const,
   store: { id: 's-1', name: 'Tienda Centro' },
+  features: { paymentReceipts: false },
 };
 
 const problem = (status: number, detail: string) =>
@@ -75,8 +76,10 @@ test('el usuario de la sesión sale de /me', () => {
     storeId: 's-1',
     organization: { id: 'o-1', name: 'Negocio Inventado' },
     store: { id: 's-1', name: 'Tienda Centro' },
+    paymentReceipts: false,
   });
   assert.equal(userFromMe({ ...ME, role: 'OWNER', store: null }).storeId, null);
+  assert.equal(userFromMe({ ...ME, role: 'OWNER', features: { paymentReceipts: true } }).paymentReceipts, true);
 });
 
 function apiAnswering(status: number, body: unknown) {
