@@ -29,6 +29,7 @@ import type {
   ProductRequest,
   Purchase,
   PurchaseBelowCostProduct,
+  ReceivePurchaseRequest,
   SupplierDiscount,
   SupplierPayment,
   PurchaseSummary,
@@ -219,7 +220,7 @@ export function fakeApi() {
     movementDeletes: [] as string[],
     movementRefusal: null as { status: number; detail: string } | null,
     failMovements: false,
-    receiveRequests: [] as { id: string; key: string | null }[],
+    receiveRequests: [] as { id: string; key: string | null; body: ReceivePurchaseRequest | null }[],
     dropNextReceiveAnswer: false,
     payableRequests: [] as { method: string; path: string; key: string | null; body: unknown }[],
     dropNextPayableAnswer: false,
@@ -1331,21 +1332,47 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const key = request.headers.get('idempotency-key');
-        api.receiveRequests.push({ id: receiveId, key });
+        const terms = (await request.json().catch(() => null)) as ReceivePurchaseRequest | null;
+        api.receiveRequests.push({ id: receiveId, key, body: terms });
         if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
         const replay = receiveReplies.get(key);
         if (replay) return Response.json(replay);
         const found = api.purchases.find((item) => item.id === receiveId);
         if (!found) return problem(404, 'Compra no encontrada');
         if (found.status !== 'PENDING') return problem(409, 'Solo se pueden recibir compras pendientes');
-        const balance = found.total - found.paid;
-        const stored: Purchase = {
+        const remaining = Math.max(Math.round(found.total * 100) - sumCents(found.payments), 0) / 100;
+        const day = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+        const payments = [...found.payments];
+        if (terms?.payment) {
+          const method = api.paymentMethods.find((item) => item.id === terms.payment?.paymentMethodId);
+          if (!method || method.type === 'CREDIT') return problem(422, 'El medio de pago no existe o está inactivo');
+          const amount = terms.payment.amount ?? remaining;
+          if (!(amount > 0)) return problem(422, 'El monto debe ser mayor a 0');
+          if (Math.round(amount * 100) > Math.round(remaining * 100)) {
+            return problem(422, `El pago supera lo que falta por pagar: ${expenseMoney.format(remaining)}`);
+          }
+          payments.push({
+            id: `sp-r${api.receiveRequests.length}`,
+            paymentDate: day,
+            amount,
+            paymentMethod: { id: method.id, name: method.name, type: method.type },
+            notes: null,
+            createdBy: { id: 'u-owner', name: 'Eliab' },
+            createdAt: '2026-12-24T15:00:00.000Z',
+          });
+        }
+        const owed = Math.max(Math.round(found.total * 100) - sumCents(payments), 0) / 100;
+        const rule = terms?.plan && owed > 0 ? terms.plan : null;
+        const stored: Purchase = derivePayables({
           ...found,
           status: 'RECEIVED',
           receivedDate: '2026-12-11T15:00:00.000Z',
-          balance,
-          paymentStatus: balance > 0 ? 'OWING' : 'PAID',
-        };
+          payments,
+          paymentStatus: owed > 0 ? 'OWING' : 'PAID',
+          plan: rule
+            ? { frequency: rule.frequency, installmentAmount: rule.frequency === 'ONCE' ? null : (rule.installmentAmount ?? null), firstDate: rule.firstDate }
+            : null,
+        });
         const received = { ...stored, belowCost: api.receiveBelowCost };
         api.purchases = api.purchases.map((item) => (item.id === stored.id ? stored : item));
         for (const item of received.items) moveStock(item.productId, (stock) => stock + item.quantity);

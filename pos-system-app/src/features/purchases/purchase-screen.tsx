@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { dayKey } from '@/features/audit/format';
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { announce, Notice } from '@/features/expenses/notice';
 import { failureOf } from '@/features/shift/failure';
@@ -19,7 +20,8 @@ import { PaymentSheet } from './payment-sheet';
 import { PlanSheet } from './plan-sheet';
 import { ItemsCard, DiscountsCard, PaymentsCard, PlanCard, StateCard } from './purchase-cards';
 import { payableNow } from './purchase-payments';
-import { ReceivePurchase } from './receive-purchase';
+import { ReceivedSheet } from './received-sheet';
+import { ReceiveSheet, type Received } from './receive-sheet';
 import { useCancelPurchase } from './use-change-purchases';
 import { usePurchase } from './use-purchases';
 import { useReceivePurchase } from './use-receive-purchase';
@@ -34,7 +36,7 @@ export function PurchaseScreen() {
 
 function FoundPurchase() {
   const colors = useColors();
-  const { id, warning } = useLocalSearchParams<{ id: string; warning?: string }>();
+  const { id, receive } = useLocalSearchParams<{ id: string; receive?: string }>();
   const purchase = usePurchase(id);
 
   if (purchase.isPending) {
@@ -55,13 +57,13 @@ function FoundPurchase() {
   if (!purchase.data) {
     return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   }
-  return <Detail purchase={purchase.data} notice={failure} warning={warning} />;
+  return <Detail purchase={purchase.data} notice={failure} startReceiving={receive === '1'} />;
 }
 
 interface DetailProps {
   purchase: Purchase;
   notice: React.ReactNode;
-  warning: string | undefined;
+  startReceiving: boolean;
 }
 
 type Sheet =
@@ -73,16 +75,17 @@ type Sheet =
   | { kind: 'cancel' }
   | { kind: 'blocked' };
 
-function Detail({ purchase, notice, warning }: DetailProps) {
+function Detail({ purchase, notice, startReceiving }: DetailProps) {
   const colors = useColors();
   const receive = useReceivePurchase();
   const cancel = useCancelPurchase();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(startReceiving && purchase.status === 'PENDING');
+  const [received, setReceived] = useState<Received | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const products = [...new Map(purchase.items.map((item) => [item.productId, item.productName]))];
   const close = () => setSheet(null);
   const pending = purchase.status === 'PENDING';
-  const received = purchase.status === 'RECEIVED' && purchase.paymentStatus !== 'NO_PAYMENT_DATA';
+  const open = purchase.status === 'RECEIVED' && purchase.paymentStatus !== 'NO_PAYMENT_DATA';
   const payable = payableNow(purchase) ?? 0;
   const busy = receive.isPending || cancel.isPending;
 
@@ -93,11 +96,6 @@ function Detail({ purchase, notice, warning }: DetailProps) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         {notice}
-        {warning && pending && (
-          <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
-            {warning}
-          </Text>
-        )}
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Compra {purchase.purchaseNumber}
         </Text>
@@ -121,10 +119,10 @@ function Detail({ purchase, notice, warning }: DetailProps) {
             onDelete={(payment) => setSheet({ kind: 'deletePayment', payment })}
           />
         )}
-        {received && (purchase.balance > 0 || purchase.plan) && (
+        {open && (purchase.balance > 0 || purchase.plan) && (
           <PlanCard purchase={purchase} onEdit={() => setSheet({ kind: 'plan' })} />
         )}
-        {received && (purchase.balance > 0 || purchase.discounts.length > 0) && (
+        {open && (purchase.balance > 0 || purchase.discounts.length > 0) && (
           <DiscountsCard
             purchase={purchase}
             onEdit={(discount) => setSheet({ kind: 'discount', discount })}
@@ -132,7 +130,7 @@ function Detail({ purchase, notice, warning }: DetailProps) {
           />
         )}
         <ItemsCard purchase={purchase} />
-        {receive.isError && (
+        {receive.isError && !(asking && pending) && (
           <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
             {failureOf(receive.error)}
           </Text>
@@ -144,10 +142,9 @@ function Detail({ purchase, notice, warning }: DetailProps) {
         )}
       </ScrollView>
       <Notice />
-      {(pending || (received && purchase.balance > 0)) && (
+      {(pending || (open && purchase.balance > 0)) && (
         <View style={[styles.bar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
-          {pending && asking && <ReceivePurchase id={purchase.id} receive={receive} onStop={() => setAsking(false)} />}
-          {pending && !asking && (
+          {pending && (
             <>
               <Button title="Recibir" disabled={busy} onPress={() => setAsking(true)} />
               <View style={styles.pair}>
@@ -167,7 +164,7 @@ function Detail({ purchase, notice, warning }: DetailProps) {
               </View>
             </>
           )}
-          {received && (
+          {open && (
             <View style={styles.pair}>
               <View style={styles.half}>
                 <Button title="Rebaja" variant="outline" onPress={() => setSheet({ kind: 'discount' })} />
@@ -179,6 +176,18 @@ function Detail({ purchase, notice, warning }: DetailProps) {
           )}
         </View>
       )}
+      {asking && pending && (
+        <ReceiveSheet
+          purchase={purchase}
+          receive={receive}
+          onClose={() => setAsking(false)}
+          onReceived={(done) => {
+            setAsking(false);
+            setReceived(done);
+          }}
+        />
+      )}
+      {received && <ReceivedSheet received={received} today={dayKey(new Date())} onClose={() => setReceived(null)} />}
       {sheet?.kind === 'payment' && (
         <PaymentSheet
           purchase={purchase}
