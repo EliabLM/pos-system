@@ -1,0 +1,80 @@
+## Propietario, sin deudas: la tarjeta no aparecería (todo en 0)
+GET /api/v1/accounts-payable
+-> 200
+{"total":0,"overdue":0,"overdueSuppliers":0,"suppliers":0,"upcoming":{"from":"2026-12-24","to":"2026-12-31","amount":0,"count":0}}
+
+## proveedores
+GET /api/v1/suppliers?limit=2
+-> 200
+{"data":[{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","contactName":"David","email":"distrib@pos.test","phone":"3001","address":null,"city":null,"department":null,"taxId":"1111","isActive":true,"createdAt":"2026-12-25T03:25:32.731Z","updatedAt":"2026-12-25T03:25:32.731Z"},{"id":"01a2ab3b-7ebe-756c-9dd6-b5d621366b83","name":"Mayorista SA","contactName":"Marta","email":"mayorista@pos.test","phone":"3002","address":null,"city":null,"department":null,"taxId":"2222","isActive":true,"createdAt":"2026-12-25T03:25:32.734Z","updatedAt":"2026-12-25T03:25:32.734Z"}],"pageInfo":{"nextCursor":null}}
+
+## producto
+GET /api/v1/products?limit=1
+-> 200
+{"data":[{"id":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","name":"Producto A","sku":"SKU001","barcode":"BC001","currentStock":98,"minStock":10,"isActive":true,"description":null,"categoryId":"01a2ab3b-7e80-7be0-bb5a-83bb4658cb3a","brandId":"01a2ab3b-7e89-7d2c-a6db-41edf936c0c4","unitMeasureId":"01a2ab3b-7e99-78d4-933d-4e9965d11f72","alcoholGrade":null,"volume":null,"size":null,"color":null,"model":null,"category":{"id":"01a2ab3b-7e80-7be0-bb5a-83bb4658cb3a","name":"Bebidas"},"brand":{"id":"01a2ab3b-7e89-7d2c-a6db-41edf936c0c4","name":"Marca A"},"unitMeasure":{"id":"01a2ab3b-7e99-78d4-933d-4e9965d11f72","name":"unidad","abbreviation":"u"},"salePrice":7500,"costPrice":5000,"lossPerUnit":null,"imageUrl":null,"createdAt":"2026-12-25T03:25:32.788Z","updatedAt":"2026-12-25T03:25:29.882Z"}],"pageInfo":{"nextCursor":"WyJQcm9kdWN0byBBIiwiMDFhMmFiM2ItN2VmYy03NjEyLWJmODYtMGJhNjI4MzdiYWI1Il0"}}
+
+## medios
+GET /api/v1/payment-methods
+-> 200
+{"data":[{"id":"01a2ab3b-7ea4-7beb-9926-5369e7b7350a","name":"Efectivo","type":"CASH","isActive":true},{"id":"01a2ab3b-7ea7-7592-8c05-9cd4a95507da","name":"Tarjeta","type":"CARD","isActive":true},{"id":"01a2ab3b-7eaa-79a0-9486-88ee60e3c482","name":"Transferencia","type":"TRANSFER","isActive":true}],"pageInfo":{"nextCursor":null}}
+
+## Crear compra Distrib SA ($500.000, pagó $100.000, cuota semanal de $100.000 desde el 20 dic)
+POST /api/v1/purchases (con Idempotency-Key)
+cuerpo: {"supplierId": "01a2ab3b-7ebb-7528-abf7-f2600cfc5071", "items": [{"productId": "01a2ab3b-7efc-7612-bf86-0ba62837bab5", "quantity": 100, "unitCost": 5000}]}
+-> 201
+{"id":"01a2ab3c-a744-7f1b-b5a4-79b81f6da211","purchaseNumber":"COMP-20261224-0001","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":500000,"purchaseDate":"2026-12-25T03:26:48.643Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2ab3c-a747-74e1-8cdb-be77e2c0b5ae","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":100,"unitCost":5000,"subtotal":500000}],"paid":0,"discounted":0,"balance":0,"paymentStatus":null,"overdue":0,"plan":null,"installments":[],"nextInstallment":null,"payments":[],"discounts":[],"createdAt":"2026-12-25T03:26:48.638Z","updatedAt":"2026-12-25T03:26:48.643Z"}
+
+## Recibir compra Distrib SA ($500.000, pagó $100.000, cuota semanal de $100.000 desde el 20 dic)
+POST /api/v1/purchases/01a2ab3c-a744-7f1b-b5a4-79b81f6da211/receive (con Idempotency-Key)
+cuerpo: {"payment": {"paymentMethodId": "01a2ab3b-7ea4-7beb-9926-5369e7b7350a", "amount": 100000}, "plan": {"frequency": "WEEKLY", "installmentAmount": 100000, "firstDate": "2026-12-20"}}
+-> 200
+{"id":"01a2ab3c-a744-7f1b-b5a4-79b81f6da211","purchaseNumber":"COMP-20261224-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":500000,"purchaseDate":"2026-12-25T03:26:48.643Z","receivedDate":"2026-12-25T03:26:48.747Z","notes":null,"supplier":{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2ab3c-a747-74e1-8cdb-be77e2c0b5ae","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":100,"unitCost":5000,"subtotal":500000}],"paid":100000,"discounted":0,"balance":400000,"paymentStatus":"OWING","overdue":0,"plan":{"frequency":"WEEKLY","installmentAmount":100000,"firstDate":"2026-12-20"},"installments":[{"number":1,"dueDate":"2026-12-20","amount":100000,"pending":0,"status":"PAID"},{"number":2,"dueDate":"2026-12-27","amount":100000,"pending":100000,"status":"UPCOMING"},{"number":3,"dueDate":"2027-01-03","amount":100000,"pending":100000,"status":"UPCOMING"},{"number":4,"dueDate":"2027-01-10","amount":100000,"pending":100000,"status":"UPCOMING"},{"number":5,"dueDate":"2027-01-17","amount":100000,"pending":100000,"status":"UPCOMING"}],"nextInstallment":{"dueDate":"2026-12-27","amount":100000},"payments":[{"id":"01a2ab3c-a7c4-74f9-b7a0-cd34df91188a","paymentDate":"2026-12-24","amount":100000,"paymentMethod":{"id":"01a2ab3b-7ea4-7beb-9926-5369e7b7350a","name":"Efectivo","type":"CASH"},"notes":null,"createdBy":{"id":"01a2
+
+## Crear compra Mayorista SA ($600.000, un solo vencimiento el 28 dic)
+POST /api/v1/purchases (con Idempotency-Key)
+cuerpo: {"supplierId": "01a2ab3b-7ebe-756c-9dd6-b5d621366b83", "items": [{"productId": "01a2ab3b-7efc-7612-bf86-0ba62837bab5", "quantity": 120, "unitCost": 5000}]}
+-> 201
+{"id":"01a2ab3c-a8aa-732a-8eaf-e8d082fb9a13","purchaseNumber":"COMP-20261224-0002","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":600000,"purchaseDate":"2026-12-25T03:26:48.999Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2ab3b-7ebe-756c-9dd6-b5d621366b83","name":"Mayorista SA","contactName":"Marta","taxId":"2222","email":"mayorista@pos.test"},"items":[{"id":"01a2ab3c-a8b0-707b-affd-da75553bb0ad","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":120,"unitCost":5000,"subtotal":600000}],"paid":0,"discounted":0,"balance":0,"paymentStatus":null,"overdue":0,"plan":null,"installments":[],"nextInstallment":null,"payments":[],"discounts":[],"createdAt":"2026-12-25T03:26:48.994Z","updatedAt":"2026-12-25T03:26:48.999Z"}
+
+## Recibir compra Mayorista SA ($600.000, un solo vencimiento el 28 dic)
+POST /api/v1/purchases/01a2ab3c-a8aa-732a-8eaf-e8d082fb9a13/receive (con Idempotency-Key)
+cuerpo: {"plan": {"frequency": "ONCE", "firstDate": "2026-12-28"}}
+-> 200
+{"id":"01a2ab3c-a8aa-732a-8eaf-e8d082fb9a13","purchaseNumber":"COMP-20261224-0002","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":600000,"purchaseDate":"2026-12-25T03:26:48.999Z","receivedDate":"2026-12-25T03:26:49.159Z","notes":null,"supplier":{"id":"01a2ab3b-7ebe-756c-9dd6-b5d621366b83","name":"Mayorista SA","contactName":"Marta","taxId":"2222","email":"mayorista@pos.test"},"items":[{"id":"01a2ab3c-a8b0-707b-affd-da75553bb0ad","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":120,"unitCost":5000,"subtotal":600000}],"paid":0,"discounted":0,"balance":600000,"paymentStatus":"OWING","overdue":0,"plan":{"frequency":"ONCE","installmentAmount":null,"firstDate":"2026-12-28"},"installments":[{"number":1,"dueDate":"2026-12-28","amount":600000,"pending":600000,"status":"UPCOMING"}],"nextInstallment":{"dueDate":"2026-12-28","amount":600000},"payments":[],"discounts":[],"createdAt":"2026-12-25T03:26:48.994Z","updatedAt":"2026-12-25T03:26:49.110Z","belowCost":[]}
+
+## Crear compra Distrib SA ($300.000, vencida desde el 10 dic)
+POST /api/v1/purchases (con Idempotency-Key)
+cuerpo: {"supplierId": "01a2ab3b-7ebb-7528-abf7-f2600cfc5071", "items": [{"productId": "01a2ab3b-7efc-7612-bf86-0ba62837bab5", "quantity": 60, "unitCost": 5000}]}
+-> 201
+{"id":"01a2ab3c-a9b8-71fb-a401-dcc8707c26ae","purchaseNumber":"COMP-20261224-0003","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":300000,"purchaseDate":"2026-12-25T03:26:49.272Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2ab3c-a9bf-78bf-8d76-e4ee1bdd933d","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":60,"unitCost":5000,"subtotal":300000}],"paid":0,"discounted":0,"balance":0,"paymentStatus":null,"overdue":0,"plan":null,"installments":[],"nextInstallment":null,"payments":[],"discounts":[],"createdAt":"2026-12-25T03:26:49.267Z","updatedAt":"2026-12-25T03:26:49.272Z"}
+
+## Recibir compra Distrib SA ($300.000, vencida desde el 10 dic)
+POST /api/v1/purchases/01a2ab3c-a9b8-71fb-a401-dcc8707c26ae/receive (con Idempotency-Key)
+cuerpo: {"plan": {"frequency": "ONCE", "firstDate": "2026-12-10"}}
+-> 200
+{"id":"01a2ab3c-a9b8-71fb-a401-dcc8707c26ae","purchaseNumber":"COMP-20261224-0003","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":300000,"purchaseDate":"2026-12-25T03:26:49.272Z","receivedDate":"2026-12-25T03:26:49.377Z","notes":null,"supplier":{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2ab3c-a9bf-78bf-8d76-e4ee1bdd933d","productId":"01a2ab3b-7efc-7612-bf86-0ba62837bab5","productName":"Producto A","quantity":60,"unitCost":5000,"subtotal":300000}],"paid":0,"discounted":0,"balance":300000,"paymentStatus":"OWING","overdue":300000,"plan":{"frequency":"ONCE","installmentAmount":null,"firstDate":"2026-12-10"},"installments":[{"number":1,"dueDate":"2026-12-10","amount":300000,"pending":300000,"status":"OVERDUE"}],"nextInstallment":null,"payments":[],"discounts":[],"createdAt":"2026-12-25T03:26:49.267Z","updatedAt":"2026-12-25T03:26:49.365Z","belowCost":[]}
+
+## Propietario con deudas: las cifras de la tarjeta
+GET /api/v1/accounts-payable
+-> 200
+{"total":1300000,"overdue":300000,"overdueSuppliers":1,"suppliers":2,"upcoming":{"from":"2026-12-24","to":"2026-12-31","amount":700000,"count":2}}
+
+## Con filtro de tienda: la API ignora storeId y da lo mismo
+GET /api/v1/accounts-payable?storeId=00000000-0000-0000-0000-000000000000
+-> 200
+{"total":1300000,"overdue":300000,"overdueSuppliers":1,"suppliers":2,"upcoming":{"from":"2026-12-24","to":"2026-12-31","amount":700000,"count":2}}
+
+## Pantalla Cuentas por pagar (a donde abre la tarjeta): proveedores
+GET /api/v1/accounts-payable/suppliers
+-> 200
+{"data":[{"supplier":{"id":"01a2ab3b-7ebb-7528-abf7-f2600cfc5071","name":"Distrib SA","taxId":"1111","isActive":true},"balance":700000,"overdue":300000,"next":{"dueDate":"2026-12-27","amount":100000}},{"supplier":{"id":"01a2ab3b-7ebe-756c-9dd6-b5d621366b83","name":"Mayorista SA","taxId":"2222","isActive":true},"balance":600000,"overdue":0,"next":{"dueDate":"2026-12-28","amount":600000}}],"pageInfo":{"nextCursor":null}}
+
+## Administrador: 403, la app ni la pide
+GET /api/v1/accounts-payable
+-> 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+
+## Propietario de otra organización: no ve nada de lo anterior
+GET /api/v1/accounts-payable
+-> 200
+{"total":0,"overdue":0,"overdueSuppliers":0,"suppliers":0,"upcoming":{"from":"2026-12-24","to":"2026-12-31","amount":0,"count":0}}
