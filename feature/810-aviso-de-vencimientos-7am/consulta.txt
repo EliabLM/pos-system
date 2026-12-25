@@ -1,0 +1,13 @@
+SELECT d.day, d.kind, d.status, d.attempts, d.provider_id, d.sent_at, o.name AS negocio, u.name AS propietario FROM notice_deliveries d JOIN organizations o ON o.id = d.organization_id JOIN users u ON u.id = d.user_id WHERE d.organization_id = '01a2ae93-5479-71fc-99f7-b1ac4bd90643' ORDER BY d.day;
+
+    day     |    kind    | status | attempts | provider_id |        sent_at         |        negocio         | propietario  
+------------+------------+--------+----------+-------------+------------------------+------------------------+--------------
+ 2027-01-01 | DUE_NOTICE | SENT   |        1 | simulado-1  | 2027-01-01 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-04 | DUE_NOTICE | SENT   |        1 | simulado-2  | 2027-01-04 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-05 | DUE_NOTICE | SENT   |        1 | simulado-3  | 2027-01-05 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-08 | DUE_NOTICE | SENT   |        1 | simulado-4  | 2027-01-08 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-11 | DUE_NOTICE | SENT   |        1 | simulado-5  | 2027-01-11 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-12 | DUE_NOTICE | SENT   |        1 | simulado-6  | 2027-01-12 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+ 2027-01-18 | DUE_NOTICE | SENT   |        1 | simulado-7  | 2027-01-18 07:00:00-05 | Ferretería El Tornillo | Laura Prueba
+(7 rows)
+
