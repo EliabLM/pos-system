@@ -7,6 +7,7 @@ import {
   loadOrganizationNotices,
   markNoticeDeliveryFailed,
   markNoticeDeliverySent,
+  type NoticeDeliveryClaim,
   type OrganizationNotices,
   type OwnerNotice,
 } from '@pos/core/due-notices';
@@ -39,13 +40,15 @@ async function emailOf(
   deps: DueNoticeJobDependencies,
   organizationName: string,
   owner: OwnerNotice,
-  deliveryId: string,
-  now: Date,
+  claim: NoticeDeliveryClaim,
 ): Promise<RenderedEmail> {
   if (owner.kind === 'DUE_NOTICE') {
     return renderDueNoticeEmail({ organizationName, recipientName: owner.recipient.name, notice: owner.notice, webUrl: deps.webUrl });
   }
-  const token = await issueEmailConfirmation({ userId: owner.recipient.userId, email: owner.recipient.email, nonce: deliveryId }, now);
+  const token = await issueEmailConfirmation(
+    { userId: owner.recipient.userId, email: owner.recipient.email, nonce: claim.id },
+    claim.firstClaimedAt,
+  );
   return renderEmailConfirmationEmail({ organizationName, link: emailConfirmationLink(deps.webUrl, token) });
 }
 
@@ -66,7 +69,7 @@ async function sendOrganization(
     if (!claim) continue;
     const context = { organizationId: organization.id, deliveryId: claim.id, attempt: claim.attempt };
     try {
-      const email = await emailOf(deps, organization.name, owner, claim.id, now);
+      const email = await emailOf(deps, organization.name, owner, claim);
       const { id } = await deps.sender.send({ to: owner.recipient.email, ...email, idempotencyKey: `notice-delivery/${claim.id}` });
       await markNoticeDeliverySent(prisma, claim, id, clock());
       run.sent += 1;

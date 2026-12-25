@@ -4,11 +4,16 @@ export class FakeSender implements EmailSender {
   readonly attempts: EmailMessage[] = [];
   readonly outbox: EmailMessage[] = [];
   private readonly failures = new Map<string, number>();
+  private readonly lostAnswers = new Map<string, number>();
 
   constructor(private readonly delayMs = 5) {}
 
   failFor(email: string, times: number): void {
     this.failures.set(email, times);
+  }
+
+  loseAnswerFor(email: string, times: number): void {
+    this.lostAnswers.set(email, times);
   }
 
   to(email: string): EmailMessage[] {
@@ -27,10 +32,19 @@ export class FakeSender implements EmailSender {
       this.failures.set(message.to, left - 1);
       throw new EmailSendError(503);
     }
-    if (this.outbox.some((sent) => sent.idempotencyKey === message.idempotencyKey)) {
+    const earlier = this.outbox.find((sent) => sent.idempotencyKey === message.idempotencyKey);
+    if (earlier) {
+      if (earlier.subject !== message.subject || earlier.text !== message.text || earlier.html !== message.html) {
+        throw new EmailSendError(409);
+      }
       return { id: `re-${message.idempotencyKey}` };
     }
     this.outbox.push(message);
+    const lost = this.lostAnswers.get(message.to) ?? 0;
+    if (lost > 0) {
+      this.lostAnswers.set(message.to, lost - 1);
+      throw new EmailSendError(null);
+    }
     return { id: `fake-${this.outbox.length}` };
   }
 }

@@ -99,7 +99,7 @@ export function createApp(deps: AppDependencies = {}) {
   const pinoOpts: Options = {
     level: deps.log?.level ?? env.LOG_LEVEL,
     autoLogging: true,
-    redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+    redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers.referer', 'res.headers["set-cookie"]'],
     serializers: { req: hideUrlSecrets },
   };
   const httpLogger = pinoHttp(pinoOpts, deps.log?.stream);

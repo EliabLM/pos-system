@@ -99,6 +99,7 @@ export interface NoticeDeliveryKey {
 export interface NoticeDeliveryClaim {
   id: string;
   attempt: number;
+  firstClaimedAt: Date;
 }
 
 type DeliveryDb = Pick<PrismaClient, 'noticeDelivery'>;
@@ -109,7 +110,7 @@ export async function claimNoticeDelivery(
   now: Date,
 ): Promise<NoticeDeliveryClaim | null> {
   const identity = { organizationId: key.organizationId, userId: key.userId, day: asDay(key.day), kind: key.kind };
-  await db.noticeDelivery.createMany({ data: [identity], skipDuplicates: true });
+  await db.noticeDelivery.createMany({ data: [{ ...identity, createdAt: now }], skipDuplicates: true });
   const { count } = await db.noticeDelivery.updateMany({
     where: {
       ...identity,
@@ -120,9 +121,9 @@ export async function claimNoticeDelivery(
   if (count === 0) return null;
   const row = await db.noticeDelivery.findUniqueOrThrow({
     where: { organizationId_userId_day_kind: identity },
-    select: { id: true, attempts: true },
+    select: { id: true, attempts: true, createdAt: true },
   });
-  return { id: row.id, attempt: row.attempts };
+  return { id: row.id, attempt: row.attempts, firstClaimedAt: row.createdAt };
 }
 
 export async function markNoticeDeliverySent(

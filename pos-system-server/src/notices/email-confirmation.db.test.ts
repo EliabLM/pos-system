@@ -43,6 +43,16 @@ describe('Confirmar el correo antes de recibir avisos', () => {
 
   const run = (sender: FakeSender, now: Date) => runDueNotices({ sender, webUrl: WEB_URL, logger, clock: () => now });
 
+  const runWithClock = async (sender: FakeSender, now: Date) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    try {
+      return await run(sender, now);
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
   const verifyEmail = (token: string) => request(app).get('/api/auth/verify-email').query({ token });
 
   const reference = { total: 1_200_000, plan: { frequency: 'WEEKLY' as const, installment: 600_000, firstDate: '2027-01-04' } };
@@ -142,17 +152,43 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       ]);
     });
 
-    it('un reintento de la tarea reenvía el mismo enlace, que sigue sirviendo', async () => {
+    it('un reintento de la tarea reenvía el mismo correo, aunque el primero sí hubiera salido', async () => {
       const tenant = await fixtures.createTenant('confirmar-misma-clave');
       await debt(tenant, reference.plan, reference.total);
       const sender = new FakeSender();
-      sender.failFor(tenant.owner.email, 1);
-      await run(sender, at('2027-01-01'));
-      await run(sender, at('2027-01-01', '07:05'));
+      sender.loseAnswerFor(tenant.owner.email, 1);
+      await runWithClock(sender, at('2027-01-01'));
+      await runWithClock(sender, at('2027-01-01', '07:05'));
       const tries = sender.triesFor(tenant.owner.email);
       expect(tries).toHaveLength(2);
       expect(new Set(tries.map((message) => message.idempotencyKey)).size).toBe(1);
+      expect(tries[1]!.text).toBe(tries[0]!.text);
+      expect(sender.to(tenant.owner.email)).toHaveLength(1);
+      expect((await deliveriesOf(tenant)).map((row) => [row.kind, row.status])).toEqual([['EMAIL_CONFIRMATION', 'SENT']]);
       expect((await verifyEmail(tokenIn(tries[0]!.text))).status).toBe(200);
+    });
+
+    it('si el propietario cambia el correo, la confirmación sale a la dirección nueva y el enlace anterior ya no sirve', async () => {
+      const tenant = await fixtures.createTenant('confirmar-cambia-correo');
+      await debt(tenant, reference.plan, reference.total);
+      const sender = new FakeSender();
+      await run(sender, at('2027-01-01'));
+      const oldLink = tokenIn(sender.to(tenant.owner.email)[0]!.text);
+      const newEmail = `nuevo-${tenant.owner.email}`;
+      const changed = await request(app)
+        .patch(`/api/v1/users/${tenant.owner.id}`)
+        .set('cookie', await signIn(app, tenant.owner.email))
+        .send({ email: newEmail });
+      expect(changed.status).toBe(200);
+      const moved = { ...tenant.owner, email: newEmail };
+      expect((await status(moved)).body).toEqual({ email: newEmail, verified: false, sent: false, available: true, needsConfirmation: false });
+
+      await run(sender, at('2027-01-04'));
+      const sent = sender.to(newEmail);
+      expect(sent).toHaveLength(1);
+      expect((await verifyEmail(oldLink)).status).toBe(401);
+      expect((await verifyEmail(tokenIn(sent[0]!.text))).status).toBe(200);
+      expect((await db.user.findUniqueOrThrow({ where: { id: tenant.owner.id } })).emailVerified).toBe(true);
     });
   });
 
@@ -190,6 +226,17 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       expect(expired.status).toBe(401);
       expect(expired.body).toMatchObject({ code: 'TOKEN_EXPIRED' });
       expect((await db.user.findUniqueOrThrow({ where: { id: second.id } })).emailVerified).toBe(false);
+    });
+
+    it('un usuario borrado que tuvo el mismo correo no le quita el enlace al propietario', async () => {
+      const tenant = await fixtures.createTenant('confirmar-correo-reusado');
+      const gone = await fixtures.createUser('confirmar-correo-reusado-borrado');
+      await db.user.update({ where: { id: gone.id }, data: { isDeleted: true, deletedAt: new Date() } });
+      await db.user.update({ where: { id: tenant.owner.id }, data: { email: gone.email } });
+      const token = await issueEmailConfirmation({ userId: tenant.owner.id, email: gone.email, nonce: 'reusado' });
+      expect((await verifyEmail(token)).status).toBe(200);
+      expect((await db.user.findUniqueOrThrow({ where: { id: tenant.owner.id } })).emailVerified).toBe(true);
+      expect((await db.user.findUniqueOrThrow({ where: { id: gone.id } })).emailVerified).toBe(false);
     });
 
     it('un enlace alterado, de otra persona o reemplazado por uno nuevo no sirve', async () => {
@@ -325,6 +372,21 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       );
       expect((await deliveriesOf(theirs)).map((row) => row.kind)).toEqual(['EMAIL_CONFIRMATION']);
       expect((await deliveriesOf(mine)).map((row) => row.kind)).toEqual(['EMAIL_CONFIRMATION', 'DUE_NOTICE']);
+    });
+
+    it('si el reenvío no sale, el enlace anterior sigue sirviendo y no cuenta como enviado', async () => {
+      const tenant = await fixtures.createTenant('confirmar-reenvio-falla');
+      const cookie = await signIn(app, tenant.owner.email);
+      const resend = () => request(app).post('/api/v1/me/email-confirmation').set('cookie', cookie);
+      mail.failFor(tenant.owner.email, 1);
+      expect((await resend()).status).toBe(503);
+      expect((await status(tenant.owner)).body).toMatchObject({ sent: false, needsConfirmation: false });
+
+      expect((await resend()).status).toBe(200);
+      const link = tokenIn(mail.to(tenant.owner.email)[0]!.text);
+      mail.failFor(tenant.owner.email, 1);
+      expect((await resend()).status).toBe(503);
+      expect((await verifyEmail(link)).status).toBe(200);
     });
 
     it('es solo del propietario: el administrador recibe 403', async () => {

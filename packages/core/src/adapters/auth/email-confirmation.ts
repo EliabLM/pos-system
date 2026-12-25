@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
-import { APIError, createEmailVerificationToken } from 'better-auth/api';
+import { createHmac, randomUUID } from 'node:crypto';
+import { APIError } from 'better-auth/api';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { auditSafely } from '../prisma/audit.js';
 import { prisma, systemDb } from '../prisma/db.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 
 export const EMAIL_CONFIRMATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const EMAIL_CONFIRMATION_PATH = '/confirmar-correo';
@@ -24,21 +25,41 @@ export interface EmailConfirmationRequest {
   nonce: string;
 }
 
-export async function issueEmailConfirmation(
-  { userId, email, nonce }: EmailConfirmationRequest,
-  now: Date = new Date(),
-): Promise<string> {
-  const token = await createEmailVerificationToken(authSecret(), email, undefined, EMAIL_CONFIRMATION_TTL_SECONDS, {
-    userId,
-    nonce,
-  });
+const base64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
+
+export function signEmailConfirmation({ userId, email, nonce }: EmailConfirmationRequest, issuedAt: Date): string {
+  const iat = Math.floor(issuedAt.getTime() / 1000);
+  const header = base64url(JSON.stringify({ alg: 'HS256' }));
+  const payload = base64url(
+    JSON.stringify({ email: email.toLowerCase(), userId, nonce, iat, exp: iat + EMAIL_CONFIRMATION_TTL_SECONDS }),
+  );
+  const signature = createHmac('sha256', authSecret()).update(`${header}.${payload}`).digest('base64url');
+  return `${header}.${payload}.${signature}`;
+}
+
+export async function rememberEmailConfirmation(userId: string, nonce: string, issuedAt: Date): Promise<void> {
   const identifier = identifierOf(userId);
   await systemDb.$transaction(async (tx) => {
     await tx.verification.deleteMany({ where: { identifier } });
     await tx.verification.create({
-      data: { identifier, value: nonce, expiresAt: new Date(now.getTime() + EMAIL_CONFIRMATION_TTL_SECONDS * 1000) },
+      data: { identifier, value: nonce, expiresAt: new Date(issuedAt.getTime() + EMAIL_CONFIRMATION_TTL_SECONDS * 1000) },
     });
   });
+}
+
+export async function forgetEmailConfirmation(
+  tx: Pick<Prisma.TransactionClient, 'verification'>,
+  userId: string,
+): Promise<void> {
+  await tx.verification.deleteMany({ where: { identifier: identifierOf(userId) } });
+}
+
+export async function issueEmailConfirmation(
+  request: EmailConfirmationRequest,
+  issuedAt: Date = new Date(),
+): Promise<string> {
+  const token = signEmailConfirmation(request, issuedAt);
+  await rememberEmailConfirmation(request.userId, request.nonce, issuedAt);
   return token;
 }
 
@@ -118,6 +139,7 @@ export interface RequestedEmailConfirmation {
   email: string;
   token: string;
   nonce: string;
+  issuedAt: Date;
 }
 
 export async function requestEmailConfirmation(actor: Actor, now: Date = new Date()): Promise<RequestedEmailConfirmation> {
@@ -128,6 +150,6 @@ export async function requestEmailConfirmation(actor: Actor, now: Date = new Dat
   });
   if (user.emailVerified) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
   const nonce = randomUUID();
-  const token = await issueEmailConfirmation({ userId: actor.userId, email: user.email, nonce }, now);
-  return { email: user.email, token, nonce };
+  const token = signEmailConfirmation({ userId: actor.userId, email: user.email, nonce }, now);
+  return { email: user.email, token, nonce, issuedAt: now };
 }

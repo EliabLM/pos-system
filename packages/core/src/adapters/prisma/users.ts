@@ -10,6 +10,7 @@ import { revokeAssistantConnections } from '../auth/assistant-connections.js';
 import { audit } from './audit.js';
 import { auditUpdated } from './bitacora.js';
 import { systemDb } from './db.js';
+import { forgetEmailConfirmation } from '../auth/email-confirmation.js';
 import { syncOwnSellerName } from './own-seller.js';
 import { NOT_CLOSED } from './shifts.js';
 import { findAssignableStore, STORE_NOT_AVAILABLE_MESSAGE } from './stores.js';
@@ -356,6 +357,10 @@ export async function updateMember(
         });
       }
       await tx.user.update({ where: { id: userId }, data: userChanges });
+      if (changes.email !== undefined && changes.email !== existing.email) {
+        await tx.noticeDelivery.deleteMany({ where: { organizationId, userId, kind: 'EMAIL_CONFIRMATION' } });
+        await forgetEmailConfirmation(tx, userId);
+      }
 
       if (changes.name !== undefined) {
         await syncOwnSellerName(tx, { organizationId, userId, name: changes.name });

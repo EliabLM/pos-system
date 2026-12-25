@@ -6,6 +6,7 @@ import { prisma } from '@pos/core/db';
 import {
   emailConfirmationLink,
   getEmailConfirmationStatus,
+  rememberEmailConfirmation,
   requestEmailConfirmation,
   type EmailConfirmationStatus,
 } from '@pos/core/email-confirmation';
@@ -91,7 +92,7 @@ export const createEmailConfirmationRoutes = (
         const over = resends.hit(actor.userId);
         if (over) throw new TooManyRequestsError(TOO_MANY_MESSAGE, over.retryAfterSeconds);
       }
-      const { email, token, nonce } = await requestEmailConfirmation(actor);
+      const { email, token, nonce, issuedAt } = await requestEmailConfirmation(actor);
       const organization = await prisma.organization.findUniqueOrThrow({
         where: { id: actor.organizationId },
         select: { name: true },
@@ -103,6 +104,7 @@ export const createEmailConfirmationRoutes = (
         req.log?.warn({ organizationId: actor.organizationId, error: error instanceof Error ? error.name : 'unknown' }, 'confirmación del correo no enviada');
         throw new UnavailableError(RESEND_FAILED_MESSAGE);
       }
+      await rememberEmailConfirmation(actor.userId, nonce, issuedAt);
       return { status: 200, body: view({ email, verified: false, sent: true }) };
     }),
   ];
