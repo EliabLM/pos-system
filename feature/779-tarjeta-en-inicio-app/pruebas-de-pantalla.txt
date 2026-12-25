@@ -1,0 +1,12 @@
+ok   la tarjeta Cuentas por pagar de Inicio muestra lo vencido con sus proveedores y lo de los próximos 7 días con sus cuotas
+ok   la tarjeta Cuentas por pagar de Inicio con un proveedor y una cuota lo dice en singular
+ok   la tarjeta Cuentas por pagar de Inicio sin nada vencido solo muestra los próximos 7 días y dice Nada vencido
+ok   la tarjeta Cuentas por pagar de Inicio con solo lo vencido y nada por vencer en 7 días muestra ambas cifras
+ok   la tarjeta Cuentas por pagar de Inicio sin nada vencido ni por vencer en 7 días no aparece
+ok   la tarjeta Cuentas por pagar de Inicio tocarla abre Cuentas por pagar
+ok   la tarjeta Cuentas por pagar de Inicio el filtro de tienda no la cambia ni se lo manda a la API
+ok   la tarjeta Cuentas por pagar de Inicio al volver a Inicio después de pagar, trae las cifras nuevas
+ok   la tarjeta Cuentas por pagar de Inicio el administrador no la ve ni la pide
+ok   la tarjeta Cuentas por pagar de Inicio si falla al cargar, lo dice y Reintentar la pide otra vez
+
+10 de 10 pruebas pasan (home-accounts-payable.test.tsx)
