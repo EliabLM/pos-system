@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { dueNoticeOf, isDueNoticeHour, type DueNoticeDebt } from '@pos/core/due-notice';
+import { accountsPayableOf } from '@pos/core/payable-figures';
+import { purchasePayable, type PayablePurchase } from '@pos/core/purchase-payable';
+
+const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
+const at7 = (value: string) => new Date(`${value}T07:00:00.000-05:00`);
+
+type Plan = { frequency: 'ONCE' | 'WEEKLY'; installment: number | null; firstDate: string } | null;
+
+interface DebtInput {
+  supplier: { id: string; name: string };
+  number: string;
+  total: number;
+  plan: Plan;
+  payments?: { amount: number; paymentDate: string }[];
+  kind?: 'PURCHASE' | 'OPENING_BALANCE';
+}
+
+const debtsAt = (inputs: DebtInput[], now: Date): DueNoticeDebt[] =>
+  inputs.map((input) => {
+    const purchase: PayablePurchase = {
+      status: 'RECEIVED',
+      total: input.total,
+      paymentsTracked: true,
+      payments: (input.payments ?? []).map((payment) => ({ amount: payment.amount, paymentDate: day(payment.paymentDate) })),
+      discounts: [],
+      planFrequency: input.plan?.frequency ?? null,
+      planInstallment: input.plan?.installment ?? null,
+      planFirstDate: input.plan ? day(input.plan.firstDate) : null,
+    };
+    return {
+      supplier: { id: input.supplier.id, name: input.supplier.name, taxId: null, isActive: true },
+      purchaseNumber: input.number,
+      kind: input.kind ?? 'PURCHASE',
+      payable: purchasePayable(purchase, now),
+    };
+  });
+
+const sabana = { id: 's1', name: 'Distribuidora La Sabana' };
+const pradera = { id: 's2', name: 'Lácteos Pradera Verde' };
+
+const reference: DebtInput = {
+  supplier: sabana,
+  number: 'COMP-0001',
+  total: 1_200_000,
+  plan: { frequency: 'WEEKLY', installment: 600_000, firstDate: '2027-01-04' },
+};
+
+const days = (from: string, count: number) =>
+  Array.from({ length: count }, (_, index) => new Date(Date.parse(`${from}T00:00:00.000Z`) + index * 86_400_000).toISOString().slice(0, 10));
+
+describe('ejemplo de referencia de #808', () => {
+  const noticeOn = (value: string) => dueNoticeOf(debtsAt([reference], at7(value)), at7(value));
+
+  it('sale exactamente los días de la tabla', () => {
+    const sent = days('2026-12-28', 22).filter((value) => noticeOn(value) !== null);
+    expect(sent).toEqual(['2027-01-01', '2027-01-04', '2027-01-05', '2027-01-08', '2027-01-11', '2027-01-12', '2027-01-18']);
+  });
+
+  it('el viernes 1 avisa la primera cuota, que vence en 3 días', () => {
+    expect(noticeOn('2027-01-01')).toEqual({
+      day: '2027-01-01',
+      reasons: ['DUE_SOON'],
+      installments: 1,
+      overdue: { total: 0, count: 0, items: [], more: 0 },
+      upcoming: {
+        from: '2027-01-01',
+        to: '2027-01-08',
+        total: 600_000,
+        count: 1,
+        items: [{ supplierName: 'Distribuidora La Sabana', purchaseNumber: 'COMP-0001', kind: 'PURCHASE', dueDate: '2027-01-04', pending: 600_000 }],
+        more: 0,
+      },
+    });
+  });
+
+  it('el lunes 4 avisa que vence hoy', () => {
+    const notice = noticeOn('2027-01-04');
+    expect(notice?.reasons).toEqual(['DUE_TODAY']);
+    expect(notice?.upcoming.total).toBe(1_200_000);
+    expect(notice?.upcoming.items.map((item) => item.dueDate)).toEqual(['2027-01-04', '2027-01-11']);
+    expect(notice?.overdue.total).toBe(0);
+  });
+
+  it('el martes 5 avisa $600.000 vencidos', () => {
+    const notice = noticeOn('2027-01-05');
+    expect(notice?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(notice?.overdue).toEqual({
+      total: 600_000,
+      count: 1,
+      items: [{ supplierName: 'Distribuidora La Sabana', purchaseNumber: 'COMP-0001', kind: 'PURCHASE', dueDate: '2027-01-04', pending: 600_000 }],
+      more: 0,
+    });
+    expect(notice?.upcoming.total).toBe(600_000);
+  });
+
+  it('el viernes 8 trae las dos cuotas', () => {
+    const notice = noticeOn('2027-01-08');
+    expect(notice?.reasons).toEqual(['DUE_SOON']);
+    expect(notice?.installments).toBe(2);
+    expect(notice?.overdue.total).toBe(600_000);
+    expect(notice?.upcoming.items.map((item) => item.dueDate)).toEqual(['2027-01-11']);
+  });
+
+  it('el lunes 11 sale uno solo aunque vence la segunda y hay algo vencido', () => {
+    expect(noticeOn('2027-01-11')?.reasons).toEqual(['DUE_TODAY', 'MONDAY_OVERDUE']);
+  });
+
+  it('el martes 12 avisa $1.200.000 vencidos', () => {
+    const notice = noticeOn('2027-01-12');
+    expect(notice?.overdue.total).toBe(1_200_000);
+    expect(notice?.overdue.items.map((item) => item.dueDate)).toEqual(['2027-01-04', '2027-01-11']);
+  });
+
+  it('el lunes 18 recuerda lo que sigue vencido', () => {
+    const notice = noticeOn('2027-01-18');
+    expect(notice?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(notice?.overdue.total).toBe(1_200_000);
+  });
+});
+
+describe('qué cuenta para el aviso', () => {
+  it('una compra sin plan no genera aviso aunque tenga saldo', () => {
+    const now = at7('2027-01-11');
+    expect(dueNoticeOf(debtsAt([{ supplier: sabana, number: 'COMP-0002', total: 900_000, plan: null }], now), now)).toBeNull();
+  });
+
+  it('una cuota pagada antes de las 7:00 no aparece ni dispara el aviso', () => {
+    const now = at7('2027-01-04');
+    const paid = { ...reference, payments: [{ amount: 600_000, paymentDate: '2027-01-04' }] };
+    expect(dueNoticeOf(debtsAt([paid], now), now)).toBeNull();
+  });
+
+  it('el total vencido y el de los próximos 7 días son los del resumen de Cuentas por pagar', () => {
+    const now = at7('2027-01-11');
+    const debts = debtsAt(
+      [
+        reference,
+        { supplier: pradera, number: 'SALDO-0001', kind: 'OPENING_BALANCE', total: 450_500.5, plan: { frequency: 'ONCE', installment: null, firstDate: '2027-01-15' } },
+        { supplier: pradera, number: 'COMP-0003', total: 300_000, payments: [{ amount: 50_000, paymentDate: '2027-01-02' }], plan: { frequency: 'WEEKLY', installment: 100_000, firstDate: '2026-12-28' } },
+      ],
+      now,
+    );
+    const { summary } = accountsPayableOf(debts, now);
+    const notice = dueNoticeOf(debts, now);
+    expect(notice?.overdue.total).toBe(summary.overdue);
+    expect(notice?.upcoming.total).toBe(summary.upcoming.amount);
+    expect(notice?.upcoming.count).toBe(summary.upcoming.count);
+    expect(notice?.overdue.total).toBe(750_000);
+    expect(notice?.upcoming.total).toBe(1_150_500.5);
+  });
+
+  it('cada bloque trae hasta 10 cuotas, la más vieja primero, y cuenta las demás', () => {
+    const now = at7('2027-01-18');
+    const debts = debtsAt(
+      [
+        { supplier: pradera, number: 'COMP-0010', total: 1_200_000, plan: { frequency: 'WEEKLY', installment: 100_000, firstDate: '2026-10-26' } },
+        { supplier: sabana, number: 'COMP-0011', total: 50_000, plan: { frequency: 'ONCE', installment: null, firstDate: '2026-10-26' } },
+      ],
+      now,
+    );
+    const notice = dueNoticeOf(debts, now);
+    expect(notice?.overdue.count).toBe(13);
+    expect(notice?.overdue.total).toBe(1_250_000);
+    expect(notice?.overdue.more).toBe(3);
+    expect(notice?.overdue.items).toHaveLength(10);
+    expect(notice?.overdue.items.slice(0, 3).map((item) => [item.dueDate, item.purchaseNumber])).toEqual([
+      ['2026-10-26', 'COMP-0011'],
+      ['2026-10-26', 'COMP-0010'],
+      ['2026-11-02', 'COMP-0010'],
+    ]);
+    expect(notice?.installments).toBe(13);
+  });
+});
+
+describe('hora del aviso', () => {
+  it('corre de las 7:00 a. m. a las 12:00 m. de Colombia, todos los días', () => {
+    expect(isDueNoticeHour(new Date('2027-01-03T06:59:59.000-05:00'))).toBe(false);
+    expect(isDueNoticeHour(new Date('2027-01-03T07:00:00.000-05:00'))).toBe(true);
+    expect(isDueNoticeHour(new Date('2027-01-03T11:59:59.000-05:00'))).toBe(true);
+    expect(isDueNoticeHour(new Date('2027-01-03T12:00:00.000-05:00'))).toBe(false);
+  });
+});

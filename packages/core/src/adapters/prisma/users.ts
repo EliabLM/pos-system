@@ -333,6 +333,7 @@ export async function updateMember(
       const userChanges: Prisma.UserUpdateInput = { updatedAt: now };
       if (changes.name !== undefined) userChanges.name = changes.name;
       if (changes.email !== undefined) userChanges.email = changes.email;
+      if (changes.email !== undefined && changes.email !== existing.email) userChanges.emailVerified = false;
       if (changes.image !== undefined) userChanges.image = changes.image;
       if (changes.isActive !== undefined) userChanges.isActive = changes.isActive;
       if (passwordHash !== null) {

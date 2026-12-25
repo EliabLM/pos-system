@@ -186,6 +186,8 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `WEB_URL` | `https://pos.posagil.com`, el origen público de la web: origen de confianza de Better Auth y canal Web de las sesiones que se inician ahí (#669); sin bucket, la API arma con él las URL de imagen de producto (#291). Sin él no arranca |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas responde 503 a subir y servir imágenes y avisa en el log ([`imagenes-producto.md`](./imagenes-producto.md)) |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida de imágenes (por defecto 5) |
+| `RESEND_API_KEY` | Llave de Resend propia de POS, solo de envío (#810, valor solo en Coolify; no es la de Alfolí). Sin ella la tarea del Aviso de vencimientos no corre y no sale ningún correo |
+| `EMAIL_FROM` | Remitente de los correos; por defecto `POS Ágil <no-responder@posagil.com>` |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
 

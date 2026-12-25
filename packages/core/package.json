@@ -39,6 +39,8 @@
     "./customer-reports": "./dist/adapters/prisma/customer-reports.js",
     "./customers": "./dist/adapters/prisma/customers.js",
     "./dashboard": "./dist/adapters/prisma/dashboard.js",
+    "./due-notice": "./dist/domain/due-notice.js",
+    "./due-notices": "./dist/adapters/prisma/due-notices.js",
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",
     "./expense-categories": "./dist/adapters/prisma/expense-categories.js",

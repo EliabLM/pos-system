@@ -1,0 +1,120 @@
+import { addDaysToBusinessDay, businessDayKey } from './business-day.js';
+import { upcomingWindow, type PayableSupplier, type UpcomingWindow } from './payable-figures.js';
+import type { PurchasePayable } from './purchase-payable.js';
+
+export const DUE_NOTICE_LEAD_DAYS = 3;
+export const DUE_NOTICE_BLOCK_LIMIT = 10;
+export const DUE_NOTICE_FIRST_HOUR = 7;
+export const DUE_NOTICE_LAST_HOUR = 12;
+
+const OFFSET_MS = 5 * 60 * 60 * 1000;
+const MONDAY = 1;
+
+export type DueNoticeReason = 'DUE_SOON' | 'DUE_TODAY' | 'DUE_YESTERDAY' | 'MONDAY_OVERDUE';
+
+export interface DueNoticeDebt {
+  supplier: PayableSupplier;
+  purchaseNumber: string;
+  kind: 'PURCHASE' | 'OPENING_BALANCE';
+  payable: PurchasePayable;
+}
+
+export interface DueNoticeItem {
+  supplierName: string;
+  purchaseNumber: string;
+  kind: DueNoticeDebt['kind'];
+  dueDate: string;
+  pending: number;
+}
+
+export interface DueNoticeBlock {
+  total: number;
+  count: number;
+  items: DueNoticeItem[];
+  more: number;
+}
+
+export interface DueNotice {
+  day: string;
+  reasons: DueNoticeReason[];
+  installments: number;
+  overdue: DueNoticeBlock;
+  upcoming: DueNoticeBlock & UpcomingWindow;
+}
+
+interface PendingInstallment extends DueNoticeItem {
+  number: number;
+  overdue: boolean;
+}
+
+const cents = (amount: number) => Math.round(amount * 100);
+
+export function isDueNoticeHour(now: Date): boolean {
+  const hour = new Date(now.getTime() - OFFSET_MS).getUTCHours();
+  return hour >= DUE_NOTICE_FIRST_HOUR && hour < DUE_NOTICE_LAST_HOUR;
+}
+
+const isMonday = (day: string) => new Date(`${day}T00:00:00.000Z`).getUTCDay() === MONDAY;
+
+function pendingInstallments(debts: DueNoticeDebt[], window: UpcomingWindow): PendingInstallment[] {
+  return debts.flatMap(({ supplier, purchaseNumber, kind, payable }) => {
+    if (payable.paymentStatus !== 'OWING' || payable.balance <= 0) return [];
+    return payable.installments
+      .filter((installment) => installment.status === 'OVERDUE' || (installment.status === 'UPCOMING' && installment.dueDate <= window.to))
+      .map((installment) => ({
+        supplierName: supplier.name,
+        purchaseNumber,
+        kind,
+        dueDate: installment.dueDate,
+        pending: installment.pending,
+        number: installment.number,
+        overdue: installment.status === 'OVERDUE',
+      }));
+  });
+}
+
+function blockOf(installments: PendingInstallment[]): DueNoticeBlock {
+  const sorted = [...installments].sort(
+    (a, b) =>
+      a.dueDate.localeCompare(b.dueDate) ||
+      a.supplierName.localeCompare(b.supplierName, 'es') ||
+      a.purchaseNumber.localeCompare(b.purchaseNumber) ||
+      a.number - b.number,
+  );
+  return {
+    total: sorted.reduce((sum, installment) => sum + cents(installment.pending), 0) / 100,
+    count: sorted.length,
+    items: sorted.slice(0, DUE_NOTICE_BLOCK_LIMIT).map(({ supplierName, purchaseNumber, kind, dueDate, pending }) => ({
+      supplierName,
+      purchaseNumber,
+      kind,
+      dueDate,
+      pending,
+    })),
+    more: Math.max(sorted.length - DUE_NOTICE_BLOCK_LIMIT, 0),
+  };
+}
+
+export function dueNoticeOf(debts: DueNoticeDebt[], now: Date = new Date()): DueNotice | null {
+  const day = businessDayKey(now);
+  const window = upcomingWindow(now);
+  const installments = pendingInstallments(debts, window);
+  const overdue = installments.filter((installment) => installment.overdue);
+  const upcoming = installments.filter((installment) => !installment.overdue);
+  const dueOn = (date: string) => installments.some((installment) => installment.dueDate === date);
+
+  const reasons: DueNoticeReason[] = [];
+  if (dueOn(addDaysToBusinessDay(day, DUE_NOTICE_LEAD_DAYS))) reasons.push('DUE_SOON');
+  if (dueOn(day)) reasons.push('DUE_TODAY');
+  if (dueOn(addDaysToBusinessDay(day, -1))) reasons.push('DUE_YESTERDAY');
+  if (isMonday(day) && overdue.length > 0) reasons.push('MONDAY_OVERDUE');
+  if (reasons.length === 0) return null;
+
+  return {
+    day,
+    reasons,
+    installments: installments.length,
+    overdue: blockOf(overdue),
+    upcoming: { ...window, ...blockOf(upcoming) },
+  };
+}

@@ -168,6 +168,9 @@ const WRITE_SITES: Record<string, readonly string[]> = {
   'customers:changeCustomer': ['customer.update'],
   'customers:createCustomer': ['customer.create'],
   'customers:deleteCustomer': ['customer.update'],
+  'due-notices:claimNoticeDelivery': ['noticeDelivery.createMany', 'noticeDelivery.updateMany'],
+  'due-notices:markNoticeDeliveryFailed': ['noticeDelivery.updateMany'],
+  'due-notices:markNoticeDeliverySent': ['noticeDelivery.updateMany'],
   'expense-categories:createExpenseCategory': ['expenseCategory.create'],
   'expense-categories:deleteExpenseCategory': ['expenseCategory.update'],
   'expense-categories:updateExpenseCategory': ['expenseCategory.update'],
@@ -279,6 +282,9 @@ const STEPS: Record<string, string> = {
 
 const NOT_BUSINESS_WRITES = new Set([
   'idempotency:runIdempotent',
+  'due-notices:claimNoticeDelivery',
+  'due-notices:markNoticeDeliverySent',
+  'due-notices:markNoticeDeliveryFailed',
   'assistant-connections:recordAssistantUse',
   'assistant:chooseConnectionOrganization',
   'product-writes:discardUnusedProductImage',
@@ -298,6 +304,9 @@ const NOT_BUSINESS_WRITES = new Set([
 ]);
 
 const READS_AND_LOCKS = new Set([
+  'accounts-payable:loadPayableDebts',
+  'due-notices:listDueNoticeOrganizations',
+  'due-notices:loadOrganizationDueNotice',
   'accounts-payable:getAccountsPayableSummary',
   'accounts-payable:getAccountsPayableView',
   'accounts-payable:getPayableDebtRows',

@@ -440,7 +440,8 @@ export const ModelName = {
   ExpenseCategory: 'ExpenseCategory',
   Expense: 'Expense',
   SupplierPayment: 'SupplierPayment',
-  SupplierDiscount: 'SupplierDiscount'
+  SupplierDiscount: 'SupplierDiscount',
+  NoticeDelivery: 'NoticeDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -456,7 +457,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3716,6 +3717,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    NoticeDelivery: {
+      payload: Prisma.$NoticeDeliveryPayload<ExtArgs>
+      fields: Prisma.NoticeDeliveryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.NoticeDeliveryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.NoticeDeliveryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        findFirst: {
+          args: Prisma.NoticeDeliveryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.NoticeDeliveryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        findMany: {
+          args: Prisma.NoticeDeliveryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>[]
+        }
+        create: {
+          args: Prisma.NoticeDeliveryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        createMany: {
+          args: Prisma.NoticeDeliveryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.NoticeDeliveryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>[]
+        }
+        delete: {
+          args: Prisma.NoticeDeliveryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        update: {
+          args: Prisma.NoticeDeliveryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        deleteMany: {
+          args: Prisma.NoticeDeliveryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.NoticeDeliveryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.NoticeDeliveryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>[]
+        }
+        upsert: {
+          args: Prisma.NoticeDeliveryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NoticeDeliveryPayload>
+        }
+        aggregate: {
+          args: Prisma.NoticeDeliveryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateNoticeDelivery>
+        }
+        groupBy: {
+          args: Prisma.NoticeDeliveryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.NoticeDeliveryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.NoticeDeliveryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.NoticeDeliveryCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4573,6 +4648,24 @@ export const SupplierDiscountScalarFieldEnum = {
 export type SupplierDiscountScalarFieldEnum = (typeof SupplierDiscountScalarFieldEnum)[keyof typeof SupplierDiscountScalarFieldEnum]
 
 
+export const NoticeDeliveryScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  day: 'day',
+  kind: 'kind',
+  status: 'status',
+  attempts: 'attempts',
+  lockedUntil: 'lockedUntil',
+  providerId: 'providerId',
+  sentAt: 'sentAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NoticeDeliveryScalarFieldEnum = (typeof NoticeDeliveryScalarFieldEnum)[keyof typeof NoticeDeliveryScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4920,6 +5013,34 @@ export type EnumCashMovementTypeFieldRefInput<$PrismaModel> = FieldRefInputType<
 export type ListEnumCashMovementTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CashMovementType[]'>
     
 
+
+/**
+ * Reference to a field of type 'NoticeKind'
+ */
+export type EnumNoticeKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NoticeKind'>
+    
+
+
+/**
+ * Reference to a field of type 'NoticeKind[]'
+ */
+export type ListEnumNoticeKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NoticeKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'NoticeDeliveryStatus'
+ */
+export type EnumNoticeDeliveryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NoticeDeliveryStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'NoticeDeliveryStatus[]'
+ */
+export type ListEnumNoticeDeliveryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NoticeDeliveryStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5115,6 +5236,7 @@ export type GlobalOmitConfig = {
   expense?: Prisma.ExpenseOmit
   supplierPayment?: Prisma.SupplierPaymentOmit
   supplierDiscount?: Prisma.SupplierDiscountOmit
+  noticeDelivery?: Prisma.NoticeDeliveryOmit
 }
 
 /* Types for Logging */

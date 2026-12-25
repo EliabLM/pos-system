@@ -58,11 +58,10 @@ export interface AccountsPayable {
   rows: PayableDebtRow[];
 }
 
-async function loadAccountsPayable(db: Db, actor: Actor, now: Date, supplierId?: string): Promise<AccountsPayable> {
-  assertOwner(actor);
+export async function loadPayableDebts(db: Pick<PrismaClient, 'purchase'>, organizationId: string, now: Date, supplierId?: string) {
   const purchases = await db.purchase.findMany({
     where: {
-      organizationId: actor.organizationId,
+      organizationId,
       isDeleted: false,
       status: 'RECEIVED',
       paymentsTracked: true,
@@ -70,10 +69,14 @@ async function loadAccountsPayable(db: Db, actor: Actor, now: Date, supplierId?:
     },
     select: debtSelect,
   });
-  const debts: PayableDebt[] = purchases.map((purchase) => ({
-    supplier: purchase.supplier,
-    payable: purchasePayable(purchase, now),
-  }));
+  return purchases.map((purchase) => ({ purchase, debt: { supplier: purchase.supplier, payable: purchasePayable(purchase, now) } }));
+}
+
+async function loadAccountsPayable(db: Db, actor: Actor, now: Date, supplierId?: string): Promise<AccountsPayable> {
+  assertOwner(actor);
+  const loaded = await loadPayableDebts(db, actor.organizationId, now, supplierId);
+  const purchases = loaded.map(({ purchase }) => purchase);
+  const debts: PayableDebt[] = loaded.map(({ debt }) => debt);
   const figures = accountsPayableOf(debts, now);
   const order = new Map(figures.suppliers.map((row, index) => [row.supplier.id, index]));
   const rows = purchases

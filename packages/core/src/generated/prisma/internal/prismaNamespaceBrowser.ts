@@ -94,7 +94,8 @@ export const ModelName = {
   ExpenseCategory: 'ExpenseCategory',
   Expense: 'Expense',
   SupplierPayment: 'SupplierPayment',
-  SupplierDiscount: 'SupplierDiscount'
+  SupplierDiscount: 'SupplierDiscount',
+  NoticeDelivery: 'NoticeDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -929,6 +930,24 @@ export const SupplierDiscountScalarFieldEnum = {
 } as const
 
 export type SupplierDiscountScalarFieldEnum = (typeof SupplierDiscountScalarFieldEnum)[keyof typeof SupplierDiscountScalarFieldEnum]
+
+
+export const NoticeDeliveryScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  day: 'day',
+  kind: 'kind',
+  status: 'status',
+  attempts: 'attempts',
+  lockedUntil: 'lockedUntil',
+  providerId: 'providerId',
+  sentAt: 'sentAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NoticeDeliveryScalarFieldEnum = (typeof NoticeDeliveryScalarFieldEnum)[keyof typeof NoticeDeliveryScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -291,6 +291,17 @@ describe('usuarios y membresías por HTTP', () => {
       expect(await signInStatus(member.email, PASSWORD)).not.toBe(200);
     });
 
+    it('un correo nuevo queda sin confirmar; cambiar otra cosa conserva la confirmación', async () => {
+      const { member } = await newAdmin('correo-confirmado');
+      await db.user.update({ where: { id: member.id }, data: { emailVerified: true } });
+
+      expect((await send('patch', USER, owner, member.id, { name: 'Nombre nuevo' })).status).toBe(200);
+      expect((await db.user.findUniqueOrThrow({ where: { id: member.id } })).emailVerified).toBe(true);
+
+      expect((await send('patch', USER, owner, member.id, { email: `nuevo-${member.email}` })).status).toBe(200);
+      expect((await db.user.findUniqueOrThrow({ where: { id: member.id } })).emailVerified).toBe(false);
+    });
+
     it('rechaza un correo que ya usa otra persona', async () => {
       const res = await send('patch', USER, owner, alpha.admin.id, { email: beta.owner.email });
       expect(res.status).toBe(409);
