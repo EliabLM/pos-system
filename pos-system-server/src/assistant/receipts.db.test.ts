@@ -244,6 +244,97 @@ describe('asistente por MCP: recibir una compra (#727)', { timeout: 60_000 }, ()
     expect(await snapshot([sock.id], pending.id)).toEqual(before);
   });
 
+  describe('lo que queda debiendo', () => {
+    let transfer: { id: string };
+    beforeAll(async () => {
+      transfer = await db().paymentMethod.create({
+        data: { organizationId: alpha.organization.id, name: 'Transferencia', type: 'TRANSFER' },
+      });
+    });
+
+    const advance = async (purchaseId: string, amount: number) => {
+      await db().supplierPayment.create({
+        data: {
+          organizationId: alpha.organization.id,
+          supplierId: sol.id,
+          purchaseId,
+          paymentDate: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`),
+          amount,
+          paymentMethodId: transfer.id,
+          createdById: alpha.owner.id,
+        },
+      });
+    };
+
+    const payments = (purchaseId: string) => db().supplierPayment.findMany({ where: { purchaseId, isDeleted: false } });
+
+    it('sin anticipos, la vista previa y la confirmación dicen que queda debiendo el total, sin plan', async () => {
+      const pending = await purchaseOf(alpha, sol.id, [{ productId: sock.id, quantity: 10, unitPrice: 100 }]);
+      const owner = await as(alpha.owner);
+      const preview = await call(owner, 'preparar_recepcion', { purchase: pending.id });
+      expect(preview.data).toMatchObject({ summary: { total: 1_000, paid: 0, balance: 1_000 } });
+      expect(preview.text).toContain('Quedarás debiendo $1.000 a Distribuidora Sol, sin plan de pagos');
+      expect(preview.text).toContain('no registra ningún pago');
+
+      const done = await call(owner, 'confirmar', { key: (preview.data as { key: string }).key });
+      expect(done.data).toMatchObject({ kind: 'received', total: 1_000, paid: 0, balance: 1_000 });
+      expect(done.text).toContain('Quedó debiendo $1.000 a Distribuidora Sol, sin plan de pagos');
+      expect(await payments(pending.id)).toHaveLength(0);
+      const after = await db().purchase.findUniqueOrThrow({
+        where: { id: pending.id },
+        select: { status: true, paymentsTracked: true, planFrequency: true },
+      });
+      expect(after).toEqual({ status: 'RECEIVED', paymentsTracked: true, planFrequency: null });
+    });
+
+    it('con anticipos, muestra lo anticipado y el saldo ya descontado, y no escribe ningún pago', async () => {
+      const pending = await purchaseOf(alpha, sol.id, [{ productId: sock.id, quantity: 50, unitPrice: 200 }]);
+      await advance(pending.id, 3_000);
+      await advance(pending.id, 2_500);
+      const owner = await as(alpha.owner);
+      const before = await payments(pending.id);
+
+      const preview = await call(owner, 'preparar_recepcion', { purchase: pending.id });
+      expect(preview.data).toMatchObject({ summary: { total: 10_000, paid: 5_500, balance: 4_500 } });
+      expect(preview.text).toContain('Anticipos: $5.500');
+      expect(preview.text).toContain('Quedarás debiendo $4.500 a Distribuidora Sol, sin plan de pagos');
+      expect(await payments(pending.id)).toHaveLength(before.length);
+
+      const done = await call(owner, 'confirmar', { key: (preview.data as { key: string }).key });
+      expect(done.data).toMatchObject({ kind: 'received', total: 10_000, paid: 5_500, balance: 4_500 });
+      expect(done.text).toContain('Anticipos: $5.500');
+      expect(done.text).toContain('Quedó debiendo $4.500 a Distribuidora Sol, sin plan de pagos');
+      expect(await payments(pending.id)).toHaveLength(2);
+    });
+
+    it('si los anticipos cubren el total, queda pagada y no debe nada', async () => {
+      const pending = await purchaseOf(alpha, sol.id, [{ productId: sock.id, quantity: 10, unitPrice: 100 }]);
+      await advance(pending.id, 1_000);
+      const owner = await as(alpha.owner);
+      const preview = await call(owner, 'preparar_recepcion', { purchase: pending.id });
+      expect(preview.data).toMatchObject({ summary: { total: 1_000, paid: 1_000, balance: 0 } });
+      expect(preview.text).toContain('Los anticipos cubren el total: la compra queda pagada');
+      expect(preview.text).not.toContain('debiendo');
+
+      const done = await call(owner, 'confirmar', { key: (preview.data as { key: string }).key });
+      expect(done.data).toMatchObject({ kind: 'received', paid: 1_000, balance: 0 });
+      expect(done.text).toContain('quedó pagada');
+      expect(done.text).not.toContain('debiendo');
+    });
+
+    it('el saldo del asistente es el que luego cuenta cuentas_por_pagar', async () => {
+      const owner = await as(alpha.owner);
+      const before = await call(owner, 'cuentas_por_pagar');
+      const pending = await purchaseOf(alpha, sol.id, [{ productId: sock.id, quantity: 25, unitPrice: 400 }]);
+      await advance(pending.id, 4_000);
+      const preview = await call(owner, 'preparar_recepcion', { purchase: pending.id });
+      expect(preview.data).toMatchObject({ summary: { total: 10_000, paid: 4_000, balance: 6_000 } });
+      await call(owner, 'confirmar', { key: (preview.data as { key: string }).key });
+      const after = await call(owner, 'cuentas_por_pagar');
+      expect((after.data.total as number) - (before.data.total as number)).toBe(6_000);
+    });
+  });
+
   it('el id de compras_pendientes sirve tal cual para preparar', async () => {
     const pending = await purchaseOf(alpha, sol.id, [{ productId: sock.id, quantity: 3, unitPrice: 100 }]);
     const owner = await as(alpha.owner);

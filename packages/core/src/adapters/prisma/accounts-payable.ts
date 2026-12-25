@@ -31,6 +31,7 @@ const debtSelect = {
   supplier: { select: SUPPLIER_SELECT },
   purchaseNumber: true,
   kind: true,
+  notes: true,
   purchaseDate: true,
   ...PAYABLE_SELECT,
 } satisfies Prisma.PurchaseSelect;
@@ -41,6 +42,7 @@ export interface PayableDebtRow {
   supplier: PayableDebt['supplier'];
   purchaseNumber: string;
   kind: 'PURCHASE' | 'OPENING_BALANCE';
+  notes: string | null;
   date: string;
   total: number;
   paid: number;
@@ -56,10 +58,16 @@ export interface AccountsPayable {
   rows: PayableDebtRow[];
 }
 
-async function loadAccountsPayable(db: Db, actor: Actor, now: Date): Promise<AccountsPayable> {
+async function loadAccountsPayable(db: Db, actor: Actor, now: Date, supplierId?: string): Promise<AccountsPayable> {
   assertOwner(actor);
   const purchases = await db.purchase.findMany({
-    where: { organizationId: actor.organizationId, isDeleted: false, status: 'RECEIVED', paymentsTracked: true },
+    where: {
+      organizationId: actor.organizationId,
+      isDeleted: false,
+      status: 'RECEIVED',
+      paymentsTracked: true,
+      ...(supplierId ? { supplierId } : {}),
+    },
     select: debtSelect,
   });
   const debts: PayableDebt[] = purchases.map((purchase) => ({
@@ -77,6 +85,7 @@ async function loadAccountsPayable(db: Db, actor: Actor, now: Date): Promise<Acc
           supplier: purchase.supplier,
           purchaseNumber: purchase.purchaseNumber,
           kind: purchase.kind,
+          notes: purchase.notes,
           date: businessDayKey(purchase.purchaseDate),
           total: Number(purchase.total),
           paid: payable.paid,
@@ -114,13 +123,7 @@ export async function getAccountsPayableSummary(
   return (await loadAccountsPayable(db, actor, now)).summary;
 }
 
-export async function listSuppliersWithBalance(
-  db: Db,
-  actor: Actor,
-  page: PageRequest,
-  now: Date = new Date(),
-): Promise<Page<SupplierBalance>> {
-  const { suppliers } = await loadAccountsPayable(db, actor, now);
+function pageOfSuppliers(suppliers: SupplierBalance[], page: PageRequest): Page<SupplierBalance> {
   let offset = 0;
   if (page.cursor) {
     const [value = ''] = decodeCursor(page.cursor, 1);
@@ -130,6 +133,32 @@ export async function listSuppliersWithBalance(
   const data = suppliers.slice(offset, offset + page.limit);
   const nextOffset = offset + page.limit;
   return { data, nextCursor: suppliers.length > nextOffset ? encodeCursor([String(nextOffset)]) : null };
+}
+
+export async function listSuppliersWithBalance(
+  db: Db,
+  actor: Actor,
+  page: PageRequest,
+  now: Date = new Date(),
+): Promise<Page<SupplierBalance>> {
+  const { suppliers } = await loadAccountsPayable(db, actor, now);
+  return pageOfSuppliers(suppliers, page);
+}
+
+export interface AccountsPayableView {
+  summary: AccountsPayableSummary;
+  suppliers: Page<SupplierBalance>;
+  rows: PayableDebtRow[];
+}
+
+export async function getAccountsPayableView(
+  db: Db,
+  actor: Actor,
+  { supplierId, page }: { supplierId?: string | undefined; page: PageRequest },
+  now: Date = new Date(),
+): Promise<AccountsPayableView> {
+  const { summary, suppliers, rows } = await loadAccountsPayable(db, actor, now, supplierId);
+  return { summary, suppliers: pageOfSuppliers(suppliers, page), rows };
 }
 
 const ficheSelect = {
