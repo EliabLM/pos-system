@@ -315,6 +315,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="accounts-payable/index"
+          options={{
+            headerShown: true,
+            title: 'Cuentas por pagar',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="accounts-payable/[supplierId]"
+          options={{
+            headerShown: true,
+            title: 'Proveedor',
+            headerBackTitle: 'Cuentas por pagar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="purchases/index"
           options={({ route }) => ({
             headerShown: true,

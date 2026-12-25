@@ -41,6 +41,15 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'accounts-payable',
+    title: 'Cuentas por pagar',
+    description: 'Lo que les debes a tus proveedores',
+    icon: { ios: 'wallet.pass', android: 'account_balance_wallet' },
+    tone: 'accent',
+    href: '/accounts-payable',
+    roles: ['OWNER'],
+  },
+  {
     key: 'expenses',
     title: 'Gastos',
     description: 'Lo que pagas por operar el negocio',

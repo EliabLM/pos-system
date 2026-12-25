@@ -1,6 +1,7 @@
 import { expenseMoney } from '../../src/features/expenses/format';
 import { coverInstallments, scheduleInstallments } from '../../src/features/purchases/payment-plan';
 import type {
+  AccountsPayableSummary,
   AssistantConnection,
   AuditLogDetail,
   CancelSaleRequest,
@@ -19,6 +20,7 @@ import type {
   DashboardStockAlerts,
   DashboardTopProducts,
   Expense,
+  PaymentAllocation,
   PaymentMethod,
   PendingSale,
   Member,
@@ -49,8 +51,12 @@ import type {
   StockMovement,
   StockMovementDetail,
   Supplier,
+  SupplierAccount,
+  SupplierBalance,
   SupplierPurchase,
   SupplierStatistics,
+  SplitSupplierPayment,
+  RecordSplitSupplierPaymentRequest,
   UpdateExpenseRequest,
   UpdateMemberRequest,
   UpdateProductRequest,
@@ -249,6 +255,15 @@ export function fakeApi() {
     failExports: false,
     holdReports: null as Promise<void> | null,
     holdExports: null as Promise<void> | null,
+    payablesSummary: null as AccountsPayableSummary | null,
+    payableSuppliers: [] as SupplierBalance[],
+    supplierAccounts: new Map<string, SupplierAccount>(),
+    allocationOf: ((_supplierId: string, _amount: number) => []) as (supplierId: string, amount: number) => PaymentAllocation['lines'],
+    failPayables: false,
+    payablesExports: 0,
+    splitConflict: null as (() => void) | null,
+    splitRequests: [] as { supplierId: string; key: string | null; body: RecordSplitSupplierPaymentRequest }[],
+    allocationQueries: [] as { supplierId: string; amount: number; paymentDate: string | null }[],
     members: [] as Member[],
     memberQueries: [] as URLSearchParams[],
     memberRequests: [] as { method: string; id: string; body?: unknown }[],
@@ -441,6 +456,11 @@ export function fakeApi() {
         api.auditDetailReads.push(auditId);
         const found = api.auditLogs.find((item) => item.id === decodeURIComponent(auditId));
         return found ? Response.json(found) : problem(404, 'Registro no encontrado');
+      }
+      if (pathname.startsWith('/api/v1/accounts-payable') || /^\/api\/v1\/suppliers\/[^/]+\/(accounts-payable|payment-allocation|payments)$/.test(pathname)) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede ver las cuentas por pagar');
+        return answerPayables(request);
       }
       const report = /^\/api\/v1\/reports\/(.+?)(\/export)?$/.exec(pathname);
       if (report?.[1]) {
@@ -1896,6 +1916,85 @@ export function fakeApi() {
     api.failNextWriteAnswer = null;
     return problem(status, 'Ocurrió un error inesperado');
   }
+
+  const answerPayables = async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    if (pathname === '/api/v1/accounts-payable/export') {
+      api.payablesExports += 1;
+      await api.holdExports;
+      if (api.failExports) return problem(500, 'Error interno');
+      return new Response(new Uint8Array([80, 75, 3, 4]), {
+        headers: {
+          'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'content-disposition': 'attachment; filename="cuentas-por-pagar-24-dic-2026.xlsx"',
+        },
+      });
+    }
+    if (api.failPayables) return problem(500, 'Error interno');
+    if (pathname === '/api/v1/accounts-payable') return Response.json(api.payablesSummary);
+    if (pathname === '/api/v1/accounts-payable/suppliers') return page(api.payableSuppliers, url.searchParams, api.pageSize);
+    const [, encodedId = '', kind = ''] = /^\/api\/v1\/suppliers\/([^/]+)\/(.+)$/.exec(pathname) ?? [];
+      const supplierId = decodeURIComponent(encodedId);
+    const account = api.supplierAccounts.get(supplierId);
+    if (!account) return problem(404, 'Proveedor no encontrado');
+    if (kind === 'accounts-payable') return Response.json(account);
+    const lines = (amount: number) => api.allocationOf(supplierId, amount);
+    if (kind === 'payment-allocation') {
+      const amount = Number(url.searchParams.get('amount'));
+      const paymentDate = url.searchParams.get('paymentDate');
+      api.allocationQueries.push({ supplierId, amount, paymentDate });
+      if (Math.round(amount * 100) > Math.round(account.balance * 100)) {
+        return problem(422, `El pago supera el saldo por pagar del proveedor: ${expenseMoney.format(account.balance)}`);
+      }
+      return Response.json({ supplierId, amount, paymentDate: paymentDate ?? '2026-12-24', balance: account.balance, lines: lines(amount) });
+    }
+    const body = (await request.json()) as RecordSplitSupplierPaymentRequest;
+    const key = request.headers.get('idempotency-key');
+    api.splitRequests.push({ supplierId, key, body });
+    if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+    const replay = payableReplies.get(key);
+    if (replay) return Response.json(replay.answer, { status: 201 });
+    if (api.splitConflict) {
+      const change = api.splitConflict;
+      api.splitConflict = null;
+      change();
+      return problem(409, 'El reparto cambió mientras tanto. Revísalo y confírmalo otra vez.');
+    }
+    const current = lines(body.amount);
+    if (JSON.stringify(current.map((line) => [line.purchaseId, line.amount])) !== JSON.stringify(body.allocation.map((line) => [line.purchaseId, line.amount]))) {
+      return problem(409, 'El reparto cambió mientras tanto. Revísalo y confírmalo otra vez.');
+    }
+    const method = api.paymentMethods.find((item) => item.id === body.paymentMethodId);
+    if (!method) return problem(422, 'El medio de pago no existe o está inactivo');
+    const day = body.paymentDate ?? '2026-12-24';
+    const split = current.length > 1;
+    const payments = current.map((line, index) => ({
+      id: `sp-split-${api.splitRequests.length}-${index}`,
+      purchaseId: line.purchaseId,
+      purchaseNumber: line.purchaseNumber,
+      kind: line.kind,
+      balanceDate: line.balanceDate,
+      paymentDate: day,
+      amount: line.amount,
+      paymentMethod: { id: method.id, name: method.name, type: method.type },
+      notes: body.notes ?? null,
+      createdBy: { id: 'u-owner', name: 'Eliab' },
+      createdAt: '2026-12-24T15:00:00.000Z',
+    }));
+    const balance = (Math.round(account.balance * 100) - Math.round(body.amount * 100)) / 100;
+    api.supplierAccounts.set(supplierId, {
+      ...account,
+      balance,
+      payments: [
+        ...payments.map(({ createdBy: _by, createdAt: _at, ...line }) => ({ ...line, advance: false, split })).reverse(),
+        ...account.payments,
+      ],
+    });
+    const answer: SplitSupplierPayment = { allocationId: split ? `al-${api.splitRequests.length}` : null, supplierId, amount: body.amount, balance, payments };
+    payableReplies.set(key, { body: JSON.stringify(body), answer });
+    return Response.json(answer, { status: 201 });
+  };
   return api;
 }
 
