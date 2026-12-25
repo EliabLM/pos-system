@@ -1,4 +1,7 @@
+import type { Metadata } from 'next';
 import { EmailConfirmationView } from './email-confirmation-view';
+
+export const metadata: Metadata = { referrer: 'no-referrer' };
 
 export default async function ConfirmEmailPage({
   searchParams,

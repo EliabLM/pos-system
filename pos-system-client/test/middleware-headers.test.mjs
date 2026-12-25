@@ -80,4 +80,5 @@ test('middleware: el enlace de invitación (#20) se abre sin sesión; la página
 test('middleware: el enlace para confirmar el correo (#811) se abre sin sesión', async () => {
   const res = await middleware(request('/confirmar-correo?token=abc.def.ghi'));
   assert.equal(res.kind, 'next');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer', 'el enlace no sale en el Referer');
 });
