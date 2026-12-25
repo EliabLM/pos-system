@@ -69,7 +69,7 @@ describe('Aviso de vencimientos por correo', () => {
   let numbers = 0;
   let nits = 0;
 
-  const run = (sender: EmailSender, now: Date) => runDueNotices({ sender, webUrl: WEB_URL, logger }, now);
+  const run = (sender: EmailSender, now: Date) => runDueNotices({ sender, webUrl: WEB_URL, logger, clock: () => now });
 
   const verify = (member: Member) => db.user.update({ where: { id: member.id }, data: { emailVerified: true } });
 
@@ -380,6 +380,58 @@ describe('Aviso de vencimientos por correo', () => {
       expect(sender.triesFor(tenant.owner.email)).toHaveLength(0);
       await run(sender, at('2027-01-04', '07:06'));
       expect(sender.to(tenant.owner.email).map((message) => message.idempotencyKey)).toEqual([`notice-delivery/${claim!.id}`]);
+    });
+  });
+
+  describe('la hora de cada reserva', () => {
+    const twoOwners = async (label: string) => {
+      const tenant = await fixtures.createTenant(label);
+      const second = await owner(tenant, `${label}-socio`);
+      await verify(tenant.owner);
+      await verify(second);
+      await debt(tenant, await supplier(tenant, 'Granja Alta'), reference);
+      return { tenant, second };
+    };
+
+    it('una vuelta que pasa de las 12:00 m. no reserva ni envía después', async () => {
+      const { tenant, second } = await twoOwners('aviso-vuelta-larga');
+      let now = at('2027-01-04', '11:59');
+      const sender = new FakeSender();
+      const slow: EmailSender = {
+        send: async (message) => {
+          now = at('2027-01-04', '12:00');
+          return sender.send(message);
+        },
+      };
+      await runDueNotices({ sender: slow, webUrl: WEB_URL, logger, clock: () => now });
+      expect([tenant.owner, second].map((member) => sender.triesFor(member.email).length)).toEqual([1, 0]);
+      expect((await deliveriesOf(tenant)).map((row) => row.userId)).toEqual([tenant.owner.id]);
+    });
+
+    it('cada reserva dura 5 minutos desde que se toma, no desde que empezó la vuelta', async () => {
+      const { tenant, second } = await twoOwners('aviso-reserva-tardia');
+      let now = at('2027-01-04', '07:00');
+      const sender = new FakeSender();
+      let rival: Promise<unknown> = Promise.resolve();
+      const slow: EmailSender = {
+        send: async (message) => {
+          if (message.to === tenant.owner.email) now = at('2027-01-04', '07:10');
+          if (message.to === second.email) {
+            rival = runDueNotices({ sender, webUrl: WEB_URL, logger, clock: () => at('2027-01-04', '07:12') });
+            await rival;
+          }
+          return sender.send(message);
+        },
+      };
+      await runDueNotices({ sender: slow, webUrl: WEB_URL, logger, clock: () => now });
+      await rival;
+      expect(sender.triesFor(second.email)).toHaveLength(1);
+      expect(sender.to(second.email)).toHaveLength(1);
+      const rows = await deliveriesOf(tenant);
+      expect(rows.map((row) => [row.status, row.attempts, row.sentAt?.toISOString()])).toEqual([
+        ['SENT', 1, at('2027-01-04', '07:10').toISOString()],
+        ['SENT', 1, at('2027-01-04', '07:10').toISOString()],
+      ]);
     });
   });
 

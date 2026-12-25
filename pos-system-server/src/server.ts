@@ -3,17 +3,7 @@ import { env } from './config/env.js';
 import type { Server } from 'node:http';
 import { pino } from 'pino';
 import { scheduleDueNotices } from './notices/due-notice-job.js';
-import { emailSenderFromEnv } from './notices/resend.js';
-
-function startDueNotices(): () => void {
-  const logger = pino({ level: env.LOG_LEVEL });
-  const sender = emailSenderFromEnv(env);
-  if (!sender) {
-    logger.warn('Avisos por correo: falta RESEND_API_KEY. No se envía ningún correo');
-    return () => undefined;
-  }
-  return scheduleDueNotices({ sender, webUrl: env.WEB_URL, logger });
-}
+import { startDueNotices } from './notices/start-due-notices.js';
 
 function start(): Server {
   const app = createApp();
@@ -22,7 +12,7 @@ function start(): Server {
     console.log(`pos-system-server listening on :${env.PORT} (${env.NODE_ENV})`);
   });
 
-  const stopDueNotices = startDueNotices();
+  const stopDueNotices = startDueNotices(env, pino({ level: env.LOG_LEVEL }), scheduleDueNotices);
 
   const shutdown = (signal: string) => {
     stopDueNotices();

@@ -19,6 +19,7 @@ export interface DueNoticeJobDependencies {
   sender: EmailSender;
   webUrl: string;
   logger: Pick<Logger, 'info' | 'warn' | 'error'>;
+  clock?: () => Date;
 }
 
 export interface DueNoticeRun {
@@ -31,10 +32,12 @@ const failureOf = (error: unknown) => (error instanceof EmailSendError ? { statu
 async function sendOrganization(
   deps: DueNoticeJobDependencies,
   { organization, recipients, notice }: OrganizationDueNotice,
-  now: Date,
+  clock: () => Date,
   run: DueNoticeRun,
 ): Promise<void> {
   for (const recipient of recipients) {
+    const now = clock();
+    if (!isDueNoticeHour(now)) return;
     const claim = await claimNoticeDelivery(
       prisma,
       { organizationId: organization.id, userId: recipient.userId, day: notice.day, kind: 'DUE_NOTICE' },
@@ -45,7 +48,7 @@ async function sendOrganization(
     const context = { organizationId: organization.id, deliveryId: claim.id, attempt: claim.attempt };
     try {
       const { id } = await deps.sender.send({ to: recipient.email, ...email, idempotencyKey: `notice-delivery/${claim.id}` });
-      await markNoticeDeliverySent(prisma, claim, id, now);
+      await markNoticeDeliverySent(prisma, claim, id, clock());
       run.sent += 1;
       deps.logger.info(context, 'aviso de vencimientos enviado');
     } catch (error) {
@@ -56,15 +59,18 @@ async function sendOrganization(
   }
 }
 
-export async function runDueNotices(deps: DueNoticeJobDependencies, now: Date = new Date()): Promise<DueNoticeRun> {
+export async function runDueNotices(deps: DueNoticeJobDependencies): Promise<DueNoticeRun> {
+  const clock = deps.clock ?? (() => new Date());
   const run: DueNoticeRun = { sent: 0, failed: 0 };
-  if (!isDueNoticeHour(now)) return run;
+  if (!isDueNoticeHour(clock())) return run;
   const organizationIds = await listDueNoticeOrganizations(systemDb);
   for (const organizationId of organizationIds) {
     try {
       await runAsTenant(organizationId, async () => {
+        const now = clock();
+        if (!isDueNoticeHour(now)) return;
         const due = await loadOrganizationDueNotice(prisma, organizationId, now);
-        if (due) await sendOrganization(deps, due, now, run);
+        if (due) await sendOrganization(deps, due, clock, run);
       });
     } catch (error) {
       deps.logger.error({ organizationId, error: error instanceof Error ? error.name : 'unknown' }, 'aviso de vencimientos: falló el negocio');
@@ -75,14 +81,14 @@ export async function runDueNotices(deps: DueNoticeJobDependencies, now: Date = 
 
 export function scheduleDueNotices(
   deps: DueNoticeJobDependencies,
-  { everyMs = DUE_NOTICE_EVERY_MS, clock = () => new Date() }: { everyMs?: number; clock?: () => Date } = {},
+  { everyMs = DUE_NOTICE_EVERY_MS }: { everyMs?: number } = {},
 ): () => void {
   let running = false;
   const tick = async () => {
     if (running) return;
     running = true;
     try {
-      await runDueNotices(deps, clock());
+      await runDueNotices(deps);
     } catch {
       deps.logger.error('aviso de vencimientos: la tarea falló');
     } finally {
