@@ -169,7 +169,22 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Una sola cuenta:** `getPayableDebtRows` de `@pos/core/accounts-payable` sale de la misma carga que la pantalla (`purchasePayable` y `accountsPayableOf`, [ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)); no repite ninguna fórmula.
 - **Web:** en Cuentas por pagar, el botón «Descargar Excel» (sale cuando hay saldo) pasa a «Preparando Excel…» con un indicador mientras la API arma el archivo, y al terminar avisa «Se descargó cuentas-por-pagar-24-dic-2026.xlsx: una fila por compra o saldo inicial con saldo.».
 - **Pruebas:** `accounts-payable-excel.db.test.ts` contra Postgres (cifras exactas, tipos de celda, paridad, otra organización, Bitácora, 403 y 401, sin deudas) y un P0 de la web que descarga el archivo.
-- **Falta:** compartir el Excel desde la app (#777).
+- **App:** ver «Cuentas por pagar, la ficha del proveedor y el pago repartido en la app (#777)».
+
+## Cuentas por pagar, la ficha del proveedor y el pago repartido en la app (#777)
+
+- **Entrada:** «Cuentas por pagar» en Más, debajo de Compras, solo para el propietario (`sections.ts`). El administrador no la ve, y si abre la dirección `/accounts-payable` vuelve a Inicio sin que la app pida nada a la API.
+- **Pantalla** (`src/features/accounts-payable/accounts-payable-screen.tsx`): arriba «Total por pagar» (con «N proveedores · incluye desactivados»), «Vencido» (en rojo si hay algo, con cuántos proveedores) y «Próximos 7 días» (con el rango «Del 24 al 31 dic · sin lo vencido»); debajo «Proveedores con saldo» en el orden de la API (primero los que tienen algo vencido), con el saldo, el vencido y la próxima cuota («Próxima: 26 dic · $ 600.000», «Sin cuotas por venir» o «Sin plan») y «· desactivado». Las cifras son las de `GET /accounts-payable` y `/accounts-payable/suppliers`: la app no suma ni ordena nada. «Cargar más» es el desplazamiento infinito de las demás listas.
+- **Sin deudas:** «No le debes nada a ningún proveedor» y la guía para deudas anteriores (Anotar saldo inicial, Todavía la debo), con «Ir a Proveedores». **Cargando:** indicador. **Error o sin red:** el mensaje de la API o el aviso de red y «Reintentar».
+- **Se vuelve a pedir sin borrar lo que se ve (ADR 0052):** al volver a la pantalla, al volver a la app y al arrastrar hacia abajo. Si esa nueva lectura falla con datos en pantalla, los datos se quedan y el error sale arriba con «Reintentar».
+- **Excel:** el icono de compartir del encabezado (solo si hay saldo) pide `GET /accounts-payable/export` ([ADR 0067](../../adr/0067-el-excel-se-arma-en-el-servidor.md)), guarda el archivo con el nombre que manda la API y abre el menú del teléfono (`useExcelExport`, el mismo de los reportes). Si falla, lo dice arriba.
+- **Ficha del proveedor** (`supplier-account-screen.tsx`, `/accounts-payable/[supplierId]`): nombre, contacto y NIT, «Desactivado» con su aviso (se le sigue pagando), el recuadro «Saldo por pagar» con «Vencido» y «Próxima» (o «Sin plan · nunca sale vencido»), «Lo que le debes» (compras recibidas y saldos iniciales con saldo, con su plan y su estado Vencida o Con saldo), «Otras compras» (no suman), «Rebajas» y «Pagos recientes» (con «(repartido)» y «Anticipo C-0221»). Cada fila abre su compra. «Registrar pago» queda fijo abajo cuando hay algo que pagar.
+- **Pago repartido** (`split-payment-sheet.tsx`): hoja «Pago a {proveedor}» con monto (muestra el saldo con el proveedor), fecha (DD/MM/AAAA, nunca futura), medio de pago (activos, sin crédito) y nota. «Así se reparte» pide `GET /suppliers/{id}/payment-allocation` al escribir el monto y muestra, por cada compra o saldo inicial, lo que se paga, lo que queda y cuántas cuotas cubre. Guardar manda `POST /suppliers/{id}/payments` con el reparto que se vio y una `Idempotency-Key`; la respuesta dice «Pago registrado: 2 pagos, uno en cada compra. Saldo: $ 270.000.». Con efectivo, una nota recuerda que no toca la caja y sugiere un Retiro.
+- **Si el reparto cambió al guardar** (409, o 422 porque el saldo bajó): no se guardó nada; la hoja muestra «El reparto cambió. Alguien registró otro pago mientras tanto. Revisa cómo queda y confirma; no se guardó nada.», relee el saldo de la ficha, baja el monto si pasaba del saldo nuevo, muestra el reparto nuevo y el botón pasa a «Confirmar pago» (otra clave, porque cambió el cuerpo).
+- **Envío sin respuesta (ADR 0051):** la hoja se bloquea con lo escrito y deja «Reintentar» (misma clave, no se paga dos veces) o «Descartar» (relee antes de soltar).
+- **Qué se repite a mano ([ADR 0053](../../adr/0053-la-app-repite-lo-que-comparte-con-la-web.md)):** solo los textos y el redondeo a centavos de `figures.ts` (`allocationNote`, `debtNote`, `conflictAmount`...); cifras, orden, estados y reparto son los de la API.
+- **Pruebas:** lógica en vitest (`figures.test.ts`) y pantallas con la API simulada (`accounts-payable.test.tsx`): Más para propietario y administrador, las cifras del Design (total $ 4.250.000, vencido $ 880.000, próximos 7 días $ 1.100.000), el orden, el vacío, el error, el refresco que falla sin borrar, el Excel, la ficha, el pago de $ 2.300.000 repartido en $ 2.120.000 y $ 180.000, el reparto que cambió a $ 1.970.000 y el envío sin respuesta.
+- **Fuera de este ticket:** «Anotar saldo inicial» y «Todavía la debo» en la app son de #778; la ficha no los muestra todavía.
 
 ## Cuentas por pagar en el asistente (#774)
 
@@ -184,4 +199,4 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 
 ## Lo que falta del spec
 
-Compartir el Excel desde la app (#777), Panel (#773) y la app (Cuentas por pagar, la ficha del proveedor y el pago repartido en #777, el saldo inicial y Todavía la debo en #778 y la tarjeta de Inicio en #779).
+Panel (#773), el saldo inicial y Todavía la debo en la app (#778) y la tarjeta de Inicio (#779).
