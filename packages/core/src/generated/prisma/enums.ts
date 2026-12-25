@@ -161,3 +161,20 @@ export const AuditAction = {
 } as const
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction]
+
+
+export const NoticeKind = {
+  DUE_NOTICE: 'DUE_NOTICE'
+} as const
+
+export type NoticeKind = (typeof NoticeKind)[keyof typeof NoticeKind]
+
+
+export const NoticeDeliveryStatus = {
+  PENDING: 'PENDING',
+  SENDING: 'SENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type NoticeDeliveryStatus = (typeof NoticeDeliveryStatus)[keyof typeof NoticeDeliveryStatus]

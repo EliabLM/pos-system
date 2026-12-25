@@ -17,6 +17,7 @@ async function hash(plain: string): Promise<string> {
 async function seed(prisma: Prisma.TransactionClient) {
   console.info('🌱 Seed: iniciando (reemplazo transaccional)...');
 
+  await prisma.noticeDelivery.deleteMany({});
   await prisma.expense.deleteMany({});
   await prisma.expenseCategory.deleteMany({});
   await prisma.pendingSalePayment.deleteMany({});

@@ -69,6 +69,7 @@ model Organization {
   expenses          Expense[]
   supplierPayments  SupplierPayment[]
   supplierDiscounts SupplierDiscount[]
+  noticeDeliveries  NoticeDelivery[]
 }
 
 model Store {
@@ -222,6 +223,7 @@ model User {
   oauthConsents       OauthConsent[]
   oauthAccessTokens   OauthAccessToken[]
   oauthRefreshTokens  OauthRefreshToken[]
+  noticeDeliveries    NoticeDelivery[]
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -1467,4 +1469,40 @@ model SupplierDiscount {
   @@index([createdById])
   @@index([organizationId, isDeleted, discountDate])
   @@map("supplier_discounts")
+}
+
+enum NoticeKind {
+  DUE_NOTICE
+
+  @@map("notice_kind")
+}
+
+enum NoticeDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+
+  @@map("notice_delivery_status")
+}
+
+model NoticeDelivery {
+  id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  day            DateTime             @db.Date
+  kind           NoticeKind
+  status         NoticeDeliveryStatus @default(PENDING)
+  attempts       Int                  @default(0)
+  lockedUntil    DateTime?            @map("locked_until") @db.Timestamptz
+  providerId     String?              @map("provider_id")
+  sentAt         DateTime?            @map("sent_at") @db.Timestamptz
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  user           User                 @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId, day, kind])
+  @@index([userId])
+  @@map("notice_deliveries")
 }

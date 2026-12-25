@@ -9,6 +9,8 @@ const envSchema = z.object({
   WEB_URL: z.string().url().optional(),
   DATABASE_URL: z.string().url().optional(),
   DIRECT_URL: z.string().url().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
 }).transform((value, ctx) => {
   if (value.WEB_URL) return { ...value, WEB_URL: value.WEB_URL };
   if (value.NODE_ENV === 'production') {

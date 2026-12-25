@@ -237,3 +237,8 @@ export type SupplierPayment = Prisma.SupplierPaymentModel
  * 
  */
 export type SupplierDiscount = Prisma.SupplierDiscountModel
+/**
+ * Model NoticeDelivery
+ * 
+ */
+export type NoticeDelivery = Prisma.NoticeDeliveryModel

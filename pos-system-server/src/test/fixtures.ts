@@ -86,6 +86,7 @@ export function createTenantFixtures(app: Express) {
   }
 
   async function cleanUp(): Promise<void> {
+    await db.noticeDelivery.deleteMany({ where: { organizationId: { in: organizationIds } } });
     await db.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
     await db.oauthAccessToken.deleteMany({ where: { userId: { in: userIds } } });
     await db.oauthRefreshToken.deleteMany({ where: { userId: { in: userIds } } });
