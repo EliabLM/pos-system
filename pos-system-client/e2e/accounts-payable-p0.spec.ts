@@ -48,7 +48,7 @@ test('P0 — el propietario descarga sus cuentas por pagar en Excel', async ({ p
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);
 
-  await page.getByRole('link', { name: 'Cuentas por pagar' }).click();
+  await page.getByRole('link', { name: 'Cuentas por pagar', exact: true }).click();
   await expect(page.getByTestId('payable-supplier')).toHaveCount(2);
 
   const download = page.waitForEvent('download');
@@ -80,7 +80,7 @@ test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago 
   if (!business) throw new Error('falta el negocio de la prueba');
   await loginUI(page, business.owner);
 
-  await page.getByRole('link', { name: 'Cuentas por pagar' }).click();
+  await page.getByRole('link', { name: 'Cuentas por pagar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cuentas por pagar' })).toBeVisible();
   await expect.poll(async () => pesos(await page.getByTestId('payable-total').textContent())).toBe('$ 1.900.000');
   expect(pesos(await page.getByTestId('payable-overdue').textContent())).toBe('$ 1.000.000');
@@ -114,7 +114,7 @@ test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago 
   await expect(page.getByText(/Pago registrado: 2 pagos, uno en cada compra\. Saldo: \$\s300\.000\./)).toBeVisible();
   await expect(page.getByTestId('supplier-payment-line').filter({ hasText: '(repartido)' })).toHaveCount(2);
 
-  await page.getByRole('link', { name: 'Cuentas por pagar' }).first().click();
+  await page.getByRole('link', { name: 'Cuentas por pagar', exact: true }).first().click();
   await expect.poll(async () => pesos(await page.getByTestId('payable-total').textContent())).toBe('$ 700.000');
   expect(pesos(await page.getByTestId('payable-overdue').textContent())).toBe('$ 0');
   expect(await db.supplierPayment.count({ where: { organizationId: business.organizationId, isDeleted: false } })).toBe(2);
@@ -122,7 +122,7 @@ test('P0 — el propietario ve lo que debe, abre un proveedor y reparte un pago 
 
 test('P0 — el administrador no ve la entrada y la pantalla lo devuelve al panel', async ({ page }) => {
   await loginUI(page, ADMIN);
-  await expect(page.getByRole('link', { name: 'Cuentas por pagar' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Cuentas por pagar', exact: true })).toHaveCount(0);
   await expect(page.getByTestId('dashboard-accounts-payable')).toHaveCount(0);
 
   await page.goto('/dashboard/accounts-payable');
