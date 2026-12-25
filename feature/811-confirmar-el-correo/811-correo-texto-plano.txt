@@ -1,0 +1,11 @@
+Asunto: Confirme su correo para el aviso de vencimientos de Comercializadora Andrés
+
+Confirme su correo
+
+POS Ágil le enviará a este correo el aviso de vencimientos de Comercializadora Andrés: lo que debe a sus proveedores. Antes de enviarle cifras del negocio, confirme que este correo es suyo.
+
+Confirmar mi correo: https://pos.posagil.com/confirmar-correo?token=***
+
+El enlace dura 7 días. Puede seguir entrando a POS aunque no lo confirme.
+
+¿No tiene cuenta en POS Ágil? Ignore este correo: no le enviaremos nada más.
