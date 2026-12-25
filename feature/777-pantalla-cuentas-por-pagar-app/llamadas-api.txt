@@ -1,0 +1,513 @@
+### Cuentas por pagar: resumen (app: Total, Vencido, Proximos 7 dias)
+GET /api/v1/accounts-payable
+-> 200
+{
+ "total": 4000000,
+ "overdue": 600000,
+ "overdueSuppliers": 1,
+ "suppliers": 2,
+ "upcoming": {
+  "from": "2026-12-24",
+  "to": "2026-12-31",
+  "amount": 600000
+ }
+}
+
+### Cuentas por pagar: proveedores con saldo
+GET /api/v1/accounts-payable/suppliers?limit=20
+-> 200
+{
+ "data": [
+  {
+   "supplier": {
+    "id": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+    "name": "Distribuidora La Sabana (prueba)",
+    "taxId": null,
+    "isActive": true
+   },
+   "balance": 3850000,
+   "overdue": 600000,
+   "next": {
+    "dueDate": "2026-12-26",
+    "amount": 600000
+   }
+  },
+  {
+   "supplier": {
+    "id": "01a2aaaa-b120-7c27-a95e-5f1bbcea67cf",
+    "name": "Distribuidora La Sabana (prueba)",
+    "taxId": "900111222-3",
+    "isActive": true
+   },
+   "balance": 150000,
+   "overdue": 0,
+   "next": null
+  }
+ ],
+ "pageInfo": {
+  "nextCursor": null
+ }
+}
+
+### Ficha del proveedor
+GET /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/accounts-payable
+-> 200
+{
+ "supplier": {
+  "id": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+  "name": "Distribuidora La Sabana (prueba)",
+  "contactName": null,
+  "taxId": null,
+  "isActive": true
+ },
+ "balance": 3850000,
+ "overdue": 600000,
+ "next": {
+  "dueDate": "2026-12-26",
+  "amount": 600000
+ },
+ "debts": [
+  {
+   "id": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "stillOwed": false,
+   "notes": null,
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.491Z",
+   "total": 3400000,
+   "paid": 0,
+   "discounted": 0,
+   "balance": 3400000,
+   "overdue": 600000,
+   "plan": {
+    "frequency": "WEEKLY",
+    "installmentAmount": 600000,
+    "firstDate": "2026-12-19"
+   },
+   "nextInstallment": {
+    "dueDate": "2026-12-26",
+    "amount": 600000
+   }
+  },
+  {
+   "id": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "purchaseNumber": "COMP-20261224-0004",
+   "kind": "PURCHASE",
+   "stillOwed": false,
+   "notes": null,
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.587Z",
+   "total": 450000,
+   "paid": 0,
+   "discounted": 0,
+   "balance": 450000,
+   "overdue": 0,
+   "plan": null,
+   "nextInstallment": null
+  }
+ ],
+ "others": [],
+ "payments": [],
+ "discounts": []
+}
+
+### Asi se reparte: vista previa de $ 3.000.000
+GET /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payment-allocation?amount=3000000&paymentDate=2026-12-24
+-> 200
+{
+ "supplierId": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+ "amount": 3000000,
+ "paymentDate": "2026-12-24",
+ "balance": 3850000,
+ "lines": [
+  {
+   "purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "amount": 3000000,
+   "remaining": 400000,
+   "plan": true,
+   "installmentsPending": 6,
+   "installmentsPaid": 0,
+   "installmentsCovered": 5,
+   "installmentsLeft": 1,
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.491Z"
+  }
+ ]
+}
+
+### Mientras tanto, otro pago de $ 600.000 a la compra C (la ve otra caja)
+POST /api/v1/purchases/01a2aaaa-e244-7ae2-bfb9-beecb02b04b0/payments
+Idempotency-Key: e7c6e899...
+body: {"amount": 600000, "paymentDate": "2026-12-24", "paymentMethodId": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9"}
+-> 201
+{
+ "payment": {
+  "id": "01a2aaaa-e3b1-7b64-a620-35a102e25b71",
+  "paymentDate": "2026-12-24",
+  "amount": 600000,
+  "paymentMethod": {
+   "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+   "name": "Transferencia",
+   "type": "TRANSFER"
+  },
+  "notes": null,
+  "createdBy": {
+   "id": "01a2aaa9-0bbc-7d52-b8fc-677436637871",
+   "name": "Olga Propietaria"
+  },
+  "createdAt": "2026-12-25T00:47:35.857Z"
+ },
+ "purchase": {
+  "id": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+  "purchaseNumber": "COMP-20261224-0003",
+  "status": "RECEIVED",
+  "kind": "PURCHASE",
+  "stillOwed": false,
+  "balanceDate": null,
+  "total": 3400000,
+  "purchaseDate": "2026-12-25T00:47:35.491Z",
+  "receivedDate": "2026-12-25T00:47:35.538Z",
+  "notes": null,
+  "supplier": {
+   "id": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+   "name": "Distribuidora La Sabana (prueba)",
+   "contactName": null,
+   "taxId": null,
+   "email": null
+  },
+  "items": [
+   {
+    "id": "01a2aaaa-e245-731c-9bdd-b012dd35459e",
+    "productId": "01a2aaa9-0c4e-747b-b443-5da0fbd6cc6d",
+    "productName": "Producto A",
+    "quantity": 10,
+    "unitCost": 340000,
+    "subtotal": 3400000
+   }
+  ],
+  "paid": 600000,
+  "discounted": 0,
+  "balance": 2800000,
+  "paymentStatus": "OWING",
+  "overdue": 0,
+  "plan": {
+   "frequency": "WEEKLY",
+   "installmentAmount": 600000,
+   "firstDate": "2026-12-19"
+  },
+  "installments": [
+   {
+    "number": 1,
+    "dueDate": "2026-12-19",
+    "amount": 600000,
+    "pending": 0,
+    "status": "PAID"
+   },
+   {
+    "number": 2,
+    "dueDate": "2026-12-26",
+    "amount": 600000,
+    "pending": 600000,
+    "status": "UPCOMING"
+   },
+   {
+    "number": 3,
+    "dueDate": "2027-01-02",
+    "amount": 600000,
+    "pending": 600000,
+    "status": "UPCOMING"
+   },
+   {
+    "number": 4,
+    "dueDate": "2027-01-09",
+    "amou
+
+### El reparto cambio: 409 y no guarda nada
+POST /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payments
+Idempotency-Key: 98d2dcd7...
+body: {"amount": 3000000, "paymentDate": "2026-12-24", "paymentMethodId": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9", "allocation": [{"purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0", "amount": 3000000}]}
+-> 409
+{
+ "type": "urn:pos-agil:problem:conflict",
+ "title": "Conflicto",
+ "status": 409,
+ "detail": "El reparto cambió: alguien registró otro pago mientras tanto. No se guardó nada: revisa cómo queda y confirma"
+}
+
+### Reparto nuevo (lo que muestra la app para confirmar)
+GET /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payment-allocation?amount=3000000&paymentDate=2026-12-24
+-> 200
+{
+ "supplierId": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+ "amount": 3000000,
+ "paymentDate": "2026-12-24",
+ "balance": 3250000,
+ "lines": [
+  {
+   "purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "amount": 2800000,
+   "remaining": 0,
+   "plan": true,
+   "installmentsPending": 5,
+   "installmentsPaid": 1,
+   "installmentsCovered": 5,
+   "installmentsLeft": 0,
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.491Z"
+  },
+  {
+   "purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "amount": 200000,
+   "remaining": 250000,
+   "plan": false,
+   "installmentsPending": 0,
+   "installmentsPaid": 0,
+   "installmentsCovered": 0,
+   "installmentsLeft": 0,
+   "purchaseNumber": "COMP-20261224-0004",
+   "kind": "PURCHASE",
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.587Z"
+  }
+ ]
+}
+
+### Confirmar pago: otro cuerpo, otra clave
+POST /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payments
+Idempotency-Key: 02cf12c3...
+body: {"amount": 3000000, "paymentDate": "2026-12-24", "paymentMethodId": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9", "allocation": [{"purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0", "amount": 2800000}, {"purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1", "amount": 200000}]}
+-> 201
+{
+ "allocationId": "72f8dcc6-9c2a-4f57-942f-d8788eb94f9c",
+ "supplierId": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+ "amount": 3000000,
+ "balance": 250000,
+ "payments": [
+  {
+   "id": "01a2aaaa-e417-7a66-8d13-7ae77d40d926",
+   "paymentDate": "2026-12-24",
+   "amount": 2800000,
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia",
+    "type": "TRANSFER"
+   },
+   "notes": null,
+   "createdBy": {
+    "id": "01a2aaa9-0bbc-7d52-b8fc-677436637871",
+    "name": "Olga Propietaria"
+   },
+   "createdAt": "2026-12-25T00:47:35.959Z",
+   "purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "balanceDate": null
+  },
+  {
+   "id": "01a2aaaa-e41d-74bc-9464-ed09d713f218",
+   "paymentDate": "2026-12-24",
+   "amount": 200000,
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia",
+    "type": "TRANSFER"
+   },
+   "notes": null,
+   "createdBy": {
+    "id": "01a2aaa9-0bbc-7d52-b8fc-677436637871",
+    "name": "Olga Propietaria"
+   },
+   "createdAt": "2026-12-25T00:47:35.964Z",
+   "purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "purchaseNumber": "COMP-20261224-0004",
+   "kind": "PURCHASE",
+   "balanceDate": null
+  }
+ ]
+}
+
+### Mismo envio con la misma clave: no paga dos veces
+POST /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payments
+Idempotency-Key: 02cf12c3...
+body: {"amount": 3000000, "paymentDate": "2026-12-24", "paymentMethodId": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9", "allocation": [{"purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0", "amount": 2800000}, {"purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1", "amount": 200000}]}
+-> 201
+{
+ "amount": 3000000,
+ "balance": 250000,
+ "payments": [
+  {
+   "id": "01a2aaaa-e417-7a66-8d13-7ae77d40d926",
+   "kind": "PURCHASE",
+   "notes": null,
+   "amount": 2800000,
+   "createdAt": "2026-12-25T00:47:35.959Z",
+   "createdBy": {
+    "id": "01a2aaa9-0bbc-7d52-b8fc-677436637871",
+    "name": "Olga Propietaria"
+   },
+   "purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "balanceDate": null,
+   "paymentDate": "2026-12-24",
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia",
+    "type": "TRANSFER"
+   },
+   "purchaseNumber": "COMP-20261224-0003"
+  },
+  {
+   "id": "01a2aaaa-e41d-74bc-9464-ed09d713f218",
+   "kind": "PURCHASE",
+   "notes": null,
+   "amount": 200000,
+   "createdAt": "2026-12-25T00:47:35.964Z",
+   "createdBy": {
+    "id": "01a2aaa9-0bbc-7d52-b8fc-677436637871",
+    "name": "Olga Propietaria"
+   },
+   "purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "balanceDate": null,
+   "paymentDate": "2026-12-24",
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia",
+    "type": "TRANSFER"
+   },
+   "purchaseNumber": "COMP-20261224-0004"
+  }
+ ],
+ "supplierId": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+ "allocationId": "72f8dcc6-9c2a-4f57-942f-d8788eb94f9c"
+}
+
+### Pago mayor que el saldo (vista previa): 422
+GET /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payment-allocation?amount=99000000&paymentDate=2026-12-24
+-> 422
+{
+ "type": "urn:pos-agil:problem:validation",
+ "title": "Datos inválidos",
+ "status": 422,
+ "detail": "El pago supera el saldo con el proveedor: $ 250.000"
+}
+
+### Ficha despues del pago
+GET /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/accounts-payable
+-> 200
+{
+ "supplier": {
+  "id": "01a2aaaa-e21e-718a-9b8e-f6a74f2359bc",
+  "name": "Distribuidora La Sabana (prueba)",
+  "contactName": null,
+  "taxId": null,
+  "isActive": true
+ },
+ "balance": 250000,
+ "overdue": 0,
+ "next": null,
+ "debts": [
+  {
+   "id": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "purchaseNumber": "COMP-20261224-0004",
+   "kind": "PURCHASE",
+   "stillOwed": false,
+   "notes": null,
+   "balanceDate": null,
+   "purchaseDate": "2026-12-25T00:47:35.587Z",
+   "total": 450000,
+   "paid": 200000,
+   "discounted": 0,
+   "balance": 250000,
+   "overdue": 0,
+   "plan": null,
+   "nextInstallment": null
+  }
+ ],
+ "others": [
+  {
+   "id": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "stillOwed": false,
+   "notes": null,
+   "balanceDate": null,
+   "status": "RECEIVED",
+   "paymentStatus": "PAID",
+   "purchaseDate": "2026-12-25T00:47:35.491Z",
+   "total": 3400000,
+   "paid": 3400000
+  }
+ ],
+ "payments": [
+  {
+   "id": "01a2aaaa-e41d-74bc-9464-ed09d713f218",
+   "purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1",
+   "purchaseNumber": "COMP-20261224-0004",
+   "kind": "PURCHASE",
+   "balanceDate": null,
+   "advance": false,
+   "split": true,
+   "paymentDate": "2026-12-24",
+   "amount": 200000,
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia"
+   },
+   "notes": null
+  },
+  {
+   "id": "01a2aaaa-e417-7a66-8d13-7ae77d40d926",
+   "purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0",
+   "purchaseNumber": "COMP-20261224-0003",
+   "kind": "PURCHASE",
+   "balanceDate": null,
+   "advance": false,
+   "split": true,
+   "paymentDate": "2026-12-24",
+   "amount": 2800000,
+   "paymentMethod": {
+    "id": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9",
+    "name": "Transferencia"
+   },
+   "
+
+### Excel del servidor
+GET /api/v1/accounts-payable/export
+-> 200
+<6931 bytes application/vnd.openxmlformats-officedocument.spreadsheetml.sheet>
+
+### Administrador: resumen
+GET /api/v1/accounts-payable
+-> 403
+{
+ "type": "urn:pos-agil:problem:forbidden",
+ "title": "Acción no autorizada",
+ "status": 403,
+ "detail": "Acción no autorizada"
+}
+
+### Administrador: Excel
+GET /api/v1/accounts-payable/export
+-> 403
+{
+ "type": "urn:pos-agil:problem:forbidden",
+ "title": "Acción no autorizada",
+ "status": 403,
+ "detail": "Acción no autorizada"
+}
+
+### Administrador: pago repartido
+POST /api/v1/suppliers/01a2aaaa-e21e-718a-9b8e-f6a74f2359bc/payments
+Idempotency-Key: ac151694...
+body: {"amount": 3000000, "paymentDate": "2026-12-24", "paymentMethodId": "01a2aaa9-0c06-77d9-99b3-ce4357ce7cd9", "allocation": [{"purchaseId": "01a2aaaa-e244-7ae2-bfb9-beecb02b04b0", "amount": 2800000}, {"purchaseId": "01a2aaaa-e2a4-7147-a4ae-941059c2f0e1", "amount": 200000}]}
+-> 403
+{
+ "type": "urn:pos-agil:problem:forbidden",
+ "title": "Acción no autorizada",
+ "status": 403,
+ "detail": "Acción no autorizada"
+}
