@@ -33,9 +33,9 @@ Claude le abre una página de POS Ágil. Si no se abre sola, oprima **Connect**.
 
 ## Consultar u Operar
 
-**Consultar:** Claude solo mira. Le responde sobre productos y stock, clientes y lo que le deben, las ventas de hoy, las alertas de stock, los turnos y las ventas por aprobar. Si usted es propietario, también le resume las ventas de cualquier periodo y le dice qué compras tiene por recibir. No puede registrar nada.
+**Consultar:** Claude solo mira. Le responde sobre productos y stock, clientes y lo que le deben, las ventas de hoy, las alertas de stock, los turnos y las ventas por aprobar. Si usted es propietario, también le resume las ventas de cualquier periodo le dice qué compras tiene por recibir y cuánto les debe a sus proveedores, qué está vencido y qué vence en los próximos 7 días. No puede registrar nada.
 
-**Operar:** además de consultar, Claude puede registrar ventas, abonos, la apertura de su turno e ingresos y retiros de caja. Si usted es propietario, también puede aprobar o rechazar ventas sin stock y recibir compras pendientes.
+**Operar:** además de consultar, Claude puede registrar ventas, abonos, la apertura de su turno e ingresos y retiros de caja. Si usted es propietario, también puede aprobar o rechazar ventas sin stock y recibir compras pendientes (antes de recibir, le dice cuánto va a quedar debiendo, ya descontados los anticipos; los pagos a proveedores se anotan en POS, no con Claude).
 
 Con cualquiera de los dos, Claude puede lo mismo que usted y nada más. Si usted es administrador, solo ve y opera su tienda, y no ve los costos, el resumen de ventas ni las compras. Con ningún permiso puede anular ventas ni cerrar turnos: eso se hace en la web o en la app.
 
@@ -61,6 +61,8 @@ Si usted es propietario, además:
 - ¿Quién vendió más la semana pasada?
 - ¿Cuánto me entró en efectivo y cuánto por transferencia en noviembre?
 - ¿Qué compras tengo pendientes por recibir?
+- ¿Cuánto les debo a mis proveedores y qué tengo vencido?
+- ¿Cuánto le debo a Distribuidora La Sabana?
 
 Cosas que puede pedir con el permiso Operar:
 
