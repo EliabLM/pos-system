@@ -149,7 +149,7 @@ _Evitar_: margen negativo, pérdida (a secas)
 
 **Cuentas por pagar**:
 Lo que el negocio les debe a sus proveedores por mercancía: la suma de los saldos por pagar de sus compras recibidas y de sus saldos iniciales. Solo las ve y las maneja el propietario. El asistente las consulta (`cuentas_por_pagar`, con las mismas cifras de la pantalla) pero no registra pagos.
-_Evitar_: deudas (son los préstamos del negocio), cartera
+_Evitar_: deudas, préstamos (es la plata prestada al negocio), cartera
 
 **Vencido y próximos 7 días**:
 En Cuentas por pagar, lo **vencido** es la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia; lo de **próximos 7 días**, lo que falta de las cuotas con vencimiento desde hoy hasta siete días después, ambos incluidos, sin lo vencido. Ninguna de las dos cifras incluye compras pendientes ni «Sin datos de pago». El Excel de Cuentas por pagar trae una fila por compra recibida o saldo inicial con saldo y una fila Total con las mismas cifras de la pantalla.
@@ -205,16 +205,54 @@ Plata que el negocio paga por operar y que no es mercancía para vender: arriend
 _Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
 
 **Gastos de operación**:
-En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
+En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos y los intereses y otros cobros de los préstamos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
 _Evitar_: gastos operativos
 
 **Entradas y salidas de dinero**:
-Reporte del propietario con todo el dinero que entró y salió del negocio en un periodo, por cualquier medio de pago. Las entradas son los cobros; las salidas, los gastos y los pagos a proveedores, cada uno en su fecha y en su línea. No es el arqueo de una caja: los retiros, los ingresos y las devoluciones no cuentan.
+Reporte del propietario con todo el dinero que entró y salió del negocio en un periodo, por cualquier medio de pago. Las entradas son los cobros y los préstamos recibidos; las salidas, los gastos, los pagos a proveedores y los pagos de préstamos, cada uno en su fecha y en su línea. No es el arqueo de una caja: los retiros, los ingresos y las devoluciones no cuentan.
 _Evitar_: flujo de caja (nombre anterior del reporte), egresos
 
 **Categoría de gasto**:
 Grupo con que el propietario ordena sus gastos (Arriendo, Servicios públicos, Nómina…). Es de la organización y su nombre es único en ella, sin distinguir mayúsculas. Cada negocio empieza con una lista inicial que el propietario edita: agrega, renombra (el nombre nuevo sale también en los gastos viejos), desactiva y activa. Una desactivada no se escoge al registrar, y sus gastos la conservan y siguen en la lista, el filtro y los reportes. Solo se borra la que no tiene gastos.
 _Evitar_: categoría (a secas, que es de productos), rubro, concepto
+
+### Préstamos
+
+**Préstamo**:
+Plata que un banco, un familiar u otra persona le presta al negocio y que hay que devolver. Es de todo el negocio, lo maneja solo el propietario y no pasa por la caja ni por un turno. Está pagado cuando su capital pendiente llega a cero. No tiene entrada de dinero si el negocio ya lo debía antes de usar POS o si la plata no pasó por él.
+_Evitar_: deuda, crédito (es una venta), aporte (no se devuelve)
+
+**Prestamista**:
+Quien le presta la plata al negocio.
+_Evitar_: acreedor, proveedor
+
+**Capital pendiente**:
+Lo que falta por devolver de lo prestado, sin intereses: el capital menos la parte de capital de los pagos, los abonos a capital y las rebajas.
+_Evitar_: saldo por pagar (es de una compra), deuda
+
+**Intereses y otros cobros**:
+La parte de un pago de préstamo que no baja el capital: intereses, seguros, mora o lo descontado al desembolsar. Es lo único de un préstamo que resta en Pérdidas y ganancias.
+_Evitar_: gasto, costo financiero
+
+**Pago de préstamo**:
+Plata que el propietario entrega al prestamista por una o varias cuotas, o por una parte. Cubre primero la cuota más vieja y dice cuánto fue de capital y cuánto de intereses y otros cobros.
+_Evitar_: abono (a secas, que es de un cliente), pago a proveedor
+
+**Abono a capital**:
+Pago extra que baja el capital pendiente sin cubrir ninguna cuota. Si el préstamo tiene plan, se define uno nuevo.
+_Evitar_: adelanto, pago de cuota
+
+**Plan de cuotas**:
+Acuerdo para devolver un préstamo. Es de **cuotas iguales**, cada una con capital e intereses, o de **solo intereses**, con el capital completo al final. La cuota es diaria (todos los días, con domingos y festivos), semanal, quincenal o mensual. Es opcional: sin plan, el préstamo nunca está vencido.
+_Evitar_: plan de pagos (es de una compra), amortización
+
+**Rebaja del prestamista**:
+Parte del capital que el prestamista perdona. Baja el capital pendiente, pero no es un pago ni una ganancia.
+_Evitar_: descuento, condonación
+
+**Soporte de pago**:
+Foto que prueba un pago a proveedor o de un préstamo: el recibo firmado o la captura de la transferencia. Un préstamo también lleva los suyos, como el pagaré. Son hasta 3, opcionales, y solo los ve el propietario.
+_Evitar_: comprobante, adjunto, evidencia
 
 ### Bitácora
 
