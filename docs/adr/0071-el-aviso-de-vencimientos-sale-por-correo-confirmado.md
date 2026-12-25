@@ -1,0 +1,33 @@
+# El Aviso de vencimientos sale por correo confirmado, desde la API
+
+> **Fecha:** 2026-12-25 · **Estado:** Propuesta (spec #808).
+> **Aplica a:** cuentas por pagar, la preferencia de avisos de "Mi perfil", la confirmación del correo y la tarea diaria de la API.
+
+POS solo mostraba lo vencido dentro de sus pantallas: quien no entraba no se enteraba. Hasta ahora no enviaba correos, no comprobaba el correo de nadie y no tenía tareas programadas. En el grill del 25-dic con Eliab se decidió cómo avisar.
+
+## Decisión
+
+- **Un correo por propietario, negocio y día, a las 7:00 a. m. de Colombia.** Sale si una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae siempre todo lo vencido y lo de los próximos 7 días, con las cifras de Cuentas por pagar ([0015](./0015-una-cifra-se-calcula-en-un-solo-lugar.md)).
+- **Ninguna cifra sale a un correo sin confirmar.** El registro acepta cualquier correo, también uno ajeno o mal escrito. La confirmación se pide cuando toca el primer aviso y no cambia quién puede entrar.
+- **Viene encendido y cada propietario apaga el suyo**, en "Mi perfil" o desde el correo. El enlace del correo no apaga al abrirse: pide pulsar un botón, porque algunos antivirus abren los enlaces.
+- **La tarea corre dentro de la API, y la base decide quién envía.** Cada aviso tiene una fila única que se reserva antes de enviar, y Resend recibe una clave de idempotencia tomada de ella. Así un reinicio o dos copias de la API no lo mandan dos veces. Reintenta hasta las 12:00 m.; después, ese día se salta.
+- **La tarea no tiene actor.** Recorre los negocios de uno en uno y lee cada uno con su propio aislamiento ([0016](./0016-el-actor-abre-el-aislamiento.md)).
+- **Resend, con una llave propia de POS** y un tope de 80 correos al día. El plan gratis permite 100 al día para toda la cuenta, que se comparte con Alfolí. Sin llave no se envía nada.
+- **Un rebote permanente o una queja frena los envíos** a esa dirección hasta que se confirme otra vez.
+
+## Opciones consideradas
+
+- **Notificaciones al celular:** aplazadas (#807). Necesitan Firebase y no llegan a quien solo usa la web.
+- **Enviar sin confirmar el correo, con un enlace para apagarlo:** descartada. Las cifras de un negocio podrían llegarle a un extraño, y los rebotes afectarían también los correos de Alfolí.
+- **Avisar todos los días mientras haya algo vencido:** descartada. Un correo diario igual se deja de leer o termina en spam.
+- **Un correo por cuota:** descartada. Quien debe a cinco proveedores recibiría cinco.
+- **Una tarea programada en Coolify:** descartada. La hora quedaría fuera del repo y de las pruebas, y la fila única haría falta igual.
+- **Una cola de trabajos (BullMQ con Redis):** descartada. Agrega un servicio para un envío al día.
+
+## Consecuencias
+
+- Quien nunca confirma su correo no recibe avisos. El Panel y el Inicio de la app se lo recuerdan.
+- Quien escribió mal su correo no puede corregirlo hasta que exista #805.
+- Si la API pasa toda la mañana caída, el aviso de ese día no sale. Lo vencido vuelve a salir el lunes.
+- Con más de 80 correos en un día, el resto no sale. Pasar al plan pago lo decide Eliab.
+- Otros avisos (#806) pueden usar el mismo envío.
