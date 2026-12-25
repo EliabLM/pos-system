@@ -306,6 +306,27 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       expect(mail.to(tenant.owner.email)).toHaveLength(3);
     });
 
+    it('cada organización confirma lo suyo: confirmar en una no cambia nada en la otra', async () => {
+      const mine = await fixtures.createTenant('confirmar-aislado');
+      const theirs = await fixtures.createTenant('confirmar-aislado-otro');
+      await debt(mine, reference.plan, reference.total);
+      await debt(theirs, reference.plan, reference.total);
+      const sender = new FakeSender();
+      await run(sender, at('2027-01-01'));
+
+      expect((await verifyEmail(tokenIn(sender.to(mine.owner.email)[0]!.text))).status).toBe(200);
+      expect((await status(mine.owner)).body).toMatchObject({ email: mine.owner.email, verified: true });
+      expect((await status(theirs.owner)).body).toEqual({ email: theirs.owner.email, verified: false, sent: true, available: true, needsConfirmation: true });
+      expect(await db.auditLog.count({ where: { organizationId: theirs.organization.id, action: 'EMAIL_VERIFIED' } })).toBe(0);
+
+      await run(sender, at('2027-01-04'));
+      expect(sender.to(mine.owner.email).map((message) => message.subject)).not.toContain(
+        `Confirme su correo para el aviso de vencimientos de ${theirs.organization.name}`,
+      );
+      expect((await deliveriesOf(theirs)).map((row) => row.kind)).toEqual(['EMAIL_CONFIRMATION']);
+      expect((await deliveriesOf(mine)).map((row) => row.kind)).toEqual(['EMAIL_CONFIRMATION', 'DUE_NOTICE']);
+    });
+
     it('es solo del propietario: el administrador recibe 403', async () => {
       const tenant = await fixtures.createTenant('confirmar-admin');
       const cookie = await signIn(app, tenant.admin.email);
