@@ -1,0 +1,31 @@
+POST /api/auth/sign-in/email {email: propietario@pos.test, password: ***}
+  -> sesión iniciada
+GET /api/v1/suppliers?limit=1
+  -> 200 [{"id":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc"}]
+POST /api/v1/opening-balances {"supplierId":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc","amount":450000,"date":"2026-11-30","notes":"Factura de noviembre, antes de POS","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}} [Idempotency-Key: mismo]
+  -> 201 {"id":"01a2ab1a-3c04-7a6c-8605-7ba3c1f00886","purchaseNumber":"SALDO-20261224-0001","kind":"OPENING_BALANCE","stillOwed":false,"balanceDate":"2026-11-30","total":450000,"paid":0,"balance":450000,"paymentStatus":"OWING","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}}
+POST /api/v1/opening-balances {"supplierId":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc","amount":450000,"date":"2026-11-30","notes":"Factura de noviembre, antes de POS","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}} [Idempotency-Key: mismo]
+  -> 201 {"id":"01a2ab1a-3c04-7a6c-8605-7ba3c1f00886","purchaseNumber":"SALDO-20261224-0001","kind":"OPENING_BALANCE","stillOwed":false,"balanceDate":"2026-11-30","total":450000,"paid":0,"balance":450000,"paymentStatus":"OWING","plan":{"firstDate":"2026-12-07","frequency":"WEEKLY","installmentAmount":150000}}
+  (misma clave, mismo cuerpo: mismo id = true)
+GET /api/v1/purchases?kind=OPENING_BALANCE&supplierId=01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc
+  -> 200 [{"id":"01a2ab1a-3c04-7a6c-8605-7ba3c1f00886","purchaseNumber":"SALDO-20261224-0001","kind":"OPENING_BALANCE","stillOwed":false,"balanceDate":"2026-11-30","total":450000,"paid":0,"balance":450000,"paymentStatus":"OWING"}]
+POST /api/v1/opening-balances {"supplierId":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc","amount":0,"date":"2999-01-01","notes":"Factura de noviembre, antes de POS","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}} [Idempotency-Key: mismo]
+  -> 422 {"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"Revisa los campos indicados","errors":[{"field":"amount","message":"El monto debe ser mayor a 0"}]}
+GET /api/v1/payment-methods?limit=1
+  -> 200 [{"id":"01a2ab18-d762-76ac-a9c6-c7623704e6fc"}]
+POST /api/v1/purchases/01a2ab1a-3c04-7a6c-8605-7ba3c1f00886/payments {"amount":100000,"paymentDate":"2026-12-01","paymentMethodId":"01a2ab18-d762-76ac-a9c6-c7623704e6fc"} [Idempotency-Key: mismo]
+  -> 201 {"payment":{"id":"01a2ab1a-3ea0-7e23-b2c7-25bc00efa17c","paymentDate":"2026-12-01","amount":100000,"paymentMethod":{"id":"01a2ab18-d762-76ac-a9c6-c7623704e6fc","name":"Efectivo","type":"CASH"},"notes":null,"createdBy":{"id":"01a2ab18-d72b-7307-be9e-a41117b8fca2","name":"Olga Propietaria"},"createdAt":"2026-12-25T02:49:13.629Z"},"purchase":{"id":"01a2ab1a-3c04-7a6c-8605-7ba3c1f00886","purchaseNumber":"SALDO-20261224-0001","status":"RECEIVED","kind":"OPENING_BALANCE","stillOwed":false,"balanceDate":"2026-11-30","total":450000,"purchaseDate":"2026-11-30T05:00:00.000Z","receivedDate":"2026-11-30T05:00:00.000Z","notes":"Factura de noviembre, antes de POS","supplier":{"id":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[],"paid":100000,"discounted":0,"balance":350000,"paymentStatus":"OWING","overdue":350000,"plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"},"installments":[{"number":1,"dueDate":"2026-12-07","amount":150000,"pending":150000,"status":"OVERDUE"},{"number":2,"dueDate":"2026-12-14","amount":150000,"pending":150000,"status":"OVERDUE"},{"number":3,"dueDate":"2026-12-21","amount":50000,"pending":50000,"status":"OVERDUE"}],"nextInstallment":null,"payments":[{"id":"01a2ab1a-3ea0-7e23-b2c7-25bc00efa17c","paymentDate":"2026-12-01","amount":100000,"paymentMethod":{"id":"01a2ab18-d762-76ac-a9c6-c7623704e6fc","name":"Efectivo","type":"CASH"},"notes":null,"createdBy":{"id":"01a2ab18-d72b-7307-be9e-a41117b8fca2","name":"Olga Propietaria"},"createdAt":"2026-12-25T02:49:13.629Z"}],"discounts":[],"createdAt":"2026-12-25T02:49:12.944Z","updatedAt":"2026-12-25T02:49:12.901Z"}}
+PATCH /api/v1/opening-balances/01a2ab1a-3c04-7a6c-8605-7ba3c1f00886 {"amount":90000}
+  -> 422 {"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"El saldo inicial no puede quedar por debajo de lo ya pagado: $ 100.000"}
+DELETE /api/v1/opening-balances/01a2ab1a-3c04-7a6c-8605-7ba3c1f00886
+  -> 409 {"type":"urn:pos-agil:problem:conflict","title":"Conflicto","status":409,"detail":"El saldo inicial tiene pagos registrados. Para borrarlo, primero borra sus pagos"}
+PATCH /api/v1/opening-balances/01a2ab1a-3c04-7a6c-8605-7ba3c1f00886 {"amount":400000}
+  -> 200 {"id":"01a2ab1a-3c04-7a6c-8605-7ba3c1f00886","purchaseNumber":"SALDO-20261224-0001","kind":"OPENING_BALANCE","stillOwed":false,"balanceDate":"2026-11-30","total":400000,"paid":100000,"balance":300000,"paymentStatus":"OWING","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}}
+GET /api/v1/purchases?status=RECEIVED&paymentStatus=NO_PAYMENT_DATA&limit=1
+  -> 200 []
+(sin compras Sin datos de pago en la semilla)
+POST sign-in administrador@pos.test -> sesión iniciada
+POST /api/v1/opening-balances {"supplierId":"01a2ab18-d769-73e6-9a6a-3aa6d6df3fcc","amount":450000,"date":"2026-11-30","notes":"Factura de noviembre, antes de POS","plan":{"frequency":"WEEKLY","installmentAmount":150000,"firstDate":"2026-12-07"}} [Idempotency-Key: mismo]
+  -> 403 {"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+POST /api/v1/purchases/01a2ab1a-3c04-7a6c-8605-7ba3c1f00886/still-owed
+  -> 403 {"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
