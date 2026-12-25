@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import { SESSION_COOKIE_PREFIX } from '@pos/core/session-cookie';
 
-const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/api/v1/', '/invitacion/', '/api/health', '/api/ready'];
+const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/api/auth/', '/api/v1/', '/invitacion/', '/confirmar-correo', '/api/health', '/api/ready'];
 
 const isPublicRoute = (pathname: string) => PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
 

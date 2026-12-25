@@ -10,6 +10,7 @@ const ALLOWED = {
   'core/adapters/auth/actor.ts': 'resuelve la organización del actor',
   'core/adapters/auth/auth.ts': 'login, sesiones e invitaciones corren antes de conocer la organización',
   'core/adapters/auth/assistant-connections.ts': 'asistentes conectados (#336): las conexiones propias, de todas las organizaciones de la persona',
+  'core/adapters/auth/email-confirmation.ts': 'confirmar el correo (#811): el enlace se abre sin sesión y la cuenta y su enlace (users, verifications) son de Better Auth, sin organización',
   'core/adapters/auth/assistant.ts': 'conectar un asistente (#332): las organizaciones de la persona y el asistente antes de elegir organización',
   'core/adapters/prisma/invitations.ts': 'enlace público de invitación (#676): se abre sin sesión, por su id secreto',
   'core/adapters/prisma/organizations.ts': 'alta de la organización (#357): aún no existe y el NIT es global',

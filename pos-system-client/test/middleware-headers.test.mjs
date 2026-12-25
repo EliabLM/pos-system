@@ -76,3 +76,8 @@ test('middleware: el enlace de invitación (#20) se abre sin sesión; la página
   const res = await middleware(request('/invitacion/00000000-0000-4000-8000-000000000001'));
   assert.equal(res.kind, 'next');
 });
+
+test('middleware: el enlace para confirmar el correo (#811) se abre sin sesión', async () => {
+  const res = await middleware(request('/confirmar-correo?token=abc.def.ghi'));
+  assert.equal(res.kind, 'next');
+});
