@@ -155,7 +155,7 @@ describe('Interruptor del aviso de vencimientos en Mi perfil', () => {
       await db.membership.updateMany({ where: { organizationId: tenant.organization.id, role: 'OWNER' }, data: { dueNoticeEnabled: true } });
       await run(sender, at('2027-01-05'));
       expect(sender.to(confirmed.email).map((message) => message.subject)).toEqual([
-        `${tenant.organization.name}: 2 cuotas por pagar a proveedores`,
+        `${tenant.organization.name}: 1 cuota vencida y 1 por vencer`,
       ]);
       expect(sender.to(unconfirmed.email).map((message) => message.subject)).toEqual([
         `Confirme su correo para el aviso de vencimientos de ${tenant.organization.name}`,

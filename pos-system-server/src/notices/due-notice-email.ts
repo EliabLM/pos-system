@@ -4,9 +4,9 @@ export const ACCOUNTS_PAYABLE_PATH = '/dashboard/accounts-payable';
 
 export interface DueNoticeEmailInput {
   organizationName: string;
-  recipientName: string;
   notice: DueNotice;
   webUrl: string;
+  unsubscribeLink: string;
 }
 
 export interface RenderedEmail {
@@ -15,96 +15,185 @@ export interface RenderedEmail {
   html: string;
 }
 
-const longDate = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
-const dateOf = (day: string) => longDate.format(new Date(`${day}T00:00:00.000Z`));
+interface Day {
+  weekday: string;
+  day: number;
+  month: string;
+}
+
+function dayOf(value: string): Day {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return { weekday: WEEKDAYS[date.getUTCDay()]!, day: date.getUTCDate(), month: MONTHS[date.getUTCMonth()]! };
+}
+
+const short = (value: string, withWeekday: boolean) => {
+  const { weekday, day, month } = dayOf(value);
+  return `${withWeekday ? `${weekday.slice(0, 3)} ` : ''}${day} ${month.slice(0, 3)}`;
+};
+
+const longDay = (value: string) => {
+  const { weekday, day, month } = dayOf(value);
+  return `${weekday} ${day} de ${month}`;
+};
+
+function windowOf(from: string, to: string): string {
+  const start = dayOf(from);
+  const end = dayOf(to);
+  return start.month === end.month
+    ? `del ${start.day} al ${end.day} de ${end.month}`
+    : `del ${start.day} de ${start.month} al ${end.day} de ${end.month}`;
+}
 
 function pesos(amount: number): string {
   const cents = Math.round(amount * 100) % 100 !== 0;
   const digits = cents ? 2 : 0;
-  return `$${new Intl.NumberFormat('es-CO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)}`;
+  return `$ ${new Intl.NumberFormat('es-CO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)}`;
 }
 
 const installments = (count: number) => `${count} ${count === 1 ? 'cuota' : 'cuotas'}`;
 
-const itemLine = (item: DueNoticeItem, overdue: boolean) =>
-  `${item.supplierName}, ${item.kind === 'OPENING_BALANCE' ? 'saldo inicial' : 'compra'} ${item.purchaseNumber}: falta ${pesos(item.pending)}, ${overdue ? 'venció' : 'vence'} el ${dateOf(item.dueDate)}`;
-
-interface Section {
-  heading: string;
-  empty: string | null;
-  lines: string[];
-  more: string | null;
-}
-
-function sectionOf(title: string, block: DueNoticeBlock, overdue: boolean, empty: string): Section {
-  return {
-    heading: block.count === 0 ? `${title}: $0` : `${title}: ${pesos(block.total)} (${installments(block.count)})`,
-    empty: block.count === 0 ? empty : null,
-    lines: block.items.map((item) => itemLine(item, overdue)),
-    more: block.more > 0 ? `Y ${installments(block.more)} más.` : null,
-  };
-}
-
 export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+interface Row {
+  supplier: string;
+  detail: string;
+  amount: string;
+}
+
+interface Section {
+  title: string;
+  total: string;
+  summary: string;
+  rows: Row[];
+  more: string | null;
+  overdue: boolean;
+}
+
+const detailOf = (item: DueNoticeItem, overdue: boolean) =>
+  `${item.kind === 'OPENING_BALANCE' ? 'Saldo inicial' : 'Compra'} ${item.purchaseNumber} · ${overdue ? 'venció' : 'vence'} el ${short(item.dueDate, !overdue)}`;
+
+const moreOf = (count: number, overdue: boolean) => {
+  if (count === 0) return null;
+  const state = overdue ? 'vencida' : 'por vencer';
+  return count === 1
+    ? `Y 1 cuota más ${state}. Véala en Cuentas por pagar.`
+    : `Y ${count} cuotas más ${overdue ? 'vencidas' : state}. Véalas todas en Cuentas por pagar.`;
+};
+
+function sectionOf(block: DueNoticeBlock, overdue: boolean, window: string): Section {
+  const summary =
+    block.count === 0
+      ? overdue
+        ? 'sin cuotas vencidas'
+        : `sin cuotas por vencer, ${window}`
+      : overdue
+        ? `${installments(block.count)}, primero la más vieja`
+        : `${installments(block.count)}, ${window}`;
+  return {
+    title: overdue ? 'Vencido' : 'Próximos 7 días',
+    total: pesos(block.total),
+    summary,
+    rows: block.items.map((item) => ({ supplier: item.supplierName, detail: detailOf(item, overdue), amount: pesos(item.pending) })),
+    more: moreOf(block.more, overdue),
+    overdue,
+  };
+}
+
+function subjectOf(organizationName: string, notice: DueNotice): string {
+  const { overdue, upcoming } = notice;
+  const parts = [
+    ...(overdue.count > 0 ? [`${installments(overdue.count)} ${overdue.count === 1 ? 'vencida' : 'vencidas'}`] : []),
+    ...(upcoming.count > 0 ? [overdue.count > 0 ? `${upcoming.count} por vencer` : `${installments(upcoming.count)} por vencer`] : []),
+  ];
+  return `${organizationName}: ${parts.join(' y ')}`;
+}
+
 function sectionText(section: Section): string[] {
   return [
-    section.heading,
-    ...(section.empty ? [section.empty] : []),
-    ...section.lines.map((line) => `- ${line}`),
+    `${section.title.toUpperCase()}: ${section.total} (${section.summary})`,
+    ...section.rows.map((row) => `- ${row.supplier} · ${row.detail} · ${row.amount}`),
     ...(section.more ? [section.more] : []),
   ];
 }
 
-function sectionHtml(section: Section): string {
-  const list = section.lines.length
-    ? `<ul style="margin:0 0 8px;padding-left:20px">${section.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
-    : '';
+const RED = '#b91c1c';
+const INK = '#111827';
+const MUTED = '#4b5563';
+const LINE = '#e5e7eb';
+
+function rowHtml(row: Row, overdue: boolean): string {
   return [
-    `<h2 style="font-size:16px;margin:24px 0 8px">${escapeHtml(section.heading)}</h2>`,
-    section.empty ? `<p style="margin:0 0 8px">${escapeHtml(section.empty)}</p>` : '',
-    list,
-    section.more ? `<p style="margin:0 0 8px">${escapeHtml(section.more)}</p>` : '',
+    `<tr><td style="padding:12px 0;border-top:1px solid ${LINE}">`,
+    `<div style="font-size:15px;font-weight:bold;color:${INK}">${escapeHtml(row.supplier)}</div>`,
+    `<div style="font-size:13px;color:${MUTED}">${escapeHtml(row.detail)}</div>`,
+    `</td><td align="right" valign="top" style="padding:12px 0;border-top:1px solid ${LINE};white-space:nowrap;font-size:15px;font-weight:bold;color:${overdue ? RED : INK}">${escapeHtml(row.amount)}</td></tr>`,
   ].join('');
 }
 
-export function renderDueNoticeEmail({ organizationName, recipientName, notice, webUrl }: DueNoticeEmailInput): RenderedEmail {
+function sectionHtml(section: Section): string {
+  const accent = section.overdue ? RED : MUTED;
+  return [
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 28px">',
+    `<tr><td style="padding:0 0 8px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:${accent}">${escapeHtml(section.title)}</div>`,
+    `<div style="font-size:13px;color:${MUTED}">${escapeHtml(section.summary.charAt(0).toUpperCase() + section.summary.slice(1))}</div></td>`,
+    `<td align="right" valign="top" style="padding:0 0 8px;white-space:nowrap;font-size:24px;font-weight:bold;color:${section.overdue ? RED : INK}">${escapeHtml(section.total)}</td></tr>`,
+    ...section.rows.map((row) => rowHtml(row, section.overdue)),
+    section.more
+      ? `<tr><td colspan="2" style="padding:12px 0 0;border-top:1px solid ${LINE};font-size:14px;color:${MUTED}">${escapeHtml(section.more)}</td></tr>`
+      : '',
+    '</table>',
+  ].join('');
+}
+
+export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubscribeLink }: DueNoticeEmailInput): RenderedEmail {
   const link = new URL(ACCOUNTS_PAYABLE_PATH, webUrl).toString();
-  const title = `Aviso de vencimientos de ${organizationName}`;
-  const greeting = `Buenos días, ${recipientName}. Estas son las cuotas que su negocio debe a sus proveedores.`;
-  const footer = `Recibe este correo porque es propietario de ${organizationName} en POS Ágil.`;
-  const sections = [
-    sectionOf('Vencido', notice.overdue, true, 'No tiene cuotas vencidas.'),
-    sectionOf(`Próximos 7 días, hasta el ${dateOf(notice.upcoming.to)}`, notice.upcoming, false, 'No tiene cuotas por vencer en estos días.'),
-  ];
+  const lead = `Buenos días. Esto es lo que ${organizationName} tiene por pagar a sus proveedores hoy, `;
+  const today = `${longDay(notice.day)}.`;
+  const reason = `Le llega este aviso porque es propietario de ${organizationName} en POS Ágil.`;
+  const hours = 'Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.';
+  const window = windowOf(notice.upcoming.from, notice.upcoming.to);
+  const sections = [sectionOf(notice.overdue, true, window), sectionOf(notice.upcoming, false, window)] as const;
 
   const text = [
-    title,
+    `POS Ágil · Aviso de vencimientos · ${organizationName}`,
     '',
-    greeting,
+    `${lead}${today}`,
     '',
-    ...sectionText(sections[0]!),
+    ...sectionText(sections[0]),
     '',
-    ...sectionText(sections[1]!),
+    ...sectionText(sections[1]),
     '',
-    `Ver Cuentas por pagar: ${link}`,
+    `Ver cuentas por pagar: ${link}`,
     '',
-    footer,
+    '--',
+    `${reason} ${hours}`,
+    `Dejar de recibir este aviso: ${unsubscribeLink}`,
   ].join('\n');
 
   const html = [
-    '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>',
-    '<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">',
-    '<div style="max-width:560px;margin:0 auto">',
-    `<h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(title)}</h1>`,
-    `<p style="margin:0 0 8px">${escapeHtml(greeting)}</p>`,
-    ...sections.map(sectionHtml),
-    `<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#1f2937;color:#ffffff;text-decoration:none;border-radius:6px">Ver Cuentas por pagar</a></p>`,
-    `<p style="margin:0;font-size:13px;color:#6b7280">${escapeHtml(footer)}</p>`,
-    '</div></body></html>',
+    '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(`Aviso de vencimientos · ${organizationName}`)}</title></head>`,
+    `<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:${INK}">`,
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(`${lead}${today}`)}</div>`,
+    '<div style="padding:16px">',
+    `<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid ${LINE};border-radius:12px;overflow:hidden">`,
+    '<div style="padding:24px 28px 8px">',
+    '<p style="margin:0 0 20px;font-size:15px;font-weight:bold"><span style="display:inline-block;width:22px;height:22px;margin-right:8px;vertical-align:middle;background:#15803d;border-radius:5px"></span><span style="vertical-align:middle">POS Ágil</span></p>',
+    `<p style="margin:0 0 28px;font-size:17px">${escapeHtml(lead)}<strong>${escapeHtml(today.slice(0, -1))}</strong>.</p>`,
+    sectionHtml(sections[0]),
+    sectionHtml(sections[1]),
+    `<a href="${escapeHtml(link)}" style="display:block;padding:14px 20px;background:#15803d;color:#ffffff;text-align:center;font-weight:bold;text-decoration:none;border-radius:8px">Ver cuentas por pagar</a>`,
+    `<p style="margin:10px 0 24px;text-align:center;font-size:13px;color:${MUTED}">Abre POS en la web. Si hace falta, le pide entrar.</p>`,
+    '</div>',
+    `<div style="padding:16px 28px 20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.5;color:${MUTED}">`,
+    `${escapeHtml(reason)} ${escapeHtml(hours)}<br>`,
+    `<a href="${escapeHtml(unsubscribeLink)}" style="color:${MUTED};text-decoration:underline">Dejar de recibir este aviso</a>`,
+    '</div></div></div></body></html>',
   ].join('');
 
-  return { subject: `${organizationName}: ${installments(notice.installments)} por pagar a proveedores`, text, html };
+  return { subject: subjectOf(organizationName, notice), text, html };
 }

@@ -82,3 +82,9 @@ test('middleware: el enlace para confirmar el correo (#811) se abre sin sesión'
   assert.equal(res.kind, 'next');
   assert.equal(res.headers.get('referrer-policy'), 'no-referrer', 'el enlace no sale en el Referer');
 });
+
+test('middleware: la página para apagar el aviso (#813) se abre sin sesión y no manda el enlace en el Referer', async () => {
+  const res = await middleware(request('/avisos/apagar?token=abc.def.ghi'));
+  assert.equal(res.kind, 'next');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+});

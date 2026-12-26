@@ -14,10 +14,11 @@ import {
 } from '@pos/core/due-notices';
 import { EMAIL_DAILY_LIMIT, releaseEmailSlot, takeEmailSlot } from '@pos/core/email-quota';
 import { emailConfirmationLink, issueEmailConfirmation } from '@pos/core/email-confirmation';
+import { noticeUnsubscribeLinks, noticeUnsubscribeToken } from '@pos/core/notice-unsubscribe';
 import { runAsTenant } from '@pos/core/tenant';
-import { renderDueNoticeEmail, type RenderedEmail } from './due-notice-email.js';
+import { renderDueNoticeEmail } from './due-notice-email.js';
 import { renderEmailConfirmationEmail } from './email-confirmation-email.js';
-import { EmailSendError, type EmailSender } from './email-sender.js';
+import { EmailSendError, type EmailMessage, type EmailSender } from './email-sender.js';
 
 export const DUE_NOTICE_EVERY_MS = 5 * 60 * 1000;
 
@@ -43,12 +44,15 @@ const FAILED_LOG = { DUE_NOTICE: 'aviso de vencimientos no enviado', EMAIL_CONFI
 
 async function emailOf(
   deps: DueNoticeJobDependencies,
+  organizationId: string,
   organizationName: string,
   owner: OwnerNotice,
   claim: NoticeDeliveryClaim,
-): Promise<RenderedEmail> {
+): Promise<Pick<EmailMessage, 'subject' | 'text' | 'html' | 'headers'>> {
   if (owner.kind === 'DUE_NOTICE') {
-    return renderDueNoticeEmail({ organizationName, recipientName: owner.recipient.name, notice: owner.notice, webUrl: deps.webUrl });
+    const links = noticeUnsubscribeLinks(deps.webUrl, noticeUnsubscribeToken(owner.recipient.userId, organizationId));
+    const email = renderDueNoticeEmail({ organizationName, notice: owner.notice, webUrl: deps.webUrl, unsubscribeLink: links.page });
+    return { ...email, headers: { 'List-Unsubscribe': `<${links.oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
   }
   const token = await issueEmailConfirmation(
     { userId: owner.recipient.userId, email: owner.recipient.email, nonce: claim.id },
@@ -89,7 +93,7 @@ async function sendOrganization(
     }
     let providerId: string;
     try {
-      const email = await emailOf(deps, organization.name, owner, claim);
+      const email = await emailOf(deps, organization.id, organization.name, owner, claim);
       ({ id: providerId } = await deps.sender.send({ to: owner.recipient.email, ...email, idempotencyKey: `notice-delivery/${claim.id}` }));
     } catch (error) {
       await releaseEmailSlot(systemDb, slot.day);

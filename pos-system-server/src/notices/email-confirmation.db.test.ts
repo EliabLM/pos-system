@@ -267,11 +267,11 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       for (const day of ['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10']) await run(sender, at(day, '11:00'));
       const notices = sender.to(tenant.owner.email).slice(1);
       expect(notices.map((message) => message.subject)).toEqual([
-        `${tenant.organization.name}: 2 cuotas por pagar a proveedores`,
-        `${tenant.organization.name}: 2 cuotas por pagar a proveedores`,
+        `${tenant.organization.name}: 1 cuota vencida y 1 por vencer`,
+        `${tenant.organization.name}: 1 cuota vencida y 1 por vencer`,
       ]);
-      expect(notices[0]!.text).toContain('Vencido: $600.000 (1 cuota)');
-      expect(notices[0]!.text).toContain('Próximos 7 días, hasta el 14 de enero de 2027: $600.000 (1 cuota)');
+      expect(notices[0]!.text).toContain('VENCIDO: $ 600.000 (1 cuota, primero la más vieja)');
+      expect(notices[0]!.text).toContain('PRÓXIMOS 7 DÍAS: $ 600.000 (1 cuota, del 7 al 14 de enero)');
       expect((await deliveriesOf(tenant)).map((row) => [row.day.toISOString().slice(0, 10), row.kind])).toEqual([
         ['2027-01-01', 'EMAIL_CONFIRMATION'],
         ['2027-01-07', 'DUE_NOTICE'],

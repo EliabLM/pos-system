@@ -4,6 +4,7 @@ export interface EmailMessage {
   html: string;
   text: string;
   idempotencyKey: string;
+  headers?: Record<string, string>;
 }
 
 export interface EmailSender {

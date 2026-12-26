@@ -142,6 +142,24 @@ export interface paths {
         patch: operations["updateNoticePreferences"];
         trace?: never;
     };
+    "/api/v1/notice-unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver de qué negocio es el aviso del enlace para dejar de recibir el correo, sin iniciar sesión: el token firmado es la credencial. No cambia nada. 404, sin decir de quién era, si el token está alterado o ya no sirve */
+        get: operations["previewNoticeUnsubscribe"];
+        put?: never;
+        /** Apagar el aviso de vencimientos de quien firma el token, solo en ese negocio, sin iniciar sesión. El token va en el cuerpo o en la dirección (baja con un clic del correo, RFC 8058: el cuerpo del formulario se ignora). Deja su registro en la Bitácora a nombre del propietario. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si el token está alterado o ya no sirve */
+        post: operations["applyNoticeUnsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations": {
         parameters: {
             query?: never;
@@ -3430,6 +3448,14 @@ export interface components {
         UpdateNoticePreferencesRequest: {
             dueNoticeEnabled: boolean;
         };
+        ApplyNoticeUnsubscribeRequest: {
+            /** @description El token firmado del enlace del correo */
+            token?: string;
+        };
+        NoticeUnsubscribe: {
+            /** @description El negocio al que pertenece el aviso del enlace */
+            organizationName: string;
+        };
         CreateOrganizationRequest: {
             name: string;
             /** @description Se guarda sin puntos ni espacios: `900.123.456-7` queda `900123456-7` */
@@ -6230,6 +6256,128 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewNoticeUnsubscribe: {
+        parameters: {
+            query?: {
+                /** @description El token firmado del enlace del correo */
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El negocio del aviso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeUnsubscribe"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    applyNoticeUnsubscribe: {
+        parameters: {
+            query?: {
+                /** @description El token firmado del enlace del correo */
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyNoticeUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description El aviso quedó apagado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeUnsubscribe"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20243,6 +20391,7 @@ export interface operations {
 
 export type AccountsPayableNext = components['schemas']['AccountsPayableNext'];
 export type AccountsPayableSummary = components['schemas']['AccountsPayableSummary'];
+export type ApplyNoticeUnsubscribeRequest = components['schemas']['ApplyNoticeUnsubscribeRequest'];
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
 export type AssistantConnectionRemoved = components['schemas']['AssistantConnectionRemoved'];
@@ -20327,6 +20476,7 @@ export type MeAccess = components['schemas']['MeAccess'];
 export type Member = components['schemas']['Member'];
 export type MemberPage = components['schemas']['MemberPage'];
 export type NoticePreferences = components['schemas']['NoticePreferences'];
+export type NoticeUnsubscribe = components['schemas']['NoticeUnsubscribe'];
 export type OpenShiftRequest = components['schemas']['OpenShiftRequest'];
 export type OpeningBalanceRemoved = components['schemas']['OpeningBalanceRemoved'];
 export type PageInfo = components['schemas']['PageInfo'];
