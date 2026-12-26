@@ -3,6 +3,7 @@ import { businessDayKey } from '../../domain/business-day.js';
 import { dueNoticeOf, isFirstMorningAfter, type DueNotice } from '../../domain/due-notice.js';
 import { REQUESTED_NONCE_PREFIX } from '../auth/email-confirmation.js';
 import { loadPayableDebts } from './accounts-payable.js';
+import { loadDueLoans } from './loans.js';
 import { ACTIVE_MEMBERSHIP_WHERE } from './membership-rules.js';
 
 export const NOTICE_DELIVERY_LEASE_MS = 5 * 60 * 1000;
@@ -39,6 +40,8 @@ export async function listDueNoticeOrganizations(db: Pick<PrismaClient, 'organiz
   return organizations.map(({ id }) => id);
 }
 
+const hasOverdue = (notice: DueNotice) => notice.overdue.count > 0 || (notice.loans?.overdue.count ?? 0) > 0;
+
 const CONFIRMATION_PREFIX = 'email-confirmation:';
 
 const asDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
@@ -68,7 +71,7 @@ async function askedBefore(
 }
 
 export async function loadOrganizationNotices(
-  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'noticeDelivery' | 'verification'>,
+  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'loan' | 'noticeDelivery' | 'verification'>,
   organizationId: string,
   now: Date,
 ): Promise<OrganizationNotices | null> {
@@ -85,8 +88,9 @@ export async function loadOrganizationNotices(
   if (memberships.length === 0) return null;
   const loaded = await loadPayableDebts(db, organizationId, now);
   const debts = loaded.map(({ purchase, debt }) => ({ ...debt, purchaseNumber: purchase.purchaseNumber, kind: purchase.kind }));
+  const loans = await loadDueLoans(db, organizationId, now);
   const day = businessDayKey(now);
-  const usual = dueNoticeOf(debts, now);
+  const usual = dueNoticeOf(debts, now, { loans });
   const unconfirmed = memberships.filter(({ user }) => !user.emailVerified).map(({ user }) => user.id);
   const alreadyAsked = usual ? await askedBefore(db, organizationId, unconfirmed, day) : new Set<string>();
 
@@ -94,12 +98,12 @@ export async function loadOrganizationNotices(
     const recipient = { userId: user.id, name: user.name, email: user.email };
     if (!user.emailVerified) {
       return usual && !alreadyAsked.has(user.id)
-        ? [{ kind: 'EMAIL_CONFIRMATION', recipient, hasOverdue: usual.overdue.count > 0 }]
+        ? [{ kind: 'EMAIL_CONFIRMATION', recipient, hasOverdue: hasOverdue(usual) }]
         : [];
     }
     if (user.emailVerifiedAt && businessDayKey(user.emailVerifiedAt) === day) return [];
-    const notice = isFirstMorningAfter(user.emailVerifiedAt, now) ? dueNoticeOf(debts, now, { firstMorning: true }) : usual;
-    return notice ? [{ kind: 'DUE_NOTICE', recipient, notice, hasOverdue: notice.overdue.count > 0 }] : [];
+    const notice = isFirstMorningAfter(user.emailVerifiedAt, now) ? dueNoticeOf(debts, now, { firstMorning: true, loans }) : usual;
+    return notice ? [{ kind: 'DUE_NOTICE', recipient, notice, hasOverdue: hasOverdue(notice) }] : [];
   });
   if (notices.length === 0) return null;
   return { organization, day, notices };
