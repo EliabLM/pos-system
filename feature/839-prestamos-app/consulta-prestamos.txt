@@ -1,0 +1,8 @@
+Consulta: SELECT lender, principal, is_deleted FROM loans ORDER BY lender
+
+        lender         |  principal  | is_deleted 
+-----------------------+-------------+------------
+ Financiera Monteverde | 10000000.00 | t
+ Marta Cárdenas        |  1500000.00 | f
+(2 rows)
+
