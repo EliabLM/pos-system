@@ -282,6 +282,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
     installments: submitted ? planErrors.installments : null,
     installmentAmount: submitted ? planErrors.installmentAmount : null,
     firstDate: submitted ? planErrors.firstDate : null,
+    finalDate: submitted ? planErrors.finalDate : null,
     monthlyRate: submitted ? planErrors.monthlyRate : null,
   }
   const visiblePlan =

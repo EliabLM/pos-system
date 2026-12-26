@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useRemoveLoanPlan, useSetLoanPlan, type LoanView } from "@/hooks/useLoans"
-import { emptyPlanDraft, planDraftErrors, planDraftOf, planRequest, type PlanDraft } from "./loan-plan-draft"
+import { emptyPlanDraft, NO_PLAN_ERRORS, planDraftErrors, planDraftOf, planRequest, type PlanDraft } from "./loan-plan-draft"
 import LoanPlanFields from "./loan-plan-fields"
 
 interface LoanPlanDialogProps {
@@ -36,7 +36,7 @@ function PlanForm({ loan, onOpenChange }: { loan: LoanView; onOpenChange: (open:
   const [serverError, setServerError] = useState<string | null>(null)
   const errors = planDraftErrors(draft, loan.principal, loan.loanDate)
   const valid = Object.values(errors).every((error) => error === null)
-  const shown = submitted ? errors : { installments: null, installmentAmount: null, firstDate: null, monthlyRate: null }
+  const shown = submitted ? errors : NO_PLAN_ERRORS
   const visible = errors.installments?.startsWith("Con estas cuotas") ? { ...shown, installments: errors.installments } : shown
 
   const handleSubmit = async (event: React.FormEvent) => {

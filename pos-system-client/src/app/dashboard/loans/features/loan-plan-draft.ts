@@ -7,25 +7,32 @@ import {
   INSTALLMENT_AMOUNT_MESSAGE,
   INSTALLMENT_DECIMALS_MESSAGE,
   INSTALLMENTS_MESSAGE,
+  INTEREST_AMOUNT_MESSAGE,
+  INTEREST_DECIMALS_MESSAGE,
+  LAST_DATE_BEFORE_FIRST_MESSAGE,
+  LAST_DATE_MESSAGE,
   MAX_MONTHLY_RATE,
   MONTHLY_RATE_MESSAGE,
   PLAN_TOO_LARGE_MESSAGE,
   TOTAL_MISMATCH_MESSAGE,
+  interestOnlyPlan,
   loanPlanProblem,
   nextInstallmentAmount,
   planFigures,
   planTotal,
   proposeLoanPayment,
   suggestedInstallment,
+  suggestedInterest,
   type LoanPaymentProposal,
   type LoanPlan,
   type LoanPlanFigures,
   type LoanPlanFrequency,
+  type LoanPlanKind,
 } from '@pos/core/loan-plan';
 import { installmentDueDate } from '@pos/core/payment-plan';
 import { formatLoanMoney, shortDay } from './loan-format';
 
-export type { LoanPlanFrequency };
+export type { LoanPlanFrequency, LoanPlanKind };
 
 export const PLAN_FREQUENCIES: { value: LoanPlanFrequency; label: string }[] = [
   { value: 'DAILY', label: 'Diaria' },
@@ -57,6 +64,8 @@ const SINGULAR: Record<LoanPlanFrequency, string> = {
 
 export interface PlanDraft {
   enabled: boolean;
+  kind: LoanPlanKind;
+  finalDate: string;
   frequency: LoanPlanFrequency;
   installments: number;
   monthlyRate: number;
@@ -65,7 +74,20 @@ export interface PlanDraft {
   amountTouched: boolean;
 }
 
-export type PlanDraftErrors = Record<'installments' | 'installmentAmount' | 'firstDate' | 'monthlyRate', string | null>;
+export type PlanDraftErrors = Record<
+  'installments' | 'installmentAmount' | 'firstDate' | 'finalDate' | 'monthlyRate',
+  string | null
+>;
+
+export const NO_PLAN_ERRORS: PlanDraftErrors = {
+  installments: null,
+  installmentAmount: null,
+  firstDate: null,
+  finalDate: null,
+  monthlyRate: null,
+};
+
+const isInterestOnly = (draft: Pick<PlanDraft, 'kind'>) => draft.kind === 'INTEREST_ONLY';
 
 const filled = (value: number) => !Number.isNaN(value);
 const cents = (value: number) => Math.round(value * 100);
@@ -74,6 +96,8 @@ const firstDateAfter = (loanDate: string, frequency: LoanPlanFrequency) =>
 
 export const emptyPlanDraft = (loanDate: string): PlanDraft => ({
   enabled: false,
+  kind: 'EQUAL',
+  finalDate: '',
   frequency: 'MONTHLY',
   installments: NaN,
   monthlyRate: NaN,
@@ -84,6 +108,8 @@ export const emptyPlanDraft = (loanDate: string): PlanDraft => ({
 
 export const planDraftOf = (plan: LoanPlan): PlanDraft => ({
   enabled: true,
+  kind: plan.kind ?? 'EQUAL',
+  finalDate: plan.finalDate ?? '',
   frequency: plan.frequency,
   installments: plan.installments,
   monthlyRate: plan.monthlyRate ?? NaN,
@@ -114,6 +140,9 @@ export const RATE_INPUT_PROPS = {
 
 function rateSuggestion(draft: PlanDraft, principal: number): number | null {
   if (!filled(draft.monthlyRate) || !filled(principal) || principal <= 0) return null;
+  if (isInterestOnly(draft)) {
+    return suggestedInterest({ principal, monthlyRate: draft.monthlyRate, frequency: draft.frequency });
+  }
   if (!Number.isInteger(draft.installments) || draft.installments < 1) return null;
   return suggestedInstallment({
     principal,
@@ -128,6 +157,11 @@ export function withSuggestedInstallment(draft: PlanDraft, principal: number): P
   return installmentAmount === null ? draft : { ...draft, installmentAmount };
 }
 
+export const withKind = (draft: PlanDraft, kind: LoanPlanKind, principal: number): PlanDraft =>
+  draft.kind === kind
+    ? draft
+    : withSuggestedInstallment({ ...draft, kind, installmentAmount: NaN, amountTouched: false }, principal);
+
 export const withMonthlyRate = (draft: PlanDraft, monthlyRate: number, principal: number): PlanDraft =>
   withSuggestedInstallment({ ...draft, monthlyRate }, principal);
 
@@ -138,6 +172,18 @@ export function withRateInstallment(draft: PlanDraft, principal: number): PlanDr
 
 const planOf = (draft: PlanDraft, principal: number): LoanPlan => {
   const monthlyRate = filled(draft.monthlyRate) ? draft.monthlyRate : null;
+  if (isInterestOnly(draft)) {
+    return interestOnlyPlan(
+      {
+        frequency: draft.frequency,
+        installmentAmount: draft.installmentAmount,
+        firstDate: draft.firstDate,
+        finalDate: draft.finalDate,
+        monthlyRate,
+      },
+      filled(principal) && principal > 0 ? principal : 0,
+    );
+  }
   return {
     frequency: draft.frequency,
     installments: draft.installments,
@@ -155,7 +201,9 @@ const planOf = (draft: PlanDraft, principal: number): LoanPlan => {
 };
 
 const complete = (draft: PlanDraft) =>
-  Number.isInteger(draft.installments) &&
+  isInterestOnly(draft)
+    ? filled(draft.installmentAmount) && draft.installmentAmount > 0 && !!draft.firstDate && !!draft.finalDate
+    : Number.isInteger(draft.installments) &&
   draft.installments >= 1 &&
   filled(draft.installmentAmount) &&
   draft.installmentAmount > 0 &&
@@ -169,6 +217,10 @@ export function planPreview(draft: PlanDraft, principal: number): LoanPlanFigure
 export function planSummaryText(draft: PlanDraft, principal: number): string | null {
   const preview = planPreview(draft, principal);
   if (!preview) return null;
+  if (isInterestOnly(draft)) {
+    const count = planOf(draft, principal).installments;
+    return `${formatLoanMoney(preview.interest)} de intereses en ${count} ${count === 1 ? 'cuota' : 'cuotas'} de ${formatLoanMoney(draft.installmentAmount)}. La última, el ${shortDay(preview.lastDate, true)}, es de ${formatLoanMoney(preview.lastInstallment)} con el capital.`;
+  }
   return `${formatLoanMoney(preview.interest)} de intereses · ${draft.installments} cuotas de ${formatLoanMoney(draft.installmentAmount)}, del ${shortDay(draft.firstDate, true)} al ${shortDay(preview.lastDate, true)}. Cada una: ${formatLoanMoney(preview.installmentCapital)} de capital y ${formatLoanMoney(preview.installmentInterest)} de intereses.${
     Math.round(preview.lastInstallment * 100) === Math.round(draft.installmentAmount * 100)
       ? ''
@@ -186,22 +238,43 @@ const FIELD_OF: Record<string, keyof PlanDraftErrors> = {
   [FIRST_DATE_BEFORE_LOAN_MESSAGE]: 'firstDate',
   [MONTHLY_RATE_MESSAGE]: 'monthlyRate',
   [PLAN_TOO_LARGE_MESSAGE]: 'installmentAmount',
+  [INTEREST_AMOUNT_MESSAGE]: 'installmentAmount',
+  [INTEREST_DECIMALS_MESSAGE]: 'installmentAmount',
+  [LAST_DATE_MESSAGE]: 'finalDate',
+  [LAST_DATE_BEFORE_FIRST_MESSAGE]: 'finalDate',
 };
 
 export function planDraftErrors(draft: PlanDraft, principal: number, loanDate: string): PlanDraftErrors {
-  const errors: PlanDraftErrors = { installments: null, installmentAmount: null, firstDate: null, monthlyRate: null };
+  const errors: PlanDraftErrors = { ...NO_PLAN_ERRORS };
   if (!draft.enabled) return errors;
-  if (!filled(draft.installments)) errors.installments = 'Escribe el número de cuotas.';
-  if (!filled(draft.installmentAmount)) errors.installmentAmount = 'Escribe el valor de la cuota.';
+  const interestOnly = isInterestOnly(draft);
+  if (!interestOnly && !filled(draft.installments)) errors.installments = 'Escribe el número de cuotas.';
+  if (!filled(draft.installmentAmount)) {
+    errors.installmentAmount = interestOnly ? 'Escribe los intereses por cuota.' : 'Escribe el valor de la cuota.';
+  }
   if (!draft.firstDate) errors.firstDate = 'Escoge la primera fecha.';
+  if (interestOnly && !draft.finalDate) errors.finalDate = 'Escoge la fecha final.';
   if (Object.values(errors).some((error) => error !== null)) return errors;
   const problem = loanPlanProblem(planOf(draft, principal), filled(principal) && principal > 0 ? principal : 0, loanDate);
-  if (problem) errors[FIELD_OF[problem] ?? 'installments'] = `${problem}.`;
+  if (problem) {
+    const field = interestOnly && problem === INSTALLMENTS_MESSAGE ? 'finalDate' : (FIELD_OF[problem] ?? 'installments');
+    errors[field] = `${problem}.`;
+  }
   return errors;
 }
 
 export function planRequest(draft: PlanDraft): LoanPlanRequest | null {
   if (!draft.enabled) return null;
+  if (isInterestOnly(draft)) {
+    return {
+      kind: 'INTEREST_ONLY',
+      frequency: draft.frequency,
+      installmentAmount: draft.installmentAmount,
+      firstDate: draft.firstDate,
+      finalDate: draft.finalDate,
+      monthlyRate: filled(draft.monthlyRate) ? draft.monthlyRate : null,
+    };
+  }
   return {
     frequency: draft.frequency,
     installments: draft.installments,
@@ -222,10 +295,12 @@ export function rateHint(draft: PlanDraft, principal: number): string | null {
   if (differsFromRate(draft, principal)) return `La escribiste a mano. Con la tasa sería ${formatLoanMoney(suggestion)}.`;
   return `Calculada: ${formatLoanMoney(principal)} × ${draft.monthlyRate.toLocaleString('es-CO')} % × ${
     { DAILY: '1 día', WEEKLY: '7 días', BIWEEKLY: '15 días', MONTHLY: '30 días' }[draft.frequency]
-  } / 30 + capital. Puedes cambiarla.`;
+  } / 30${isInterestOnly(draft) ? '' : ' + capital'}. Puedes cambiarla.`;
 }
 
 export interface PlanLike {
+  kind?: LoanPlanKind | undefined;
+  finalDate?: string | null | undefined;
   frequency: LoanPlanFrequency;
   installments: number;
   installmentAmount: number;
@@ -235,20 +310,40 @@ export interface PlanLike {
   lastDate?: string;
 }
 
+const INTEREST_CYCLE: Record<LoanPlanFrequency, (firstDate: string) => string> = {
+  DAILY: () => 'todos los días',
+  WEEKLY: () => 'cada semana',
+  BIWEEKLY: () => 'cada 15 días',
+  MONTHLY: (firstDate) => `el ${Number(firstDate.slice(8, 10))} de cada mes`,
+};
+
 export const planDescription = (plan: PlanLike & { lastDate: string }): string =>
-  `${plan.installments} cuotas ${PLURAL[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}${
+  plan.kind === 'INTEREST_ONLY'
+    ? `Intereses ${INTEREST_CYCLE[plan.frequency](plan.firstDate)}. El capital completo se paga el ${shortDay(plan.lastDate, true)}, con la última.`
+    : `${plan.installments} cuotas ${PLURAL[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}${
     plan.frequency === 'DAILY' ? ', todos los días del calendario' : ''
   }, del ${shortDay(plan.firstDate, true)} al ${shortDay(plan.lastDate, true)}.`;
 
+const EACH: Record<LoanPlanFrequency, string> = {
+  DAILY: 'cada día',
+  WEEKLY: 'cada semana',
+  BIWEEKLY: 'cada 15 días',
+  MONTHLY: 'cada mes',
+};
+
 export const planHeadline = (principal: number, plan: PlanLike): string =>
-  [
-    plan.monthlyRate === null
-      ? formatLoanMoney(principal)
-      : `${formatLoanMoney(principal)} al ${plan.monthlyRate.toLocaleString('es-CO')} % mensual`,
-    `cuota ${SINGULAR[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}`,
-  ].join(' · ');
+  plan.kind === 'INTEREST_ONLY'
+    ? ['Solo intereses', formatLoanMoney(principal), `${formatLoanMoney(plan.installmentAmount)} ${EACH[plan.frequency]}`].join(' · ')
+    : [
+        plan.monthlyRate === null
+          ? formatLoanMoney(principal)
+          : `${formatLoanMoney(principal)} al ${plan.monthlyRate.toLocaleString('es-CO')} % mensual`,
+        `cuota ${SINGULAR[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}`,
+      ].join(' · ');
 
 const corePlan = (plan: PlanLike): LoanPlan => ({
+  kind: plan.kind ?? 'EQUAL',
+  finalDate: plan.finalDate ?? null,
   frequency: plan.frequency,
   installments: plan.installments,
   installmentAmount: plan.installmentAmount,
