@@ -1,0 +1,35 @@
+✓ el interruptor de Avisos en Mi perfil › muestra el interruptor encendido con lo que explica la tarjeta
+✓ el interruptor de Avisos en Mi perfil › lo muestra apagado cuando el propietario ya lo apagó
+✓ el interruptor de Avisos en Mi perfil › apagarlo manda un solo cambio sin Idempotency-Key y queda apagado al volver
+✓ el interruptor de Avisos en Mi perfil › volver a encenderlo manda el cambio contrario
+✓ el interruptor de Avisos en Mi perfil › mientras guarda muestra el valor nuevo y no deja tocarlo
+✓ el interruptor de Avisos en Mi perfil › sin conexión vuelve como estaba y lo dice
+✓ el interruptor de Avisos en Mi perfil › si el servidor lo rechaza, vuelve como estaba y dice cómo quedó, también apagado
+✓ el interruptor de Avisos en Mi perfil › tocar el interruptor otra vez después del error quita el aviso y vuelve a guardar
+✓ el interruptor de Avisos en Mi perfil › sin llave de Resend no aparece la sección
+✓ el interruptor de Avisos en Mi perfil › el administrador no ve la sección ni la pide
+✓ el interruptor de Avisos en Mi perfil › si no carga, lo dice y Reintentar lo pide otra vez
+✓ el recordatorio de confirmar el correo en Mi perfil › con el aviso encendido dice a qué correo salió el enlace y ofrece Reenviar
+✓ el recordatorio de confirmar el correo en Mi perfil › Reenviar pide un enlace nuevo, lo confirma y quita el botón
+✓ el recordatorio de confirmar el correo en Mi perfil › pasado el límite de intentos dice a qué hora puede pedir otro
+✓ el recordatorio de confirmar el correo en Mi perfil › si POS no puede enviar ahora, dice el motivo y deja volver a intentar
+✓ el recordatorio de confirmar el correo en Mi perfil › con el aviso apagado no aparece
+✓ el recordatorio de confirmar el correo en Mi perfil › apagar el aviso lo quita y encenderlo lo devuelve
+✓ el recordatorio de confirmar el correo en Mi perfil › ya confirmado no aparece
+✓ el recordatorio de confirmar el correo en Mi perfil › sin ninguna confirmación enviada todavía no aparece
+✓ el recordatorio de confirmar el correo en Inicio › aparece con el correo y Reenviar
+✓ el recordatorio de confirmar el correo en Inicio › Reenviar confirma que salió el enlace nuevo
+✓ el recordatorio de confirmar el correo en Inicio › pasado el límite de intentos dice cuándo volver a pedirlo
+✓ el recordatorio de confirmar el correo en Inicio › con el aviso apagado no aparece
+✓ el recordatorio de confirmar el correo en Inicio › sin llave de Resend no aparece
+✓ el recordatorio de confirmar el correo en Inicio › con el correo confirmado no aparece
+✓ el recordatorio de confirmar el correo en Inicio › el administrador no lo ve ni lo pide
+✓ el recordatorio de confirmar el correo en Inicio › si no cargan los datos del recordatorio, Inicio sigue igual
+✓ el correo que rebota, en Mi perfil › con un rebote dice que el correo no llega y ofrece Intentar otra vez
+✓ el correo que rebota, en Mi perfil › con una queja dice que marcó un aviso como spam
+✓ el correo que rebota, en Mi perfil › Intentar otra vez pide una confirmación nueva sin Idempotency-Key y deja la franja de confirmar
+✓ el correo que rebota, en Mi perfil › pasado el límite de intentos dice a qué hora volver a pedir y sigue la franja
+✓ el correo que rebota, en Mi perfil › si la confirmación no sale, dice el motivo y deja volver a intentar
+✓ el correo que rebota, en Mi perfil › con el aviso apagado no aparece
+✓ el correo que rebota, en Mi perfil › Inicio no muestra ni la franja roja ni la de confirmar
+Pruebas: 34 de 34 en verde
