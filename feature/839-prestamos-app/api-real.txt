@@ -1,0 +1,66 @@
+login propietario: 200
+login administrador: 200
+login otro negocio: 200
+== 1. Ejemplo D: banco con descuento al desembolsar
+
+$ -X POST http://127.0.0.1:3102/api/v1/loans -H Content-Type: application/json -H Idempotency-Key: 5f0c7a52-1d1e-4a4b-9f43-0a1c8b7e2d01 -d {"lender":"Financiera Monteverde","principal":10000000,"loanDate":"2026-12-01","disbursement":{"date":"2026-12-01","paymentMethodId":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","amount":9800000}}
+{"id":"01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7","lender":"Financiera Monteverde","principal":10000000,"loanDate":"2026-12-01","notes":null,"disbursement":{"date":"2026-12-01","paymentMethod":{"id":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","name":"Transferencia","type":"TRANSFER"},"amount":9800000,"deducted":200000},"capitalPaid":0,"discounted":0,"outstanding":10000000,"status":"OPEN","canDelete":true,"createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"createdAt":"2026-12-26T09:32:17.020Z"}
+-> HTTP 201
+== 2. Repetir con la misma clave: devuelve el mismo préstamo
+
+$ -X POST http://127.0.0.1:3102/api/v1/loans -H Content-Type: application/json -H Idempotency-Key: 5f0c7a52-1d1e-4a4b-9f43-0a1c8b7e2d01 -d {"lender":"Financiera Monteverde","principal":10000000,"loanDate":"2026-12-01","disbursement":{"date":"2026-12-01","paymentMethodId":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","amount":9800000}}
+{"id":"01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7","notes":null,"lender":"Financiera Monteverde","status":"OPEN","loanDate":"2026-12-01","canDelete":true,"createdAt":"2026-12-26T09:32:17.020Z","createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"principal":10000000,"discounted":0,"capitalPaid":0,"outstanding":10000000,"disbursement":{"date":"2026-12-01","amount":9800000,"deducted":200000,"paymentMethod":{"id":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","name":"Transferencia","type":"TRANSFER"}}}
+-> HTTP 201
+== 3. Sin entrada, capital que se debe hoy
+
+$ -X POST http://127.0.0.1:3102/api/v1/loans -H Content-Type: application/json -H Idempotency-Key: 5f0c7a52-1d1e-4a4b-9f43-0a1c8b7e2d02 -d {"lender":"Marta Cárdenas","principal":1500000,"loanDate":"2026-12-01","notes":"Para el local"}
+{"id":"01a2b1b1-9d5e-77b1-9e03-da22599c8bb4","lender":"Marta Cárdenas","principal":1500000,"loanDate":"2026-12-01","notes":"Para el local","disbursement":null,"capitalPaid":0,"discounted":0,"outstanding":1500000,"status":"OPEN","canDelete":true,"createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"createdAt":"2026-12-26T09:32:17.117Z"}
+-> HTTP 201
+== 4. Fecha futura: 422
+
+$ -X POST http://127.0.0.1:3102/api/v1/loans -H Content-Type: application/json -H Idempotency-Key: 5f0c7a52-1d1e-4a4b-9f43-0a1c8b7e2d03 -d {"lender":"Futuro","principal":1000,"loanDate":"2099-01-01"}
+{"type":"urn:pos-agil:problem:validation","title":"Datos inválidos","status":422,"detail":"La fecha del préstamo no puede ser futura"}
+-> HTTP 422
+== 5. Sugerencias de prestamistas
+
+$ http://127.0.0.1:3102/api/v1/loans/lenders?q=mont
+{"data":[{"name":"Financiera Monteverde","loans":1}]}
+-> HTTP 200
+== 6. Lista con el resumen
+
+$ http://127.0.0.1:3102/api/v1/loans
+{"summary":{"outstanding":11500000,"open":2,"paid":0},"data":[{"id":"01a2b1b1-9d5e-77b1-9e03-da22599c8bb4","lender":"Marta Cárdenas","principal":1500000,"loanDate":"2026-12-01","notes":"Para el local","disbursement":null,"capitalPaid":0,"discounted":0,"outstanding":1500000,"status":"OPEN","canDelete":true,"createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"createdAt":"2026-12-26T09:32:17.117Z"},{"id":"01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7","lender":"Financiera Monteverde","principal":10000000,"loanDate":"2026-12-01","notes":null,"disbursement":{"date":"2026-12-01","paymentMethod":{"id":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","name":"Transferencia","type":"TRANSFER"},"amount":9800000,"deducted":200000},"capitalPaid":0,"discounted":0,"outstanding":10000000,"status":"OPEN","canDelete":true,"createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"createdAt":"2026-12-26T09:32:17.020Z"}]}
+-> HTTP 200
+== 7. Editar solo la nota
+
+$ -X PATCH http://127.0.0.1:3102/api/v1/loans/01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7 -H Content-Type: application/json -d {"notes":"Capital de trabajo"}
+{"id":"01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7","lender":"Financiera Monteverde","principal":10000000,"loanDate":"2026-12-01","notes":"Capital de trabajo","disbursement":{"date":"2026-12-01","paymentMethod":{"id":"01a2b1b1-01bf-780a-bb60-f63c8c29a1aa","name":"Transferencia","type":"TRANSFER"},"amount":9800000,"deducted":200000},"capitalPaid":0,"discounted":0,"outstanding":10000000,"status":"OPEN","canDelete":true,"createdBy":{"id":"01a2b1b1-0187-7a35-b213-3fd69da5f528","name":"Olga Propietaria"},"createdAt":"2026-12-26T09:32:17.020Z"}
+-> HTTP 200
+== 8. Borrar
+
+$ -X DELETE http://127.0.0.1:3102/api/v1/loans/01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7
+{"id":"01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7"}
+-> HTTP 200
+== 9. Después de borrar: 404
+
+$ http://127.0.0.1:3102/api/v1/loans/01a2b1b1-9cfe-77d7-920f-e8e9dd2fcbc7
+{"type":"urn:pos-agil:problem:not-found","title":"No encontrado","status":404,"detail":"El préstamo no existe"}
+-> HTTP 404
+== 10. Administrador: 403 en lista, registro y sugerencias
+
+$ http://127.0.0.1:3102/api/v1/loans
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+-> HTTP 403
+
+$ -X POST http://127.0.0.1:3102/api/v1/loans -H Content-Type: application/json -H Idempotency-Key: 5f0c7a52-1d1e-4a4b-9f43-0a1c8b7e2d04 -d {"lender":"X","principal":1000}
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+-> HTTP 403
+
+$ http://127.0.0.1:3102/api/v1/loans/lenders
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+-> HTTP 403
+== 11. Otro negocio no ve los préstamos
+
+$ http://127.0.0.1:3102/api/v1/loans
+{"summary":{"outstanding":0,"open":0,"paid":0},"data":[]}
+-> HTTP 200
