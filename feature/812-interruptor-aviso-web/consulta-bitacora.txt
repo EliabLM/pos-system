@@ -1,0 +1,22 @@
+Consulta: SELECT action, theme, metadata->>'event' AS event, metadata->>'channel' AS channel, old_values, new_values FROM audit_logs WHERE metadata->>'event' = 'notice_preference.updated' ORDER BY created_at
+
+ action | theme |           event           | channel |         old_values          |         new_values          
+--------+-------+---------------------------+---------+-----------------------------+-----------------------------
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ UPDATE | USERS | notice_preference.updated | WEB     | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+(16 rows)
+
