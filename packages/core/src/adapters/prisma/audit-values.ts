@@ -137,6 +137,7 @@ export const FIELD_LABELS: Record<string, string> = {
   clientId: 'Asistente',
   channel: 'Canal',
   businessCatalogs: 'Catálogos creados',
+  dueNoticeEnabled: 'Aviso por correo',
 };
 
 const MONEY_KEYS = new Set([
