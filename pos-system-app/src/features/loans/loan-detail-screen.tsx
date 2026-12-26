@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { dayKey } from '@/features/audit/format';
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { shortDay } from '@/features/expenses/format';
 import { Notice } from '@/features/expenses/notice';
@@ -16,6 +17,10 @@ import { radius, useColors } from '@/ui/theme';
 import { DeleteLoan } from './delete-loan';
 import { DeleteLoanPayment } from './delete-loan-payment';
 import { loanMoney } from './loan-draft';
+import { loanHeadline } from './loan-installments';
+import { LoanInstallmentsCard } from './loan-installments-card';
+import { LoanPlanSheet } from './loan-plan-sheet';
+import { stamp } from './loan-plan-draft';
 import { LoanPaymentSheet, type PaymentMode } from './loan-payment-sheet';
 import { dayOnly, LoanPaymentsCard } from './loan-payments-card';
 import { LoanPaymentReceiptsSheet, LoanReceiptsSheet } from './loan-receipts-sheets';
@@ -101,14 +106,40 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
   const [deletingPayment, setDeletingPayment] = useState<LoanPayment | null>(null);
   const [paymentReceipts, setPaymentReceipts] = useState<string | null>(null);
   const [paper, setPaper] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const [today] = useState(() => dayKey(new Date()));
   const box = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
   const entry = loan.disbursement;
   const paid = loan.status === 'PAID';
-  const subtitle = [
-    loanMoney.format(loan.principal),
-    entry ? `entró el ${dayOnly(entry.date)}` : 'sin entrada de dinero',
-    'sin plan de cuotas',
-  ].join(' · ');
+  const plan = loan.plan;
+  const subtitle = plan
+    ? loanHeadline(loan, today)
+    : [loanMoney.format(loan.principal), entry ? `entró el ${dayOnly(entry.date)}` : 'sin entrada de dinero', 'sin plan de cuotas'].join(
+        ' · ',
+      );
+  const todayRow = loan.installments.find((installment) => installment.dueDate === today && installment.status !== 'PAID');
+  const next = plan?.nextInstallment ?? null;
+  const chips: { text: string; tone: 'bad' | 'warn' | 'good' | 'plain' }[] = paid
+    ? [{ text: 'Pagado', tone: 'good' }]
+    : !plan
+      ? [{ text: 'Sin plan', tone: 'warn' }]
+      : [
+          plan.overdue > 0
+            ? { text: `Vencido ${loanMoney.format(plan.overdue)}`, tone: 'bad' as const }
+            : { text: 'Al día', tone: 'good' as const },
+          ...(todayRow
+            ? [{ text: `Hoy · ${loanMoney.format(todayRow.pending)}`, tone: 'warn' as const }]
+            : next && plan.overdue === 0
+              ? [{ text: `Próxima: ${stamp(next.dueDate, today)} · ${loanMoney.format(next.pending)}`, tone: 'plain' as const }]
+              : []),
+        ];
+  const byTone = {
+    bad: { backgroundColor: colors.destructiveSoft, color: colors.destructive },
+    warn: { backgroundColor: colors.gold, color: colors.goldText },
+    good: { backgroundColor: colors.success, color: colors.successText },
+    plain: { backgroundColor: colors.track, color: colors.text },
+  };
+  const installmentMode = plan !== null && next !== null;
   const rows: [string, string][] = [
     ['Prestado', loanMoney.format(loan.principal)],
     ['Capital pagado', loanMoney.format(loan.capitalPaid)],
@@ -137,24 +168,24 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
         <View style={box}>
           <Text style={{ color: colors.textMuted }}>Capital que debes</Text>
           <Text style={[styles.amount, { color: colors.text }]}>{loanMoney.format(loan.outstanding)}</Text>
-          <Text
-            style={[
-              styles.chip,
-              paid
-                ? { backgroundColor: colors.success, color: colors.successText }
-                : { backgroundColor: colors.gold, color: colors.goldText },
-            ]}>
-            {paid ? 'Pagado' : 'Sin plan'}
-          </Text>
+          {plan && !paid && (
+            <Text style={[styles.small, { color: colors.textMuted }]}>{`Falta con intereses: ${loanMoney.format(plan.remaining)}`}</Text>
+          )}
+          <View style={styles.chips}>
+            {chips.map((chip) => (
+              <Text key={chip.text} style={[styles.chip, byTone[chip.tone]]}>
+                {chip.text}
+              </Text>
+            ))}
+          </View>
         </View>
-        <View style={box}>
-          <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
-            Cuotas
-          </Text>
-          <Text style={{ color: colors.textMuted }}>
-            Sin plan de cuotas: pagas cuando puedas y nunca sale vencido.
-          </Text>
-        </View>
+        <LoanInstallmentsCard
+          plan={plan}
+          installments={loan.installments}
+          open={!paid}
+          today={today}
+          onEdit={() => setPlanning(true)}
+        />
         <LoanPaymentsCard
           loan={loan}
           onEdit={(payment) => setPaying({ kind: 'edit', payment })}
@@ -181,7 +212,11 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
           <Button title="Pagar todo" variant="outline" disabled={paid} onPress={() => setPaying({ kind: 'payOff' })} />
         </View>
         <View style={styles.barButton}>
-          <Button title="Registrar pago" disabled={paid} onPress={() => setPaying({ kind: 'new' })} />
+          <Button
+            title={installmentMode ? 'Pagar cuota' : 'Registrar pago'}
+            disabled={paid}
+            onPress={() => setPaying({ kind: installmentMode ? 'installment' : 'new' })}
+          />
         </View>
       </View>
       {paying && (
@@ -199,6 +234,7 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
       {deletingPayment && <DeleteLoanPayment loan={loan} payment={deletingPayment} onClose={() => setDeletingPayment(null)} />}
       {paymentReceipts && <LoanPaymentReceiptsSheet loan={loan} paymentId={paymentReceipts} onClose={() => setPaymentReceipts(null)} />}
       {paper && <LoanReceiptsSheet loan={loan} onClose={() => setPaper(false)} />}
+      {planning && <LoanPlanSheet loan={loan} onClose={() => setPlanning(false)} />}
       {deleting && <DeleteLoan loan={loan} onClose={() => setDeleting(false)} />}
     </View>
   );
@@ -212,15 +248,8 @@ const styles = StyleSheet.create({
   small: { fontSize: 13 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 4 },
   amount: { fontSize: 32, fontWeight: '700' },
-  chip: {
-    alignSelf: 'flex-start',
-    fontSize: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginTop: 4,
-  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  chip: { fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden' },
   section: { fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 8 },
   value: { flexShrink: 1, textAlign: 'right' },
