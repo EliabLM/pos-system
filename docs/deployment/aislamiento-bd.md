@@ -26,7 +26,7 @@ Desde #305 son 23, con `idempotency_keys`; desde #326, 26, con `pending_sales`, 
 | `systemDb` | Ve todas las organizaciones (`app.is_superadmin`). Solo para login, actor, enlace de invitación, onboarding y comprobaciones sobre la identidad global del usuario. La lista de archivos permitidos está en `test/system-db-guard.test.mjs`. |
 | FK compuestas | `(organization_id, x_id)` en ventas, ítems, pagos, compras, movimientos de stock y gastos. Aplican a todos los roles, también al dueño. |
 
-`users`, `sessions`, `accounts`, `verifications` y `legacy_id_map` no tienen RLS:
+`users`, `sessions`, `accounts`, `verifications`, `legacy_id_map` y `email_quotas` (el contador de correos al día, #817, sin datos de ninguna organización) no tienen RLS:
 son identidad global o infraestructura. Una tabla nueva con datos de una
 organización necesita su política `tenant_isolation`; `scripts/db/rls-ci.sql`
 falla en CI si falta.

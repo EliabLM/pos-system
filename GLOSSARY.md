@@ -194,6 +194,10 @@ _Evitar_: devolución (es de efectivo), descuento
 Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días. Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo en «Mi perfil», sección Avisos (viene encendido).
 _Evitar_: notificación (será la del celular), recordatorio, alerta
 
+**Tope de correos al día**:
+Máximo de correos que POS envía en un día, 80 por defecto (`EMAIL_DAILY_LIMIT`), para no agotar los 100 diarios que la cuenta de Resend comparte con Alfolí. Cuenta avisos y confirmaciones, también las de «Reenviar». Pasado el tope, ese día no sale ninguno más: primero salen los avisos con algo vencido, y quien pide «Reenviar» recibe que lo intente al día siguiente. Cuenta por día UTC, que es el de Resend.
+_Evitar_: límite de envíos, cuota
+
 **Correo confirmado**:
 Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que POS le envió («Confirme su correo»). El enlace dura 7 días y solo sirve el último. No hace falta para entrar; sí para recibir el Aviso de vencimientos, que llega desde la mañana siguiente a confirmar.
 _Evitar_: correo verificado, correo válido

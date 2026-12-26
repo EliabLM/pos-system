@@ -35,13 +35,22 @@ Correo que recibe el propietario a las 7:00 a. m. de Colombia cuando una cuota p
 - **La pantalla** (`pos-system-client/src/app/dashboard/profile/`): al pulsar, el interruptor queda deshabilitado mientras guarda y muestra el valor nuevo; si falla vuelve como estaba y aparece «No se pudo guardar el cambio». Al terminar sale el aviso «Apagaste el aviso por correo. Puedes encenderlo cuando quieras.» o «Encendiste el aviso por correo. Te llega desde la siguiente mañana que toque.».
 - **Para probar sin enviar nada:** `RESEND_API_URL` (opcional) cambia la dirección del envío. El CI de las E2E y `pnpm verificar` ponen una llave de mentira y un puerto cerrado, para que la sección aparezca sin que salga un correo. No se define en producción.
 
+## Tope de 80 correos al día (#817)
+
+- **El tope:** POS envía como mucho 80 correos al día entre avisos, confirmaciones y los «Reenviar», para no agotar los 100 diarios que la cuenta de Resend comparte con Alfolí. Se cambia con `EMAIL_DAILY_LIMIT` (por defecto 80; 0 no deja salir ninguno). El día es el UTC, el que cuenta Resend; de 7:00 a. m. a 12:00 m. de Colombia es el mismo día.
+- **Cómo se cuenta** (`@pos/core/email-quota`, tabla `email_quotas`: `day`, `sent`, `cap_reached_at`, `updated_at`; sin datos del negocio y sin RLS, como las demás tablas globales, declarada en `rls-ci.sql`): antes de cada envío se toma un lugar con un solo `INSERT … ON CONFLICT DO UPDATE … WHERE sent < tope`, así que dos tareas a la vez no pasan del tope. Si el envío falla el lugar se devuelve, y los reintentos no gastan el tope.
+- **Qué pasa en el 81:** la tarea devuelve la reserva de esa fila (`PENDING`, sin gastar el intento) y deja de enviar ese día, así que la fila no queda marcada como fallida.
+- **Primero lo vencido:** la tarea hace dos pasadas. En la primera envía, en todos los negocios, los avisos (y las confirmaciones de quien tendría un aviso) con algo vencido; en la segunda, los que solo traen lo de los próximos 7 días.
+- **«Reenviar» con el tope alcanzado:** `POST /api/v1/me/email-confirmation` responde 503 «Hoy POS ya envió todos los correos que puede enviar. Intenta de nuevo mañana» y no envía. Un reenvío que falla, que supera el límite de 3 por hora o de quien ya confirmó (409) no gasta el tope.
+- **Lo que busca Ops** (nivel `error` en el registro de la API, sin correos, enlaces ni montos; se encuentra con el campo `event`): `email_daily_limit_reached` (una sola vez por día, con `day`, `limit` y `sent`) y `notice_retries_exhausted` (un envío falló en su último intento antes de las 12:00 m.; con `organizationId`, `deliveryId`, `attempt` y `kind`). Además, `cap_reached_at` de `email_quotas` guarda cuándo se llegó al tope ese día.
+
 ## Hoy en producción
 
 Ningún correo está confirmado. Con la llave en Coolify, el primer día con aviso cada propietario recibe «Confirme su correo» y el aviso le llega desde la mañana siguiente a confirmar. Sin la llave la tarea ni siquiera corre.
 
 ## Pendiente en otros tickets del spec #808
 
-El interruptor de «Mi perfil» en la app (#815), apagarlo desde el correo, sus cabeceras de baja y el Design del correo (#813), el recordatorio del Panel (#814), los rebotes (#816) y el tope de 80 correos al día (#817).
+El interruptor de «Mi perfil» en la app (#815), apagarlo desde el correo, sus cabeceras de baja y el Design del correo (#813), el recordatorio del Panel (#814) y los rebotes (#816). Cuando un rebote o una queja frenen una dirección, esos correos tampoco gastarán el tope.
 
 ## Pruebas
 
@@ -50,4 +59,5 @@ El interruptor de «Mi perfil» en la app (#815), apagarlo desde el correo, sus 
 - `pos-system-server/src/me/notice-preferences.db.test.ts` (contra Postgres): viene encendido, sin llave `available` es falso, 403 al administrador y 401 sin sesión, cuerpo inválido, el cambio es solo del propio propietario (otro del negocio y otro negocio no cambian), Bitácora con quien, el valor anterior y el nuevo y sin registro al guardar lo mismo, apagado no sale ni el aviso ni «Confirme su correo» y al encenderlo vuelven la siguiente mañana, y el otro propietario sigue recibiendo el suyo. Web: `pos-system-client/e2e/notice-preferences-p0.spec.ts` (apagar y volver a encender, el error al guardar, el celular de 390 y el administrador sin la sección).
 - `pos-system-server/src/notices/email-confirmation.db.test.ts` (contra Postgres): una sola confirmación sin cifras, reintento al día siguiente si falló, el mismo enlace en un reintento, 7 días, enlace alterado, de otro o reemplazado, la primera mañana (con algo y sin nada, y no el mismo día), el estado de la API, reenviar con su límite, 403 al administrador, sin llave de Resend, entrar sin confirmar y registros sin correos ni enlaces.
 - `pos-system-client/e2e/email-confirmation-p0.spec.ts`: la página del enlace, confirmado y que ya no sirve, a 390 sin desbordar.
+- `pos-system-server/src/notices/email-limit.db.test.ts` (contra Postgres, con un tope bajo): 3 correos de 5 con el tope en 3 y el resto pendiente, el registro de un solo día sin datos, el reinicio al día siguiente, el correo 81 sin salir con el tope por defecto, tope 0, lo vencido primero, la confirmación con algo vencido antes que un aviso sin vencido, tres tareas a la vez, un envío fallido que devuelve su lugar, el registro de reintentos agotados, «Reenviar» con el tope alcanzado (503, un solo registro) y sin gastar el tope si falla o es del administrador.
 - `pos-system-server/src/notices/resend.test.ts`: sin llave no hay envío; la petición lleva la clave de idempotencia y las dos versiones.
