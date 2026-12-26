@@ -11,6 +11,7 @@ import {
   planPreview,
   planSummary,
   rateHint,
+  stamp,
   typedInstallment,
   withCount,
   withFrequency,
@@ -66,9 +67,12 @@ interface Props {
   today: string;
   disabled: boolean;
   withNone: boolean;
+  after?: 'full' | 'short';
 }
 
-export function PlanFields({ draft, onChange, principal, loanDate, errors, today, disabled, withNone }: Props) {
+export function PlanFields({ draft, onChange, principal, loanDate, errors, today, disabled, withNone, after }: Props) {
+  const adjusting = after !== undefined;
+  const short = after === 'short';
   const colors = useColors();
   const interestOnly = draft.kind === 'INTEREST_ONLY';
   const preview = planPreview(draft, principal);
@@ -80,6 +84,7 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
 
   return (
     <View style={styles.group}>
+      {!adjusting && (
       <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel="Plan de cuotas">
         <Choice
           checked={draft.enabled && !interestOnly}
@@ -105,6 +110,7 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
           />
         )}
       </View>
+      )}
 
       {!draft.enabled ? (
         <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.card }]}>
@@ -115,6 +121,7 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
         </View>
       ) : (
         <>
+          {!short && (
           <View style={styles.group}>
             <Text style={[styles.label, { color: colors.text }]}>Frecuencia</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel="Frecuencia" style={[styles.segments, { backgroundColor: colors.track }]}>
@@ -138,6 +145,7 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
             </View>
             <Text style={[styles.hint, { color: colors.textMuted }]}>{FREQUENCY_HINTS[draft.frequency]}</Text>
           </View>
+          )}
 
           {interestOnly ? (
             <>
@@ -150,9 +158,9 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
                 value={draft.installmentAmount}
                 onChangeText={(text) => onChange(typedInstallment(draft, text))}
                 error={errors.installmentAmount}
-                hint={hint ?? undefined}
+                hint={adjusting ? undefined : (hint ?? undefined)}
               />
-              {manual && (
+              {manual && !adjusting && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Usar la tasa"
@@ -163,18 +171,20 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
                 </Pressable>
               )}
               <View style={styles.pair}>
-                <View style={styles.half}>
-                  <TextField
-                    label="Primera fecha"
-                    required
-                    keyboardType="numbers-and-punctuation"
-                    placeholder="DD/MM/AAAA"
-                    editable={!disabled}
-                    value={draft.firstDate}
-                    onChangeText={(firstDate) => onChange({ ...draft, firstDate })}
-                    error={errors.firstDate}
-                  />
-                </View>
+                {!short && (
+                  <View style={styles.half}>
+                    <TextField
+                      label="Primera fecha"
+                      required
+                      keyboardType="numbers-and-punctuation"
+                      placeholder="DD/MM/AAAA"
+                      editable={!disabled}
+                      value={draft.firstDate}
+                      onChangeText={(firstDate) => onChange({ ...draft, firstDate })}
+                      error={errors.firstDate}
+                    />
+                  </View>
+                )}
                 <View style={styles.half}>
                   <TextField
                     label="Fecha final"
@@ -189,16 +199,18 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
                   />
                 </View>
               </View>
-              <TextField
-                label="Tasa mensual (opcional)"
-                keyboardType="decimal-pad"
-                placeholder="—"
-                editable={!disabled}
-                value={draft.monthlyRate}
-                onChangeText={(text) => onChange(withRate(draft, text, principal))}
-                error={errors.monthlyRate}
-                hint="Calcula los intereses. Es solo un dato."
-              />
+              {!adjusting && (
+                <TextField
+                  label="Tasa mensual (opcional)"
+                  keyboardType="decimal-pad"
+                  placeholder="—"
+                  editable={!disabled}
+                  value={draft.monthlyRate}
+                  onChangeText={(text) => onChange(withRate(draft, text, principal))}
+                  error={errors.monthlyRate}
+                  hint="Calcula los intereses. Es solo un dato."
+                />
+              )}
             </>
           ) : (
             <>
@@ -216,49 +228,68 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
                   />
                 </View>
                 <View style={styles.half}>
-                  <TextField
-                    label="Tasa mensual"
-                    keyboardType="decimal-pad"
-                    placeholder="—"
-                    editable={!disabled}
-                    value={draft.monthlyRate}
-                    onChangeText={(text) => onChange(withRate(draft, text, principal))}
-                    error={errors.monthlyRate}
-                    hint="Opcional. Calcula la cuota."
-                  />
+                  {adjusting ? (
+                    <TextField
+                      label="Valor"
+                      required
+                      keyboardType="decimal-pad"
+                      placeholder="$ 0"
+                      editable={!disabled}
+                      value={draft.installmentAmount}
+                      onChangeText={(text) => onChange(typedInstallment(draft, text))}
+                      error={errors.installmentAmount}
+                    />
+                  ) : (
+                    <TextField
+                      label="Tasa mensual"
+                      keyboardType="decimal-pad"
+                      placeholder="—"
+                      editable={!disabled}
+                      value={draft.monthlyRate}
+                      onChangeText={(text) => onChange(withRate(draft, text, principal))}
+                      error={errors.monthlyRate}
+                      hint="Opcional. Calcula la cuota."
+                    />
+                  )}
                 </View>
               </View>
-              <TextField
-                label="Valor de la cuota"
-                required
-                keyboardType="decimal-pad"
-                placeholder="$ 0"
-                editable={!disabled}
-                value={draft.installmentAmount}
-                onChangeText={(text) => onChange(typedInstallment(draft, text))}
-                error={errors.installmentAmount}
-                hint={hint ?? undefined}
-              />
-              {manual && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Usar la tasa"
-                  disabled={disabled}
-                  onPress={() => onChange(withRateInstallment(draft, principal))}
-                  style={styles.link}>
-                  <Text style={{ color: colors.primary }}>Usar la calculada con la tasa</Text>
-                </Pressable>
+              {!adjusting && (
+                <>
+                  <TextField
+                    label="Valor de la cuota"
+                    required
+                    keyboardType="decimal-pad"
+                    placeholder="$ 0"
+                    editable={!disabled}
+                    value={draft.installmentAmount}
+                    onChangeText={(text) => onChange(typedInstallment(draft, text))}
+                    error={errors.installmentAmount}
+                    hint={hint ?? undefined}
+                  />
+                  {manual && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Usar la tasa"
+                      disabled={disabled}
+                      onPress={() => onChange(withRateInstallment(draft, principal))}
+                      style={styles.link}>
+                      <Text style={{ color: colors.primary }}>Usar la calculada con la tasa</Text>
+                    </Pressable>
+                  )}
+                </>
               )}
-              <TextField
-                label="Primera fecha"
-                required
-                keyboardType="numbers-and-punctuation"
-                placeholder="DD/MM/AAAA"
-                editable={!disabled}
-                value={draft.firstDate}
-                onChangeText={(firstDate) => onChange({ ...draft, firstDate })}
-                error={errors.firstDate}
-              />
+              {!short && (
+                <TextField
+                  label="Primera fecha"
+                  required
+                  keyboardType="numbers-and-punctuation"
+                  placeholder="DD/MM/AAAA"
+                  editable={!disabled}
+                  value={draft.firstDate}
+                  onChangeText={(firstDate) => onChange({ ...draft, firstDate })}
+                  error={errors.firstDate}
+                />
+              )}
             </>
           )}
 
@@ -273,12 +304,14 @@ export function PlanFields({ draft, onChange, principal, loanDate, errors, today
                 },
               ]}>
               <Text style={[styles.boxTitle, { color: below ? colors.destructive : colors.text }]}>
-                {`Devuelves ${loanMoney.format(preview.total)}`}
+                {`Devuelves ${loanMoney.format(preview.total)}${adjusting ? ' más' : ''}`}
               </Text>
               <Text style={[styles.hint, { color: colors.textMuted }]}>
                 {below
                   ? `Es menos que el capital de ${loanMoney.format(owed)}. Revisa el número de cuotas o el valor.`
-                  : summary}
+                  : adjusting
+                    ? `Hasta el ${stamp(preview.lastDate, today)} · ${loanMoney.format(preview.interest)} de intereses.`
+                    : summary}
               </Text>
             </View>
           )}

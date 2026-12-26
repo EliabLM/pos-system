@@ -16,6 +16,11 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { DeleteLoan } from './delete-loan';
 import { DeleteLoanPayment } from './delete-loan-payment';
+import { LoanAdjustmentSheet } from './loan-adjustment-sheet';
+import type { AdjustmentKind } from './loan-adjustments';
+import { LoanDiscountsCard } from './loan-discounts-card';
+import { LoanMoreSheet, type MoreAction } from './loan-more-sheet';
+import { UndoLoanAdjustment, type UndoTarget } from './undo-loan-adjustment';
 import { loanMoney } from './loan-draft';
 import { loanHeadline } from './loan-installments';
 import { LoanInstallmentsCard } from './loan-installments-card';
@@ -107,6 +112,9 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
   const [paymentReceipts, setPaymentReceipts] = useState<string | null>(null);
   const [paper, setPaper] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const [more, setMore] = useState(false);
+  const [adjusting, setAdjusting] = useState<AdjustmentKind | null>(null);
+  const [undoing, setUndoing] = useState<UndoTarget | null>(null);
   const [today] = useState(() => dayKey(new Date()));
   const box = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
   const entry = loan.disbursement;
@@ -185,6 +193,7 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
           today={today}
           onEdit={() => setPlanning(true)}
         />
+        <LoanDiscountsCard discounts={loan.discounts} onDelete={(discount) => setUndoing({ kind: 'discount', discount })} />
         <LoanPaymentsCard
           loan={loan}
           onEdit={(payment) => setPaying({ kind: 'edit', payment })}
@@ -208,7 +217,7 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
       <Notice />
       <View style={[styles.bar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
         <View style={styles.barButton}>
-          <Button title="Pagar todo" variant="outline" disabled={paid} onPress={() => setPaying({ kind: 'payOff' })} />
+          <Button title="Más" variant="outline" disabled={paid} onPress={() => setMore(true)} />
         </View>
         <View style={styles.barButton}>
           <Button
@@ -225,7 +234,8 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
           mode={paying}
           onDelete={(payment) => {
             setPaying(null);
-            setDeletingPayment(payment);
+            if (payment.kind === 'PREPAYMENT') setUndoing({ kind: 'prepayment', payment });
+            else setDeletingPayment(payment);
           }}
           onClose={() => setPaying(null)}
         />
@@ -233,6 +243,20 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
       {deletingPayment && <DeleteLoanPayment loan={loan} payment={deletingPayment} onClose={() => setDeletingPayment(null)} />}
       {paymentReceipts && <LoanPaymentReceiptsSheet loan={loan} paymentId={paymentReceipts} onClose={() => setPaymentReceipts(null)} />}
       {paper && <LoanReceiptsSheet loan={loan} onClose={() => setPaper(false)} />}
+      {more && (
+        <LoanMoreSheet
+          loan={loan}
+          onClose={() => setMore(false)}
+          onPick={(action: MoreAction) => {
+            setMore(false);
+            if (action === 'payOff') setPaying({ kind: 'payOff' });
+            else if (action === 'plan') setPlanning(true);
+            else setAdjusting(action);
+          }}
+        />
+      )}
+      {adjusting && <LoanAdjustmentSheet loan={loan} kind={adjusting} onClose={() => setAdjusting(null)} />}
+      {undoing && <UndoLoanAdjustment loan={loan} target={undoing} onClose={() => setUndoing(null)} />}
       {planning && <LoanPlanSheet loan={loan} onClose={() => setPlanning(false)} />}
       {deleting && <DeleteLoan loan={loan} onClose={() => setDeleting(false)} />}
     </View>

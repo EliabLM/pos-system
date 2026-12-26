@@ -42,7 +42,7 @@ export function DeleteLoanPayment({ loan, payment, onClose }: { loan: LoanDetail
         variant="destructive"
         loading={remove.isPending}
         onPress={() =>
-          remove.mutate(payment.id, {
+          remove.mutate({ paymentId: payment.id }, {
             onSuccess: ({ loan: saved }) => {
               announce(savedPaymentText(payment.amount, saved, 'borrado'));
               onClose();

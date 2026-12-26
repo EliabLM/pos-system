@@ -3,7 +3,9 @@ import type {
   Loan,
   LoanDetail,
   LoanPlanRequest,
+  RecordLoanDiscountRequest,
   RecordLoanPaymentRequest,
+  RecordLoanPrepaymentRequest,
   RecordLoanRequest,
   UpdateLoanPaymentRequest,
   UpdateLoanRequest,
@@ -127,8 +129,50 @@ export const useUpdateLoanPayment = (id: string) =>
 
 export const useDeleteLoanPayment = (id: string) =>
   useMutation({
-    mutationFn: (paymentId: string) =>
-      unwrap(api.DELETE('/api/v1/loans/{id}/payments/{paymentId}', { params: { path: { id, paymentId } } })),
+    mutationFn: ({ paymentId, plan }: { paymentId: string; plan?: LoanPlanRequest | null }) =>
+      unwrap(
+        api.DELETE('/api/v1/loans/{id}/payments/{paymentId}', {
+          params: { path: { id, paymentId } },
+          ...(plan ? { body: { plan } } : {}),
+        }),
+      ),
+    onSuccess: ({ loan }) => keep(loan),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['loans'] }),
+  });
+
+export const useRecordLoanPrepayment = (id: string) =>
+  useIdempotentMutation(
+    (body: RecordLoanPrepaymentRequest, key: string) =>
+      unwrap(
+        api.POST('/api/v1/loans/{id}/prepayments', {
+          params: { path: { id }, header: { 'Idempotency-Key': key } },
+          body,
+        }),
+      ),
+    { onSuccess: ({ loan }) => keep(loan), onSettled: settled },
+  );
+
+export const useRecordLoanDiscount = (id: string) =>
+  useIdempotentMutation(
+    (body: RecordLoanDiscountRequest, key: string) =>
+      unwrap(
+        api.POST('/api/v1/loans/{id}/discounts', {
+          params: { path: { id }, header: { 'Idempotency-Key': key } },
+          body,
+        }),
+      ),
+    { onSuccess: ({ loan }) => keep(loan), onSettled: settled },
+  );
+
+export const useDeleteLoanDiscount = (id: string) =>
+  useMutation({
+    mutationFn: ({ discountId, plan }: { discountId: string; plan?: LoanPlanRequest | null }) =>
+      unwrap(
+        api.DELETE('/api/v1/loans/{id}/discounts/{discountId}', {
+          params: { path: { id, discountId } },
+          ...(plan ? { body: { plan } } : {}),
+        }),
+      ),
     onSuccess: ({ loan }) => keep(loan),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['loans'] }),
   });

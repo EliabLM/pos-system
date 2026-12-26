@@ -31,10 +31,13 @@ import type {
   DashboardTopProducts,
   Expense,
   Loan,
+  LoanDiscount,
   LoanPayment,
   LoanPlanRequest,
   PaymentReceipt,
+  RecordLoanDiscountRequest,
   RecordLoanPaymentRequest,
+  RecordLoanPrepaymentRequest,
   UpdateLoanPaymentRequest,
   RecordLoanRequest,
   UpdateLoanRequest,
@@ -244,6 +247,7 @@ export function fakeApi() {
     loanChanges: [] as { id: string; body: UpdateLoanRequest }[],
     lenderQueries: [] as string[],
     loanPayments: new Map<string, LoanPayment[]>(),
+    loanDiscounts: new Map<string, LoanDiscount[]>(),
     loanReceipts: new Map<string, PaymentReceipt[]>(),
     loanPaymentRequests: [] as { method: string; id: string; paymentId: string | null; key: string | null; body: unknown }[],
     loanReceiptRequests: [] as { method: string; path: string; body: unknown }[],
@@ -1347,6 +1351,13 @@ export function fakeApi() {
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         return writeLoanPayment(request, loanPaymentPath[1] ?? '', loanPaymentPath[2] ?? null);
       }
+      const loanAdjustmentPath = /^\/api\/v1\/loans\/([^/]+)\/(prepayments|discounts)(?:\/([^/]+))?$/.exec(pathname);
+      if (loanAdjustmentPath) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const kind = loanAdjustmentPath[2] === 'discounts' ? 'discounts' : 'prepayments';
+        return writeLoanAdjustment(request, loanAdjustmentPath[1] ?? '', kind, loanAdjustmentPath[3] ?? null);
+      }
       const loanReceiptPath = /^\/api\/v1\/loans\/([^/]+)(?:\/payments\/([^/]+))?\/receipts(?:\/([^/]+))?$/.exec(pathname);
       if (loanReceiptPath) {
         if (!valid) return problem(401, 'No autenticado');
@@ -2234,31 +2245,39 @@ export function fakeApi() {
     const installments = found.plan
       ? loanInstallments(corePlanOf(found.plan), found.plan.capital, { paid, interestPaid, status: found.status }, dayKey(new Date()))
       : [];
-    return { ...found, receipts: api.loanReceipts.get(found.id) ?? [], payments, installments };
+    return { ...found, receipts: api.loanReceipts.get(found.id) ?? [], payments, discounts: api.loanDiscounts.get(found.id) ?? [], installments };
   }
   function refigureLoan(id: string): Loan {
     const found = api.loans.find((item) => item.id === id);
     if (!found) throw new Error(`Préstamo ${id} desconocido`);
     const payments = api.loanPayments.get(id) ?? [];
     const capitalPaid = payments.reduce((sum, item) => sum + item.capital, 0);
-    const outstanding = found.principal - capitalPaid - found.discounted;
-    const paid = payments.reduce((sum, item) => sum + item.amount, 0);
-    const interestPaid = payments.reduce((sum, item) => sum + item.interest, 0);
+    const discounted = api.loanDiscounts.has(id)
+      ? (api.loanDiscounts.get(id) ?? []).reduce((sum, item) => sum + item.amount, 0)
+      : found.discounted;
+    const outstanding = found.principal - capitalPaid - discounted;
+    const planPayments = payments.filter((item) => item.kind === 'PAYMENT');
+    const paid = planPayments.reduce((sum, item) => sum + item.amount, 0);
+    const interestPaid = planPayments.reduce((sum, item) => sum + item.interest, 0);
     const saved: Loan = {
       ...found,
       plan: found.plan ? planFor(planRequestOf(found.plan), found.plan.capital, { paid, interestPaid, outstanding }) : null,
       capitalPaid,
-      interestPaid,
+      interestPaid: payments.reduce((sum, item) => sum + item.interest, 0),
+      discounted,
       outstanding,
       status: outstanding <= 0 ? 'PAID' : 'OPEN',
-      canDelete: payments.length === 0 && found.discounted === 0,
+      canDelete: payments.length === 0 && discounted === 0,
     };
     api.loans = api.loans.map((item) => (item.id === id ? saved : item));
     return saved;
   }
   async function writeLoanPayment(request: Request, id: string, paymentId: string | null) {
     const key = request.headers.get('idempotency-key');
-    const body = request.method === 'DELETE' ? null : ((await request.json()) as RecordLoanPaymentRequest & UpdateLoanPaymentRequest);
+    const body =
+      request.method === 'DELETE'
+        ? await optionalJson(request)
+        : ((await request.json()) as RecordLoanPaymentRequest & UpdateLoanPaymentRequest);
     api.loanPaymentRequests.push({ method: request.method, id, paymentId, key, body });
     const found = api.loans.find((item) => item.id === id);
     if (!found) return problem(404, 'Préstamo no encontrado');
@@ -2308,8 +2327,10 @@ export function fakeApi() {
     const current = payments.find((item) => item.id === paymentId);
     if (!current) return problem(404, 'Pago no encontrado');
     if (request.method === 'DELETE') {
+      const replacement = (body as { plan?: LoanPlanRequest } | null)?.plan ?? null;
+      if (current.deleteNeedsPlan && !replacement) return problem(422, 'Escribe el plan que queda después de borrar el abono');
       api.loanPayments.set(id, payments.filter((item) => item.id !== paymentId));
-      return Response.json({ loan: refigureLoan(id) });
+      return Response.json({ loan: restorePlan(id, replacement, current.capital) });
     }
     const changes = body as UpdateLoanPaymentRequest;
     const amount = changes.amount ?? current.amount;
@@ -2330,6 +2351,89 @@ export function fakeApi() {
     };
     api.loanPayments.set(id, payments.map((item) => (item.id === paymentId ? payment : item)));
     return Response.json({ payment, loan: refigureLoan(id) });
+  }
+  async function optionalJson(request: Request): Promise<unknown> {
+    const text = await request.text();
+    return text ? JSON.parse(text) : null;
+  }
+  function restorePlan(id: string, replacement: LoanPlanRequest | null, returned: number): Loan {
+    const found = api.loans.find((item) => item.id === id);
+    if (!found) throw new Error(`Préstamo ${id} desconocido`);
+    if (replacement) {
+      const capital = found.outstanding + returned;
+      api.loans = api.loans.map((item) => (item.id === id ? { ...item, planCapital: capital, plan: planFor(replacement, capital) } : item));
+    }
+    return refigureLoan(id);
+  }
+  function adjustmentPlan(found: Loan, plan: LoanPlanRequest | null | undefined, left: number): Loan['plan'] | 'missing' {
+    if (left <= 0) return null;
+    if (!found.plan) return null;
+    return plan ? planFor(plan, left) : 'missing';
+  }
+  async function writeLoanAdjustment(request: Request, id: string, kind: 'prepayments' | 'discounts', discountId: string | null) {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'DELETE' ? await optionalJson(request) : await request.json();
+    api.loanPaymentRequests.push({ method: request.method, id, paymentId: discountId, key, body });
+    const found = api.loans.find((item) => item.id === id);
+    if (!found) return problem(404, 'Préstamo no encontrado');
+    if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
+    const discounts = api.loanDiscounts.get(id) ?? [];
+    if (request.method === 'DELETE') {
+      const current = discounts.find((item) => item.id === discountId);
+      if (!current) return problem(404, 'Rebaja no encontrada');
+      const replacement = (body as { plan?: LoanPlanRequest } | null)?.plan ?? null;
+      if (current.deleteNeedsPlan && !replacement) return problem(422, 'Escribe el plan que queda después de borrar la rebaja');
+      api.loanDiscounts.set(id, discounts.filter((item) => item.id !== discountId));
+      return Response.json({ loan: restorePlan(id, replacement, current.amount) });
+    }
+    if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+    const replay = loanPaymentReplies.get(key);
+    if (replay) return Response.json(replay.result, { status: 201 });
+    const input = body as RecordLoanPrepaymentRequest & RecordLoanDiscountRequest;
+    if (input.amount > found.outstanding) return problem(422, `El monto supera el capital que debes: $ ${found.outstanding}`);
+    const left = Math.round((found.outstanding - input.amount) * 100) / 100;
+    const plan = adjustmentPlan(found, input.plan, left);
+    if (plan === 'missing') return problem(422, 'Escribe el plan que queda después de este cambio');
+    api.loans = api.loans.map((item) =>
+      item.id === id ? { ...item, ...(found.plan ? { plan, planCapital: left } : {}) } : item,
+    );
+    if (kind === 'prepayments') {
+      const method = api.paymentMethods.find((item) => item.id === input.paymentMethodId);
+      const payments = api.loanPayments.get(id) ?? [];
+      const payment: LoanPayment = {
+        id: `lp-${payments.length + 1}`,
+        kind: 'PREPAYMENT',
+        deleteNeedsPlan: false,
+        deleteRemovesPlan: !found.plan,
+        paymentDate: input.paymentDate ?? '2026-12-24',
+        amount: input.amount,
+        interest: 0,
+        capital: input.amount,
+        paymentMethod: { id: method?.id ?? input.paymentMethodId, name: method?.name ?? '', type: method?.type ?? 'CASH' },
+        notes: input.notes ?? null,
+        receipts: [],
+        createdBy: { id: 'u1', name: 'Ana Propietaria' },
+        createdAt: '2026-12-24T15:00:00.000Z',
+      };
+      api.loanPayments.set(id, [payment, ...payments]);
+      const result = { payment, loan: refigureLoan(id) };
+      loanPaymentReplies.set(key, { body: JSON.stringify(body), result });
+      return Response.json(result, { status: 201 });
+    }
+    const discount: LoanDiscount = {
+      id: `ld-${discounts.length + 1}`,
+      discountDate: input.discountDate ?? '2026-12-24',
+      amount: input.amount,
+      reason: input.reason,
+      deleteNeedsPlan: false,
+      deleteRemovesPlan: !found.plan,
+      createdBy: { id: 'u1', name: 'Ana Propietaria' },
+      createdAt: '2026-12-24T15:00:00.000Z',
+    };
+    api.loanDiscounts.set(id, [discount, ...discounts]);
+    const result = { discount, loan: refigureLoan(id) };
+    loanPaymentReplies.set(key, { body: JSON.stringify(body), result: result as never });
+    return Response.json(result, { status: 201 });
   }
   async function writeLoanReceipt(request: Request, id: string, paymentId: string | null, receiptId: string | null) {
     const body = request.method === 'DELETE' ? null : ((await request.json()) as { key: string });
