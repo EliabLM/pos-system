@@ -6,13 +6,16 @@ import { failureOf } from '@/features/shift/failure';
 import { radius, useColors } from '@/ui/theme';
 import { bogotaTime, ResendRefused, useResendConfirmation } from './use-notices';
 
-type Reason = 'BOUNCE' | 'COMPLAINT';
+type Reason = 'BOUNCE' | 'COMPLAINT' | 'SUPPRESSED';
+
+const BOUNCED = {
+  title: 'Tu correo rebota',
+  body: (email: string) => `Los correos a ${email} no llegan, así que dejamos de enviarte avisos. Revisa que la dirección exista.`,
+};
 
 const COPY: Record<Reason, { title: string; body: (email: string) => string }> = {
-  BOUNCE: {
-    title: 'Tu correo rebota',
-    body: (email) => `Los correos a ${email} no llegan, así que dejamos de enviarte avisos. Revisa que la dirección exista.`,
-  },
+  BOUNCE: BOUNCED,
+  SUPPRESSED: BOUNCED,
   COMPLAINT: {
     title: 'Marcaste un aviso como spam',
     body: () => 'Por eso dejamos de escribirte. Si fue sin querer, toca «Intentar otra vez».',

@@ -343,7 +343,7 @@ describe('el recordatorio de confirmar el correo en Inicio', () => {
 });
 
 describe('el correo que rebota, en Mi perfil', () => {
-  const stopped = (stoppedBy: 'BOUNCE' | 'COMPLAINT') => {
+  const stopped = (stoppedBy: 'BOUNCE' | 'COMPLAINT' | 'SUPPRESSED') => {
     api.confirmation = { email: ADDRESS, verified: true, sent: true, available: true, needsConfirmation: false, stoppedBy };
   };
 
@@ -357,6 +357,14 @@ describe('el correo que rebota, en Mi perfil', () => {
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
     expect(screen.queryByText('Falta confirmar tu correo')).toBeNull();
+  });
+
+  it('si Resend suprimió la dirección dice lo mismo que con un rebote', async () => {
+    stopped('SUPPRESSED');
+    await openProfile();
+
+    expect(await screen.findByText('Tu correo rebota')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
   });
 
   it('con una queja dice que marcó un aviso como spam', async () => {
