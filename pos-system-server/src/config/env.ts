@@ -10,6 +10,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url().optional(),
   DIRECT_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional(),
+  RESEND_API_URL: z.string().url().optional(),
   EMAIL_FROM: z.string().optional(),
 }).transform((value, ctx) => {
   if (value.WEB_URL) return { ...value, WEB_URL: value.WEB_URL };

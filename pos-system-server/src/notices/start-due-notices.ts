@@ -4,6 +4,7 @@ import { emailSenderFromEnv } from './resend.js';
 
 export interface DueNoticeStartEnv {
   RESEND_API_KEY?: string | undefined;
+  RESEND_API_URL?: string | undefined;
   EMAIL_FROM?: string | undefined;
   WEB_URL: string;
 }

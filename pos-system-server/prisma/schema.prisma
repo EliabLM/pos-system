@@ -872,6 +872,7 @@ model Membership {
   role           MembershipRole   @default(ADMIN)
   defaultStoreId String?          @map("default_store_id") @db.Uuid
   status         MembershipStatus @default(ACTIVE)
+  dueNoticeEnabled Boolean        @default(true) @map("due_notice_enabled")
   invitedBy      String?          @map("invited_by") @db.Uuid
   acceptedAt     DateTime?        @map("accepted_at") @db.Timestamptz
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz

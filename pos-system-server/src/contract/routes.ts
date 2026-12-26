@@ -14,6 +14,7 @@ import { createImageRoutes } from '../images/images.route.js';
 import { createInvitationRoutes } from '../invitations/invitations.route.js';
 import { createEmailConfirmationRoutes } from '../me/email-confirmation.route.js';
 import { createMeAccessRoute, createMeRoute } from '../me/me.route.js';
+import { createNoticePreferencesRoutes } from '../me/notice-preferences.route.js';
 import type { EmailSender } from '../notices/email-sender.js';
 import { createOrganizationRoute } from '../organizations/organizations.route.js';
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
@@ -70,6 +71,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
     webUrl: deps.webUrl,
     ...(deps.emailConfirmationsPerHour ? { resendsPerHour: deps.emailConfirmationsPerHour } : {}),
   }),
+  ...createNoticePreferencesRoutes(deps.actors, { available: deps.emailSender !== null }),
   createOrganizationRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
   ...createProductWriteRoutes(deps.actors, { storage: deps.imageStorage, imageUrl: productImageUrl }),

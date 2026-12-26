@@ -88,6 +88,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'business_setting.updated': 'Configuración modificada',
   'organization.created': 'Negocio creado',
   'user.updated': 'Usuario modificado',
+  'notice_preference.updated': 'Aviso por correo modificado',
   'assistant_connection.deleted': 'Asistente desconectado',
   'expense.created': 'Gasto registrado',
   'expense.updated': 'Gasto modificado',
@@ -269,6 +270,8 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'user.removed':
     case 'user.restored':
       return `${target} · ${role(after.role ?? before.role)}`;
+    case 'notice_preference.updated':
+      return `Aviso de las cuentas por pagar: ${after.dueNoticeEnabled === true ? 'encendido' : 'apagado'}`;
     case 'user.updated':
       return `${target}: ${changesText(before, after, names ?? new Map())}`;
     case 'assistant_connection.deleted':

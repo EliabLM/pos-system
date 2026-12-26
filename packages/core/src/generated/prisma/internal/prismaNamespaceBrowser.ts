@@ -607,6 +607,7 @@ export const MembershipScalarFieldEnum = {
   role: 'role',
   defaultStoreId: 'defaultStoreId',
   status: 'status',
+  dueNoticeEnabled: 'dueNoticeEnabled',
   invitedBy: 'invitedBy',
   acceptedAt: 'acceptedAt',
   createdAt: 'createdAt',

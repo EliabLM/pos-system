@@ -217,6 +217,7 @@ jobs:
         run: |
           DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" NODE_ENV=production PORT=3001 LOG_LEVEL=warn \
             BETTER_AUTH_URL=http://127.0.0.1:3001 WEB_URL="$E2E_BASE_URL" UPLOADS_DIR="$RUNNER_TEMP/uploads" \
+            RESEND_API_KEY=e2e-sin-envio RESEND_API_URL=http://127.0.0.1:9/emails \
             node ../pos-system-server/dist/server.js > /dev/null 2>&1 &
           api_pid=$!
           DATABASE_URL="$APP_DATABASE_URL" DIRECT_URL="$APP_DATABASE_URL" UPLOADS_DIR="$RUNNER_TEMP/uploads" pnpm start > /dev/null 2>&1 &

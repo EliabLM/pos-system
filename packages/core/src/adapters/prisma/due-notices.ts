@@ -8,6 +8,7 @@ export const NOTICE_DELIVERY_LEASE_MS = 5 * 60 * 1000;
 
 export const DUE_NOTICE_OWNER_WHERE = {
   role: 'OWNER',
+  dueNoticeEnabled: true,
   ...ACTIVE_MEMBERSHIP_WHERE,
   user: { isActive: true, isDeleted: false },
 } satisfies Prisma.MembershipWhereInput;
