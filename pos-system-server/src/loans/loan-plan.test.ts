@@ -213,6 +213,17 @@ describe('loanPlanStanding', () => {
     });
   });
 
+  it('si el capital pendiente pasa del plan, lo que falta con intereses es ese capital más los intereses que quedan', () => {
+    const installments = loanInstallments(bank, 10_000_000, { paid: 11_000_000, status: 'OPEN' }, '2027-12-01');
+    expect(loanPlanStanding(installments, 2_300_000).remaining).toBe(2_466_663);
+    expect(loanPlanStanding(installments, 833_337).remaining).toBe(1_000_000);
+  });
+
+  it('si las cuotas se acaban y queda capital, falta ese capital', () => {
+    const installments = loanInstallments(bank, 10_000_000, { paid: 12_000_000, status: 'OPEN' }, '2028-01-01');
+    expect(loanPlanStanding(installments, 300_000)).toEqual({ remaining: 300_000, overdue: 0, nextInstallment: null });
+  });
+
   it('si terminan las cuotas no hay nada vencido ni próximo', () => {
     const installments = loanInstallments(bank, 10_000_000, { paid: 12_000_000, status: 'OPEN' }, '2028-01-01');
     expect(loanPlanStanding(installments)).toEqual({ remaining: 0, overdue: 0, nextInstallment: null });

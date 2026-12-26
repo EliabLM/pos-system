@@ -169,7 +169,11 @@ export function planPreview(draft: PlanDraft, principal: number): LoanPlanFigure
 export function planSummaryText(draft: PlanDraft, principal: number): string | null {
   const preview = planPreview(draft, principal);
   if (!preview) return null;
-  return `${formatLoanMoney(preview.interest)} de intereses · ${draft.installments} cuotas de ${formatLoanMoney(draft.installmentAmount)}, del ${shortDay(draft.firstDate, true)} al ${shortDay(preview.lastDate, true)}. Cada una: ${formatLoanMoney(preview.installmentCapital)} de capital y ${formatLoanMoney(preview.installmentInterest)} de intereses.`;
+  return `${formatLoanMoney(preview.interest)} de intereses · ${draft.installments} cuotas de ${formatLoanMoney(draft.installmentAmount)}, del ${shortDay(draft.firstDate, true)} al ${shortDay(preview.lastDate, true)}. Cada una: ${formatLoanMoney(preview.installmentCapital)} de capital y ${formatLoanMoney(preview.installmentInterest)} de intereses.${
+    Math.round(preview.lastInstallment * 100) === Math.round(draft.installmentAmount * 100)
+      ? ''
+      : ` La última, ${formatLoanMoney(preview.lastInstallment)}.`
+  }`;
 }
 
 const FIELD_OF: Record<string, keyof PlanDraftErrors> = {

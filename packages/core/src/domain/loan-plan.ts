@@ -201,11 +201,20 @@ export function loanInstallments(
   return loan.status === 'PAID' ? installments.filter((installment) => installment.status === 'PAID') : installments;
 }
 
-export function loanPlanStanding(installments: readonly LoanInstallment[]): LoanPlanStanding {
+function pendingInterestCents(installment: LoanInstallment): number {
+  const amountCents = cents(installment.amount);
+  const interestCents = cents(installment.interest);
+  const coveredCents = amountCents - cents(installment.pending);
+  if (amountCents <= 0) return 0;
+  return interestCents - Math.floor((interestCents * coveredCents) / amountCents / 100) * 100;
+}
+
+export function loanPlanStanding(installments: readonly LoanInstallment[], outstanding = 0): LoanPlanStanding {
   const pendingOf = (list: readonly LoanInstallment[]) => list.reduce((total, item) => total + cents(item.pending), 0) / 100;
   const next = installments.find((installment) => installment.status !== 'PAID');
+  const interestLeft = installments.reduce((total, item) => total + pendingInterestCents(item), 0);
   return {
-    remaining: pendingOf(installments),
+    remaining: Math.max(cents(pendingOf(installments)), cents(outstanding) + interestLeft) / 100,
     overdue: pendingOf(installments.filter((installment) => installment.status === 'OVERDUE')),
     nextInstallment: next ? { number: next.number, dueDate: next.dueDate, pending: next.pending } : null,
   };

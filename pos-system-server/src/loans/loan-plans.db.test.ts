@@ -172,7 +172,7 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
       const loan = (await detail(loanId)).body;
 
       expect(loan).toMatchObject({ status: 'OPEN', outstanding: 30_000 });
-      expect(loan.plan).toMatchObject({ remaining: 0, overdue: 0, nextInstallment: null });
+      expect(loan.plan).toMatchObject({ remaining: 30_000, overdue: 0, nextInstallment: null });
     });
 
     it('con el capital en cero las cuotas que faltaban desaparecen', async () => {

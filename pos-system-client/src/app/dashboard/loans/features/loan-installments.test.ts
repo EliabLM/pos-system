@@ -82,3 +82,9 @@ test('si el pago cubre muchas cuotas, muestra tres y resume el resto', () => {
   assert.equal(shownCovers(covers.slice(0, 4)).length, 4);
   assert.equal(hiddenCoversText(covers.slice(0, 4)), null);
 });
+
+test('si el pago deja el capital en cero, Cubre dice que el préstamo queda pagado', () => {
+  const last = { dueDate: '2026-12-01', covered: 400_000, pending: 0, status: 'OVERDUE' as const };
+  assert.equal(coverFooter([last], 400_000, true), 'El préstamo queda pagado.');
+  assert.equal(coverFooter([last], 400_000, false), 'Quedas al día.');
+});

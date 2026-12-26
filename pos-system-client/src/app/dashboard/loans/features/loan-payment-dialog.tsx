@@ -179,6 +179,7 @@ function PaymentForm({
     : filled
   const errors = paymentErrors(effective, capitalRoom, today)
   const proposal = proposalOf(draft.amount)
+  const paysOff = !Number.isNaN(effective.amount) && !Number.isNaN(effective.interest) && Math.round((effective.amount - effective.interest) * 100) >= Math.round(loan.outstanding * 100)
   const interestMissing = payOff && Number.isNaN(draft.interest)
   const valid = Object.values(errors).every((error) => error === null) && !interestMissing
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
@@ -424,8 +425,8 @@ function PaymentForm({
                 {hiddenCoversText(proposal.covers) && (
                   <p className="border-t py-2 text-muted-foreground">{hiddenCoversText(proposal.covers)}</p>
                 )}
-                {coverFooter(proposal.covers, plan.overdue) && (
-                  <p className="pt-2 text-muted-foreground">{coverFooter(proposal.covers, plan.overdue)}</p>
+                {coverFooter(proposal.covers, plan.overdue, paysOff) && (
+                  <p className="pt-2 text-muted-foreground">{coverFooter(proposal.covers, plan.overdue, paysOff)}</p>
                 )}
               </div>
             )}

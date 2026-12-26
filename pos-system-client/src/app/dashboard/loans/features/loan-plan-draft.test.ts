@@ -197,3 +197,9 @@ test('Pagar cuota en la última cuota propone todo el capital pendiente más sus
     [2_300_000, 166_663],
   );
 });
+
+test('si la última cuota es distinta, el resumen la dice', () => {
+  const draft: PlanDraft = { ...daily, frequency: 'MONTHLY', installments: 3, installmentAmount: 333_333, monthlyRate: NaN, firstDate: '2027-01-01' };
+  assert.match(plain(planSummaryText(draft, 1_000_000) ?? ''), /La última, \$ 333\.334\.$/);
+  assert.doesNotMatch(plain(planSummaryText(daily, 1_000_000) ?? ''), /La última/);
+});

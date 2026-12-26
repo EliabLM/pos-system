@@ -206,14 +206,14 @@ function installmentsOf(row: LoanRow, status: LoanStatus, now: Date): LoanInstal
   return loanInstallments(plan, row.principal.toNumber(), { paid: paidOf(row), status }, businessDayKey(now));
 }
 
-function planViewOf(row: LoanRow, status: LoanStatus, now: Date): LoanPlanView | null {
+function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: Date): LoanPlanView | null {
   const plan = planOfRow(row);
   if (!plan) return null;
   return {
     ...plan,
     ...planFigures(plan, row.principal.toNumber()),
     paid: paidOf(row),
-    ...loanPlanStanding(installmentsOf(row, status, now)),
+    ...loanPlanStanding(installmentsOf(row, status, now), outstanding),
   };
 }
 
@@ -241,7 +241,7 @@ export function toLoanView(row: LoanRow, now: Date = new Date()): LoanView {
     outstanding: figures.outstanding,
     status: figures.status,
     canDelete: row.payments.length === 0 && committedCents(figures) === 0,
-    plan: planViewOf(row, figures.status, now),
+    plan: planViewOf(row, figures.status, figures.outstanding, now),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
   };

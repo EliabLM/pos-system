@@ -52,9 +52,10 @@ export function hiddenCoversText(covers: readonly CoverLine[]): string | null {
   return `Y ${hidden.length} cuotas más, hasta el ${longDay(last.dueDate)}: ${formatLoanMoney(total)}.`;
 }
 
-export function coverFooter(covers: readonly CoverLine[], overdue: number): string | null {
+export function coverFooter(covers: readonly CoverLine[], overdue: number, paysOff = false): string | null {
   const last = covers[covers.length - 1];
   if (!last) return null;
+  if (paysOff) return 'El préstamo queda pagado.';
   if (last.pending > 0) {
     return `Quedan ${formatLoanMoney(last.pending)} pendientes de esa cuota; ${last.status === 'OVERDUE' ? 'sigue vencida' : 'vence el ' + longDay(last.dueDate)}.`;
   }
