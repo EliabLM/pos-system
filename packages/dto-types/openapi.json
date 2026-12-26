@@ -26851,6 +26851,10 @@
             "type": "number",
             "description": "Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda"
           },
+          "planCapital": {
+            "type": "number",
+            "description": "Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -27062,6 +27066,7 @@
           "interestPaid",
           "discounted",
           "outstanding",
+          "planCapital",
           "status",
           "canDelete",
           "plan",
@@ -27339,6 +27344,10 @@
           "outstanding": {
             "type": "number",
             "description": "Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda"
+          },
+          "planCapital": {
+            "type": "number",
+            "description": "Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja"
           },
           "status": {
             "type": "string",
@@ -27630,6 +27639,7 @@
           "interestPaid",
           "discounted",
           "outstanding",
+          "planCapital",
           "status",
           "canDelete",
           "plan",

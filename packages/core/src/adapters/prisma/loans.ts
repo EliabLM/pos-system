@@ -103,6 +103,7 @@ export interface LoanView {
   interestPaid: number;
   discounted: number;
   outstanding: number;
+  planCapital: number;
   status: LoanStatus;
   canDelete: boolean;
   plan: LoanPlanView | null;
@@ -352,6 +353,7 @@ export function toLoanView(row: LoanRow, now: Date = new Date()): LoanView {
     interestPaid: figures.interestPaid,
     discounted: figures.discounted,
     outstanding: figures.outstanding,
+    planCapital: planCapitalCents(row) / 100,
     status: figures.status,
     canDelete: row.payments.length === 0 && row.discounts.length === 0 && committedCents(figures) === 0,
     plan: planViewOf(row, figures.status, figures.outstanding, now),

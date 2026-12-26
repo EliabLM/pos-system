@@ -121,6 +121,9 @@ const loanSchema = component(
     interestPaid: z.number().describe('Suma de los intereses y otros cobros de los pagos'),
     discounted: z.number().describe('Suma de las rebajas del prestamista'),
     outstanding: z.number().describe('Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda'),
+    planCapital: z
+      .number()
+      .describe('Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja'),
     status: z.enum(['OPEN', 'PAID']).describe('`PAID` cuando el capital pendiente llega a cero'),
     canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta'),
     plan: z

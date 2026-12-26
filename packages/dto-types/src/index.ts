@@ -4047,6 +4047,8 @@ export interface components {
             discounted: number;
             /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
             outstanding: number;
+            /** @description Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja */
+            planCapital: number;
             /**
              * @description `PAID` cuando el capital pendiente llega a cero
              * @enum {string}
@@ -4217,6 +4219,8 @@ export interface components {
             discounted: number;
             /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
             outstanding: number;
+            /** @description Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja */
+            planCapital: number;
             /**
              * @description `PAID` cuando el capital pendiente llega a cero
              * @enum {string}

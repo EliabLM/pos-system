@@ -230,7 +230,7 @@ describe('abono a capital y rebaja del prestamista por HTTP', () => {
       const res = await prepay(loanId, { amount: 250_000 });
 
       expect(res.status).toBe(201);
-      expect(res.body.loan).toMatchObject({ outstanding: 750_000, capitalPaid: 250_000, plan: null });
+      expect(res.body.loan).toMatchObject({ outstanding: 750_000, capitalPaid: 250_000, planCapital: 750_000, plan: null });
     });
 
     it('cuenta como pago en Entradas y salidas de dinero y no toca Pérdidas y ganancias', async () => {

@@ -126,6 +126,7 @@ describe('préstamos por HTTP', () => {
         interestPaid: 0,
         discounted: 0,
         outstanding: 10_000_000,
+        planCapital: 10_000_000,
         status: 'OPEN',
         canDelete: true,
         plan: null,
