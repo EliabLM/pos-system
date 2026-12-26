@@ -1,0 +1,8 @@
+Consulta: select metadata->>'event' as event, new_values->>'receiptCount' as fotos from audit_logs where metadata->>'event' like 'supplier_payment.receipt%' order by sequence
+
+              event               | fotos 
+----------------------------------+-------
+ supplier_payment.receipt_added   | 
+ supplier_payment.receipt_removed | 
+(2 rows)
+
