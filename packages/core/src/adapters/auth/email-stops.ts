@@ -10,10 +10,9 @@ export interface EmailStopReport {
 const CONFIRMATION_PREFIX = 'email-confirmation:';
 
 export async function recordEmailStop({ email, reason, reportedAt }: EmailStopReport): Promise<number> {
-  const users = await systemDb.user.findMany({
-    where: { email: { equals: email.trim(), mode: 'insensitive' }, isDeleted: false, emailStoppedAt: null },
-    select: { id: true, emailVerifiedAt: true },
-  });
+  const users = await systemDb.$queryRaw<{ id: string; emailVerifiedAt: Date | null }[]>`
+    SELECT id, email_verified_at AS "emailVerifiedAt" FROM users
+    WHERE lower(email) = lower(${email.trim()}) AND is_deleted = false AND email_stopped_at IS NULL`;
   let stopped = 0;
   for (const user of users) {
     const pending = await systemDb.verification.findFirst({

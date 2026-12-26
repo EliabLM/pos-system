@@ -13,6 +13,9 @@ export interface SignedDelivery {
 
 const keyOf = (secret: string) => Buffer.from(secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret, 'base64');
 
+export const usableWebhookSecret = (secret: string | null | undefined): string | null =>
+  secret && keyOf(secret.trim()).length > 0 ? secret.trim() : null;
+
 export function isSignedByResend(secret: string, { id, timestamp, signature, body }: SignedDelivery, now: Date): boolean {
   if (!id || !timestamp || !signature || !/^\d+$/.test(timestamp)) return false;
   if (Math.abs(now.getTime() / 1000 - Number(timestamp)) > SIGNATURE_TOLERANCE_SECONDS) return false;
@@ -34,6 +37,7 @@ function sentByPos(tags: unknown): boolean {
 
 const reasonOf = (type: unknown, data: Record<string, unknown>): EmailStopReport['reason'] | null => {
   if (type === 'email.complained') return 'COMPLAINT';
+  if (type === 'email.suppressed') return 'SUPPRESSED';
   if (type === 'email.bounced' && isRecord(data.bounce) && data.bounce.type === 'Permanent') return 'BOUNCE';
   return null;
 };

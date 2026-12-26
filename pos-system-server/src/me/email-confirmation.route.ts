@@ -40,10 +40,10 @@ const emailConfirmation = component(
       .boolean()
       .describe('Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada'),
     stoppedBy: z
-      .enum(['BOUNCE', 'COMPLAINT'])
+      .enum(['BOUNCE', 'COMPLAINT', 'SUPPRESSED'])
       .nullable()
       .describe(
-        'POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos',
+        'POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos',
       ),
   }),
 );

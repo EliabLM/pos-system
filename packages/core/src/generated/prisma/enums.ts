@@ -192,7 +192,8 @@ export type NoticeDeliveryStatus = (typeof NoticeDeliveryStatus)[keyof typeof No
 
 export const EmailStopReason = {
   BOUNCE: 'BOUNCE',
-  COMPLAINT: 'COMPLAINT'
+  COMPLAINT: 'COMPLAINT',
+  SUPPRESSED: 'SUPPRESSED'
 } as const
 
 export type EmailStopReason = (typeof EmailStopReason)[keyof typeof EmailStopReason]

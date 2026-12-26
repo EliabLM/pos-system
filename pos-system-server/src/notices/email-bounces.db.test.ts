@@ -29,6 +29,7 @@ const DAYS = {
   isolation: '2028-03-07',
   retry: '2028-03-14',
   quota: '2028-03-21',
+  twoBusinesses: '2028-03-28',
 } as const;
 
 const quotaDays = () => [DAYS.quota, plusDays(DAYS.quota, 1)].map(asDate);
@@ -43,7 +44,7 @@ const signature = (id: string, timestamp: string, body: string, secret = SECRET)
   `v1,${createHmac('sha256', Buffer.from(secret.slice('whsec_'.length), 'base64')).update(`${id}.${timestamp}.${body}`).digest('base64')}`;
 
 interface EventOptions {
-  type?: 'email.bounced' | 'email.complained' | 'email.delivered';
+  type?: 'email.bounced' | 'email.complained' | 'email.delivered' | 'email.suppressed';
   bounce?: 'Permanent' | 'Transient' | 'Undetermined';
   tags?: unknown;
   createdAt?: Date;
@@ -83,9 +84,14 @@ describe('Dejar de enviar a un correo que rebota', () => {
   const run = (sender: FakeSender, now: Date, dailyLimit?: number) =>
     runDueNotices({ sender, webUrl: WEB_URL, logger, clock: () => now, ...(dailyLimit === undefined ? {} : { dailyLimit }) });
 
-  const owing = async (label: string, dueDay: string): Promise<Tenant> => {
+  const owing = async (label: string, dueDay: string, { confirmed = true }: { confirmed?: boolean } = {}): Promise<Tenant> => {
     const tenant = await fixtures.createTenant(label);
-    await db.user.update({ where: { id: tenant.owner.id }, data: { emailVerified: true } });
+    if (confirmed) await db.user.update({ where: { id: tenant.owner.id }, data: { emailVerified: true } });
+    await debtOf(tenant, dueDay);
+    return tenant;
+  };
+
+  const debtOf = async (tenant: Tenant, dueDay: string) => {
     numbers += 1;
     const supplier = await db.supplier.create({
       data: { organizationId: tenant.organization.id, name: 'Lácteos del Valle', taxId: `NIT-816-${++nits}` },
@@ -105,7 +111,6 @@ describe('Dejar de enviar a un correo que rebota', () => {
         receivedDate: asDate('2027-12-20'),
       },
     });
-    return tenant;
   };
 
   const partnerOf = async (tenant: Tenant, label: string): Promise<Member> => {
@@ -285,6 +290,45 @@ describe('Dejar de enviar a un correo que rebota', () => {
       expect((await status(tenant.owner)).stoppedBy).toBeNull();
     });
 
+    it('una dirección con _ o % frena solo esa dirección, no otras que se le parezcan en otro negocio', async () => {
+      const run = randomUUID().slice(0, 8);
+      const pairs = [
+        [`comodin_${run}@pos.test`, `comodinX${run}@pos.test`],
+        [`ciento%${run}@pos.test`, `cientoZZ${run}@pos.test`],
+      ] as const;
+      for (const [index, [exact, lookalike]] of pairs.entries()) {
+        const target = await owing(`comodin-${index}`, '2028-12-01');
+        const other = await owing(`comodin-otro-${index}`, '2028-12-01');
+        await db.user.update({ where: { id: target.owner.id }, data: { email: exact } });
+        await db.user.update({ where: { id: other.owner.id }, data: { email: lookalike } });
+
+        expect((await deliver(eventFor(exact.toUpperCase()))).status).toBe(204);
+
+        const reasons = await db.user.findMany({ where: { id: { in: [target.owner.id, other.owner.id] } }, select: { id: true, emailStopReason: true } });
+        expect(Object.fromEntries(reasons.map((row) => [row.id, row.emailStopReason]))).toEqual({
+          [target.owner.id]: 'BOUNCE',
+          [other.owner.id]: null,
+        });
+      }
+    });
+
+    it('un envío que Resend suprimió frena la dirección, con su motivo', async () => {
+      const tenant = await owing('suprimido', '2028-12-01');
+      expect((await deliver(eventFor(tenant.owner.email, { type: 'email.suppressed' }))).status).toBe(204);
+      expect(await status(tenant.owner)).toMatchObject({ stoppedBy: 'SUPPRESSED', needsConfirmation: false });
+    });
+
+    it('una clave de firma vacía cuenta como ausente: nadie puede firmar con ella', async () => {
+      const empty = createApp({ emailSender: mail, webUrl: WEB_URL, emailWebhookSecret: 'whsec_' });
+      const body = JSON.stringify(eventFor('alguien@pos.test'));
+      const timestamp = `${Math.floor(Date.now() / 1000)}`;
+      const res = await request(empty)
+        .post(PATH)
+        .set({ 'content-type': 'application/json', 'svix-id': 'msg_4', 'svix-timestamp': timestamp, 'svix-signature': signature('msg_4', timestamp, body, 'whsec_') })
+        .send(body);
+      expect(res.status).toBe(503);
+    });
+
     it('acepta las etiquetas de POS como lista o como objeto', async () => {
       const tenant = await owing('etiquetas-lista', '2028-12-01');
       expect((await deliver(eventFor(tenant.owner.email, { tags: [{ name: 'app', value: 'pos' }] }))).status).toBe(204);
@@ -399,6 +443,23 @@ describe('Dejar de enviar a un correo que rebota', () => {
         .send({ email: newEmail });
       expect(changed.status).toBe(200);
       expect(await status({ ...tenant.owner, email: newEmail })).toMatchObject({ email: newEmail, verified: false, stoppedBy: null });
+    });
+  });
+
+  describe('un propietario de dos negocios', () => {
+    it('si la confirmación de un negocio no salió, la del otro sí sale ese día', async () => {
+      const day = DAYS.twoBusinesses;
+      const alpha = await owing('dos-negocios-alfa', plusDays(day, 3), { confirmed: false });
+      const beta = await fixtures.createTenant('dos-negocios-beta');
+      await db.membership.create({ data: { userId: alpha.owner.id, organizationId: beta.organization.id, role: 'OWNER' } });
+      await debtOf(beta, plusDays(day, 3));
+
+      const sender = new FakeSender();
+      sender.failFor(alpha.owner.email, 1);
+      await run(sender, at(day));
+
+      expect(sender.triesFor(alpha.owner.email)).toHaveLength(2);
+      expect(sender.to(alpha.owner.email).map((message) => message.subject.startsWith('Confirme su correo'))).toEqual([true]);
     });
   });
 

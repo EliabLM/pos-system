@@ -11,6 +11,7 @@ import type { EmailStopReason, Prisma } from '../../generated/prisma/client.js';
 export const EMAIL_CONFIRMATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const EMAIL_CONFIRMATION_PATH = '/confirmar-correo';
 export const EMAIL_ALREADY_CONFIRMED_MESSAGE = 'Tu correo ya está confirmado';
+export const REQUESTED_NONCE_PREFIX = 'requested-';
 
 const identifierOf = (userId: string) => `email-confirmation:${userId}`;
 
@@ -172,7 +173,7 @@ export async function requestEmailConfirmation(actor: Actor, now: Date = new Dat
   });
   const reopen = user.emailStopReason !== null;
   if (user.emailVerified && !reopen) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
-  const nonce = randomUUID();
+  const nonce = `${REQUESTED_NONCE_PREFIX}${randomUUID()}`;
   const token = signEmailConfirmation({ userId: actor.userId, email: user.email, nonce }, now);
   return { email: user.email, token, nonce, issuedAt: now, reopen };
 }

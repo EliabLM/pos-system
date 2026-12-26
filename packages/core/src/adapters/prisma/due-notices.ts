@@ -1,6 +1,7 @@
 import type { NoticeKind, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { businessDayKey } from '../../domain/business-day.js';
 import { dueNoticeOf, isFirstMorningAfter, type DueNotice } from '../../domain/due-notice.js';
+import { REQUESTED_NONCE_PREFIX } from '../auth/email-confirmation.js';
 import { loadPayableDebts } from './accounts-payable.js';
 import { ACTIVE_MEMBERSHIP_WHERE } from './membership-rules.js';
 
@@ -52,17 +53,16 @@ async function askedBefore(
   const [rows, pending] = await Promise.all([
     db.noticeDelivery.findMany({
       where: { organizationId, userId: { in: userIds }, kind: 'EMAIL_CONFIRMATION' },
-      select: { id: true, userId: true, status: true, day: true },
+      select: { userId: true, status: true, day: true },
     }),
     db.verification.findMany({
       where: { identifier: { in: userIds.map((id) => `${CONFIRMATION_PREFIX}${id}`) } },
       select: { identifier: true, value: true },
     }),
   ]);
-  const ownDeliveries = new Set(rows.map((row) => row.id));
   const asked = rows.filter((row) => row.status === 'SENT' && row.day < asDay(day)).map((row) => row.userId);
   const requested = pending
-    .filter((row) => row.value === null || !ownDeliveries.has(row.value))
+    .filter((row) => row.value?.startsWith(REQUESTED_NONCE_PREFIX))
     .map((row) => row.identifier.slice(CONFIRMATION_PREFIX.length));
   return new Set([...asked, ...requested]);
 }

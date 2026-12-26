@@ -169,7 +169,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recibir los avisos de Resend sobre los correos de POS, sin sesión: la credencial es la firma (svix-id, svix-timestamp y svix-signature, con 5 minutos de margen). Un rebote permanente o una queja por spam frenan los correos a esa dirección hasta que el propietario la confirme otra vez; un rebote temporal no. Los avisos de correos que no son de POS (la cuenta se comparte con Alfolí), de direcciones que no están en POS o repetidos responden 204 sin cambiar nada. 401 con la firma inválida, 422 si el cuerpo firmado no es JSON, 503 sin la clave de firma configurada. Sin Idempotency-Key */
+        /** Recibir los avisos de Resend sobre los correos de POS, sin sesión: la credencial es la firma (svix-id, svix-timestamp y svix-signature, con 5 minutos de margen). Un rebote permanente, una queja por spam o un envío que Resend suprimió (`email.suppressed`) frenan los correos a esa dirección hasta que el propietario la confirme otra vez; un rebote temporal no. Los avisos de correos que no son de POS (la cuenta se comparte con Alfolí), de direcciones que no están en POS o repetidos responden 204 sin cambiar nada. 401 con la firma inválida, 422 si el cuerpo firmado no es JSON, 503 sin la clave de firma configurada o vacía. Sin Idempotency-Key */
         post: operations["receiveEmailEvent"];
         delete?: never;
         options?: never;
@@ -3413,8 +3413,8 @@ export interface components {
             available: boolean;
             /** @description Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada */
             needsConfirmation: boolean;
-            /** @description POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos */
-            stoppedBy: ("BOUNCE" | "COMPLAINT") | null;
+            /** @description POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos */
+            stoppedBy: ("BOUNCE" | "COMPLAINT" | "SUPPRESSED") | null;
         };
         Me: {
             user: {
