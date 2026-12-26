@@ -1,0 +1,8 @@
+Consulta: SELECT target_type, new_values->>'receipts' AS soportes, new_values->>'amount' AS monto, metadata->>'event' AS evento FROM audit_logs WHERE target_type = 'supplier_payment' ORDER BY created_at
+
+   target_type    | soportes | monto |             evento             
+------------------+----------+-------+--------------------------------
+ supplier_payment |          | 20000 | supplier_payment.created
+ supplier_payment | 1        | 20000 | supplier_payment.receipt_added
+(2 rows)
+
