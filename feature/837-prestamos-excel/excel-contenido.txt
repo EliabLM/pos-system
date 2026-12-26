@@ -1,0 +1,12 @@
+## Hoja Préstamos
+Prestamista | Fecha | Capital | Capital pendiente | Falta con intereses | Vencido | Próxima cuota | Valor próxima cuota | Estado
+Don Efraín Rojas | 2026-12-03 | 1000000 | 666660 | 800000 | 40000 | 2026-12-26 | 20000 | Vencido
+Tía Marta | 2026-12-16 | 500000 | 450000 |  |  |  |  | Sin plan
+Banco Andino | 2026-11-26 | 100000 | 0 |  |  |  |  | Pagado
+Total |  | 1600000 | 1116660 | 800000 | 40000
+## Hoja Movimientos
+Prestamista | Fecha | Tipo | Medio de pago | Monto | Capital | Intereses | Notas
+Banco Andino | 2026-12-25 | Pago | Efectivo | 100000 | 100000 | 0
+Tía Marta | 2026-12-24 | Rebaja |  | 50000 | 50000 | 0 | Me perdonó una parte
+Don Efraín Rojas | 2026-12-23 | Pago | Efectivo | 400000 | 333340 | 66660
+Total |  |  |  | 550000 | 483340 | 66660
