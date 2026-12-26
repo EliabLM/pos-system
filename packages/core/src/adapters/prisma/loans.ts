@@ -7,6 +7,8 @@ import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanSta
 import {
   BELOW_PRINCIPAL_MESSAGE,
   interestOnlyPlan,
+  LOAN_PLAN_FREQUENCIES,
+  LOAN_PLAN_KINDS,
   planTotal,
   FIRST_DATE_BEFORE_LOAN_MESSAGE,
   loanInstallments,
@@ -39,6 +41,7 @@ export const CREDIT_MESSAGE = 'La entrada de un préstamo no puede ser a crédit
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const HAS_PAYMENTS_MESSAGE = 'El préstamo tiene pagos: no se puede borrar';
+export const HAS_DISCOUNTS_MESSAGE = 'El préstamo tiene rebajas: no se puede borrar';
 export const MAX_LENDER = 120;
 export const MAX_LENDER_SUGGESTIONS = 10;
 
@@ -73,7 +76,9 @@ export interface NewLoan {
 export interface LoanPlanView extends Omit<LoanPlan, 'kind' | 'finalDate'>, LoanPlanFigures, LoanPlanStanding {
   kind: LoanPlanKind;
   finalDate: string | null;
+  capital: number;
   paid: number;
+  interestPaid: number;
 }
 
 export interface LoanChanges {
@@ -100,6 +105,7 @@ export interface LoanView {
   interestPaid: number;
   discounted: number;
   outstanding: number;
+  planCapital: number;
   status: LoanStatus;
   canDelete: boolean;
   plan: LoanPlanView | null;
@@ -107,8 +113,13 @@ export interface LoanView {
   createdAt: Date;
 }
 
+export type LoanPaymentKind = 'PAYMENT' | 'PREPAYMENT';
+
 export interface LoanPaymentView {
   id: string;
+  kind: LoanPaymentKind;
+  deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
   paymentDate: string;
   amount: number;
   interest: number;
@@ -120,9 +131,21 @@ export interface LoanPaymentView {
   createdAt: Date;
 }
 
+export interface LoanDiscountView {
+  id: string;
+  discountDate: string;
+  amount: number;
+  reason: string;
+  deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
+  createdBy: { id: string; name: string };
+  createdAt: Date;
+}
+
 export interface LoanDetail extends LoanView {
   receipts: PaymentReceiptRef[];
   payments: LoanPaymentView[];
+  discounts: LoanDiscountView[];
   installments: LoanInstallment[];
 }
 
@@ -153,10 +176,12 @@ export const loanSelect = {
   planFirstDate: true,
   planFinalDate: true,
   planMonthlyRate: true,
+  planVersion: true,
   createdAt: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
   createdBy: { select: { id: true, name: true } },
-  payments: { where: { isDeleted: false }, select: { amount: true, interest: true } },
+  payments: { where: { isDeleted: false }, select: { amount: true, interest: true, kind: true, planVersion: true } },
+  discounts: { where: { isDeleted: false }, select: { amount: true, planVersion: true } },
 } satisfies Prisma.LoanSelect;
 
 export const loanPaymentSelect = {
@@ -165,6 +190,8 @@ export const loanPaymentSelect = {
   paymentDate: true,
   amount: true,
   interest: true,
+  kind: true,
+  planVersion: true,
   notes: true,
   paymentMethodId: true,
   createdAt: true,
@@ -174,8 +201,43 @@ export const loanPaymentSelect = {
 
 export type LoanPaymentRow = Prisma.LoanPaymentGetPayload<{ select: typeof loanPaymentSelect }>;
 
-export const toLoanPaymentView = (row: LoanPaymentRow, receipts: PaymentReceiptRef[] = []): LoanPaymentView => ({
+export const loanDiscountSelect = {
+  id: true,
+  discountDate: true,
+  amount: true,
+  reason: true,
+  planVersion: true,
+  createdAt: true,
+  createdBy: { select: { id: true, name: true } },
+} satisfies Prisma.LoanDiscountSelect;
+
+export type LoanDiscountRow = Prisma.LoanDiscountGetPayload<{ select: typeof loanDiscountSelect }>;
+
+export interface DeleteEffect {
+  deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
+}
+
+const NO_EFFECT: DeleteEffect = { deleteNeedsPlan: false, deleteRemovesPlan: false };
+
+export const toLoanDiscountView = (row: LoanDiscountRow, effect: DeleteEffect = NO_EFFECT): LoanDiscountView => ({
   id: row.id,
+  discountDate: row.discountDate.toISOString().slice(0, 10),
+  amount: row.amount.toNumber(),
+  reason: row.reason,
+  ...effect,
+  createdBy: row.createdBy,
+  createdAt: row.createdAt,
+});
+
+export const toLoanPaymentView = (
+  row: LoanPaymentRow,
+  receipts: PaymentReceiptRef[] = [],
+  effect: DeleteEffect = NO_EFFECT,
+): LoanPaymentView => ({
+  id: row.id,
+  kind: row.kind,
+  ...effect,
   paymentDate: row.paymentDate.toISOString().slice(0, 10),
   amount: row.amount.toNumber(),
   interest: row.interest.toNumber(),
@@ -193,6 +255,89 @@ const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const lenderOf = (value: string) => value.trim().replace(/\s+/g, ' ');
 
+const centsOf = (value: { toString(): string }) => Math.round(Number(value.toString()) * 100);
+
+type PlanRow = Pick<LoanRow, 'principal' | 'planVersion' | 'payments' | 'discounts'>;
+
+export function planCapitalCents(row: PlanRow, version = row.planVersion): number {
+  const before = (event: { planVersion: number }) => event.planVersion < version;
+  const paidBefore = row.payments.filter(before).reduce((total, payment) => total + capitalCentsOf(payment), 0);
+  const discountedBefore = row.discounts.filter(before).reduce((total, discount) => total + centsOf(discount.amount), 0);
+  return centsOf(row.principal) - paidBefore - discountedBefore;
+}
+
+const planPayments = (row: PlanRow) =>
+  row.payments.filter((payment) => payment.kind === 'PAYMENT' && payment.planVersion === row.planVersion);
+
+export interface PlanEvent {
+  planVersion: number;
+  replacedPlan: unknown;
+}
+
+export type PlanUndo = { restores: true; plan: LoanPlan | null } | { restores: false; needsPlan: boolean };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export function planOfSnapshot(value: unknown): LoanPlan | null {
+  if (!isRecord(value)) return null;
+  const { kind, frequency, installments, installmentAmount, total, firstDate, finalDate, monthlyRate } = value;
+  const knownKind = LOAN_PLAN_KINDS.find((item) => item === kind);
+  const knownFrequency = LOAN_PLAN_FREQUENCIES.find((item) => item === frequency);
+  if (!knownKind || !knownFrequency) return null;
+  if (typeof installments !== 'number' || typeof installmentAmount !== 'number' || typeof total !== 'number') return null;
+  if (typeof firstDate !== 'string') return null;
+  return {
+    kind: knownKind,
+    frequency: knownFrequency,
+    installments,
+    installmentAmount,
+    total,
+    firstDate,
+    finalDate: typeof finalDate === 'string' ? finalDate : null,
+    monthlyRate: typeof monthlyRate === 'number' ? monthlyRate : null,
+  };
+}
+
+function fittingPlan(plan: LoanPlan, capitalCents: number, loanDate: string): LoanPlan | null {
+  const interestOnly = plan.kind === 'INTEREST_ONLY';
+  try {
+    return checkedPlan(
+      {
+        kind: plan.kind,
+        frequency: plan.frequency,
+        installments: plan.installments,
+        installmentAmount: plan.installmentAmount,
+        firstDate: plan.firstDate,
+        finalDate: plan.finalDate ?? undefined,
+        total: interestOnly ? undefined : plan.total,
+        monthlyRate: plan.monthlyRate,
+      },
+      capitalCents / 100,
+      loanDate,
+    );
+  } catch (error) {
+    if (error instanceof RuleError) return null;
+    throw error;
+  }
+}
+
+export function planUndoOf(row: LoanRow, event: PlanEvent): PlanUndo {
+  const previous = planOfSnapshot(event.replacedPlan);
+  if (event.planVersion + 1 === row.planVersion && planPayments(row).length === 0) {
+    if (!previous) return { restores: true, plan: null };
+    const plan = fittingPlan(previous, planCapitalCents(row, event.planVersion), dayOf(row.loanDate));
+    if (plan) return { restores: true, plan };
+  }
+  return { restores: false, needsPlan: previous !== null || planOfRow(row) !== null };
+}
+
+export function deleteEffectOf(row: LoanRow, event: PlanEvent): DeleteEffect {
+  const undo = planUndoOf(row, event);
+  if (!undo.restores) return { deleteNeedsPlan: undo.needsPlan, deleteRemovesPlan: false };
+  return { deleteNeedsPlan: false, deleteRemovesPlan: undo.plan === null && planOfRow(row) !== null };
+}
+
 export function planOfRow(row: LoanRow): LoanPlan | null {
   if (!row.planFrequency || !row.planInstallments || !row.planInstallment || !row.planFirstDate) return null;
   const monthlyRate = row.planMonthlyRate ? row.planMonthlyRate.toNumber() : null;
@@ -206,7 +351,7 @@ export function planOfRow(row: LoanRow): LoanPlan | null {
         finalDate: dayOf(row.planFinalDate),
         monthlyRate,
       },
-      row.principal.toNumber(),
+      planCapitalCents(row) / 100,
     );
   }
   if (!row.planTotal) return null;
@@ -222,16 +367,20 @@ export function planOfRow(row: LoanRow): LoanPlan | null {
   };
 }
 
-const paidOf = (row: LoanRow) =>
-  row.payments.reduce((total, payment) => total + Math.round(payment.amount.toNumber() * 100), 0) / 100;
+const paidOf = (row: LoanRow) => planPayments(row).reduce((total, payment) => total + centsOf(payment.amount), 0) / 100;
 
 const interestPaidOf = (row: LoanRow) =>
-  row.payments.reduce((total, payment) => total + Math.round(payment.interest.toNumber() * 100), 0) / 100;
+  planPayments(row).reduce((total, payment) => total + centsOf(payment.interest), 0) / 100;
 
 function installmentsOf(row: LoanRow, status: LoanStatus, now: Date): LoanInstallment[] {
   const plan = planOfRow(row);
   if (!plan) return [];
-  return loanInstallments(plan, row.principal.toNumber(), { paid: paidOf(row), interestPaid: interestPaidOf(row), status }, businessDayKey(now));
+  return loanInstallments(
+    plan,
+    planCapitalCents(row) / 100,
+    { paid: paidOf(row), interestPaid: interestPaidOf(row), status },
+    businessDayKey(now),
+  );
 }
 
 function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: Date): LoanPlanView | null {
@@ -242,14 +391,21 @@ function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: 
     ...plan,
     kind,
     finalDate: plan.finalDate ?? null,
-    ...planFigures(plan, row.principal.toNumber()),
+    ...planFigures(plan, planCapitalCents(row) / 100),
+    capital: planCapitalCents(row) / 100,
     paid: paidOf(row),
+    interestPaid: interestPaidOf(row),
     ...loanPlanStanding(installmentsOf(row, status, now), outstanding, kind),
   };
 }
 
 export function toLoanView(row: LoanRow, now: Date = new Date()): LoanView {
-  const figures = loanFigures({ principal: row.principal, disbursedAmount: row.disbursedAmount, payments: row.payments });
+  const figures = loanFigures({
+    principal: row.principal,
+    disbursedAmount: row.disbursedAmount,
+    payments: row.payments,
+    discounts: row.discounts.map((discount) => discount.amount),
+  });
   const disbursement =
     row.disbursedOn && row.paymentMethod && row.disbursedAmount
       ? {
@@ -270,8 +426,9 @@ export function toLoanView(row: LoanRow, now: Date = new Date()): LoanView {
     interestPaid: figures.interestPaid,
     discounted: figures.discounted,
     outstanding: figures.outstanding,
+    planCapital: planCapitalCents(row) / 100,
     status: figures.status,
-    canDelete: row.payments.length === 0 && committedCents(figures) === 0,
+    canDelete: row.payments.length === 0 && row.discounts.length === 0 && committedCents(figures) === 0,
     plan: planViewOf(row, figures.status, figures.outstanding, now),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
@@ -506,7 +663,8 @@ export async function updateLoan(
 
   if (principalCents < committedCents(current)) throw new RuleError('INVALID', PRINCIPAL_BELOW_COMMITTED_MESSAGE);
   const plan = planOfRow(locked);
-  if (plan && plan.kind !== 'INTEREST_ONLY' && principalCents > Math.round(plan.total * 100)) throw new RuleError('INVALID', BELOW_PRINCIPAL_MESSAGE);
+  const planCapital = planCapitalCents(locked) + principalCents - centsOf(locked.principal);
+  if (plan && plan.kind !== 'INTEREST_ONLY' && planCapital > Math.round(plan.total * 100)) throw new RuleError('INVALID', BELOW_PRINCIPAL_MESSAGE);
   if (plan && plan.firstDate < loanDate) throw new RuleError('INVALID', FIRST_DATE_BEFORE_LOAN_MESSAGE);
   assertDisbursementFits(disbursement, loanDate, principalCents);
   if (disbursement && disbursement.paymentMethodId !== before.paymentMethodId) {
@@ -538,7 +696,9 @@ export async function updateLoan(
 
 export async function deleteLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  const current = toLoanView(await lockLoan(tx, actor, id));
+  const locked = await lockLoan(tx, actor, id);
+  const current = toLoanView(locked);
+  if (locked.discounts.length > 0) throw new RuleError('CONFLICT', HAS_DISCOUNTS_MESSAGE);
   if (!current.canDelete) throw new RuleError('CONFLICT', HAS_PAYMENTS_MESSAGE);
   await tx.loan.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
   await audit(tx, actor, 'loan.deleted', { targetType: 'loan', targetId: id, oldValues: { ...valuesOf(current) } });
@@ -563,7 +723,7 @@ export async function listLoans(db: LoanDb, actor: Actor): Promise<LoanList> {
 }
 
 export async function getLoan(
-  db: LoanDb & Pick<PrismaClient, 'loanPayment' | 'paymentReceiptLink'>,
+  db: LoanDb & Pick<PrismaClient, 'loanPayment' | 'loanDiscount' | 'paymentReceiptLink'>,
   actor: Actor,
   id: string,
 ): Promise<LoanDetail> {
@@ -576,8 +736,13 @@ export async function getLoan(
   if (!row) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
   const payments = await db.loanPayment.findMany({
     where: { loanId: id, organizationId: actor.organizationId, isDeleted: false },
-    select: loanPaymentSelect,
+    select: { ...loanPaymentSelect, replacedPlan: true },
     orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  });
+  const discounts = await db.loanDiscount.findMany({
+    where: { loanId: id, organizationId: actor.organizationId, isDeleted: false },
+    select: { ...loanDiscountSelect, replacedPlan: true },
+    orderBy: [{ discountDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
   });
   const [onLoan, onPayments] = await Promise.all([
     receiptsOfPayments(db, actor.organizationId, [id], 'LOAN'),
@@ -587,7 +752,10 @@ export async function getLoan(
   return {
     ...view,
     receipts: onLoan.get(id) ?? [],
-    payments: payments.map((payment) => toLoanPaymentView(payment, onPayments.get(payment.id) ?? [])),
+    payments: payments.map((payment) =>
+      toLoanPaymentView(payment, onPayments.get(payment.id) ?? [], payment.kind === 'PREPAYMENT' ? deleteEffectOf(row, payment) : undefined),
+    ),
+    discounts: discounts.map((discount) => toLoanDiscountView(discount, deleteEffectOf(row, discount))),
     installments: installmentsOf(row, view.status, new Date()),
   };
 }

@@ -74,6 +74,7 @@ model Organization {
   paymentReceiptLinks PaymentReceiptLink[]
   loans             Loan[]
   loanPayments      LoanPayment[]
+  loanDiscounts     LoanDiscount[]
 }
 
 model Store {
@@ -217,6 +218,7 @@ model User {
   createdSupplierDiscounts SupplierDiscount[] @relation("supplier_discounts_created_by")
   createdLoans          Loan[]        @relation("loans_created_by")
   createdLoanPayments   LoanPayment[] @relation("loan_payments_created_by")
+  createdLoanDiscounts  LoanDiscount[] @relation("loan_discounts_created_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -1093,6 +1095,13 @@ enum LoanPlanKind {
   @@map("loan_plan_kind")
 }
 
+enum LoanPaymentKind {
+  PAYMENT
+  PREPAYMENT
+
+  @@map("loan_payment_kind")
+}
+
 enum LoanPlanFrequency {
   DAILY
   WEEKLY
@@ -1614,6 +1623,7 @@ model Loan {
   planFirstDate   DateTime?      @map("plan_first_date") @db.Date
   planFinalDate   DateTime?      @map("plan_final_date") @db.Date
   planMonthlyRate Decimal?       @map("plan_monthly_rate") @db.Decimal(5, 2)
+  planVersion     Int            @default(0) @map("plan_version")
   createdById     String         @map("created_by_id") @db.Uuid
   isDeleted       Boolean        @default(false) @map("is_deleted")
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
@@ -1623,6 +1633,7 @@ model Loan {
   createdBy       User           @relation("loans_created_by", fields: [createdById], references: [id])
   paymentMethod   PaymentMethod? @relation("loans_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loans_org_payment_method_fkey")
   payments        LoanPayment[]  @relation("loan_payments_org_loan_fkey")
+  discounts       LoanDiscount[] @relation("loan_discounts_org_loan_fkey")
 
   @@unique([organizationId, id], map: "loans_organization_id_id_key")
   @@index([organizationId, isDeleted, loanDate])
@@ -1638,6 +1649,9 @@ model LoanPayment {
   paymentDate     DateTime      @map("payment_date") @db.Date
   amount          Decimal       @db.Decimal(12, 2)
   interest        Decimal       @default(0) @db.Decimal(12, 2)
+  kind            LoanPaymentKind @default(PAYMENT)
+  planVersion     Int           @default(0) @map("plan_version")
+  replacedPlan    Json?         @map("replaced_plan")
   paymentMethodId String        @map("payment_method_id") @db.Uuid
   notes           String?
   createdById     String        @map("created_by_id") @db.Uuid
@@ -1655,4 +1669,28 @@ model LoanPayment {
   @@index([paymentMethodId])
   @@index([createdById])
   @@map("loan_payments")
+}
+
+model LoanDiscount {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  loanId         String       @map("loan_id") @db.Uuid
+  discountDate   DateTime     @map("discount_date") @db.Date
+  amount         Decimal      @db.Decimal(12, 2)
+  reason         String
+  planVersion    Int          @map("plan_version")
+  replacedPlan   Json?        @map("replaced_plan")
+  createdById    String       @map("created_by_id") @db.Uuid
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdBy      User         @relation("loan_discounts_created_by", fields: [createdById], references: [id])
+  loan           Loan         @relation("loan_discounts_org_loan_fkey", fields: [organizationId, loanId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loan_discounts_org_loan_fkey")
+
+  @@index([organizationId, isDeleted, discountDate])
+  @@index([loanId])
+  @@index([createdById])
+  @@map("loan_discounts")
 }

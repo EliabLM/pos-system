@@ -45,7 +45,7 @@ function RowActions({ payment, onEdit, onDelete }: { payment: LoanPaymentView } 
   const day = shortDay(payment.paymentDate, true)
   return (
     <div className="flex justify-end gap-1">
-      <Button type="button" variant="ghost" size="icon" aria-label={`Corregir el pago del ${day}`} onClick={() => onEdit(payment)}>
+      <Button type="button" variant="ghost" size="icon" aria-label={`Corregir el ${payment.kind === "PREPAYMENT" ? "abono" : "pago"} del ${day}`} onClick={() => onEdit(payment)}>
         <IconPencil className="size-4" aria-hidden="true" />
       </Button>
       <Button
@@ -53,7 +53,7 @@ function RowActions({ payment, onEdit, onDelete }: { payment: LoanPaymentView } 
         variant="ghost"
         size="icon"
         className="text-destructive hover:text-destructive"
-        aria-label={`Borrar el pago del ${day}`}
+        aria-label={`Borrar el ${payment.kind === "PREPAYMENT" ? "abono" : "pago"} del ${day}`}
         onClick={() => onDelete(payment)}
       >
         <IconTrash className="size-4" aria-hidden="true" />
@@ -95,7 +95,10 @@ export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelet
                       {shortDay(payment.paymentDate, true)}
                       {payment.notes && <p className="max-w-56 truncate text-xs text-muted-foreground">{payment.notes}</p>}
                     </TableCell>
-                    <TableCell>{payment.paymentMethod.name}</TableCell>
+                    <TableCell>
+                      {payment.paymentMethod.name}
+                      {payment.kind === "PREPAYMENT" && <p className="text-xs text-muted-foreground">Abono a capital</p>}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{formatLoanMoney(payment.capital)}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{formatLoanMoney(payment.interest)}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{formatLoanMoney(payment.amount)}</TableCell>
@@ -117,6 +120,7 @@ export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelet
                   <p className="text-sm font-medium">
                     {shortDay(payment.paymentDate, true)} · {payment.paymentMethod.name}
                   </p>
+                  {payment.kind === "PREPAYMENT" && <p className="text-xs text-muted-foreground">Abono a capital</p>}
                   <p className="text-sm text-muted-foreground tabular-nums">
                     {formatLoanMoney(payment.capital)} de capital + {formatLoanMoney(payment.interest)}
                   </p>

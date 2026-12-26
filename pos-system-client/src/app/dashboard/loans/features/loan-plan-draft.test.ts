@@ -9,6 +9,7 @@ import {
   nextInstallmentProposal,
   planDescription,
   planDraftErrors,
+  loanHeadline,
   planHeadline,
   planPreview,
   planRequest,
@@ -128,6 +129,20 @@ test('Pagar cuota propone el capital y los intereses de las cuotas que cubre', (
       { number: 23, dueDate: '2026-12-24', covered: 20_000, pending: 0, status: 'UPCOMING' },
     ],
   });
+});
+
+test('tras un abono, Pagar cuota reparte con el capital del plan nuevo y solo sus pagos', () => {
+  const loan = {
+    principal: 1_000_000,
+    outstanding: 366_660,
+    interestPaid: 66_660,
+    plan: { ...daily, installments: 22, total: 440_000, firstDate: '2026-12-22', monthlyRate: null, paid: 0, capital: 366_660, interestPaid: 0 },
+  };
+  assert.equal(nextInstallmentProposal(loan, '2026-12-24'), 20_000);
+  assert.deepEqual(
+    [installmentProposal(loan, 20_000, '2026-12-24').capital, installmentProposal(loan, 20_000, '2026-12-24').interest],
+    [16_666, 3_334],
+  );
 });
 
 test('si cambia la fecha del préstamo, la primera fecha propuesta la sigue; la escrita a mano se queda', () => {
@@ -306,6 +321,11 @@ test('solo intereses: el encabezado y la descripción del detalle', () => {
     plain(planDescription(plan)),
     'Intereses el 5 de cada mes. El capital completo se paga el 5 jun 2027, con la última.',
   );
+});
+
+test('el encabezado usa el capital sobre el que se armó el plan, no lo prestado', () => {
+  const plan = { ...interestOnly, installmentAmount: 240_000, total: 9_440_000, installments: 6, lastDate: '2027-06-05', capital: 8_000_000 };
+  assert.equal(plain(loanHeadline({ principal: 10_000_000, plan })), 'Solo intereses · $ 8.000.000 · $ 240.000 cada mes');
 });
 
 test('solo intereses: con la fecha final antes de la primera no hay resumen y el error se ve al escribirla', () => {

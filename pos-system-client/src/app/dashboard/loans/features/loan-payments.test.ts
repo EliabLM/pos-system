@@ -94,6 +94,9 @@ test('el pedido lleva la nota recortada o null', () => {
 test('editar manda solo lo que cambió', () => {
   const payment = {
     id: 'p1',
+    kind: 'PAYMENT' as const,
+    deleteNeedsPlan: false,
+    deleteRemovesPlan: false,
     paymentDate: '2026-12-22',
     amount: 20_000,
     interest: 3_333,

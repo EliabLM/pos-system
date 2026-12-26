@@ -10652,7 +10652,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario",
+        "summary": "Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos o rebajas. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -11207,7 +11207,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Borrar un pago (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
+        "summary": "Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -11237,6 +11237,360 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoLoanAdjustmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El préstamo como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/prepayments": {
+      "post": {
+        "operationId": "recordLoanPrepayment",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Abonar a capital: todo el monto baja el capital, cuenta como pago (sale en Entradas y salidas de dinero) y no cubre cuotas. Si el préstamo tiene plan, trae el plan que queda, que reemplaza las cuotas sin cubrir: los pagos anteriores quedan con el plan anterior. Si el capital llega a cero, no lleva plan y el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora con el plan anterior y el nuevo. 422 si supera el capital pendiente (también con dos a la vez), con fecha futura, medio inactivo o de tipo crédito, o si falta o sobra el plan. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLoanPrepaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El abono y el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/discounts": {
+      "post": {
+        "operationId": "recordLoanDiscount",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Anotar una rebaja del prestamista: baja el capital, pero no es un pago (no sale en Entradas y salidas de dinero) ni una ganancia. Con plan, trae el plan que queda, como el abono. Si el capital llega a cero, el préstamo queda pagado. Un préstamo con rebajas no se borra. Queda en la Bitácora. 422 sin motivo, si supera el capital pendiente, con fecha futura o si falta o sobra el plan. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLoanDiscountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La rebaja y el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDiscountResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/discounts/{discountId}": {
+      "delete": {
+        "operationId": "deleteLoanDiscount",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "discountId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la rebaja",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoLoanAdjustmentRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "El préstamo como quedó",
@@ -16570,6 +16924,13 @@
                 "loan_payment.deleted",
                 "loan_payment.receipt_added",
                 "loan_payment.receipt_removed",
+                "loan_plan.replaced",
+                "loan_plan.restored",
+                "loan_prepayment.created",
+                "loan_prepayment.updated",
+                "loan_prepayment.deleted",
+                "loan_discount.created",
+                "loan_discount.deleted",
                 "assistant.sale_created",
                 "assistant.payment_added",
                 "assistant.shift_opened",
@@ -26490,6 +26851,10 @@
             "type": "number",
             "description": "Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda"
           },
+          "planCapital": {
+            "type": "number",
+            "description": "Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26587,9 +26952,17 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "description": "Día de la última cuota"
                   },
+                  "capital": {
+                    "type": "number",
+                    "description": "Capital que cubre el plan: el prestado, o el que quedaba cuando un abono o una rebaja lo reemplazó"
+                  },
                   "paid": {
                     "type": "number",
-                    "description": "Lo que suman los pagos: cubre las cuotas, primero la más vieja"
+                    "description": "Lo que suman los pagos de este plan (no los abonos ni los pagos de un plan anterior): cubre las cuotas, primero la más vieja"
+                  },
+                  "interestPaid": {
+                    "type": "number",
+                    "description": "Intereses y otros cobros de los pagos de este plan"
                   },
                   "remaining": {
                     "type": "number",
@@ -26646,7 +27019,9 @@
                   "installmentInterest",
                   "lastInstallment",
                   "lastDate",
+                  "capital",
                   "paid",
+                  "interestPaid",
                   "remaining",
                   "overdue",
                   "nextInstallment"
@@ -26691,6 +27066,7 @@
           "interestPaid",
           "discounted",
           "outstanding",
+          "planCapital",
           "status",
           "canDelete",
           "plan",
@@ -26703,6 +27079,22 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT",
+              "PREPAYMENT"
+            ],
+            "description": "`PAYMENT` pago que cubre cuotas; `PREPAYMENT` abono a capital: todo va a capital y no cubre cuotas"
+          },
+          "deleteNeedsPlan": {
+            "type": "boolean",
+            "description": "Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarlo devuelve el plan anterior"
+          },
+          "deleteRemovesPlan": {
+            "type": "boolean",
+            "description": "Solo en un abono hecho sin plan: borrarlo quita el plan que se definió después"
           },
           "paymentDate": {
             "type": "string",
@@ -26786,6 +27178,9 @@
         },
         "required": [
           "id",
+          "kind",
+          "deleteNeedsPlan",
+          "deleteRemovesPlan",
           "paymentDate",
           "amount",
           "interest",
@@ -26793,6 +27188,67 @@
           "paymentMethod",
           "notes",
           "receipts",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "LoanDiscount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "discountDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la rebaja en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Lo que perdonó el prestamista, en COP: baja el capital"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Por qué la perdonó"
+          },
+          "deleteNeedsPlan": {
+            "type": "boolean",
+            "description": "Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarla devuelve el plan anterior"
+          },
+          "deleteRemovesPlan": {
+            "type": "boolean",
+            "description": "Solo en una rebaja hecha sin plan: borrarla quita el plan que se definió después"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién la registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "discountDate",
+          "amount",
+          "reason",
+          "deleteNeedsPlan",
+          "deleteRemovesPlan",
           "createdBy",
           "createdAt"
         ]
@@ -26899,6 +27355,10 @@
             "type": "number",
             "description": "Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda"
           },
+          "planCapital": {
+            "type": "number",
+            "description": "Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26996,9 +27456,17 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "description": "Día de la última cuota"
                   },
+                  "capital": {
+                    "type": "number",
+                    "description": "Capital que cubre el plan: el prestado, o el que quedaba cuando un abono o una rebaja lo reemplazó"
+                  },
                   "paid": {
                     "type": "number",
-                    "description": "Lo que suman los pagos: cubre las cuotas, primero la más vieja"
+                    "description": "Lo que suman los pagos de este plan (no los abonos ni los pagos de un plan anterior): cubre las cuotas, primero la más vieja"
+                  },
+                  "interestPaid": {
+                    "type": "number",
+                    "description": "Intereses y otros cobros de los pagos de este plan"
                   },
                   "remaining": {
                     "type": "number",
@@ -27055,7 +27523,9 @@
                   "installmentInterest",
                   "lastInstallment",
                   "lastDate",
+                  "capital",
                   "paid",
+                  "interestPaid",
                   "remaining",
                   "overdue",
                   "nextInstallment"
@@ -27100,7 +27570,14 @@
             "items": {
               "$ref": "#/components/schemas/LoanPayment"
             },
-            "description": "Los pagos, del más reciente al más viejo"
+            "description": "Los pagos y abonos, del más reciente al más viejo"
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanDiscount"
+            },
+            "description": "Las rebajas, de la más reciente a la más vieja"
           },
           "installments": {
             "type": "array",
@@ -27172,6 +27649,7 @@
           "interestPaid",
           "discounted",
           "outstanding",
+          "planCapital",
           "status",
           "canDelete",
           "plan",
@@ -27179,6 +27657,7 @@
           "createdAt",
           "receipts",
           "payments",
+          "discounts",
           "installments"
         ]
       },
@@ -27299,6 +27778,126 @@
             ]
           }
         }
+      },
+      "RecordLoanPrepaymentRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Lo que se abona, en COP: todo va a capital. No puede superar el capital pendiente"
+          },
+          "paymentDate": {
+            "description": "Día del abono (AAAA-MM-DD, hora de Colombia); sin él, hoy. Nunca futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "description": "El plan que queda: reemplaza las cuotas sin cubrir y valida contra el capital que queda. Obligatorio si el préstamo tiene plan; prohibido si el abono deja el capital en cero",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPlanRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "paymentMethodId"
+        ]
+      },
+      "RecordLoanDiscountRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Lo que perdonó el prestamista, en COP. No puede superar el capital pendiente"
+          },
+          "discountDate": {
+            "description": "Día de la rebaja (AAAA-MM-DD, hora de Colombia); sin él, hoy. Nunca futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Por qué la perdonó"
+          },
+          "plan": {
+            "description": "El plan que queda, como en el abono: obligatorio si el préstamo tiene plan; prohibido si la rebaja deja el capital en cero",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPlanRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
+      "UndoLoanAdjustmentRequest": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "El plan que queda; solo si `deleteNeedsPlan` es `true`. Corrige el plan vigente y conserva sus pagos",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPlanRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LoanDiscountResult": {
+        "type": "object",
+        "properties": {
+          "discount": {
+            "$ref": "#/components/schemas/LoanDiscount"
+          },
+          "loan": {
+            "$ref": "#/components/schemas/Loan"
+          }
+        },
+        "required": [
+          "discount",
+          "loan"
+        ]
       },
       "LoanList": {
         "type": "object",

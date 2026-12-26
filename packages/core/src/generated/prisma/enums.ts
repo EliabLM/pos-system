@@ -111,6 +111,14 @@ export const LoanPlanKind = {
 export type LoanPlanKind = (typeof LoanPlanKind)[keyof typeof LoanPlanKind]
 
 
+export const LoanPaymentKind = {
+  PAYMENT: 'PAYMENT',
+  PREPAYMENT: 'PREPAYMENT'
+} as const
+
+export type LoanPaymentKind = (typeof LoanPaymentKind)[keyof typeof LoanPaymentKind]
+
+
 export const LoanPlanFrequency = {
   DAILY: 'DAILY',
   WEEKLY: 'WEEKLY',

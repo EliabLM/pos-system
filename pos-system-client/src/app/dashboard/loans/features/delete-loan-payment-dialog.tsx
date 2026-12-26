@@ -35,7 +35,7 @@ export default function DeleteLoanPaymentDialog({ loanId, payment, onOpenChange 
     if (!payment || remove.isPending) return
     setServerError(null)
     try {
-      const { loan } = await remove.mutateAsync(payment.id)
+      const { loan } = await remove.mutateAsync({ paymentId: payment.id })
       toast.success(savedPaymentText(payment.amount, loan, "borrado"))
       handleOpenChange(false)
     } catch (error) {

@@ -4,9 +4,12 @@ import type {
   Loan,
   LoanDetail,
   LoanList,
+  LoanDiscount,
   LoanPayment,
   LoanPlanRequest,
+  RecordLoanDiscountRequest,
   RecordLoanPaymentRequest,
+  RecordLoanPrepaymentRequest,
   RecordLoanRequest,
   UpdateLoanPaymentRequest,
   UpdateLoanRequest,
@@ -19,6 +22,7 @@ export type LoanView = Loan;
 export type LoanListView = LoanList;
 export type LoanDetailView = LoanDetail;
 export type LoanPaymentView = LoanPayment;
+export type LoanDiscountView = LoanDiscount;
 
 const useScope = () => useStore((state) => state.user?.organizationId);
 
@@ -112,8 +116,55 @@ export const useUpdateLoanPayment = (loanId: string) => {
 export const useDeleteLoanPayment = (loanId: string) => {
   const refresh = useRefreshLoans();
   return useMutation({
-    mutationFn: (paymentId: string) =>
-      unwrap(api.DELETE('/api/v1/loans/{id}/payments/{paymentId}', { params: { path: { id: loanId, paymentId } } })),
+    mutationFn: ({ paymentId, plan }: { paymentId: string; plan?: LoanPlanRequest | null }) =>
+      unwrap(
+        api.DELETE('/api/v1/loans/{id}/payments/{paymentId}', {
+          params: { path: { id: loanId, paymentId } },
+          ...(plan ? { body: { plan } } : {}),
+        }),
+      ),
+    onSuccess: () => refresh(),
+  });
+};
+
+export const useRecordLoanPrepayment = (loanId: string) => {
+  const refresh = useRefreshLoans();
+  return useIdempotentMutation(
+    (input: RecordLoanPrepaymentRequest, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/loans/{id}/prepayments', {
+          params: { path: { id: loanId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    { onSuccess: () => refresh() },
+  );
+};
+
+export const useRecordLoanDiscount = (loanId: string) => {
+  const refresh = useRefreshLoans();
+  return useIdempotentMutation(
+    (input: RecordLoanDiscountRequest, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/loans/{id}/discounts', {
+          params: { path: { id: loanId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    { onSuccess: () => refresh() },
+  );
+};
+
+export const useDeleteLoanDiscount = (loanId: string) => {
+  const refresh = useRefreshLoans();
+  return useMutation({
+    mutationFn: ({ discountId, plan }: { discountId: string; plan?: LoanPlanRequest | null }) =>
+      unwrap(
+        api.DELETE('/api/v1/loans/{id}/discounts/{discountId}', {
+          params: { path: { id: loanId, discountId } },
+          ...(plan ? { body: { plan } } : {}),
+        }),
+      ),
     onSuccess: () => refresh(),
   });
 };

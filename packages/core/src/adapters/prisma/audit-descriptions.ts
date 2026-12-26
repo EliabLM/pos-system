@@ -109,6 +109,13 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'loan_payment.deleted': 'Pago de préstamo borrado',
   'loan_payment.receipt_added': 'Soporte de pago de préstamo agregado',
   'loan_payment.receipt_removed': 'Soporte de pago de préstamo quitado',
+  'loan_plan.replaced': 'Plan de cuotas reemplazado',
+  'loan_plan.restored': 'Plan de cuotas anterior devuelto',
+  'loan_prepayment.created': 'Abono a capital registrado',
+  'loan_prepayment.updated': 'Abono a capital modificado',
+  'loan_prepayment.deleted': 'Abono a capital borrado',
+  'loan_discount.created': 'Rebaja del prestamista registrada',
+  'loan_discount.deleted': 'Rebaja del prestamista borrada',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -236,6 +243,8 @@ const loanPlanText = (values: Values): string =>
         `devuelve ${amount(values.total)}`,
         ...(typeof values.monthlyRate === 'number' ? [`tasa ${values.monthlyRate} % mensual`] : []),
       ].join(' · ');
+
+const loanPlanOrNone = (values: Values): string => (typeof values.kind === 'string' ? loanPlanText(values) : 'sin plan');
 
 const STOCK_TYPES: Record<string, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
 
@@ -552,6 +561,24 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       return `${text(after.lender)} · ${loanPlanText(before)} → ${loanPlanText(after)}`;
     case 'loan_plan.removed':
       return `${text(before.lender)} · ${loanPlanText(before)}`;
+    case 'loan_plan.replaced':
+    case 'loan_plan.restored':
+      return `${text(after.lender)} · ${loanPlanOrNone(before)} → ${loanPlanOrNone(after)}`;
+    case 'loan_prepayment.created':
+    case 'loan_prepayment.deleted': {
+      const values = entry.event === 'loan_prepayment.deleted' ? before : after;
+      return [
+        `${text(values.lender)} · abono a capital de ${amount(values.amount)}`,
+        text(values.paymentDate),
+        text(named(values, 'paymentMethodId', 'paymentMethod')),
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
+      ].join(' · ');
+    }
+    case 'loan_discount.created':
+    case 'loan_discount.deleted': {
+      const values = entry.event === 'loan_discount.deleted' ? before : after;
+      return [`${text(values.lender)} · rebaja de ${amount(values.amount)}`, text(values.discountDate), text(values.reason)].join(' · ');
+    }
     case 'loan_payment.created':
     case 'loan_payment.deleted': {
       const values = entry.event === 'loan_payment.deleted' ? before : after;
@@ -562,7 +589,8 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
     }
-    case 'loan_payment.updated': {
+    case 'loan_payment.updated':
+    case 'loan_prepayment.updated': {
       const changes = [
         ...('paymentDate' in after ? [`fecha ${text(before.paymentDate)} → ${text(after.paymentDate)}`] : []),
         ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),

@@ -347,6 +347,9 @@ export const planHeadline = (principal: number, plan: PlanLike): string =>
         `cuota ${SINGULAR[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}`,
       ].join(' · ');
 
+export const loanHeadline = (loan: { principal: number; plan: PlanLike & { capital?: number | undefined } }): string =>
+  planHeadline(loan.plan.capital ?? loan.principal, loan.plan);
+
 const corePlan = (plan: PlanLike): LoanPlan => ({
   kind: plan.kind ?? 'EQUAL',
   finalDate: plan.finalDate ?? null,
@@ -358,22 +361,22 @@ const corePlan = (plan: PlanLike): LoanPlan => ({
   monthlyRate: plan.monthlyRate,
 });
 
-export const nextInstallmentProposal = (
-  loan: { principal: number; outstanding: number; interestPaid?: number | undefined; plan: PlanLike & { paid: number } },
-  today: string,
-): number | null =>
-  nextInstallmentAmount(corePlan(loan.plan), loan.principal, { paid: loan.plan.paid, interestPaid: loan.interestPaid, outstanding: loan.outstanding }, today);
+interface PlannedLoan {
+  principal: number;
+  outstanding: number;
+  interestPaid?: number | undefined;
+  plan: PlanLike & { paid: number; capital?: number | undefined; interestPaid?: number | undefined };
+}
 
-export function installmentProposal(
-  loan: { principal: number; outstanding: number; interestPaid?: number | undefined; plan: PlanLike & { paid: number } },
-  amount: number,
-  today: string,
-): LoanPaymentProposal {
-  return proposeLoanPayment(
-    corePlan(loan.plan),
-    loan.principal,
-    { paid: loan.plan.paid, interestPaid: loan.interestPaid, outstanding: loan.outstanding },
-    amount,
-    today,
-  );
+const standingOf = (loan: PlannedLoan) => ({
+  paid: loan.plan.paid,
+  interestPaid: loan.plan.interestPaid ?? loan.interestPaid,
+  outstanding: loan.outstanding,
+});
+
+export const nextInstallmentProposal = (loan: PlannedLoan, today: string): number | null =>
+  nextInstallmentAmount(corePlan(loan.plan), loan.plan.capital ?? loan.principal, standingOf(loan), today);
+
+export function installmentProposal(loan: PlannedLoan, amount: number, today: string): LoanPaymentProposal {
+  return proposeLoanPayment(corePlan(loan.plan), loan.plan.capital ?? loan.principal, standingOf(loan), amount, today);
 }

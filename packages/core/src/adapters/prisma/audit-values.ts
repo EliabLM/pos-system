@@ -114,6 +114,7 @@ export const FIELD_LABELS: Record<string, string> = {
   closedBy: 'Cerró',
   openedAt: 'Abierto el',
   paymentDate: 'Fecha del pago',
+  discountDate: 'Fecha de la rebaja',
   frequency: 'Frecuencia',
   kind: 'Tipo de plan',
   finalDate: 'Fecha final',

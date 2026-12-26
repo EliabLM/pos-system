@@ -34,7 +34,7 @@ function PlanForm({ loan, onOpenChange }: { loan: LoanView; onOpenChange: (open:
   )
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
-  const errors = planDraftErrors(draft, loan.principal, loan.loanDate)
+  const errors = planDraftErrors(draft, loan.planCapital, loan.loanDate)
   const valid = Object.values(errors).every((error) => error === null)
   const shown = submitted ? errors : NO_PLAN_ERRORS
   const live = errors.installments?.startsWith("Con estas cuotas") ? { ...shown, installments: errors.installments } : shown
@@ -88,7 +88,7 @@ function PlanForm({ loan, onOpenChange }: { loan: LoanView; onOpenChange: (open:
         <LoanPlanFields
           draft={draft}
           onChange={setDraft}
-          principal={loan.principal}
+          principal={loan.planCapital}
           loanDate={loan.loanDate}
           errors={visible}
           withChoice={false}

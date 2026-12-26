@@ -12,10 +12,12 @@ import {
   suggestLenders,
   updateLoan,
   type LoanDetail,
+  type LoanDiscountView,
   type LoanPaymentView,
   type LoanView,
 } from '@pos/core/loans';
-import { deleteLoanPayment, recordLoanPayment, updateLoanPayment } from '@pos/core/loan-payments';
+import { deleteLoanPayment, recordLoanPayment, recordLoanPrepayment, updateLoanPayment } from '@pos/core/loan-payments';
+import { deleteLoanDiscount, MAX_REASON, recordLoanDiscount } from '@pos/core/loan-adjustments';
 import {
   MAX_RECEIPTS_PER_LOAN,
   addLoanPaymentReceipt,
@@ -119,6 +121,9 @@ const loanSchema = component(
     interestPaid: z.number().describe('Suma de los intereses y otros cobros de los pagos'),
     discounted: z.number().describe('Suma de las rebajas del prestamista'),
     outstanding: z.number().describe('Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda'),
+    planCapital: z
+      .number()
+      .describe('Capital sobre el que se arma un plan: el prestado menos lo que bajaron los pagos, abonos y rebajas anteriores al último abono o rebaja'),
     status: z.enum(['OPEN', 'PAID']).describe('`PAID` cuando el capital pendiente llega a cero'),
     canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta'),
     plan: z
@@ -136,7 +141,13 @@ const loanSchema = component(
         installmentInterest: z.number().describe('Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso; en solo intereses, el valor de la cuota'),
         lastInstallment: z.number().describe('Valor de la última cuota: lo que reste del total'),
         lastDate: z.iso.date().describe('Día de la última cuota'),
-        paid: z.number().describe('Lo que suman los pagos: cubre las cuotas, primero la más vieja'),
+        capital: z
+          .number()
+          .describe('Capital que cubre el plan: el prestado, o el que quedaba cuando un abono o una rebaja lo reemplazó'),
+        paid: z
+          .number()
+          .describe('Lo que suman los pagos de este plan (no los abonos ni los pagos de un plan anterior): cubre las cuotas, primero la más vieja'),
+        interestPaid: z.number().describe('Intereses y otros cobros de los pagos de este plan'),
         remaining: z.number().describe('Lo que falta con intereses: lo que queda sin cubrir de las cuotas'),
         overdue: z.number().describe('Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia'),
         nextInstallment: z
@@ -156,6 +167,15 @@ const loanPaymentSchema = component(
   'LoanPayment',
   z.object({
     id: z.string(),
+    kind: z
+      .enum(['PAYMENT', 'PREPAYMENT'])
+      .describe('`PAYMENT` pago que cubre cuotas; `PREPAYMENT` abono a capital: todo va a capital y no cubre cuotas'),
+    deleteNeedsPlan: z
+      .boolean()
+      .describe('Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarlo devuelve el plan anterior'),
+    deleteRemovesPlan: z
+      .boolean()
+      .describe('Solo en un abono hecho sin plan: borrarlo quita el plan que se definió después'),
     paymentDate: z.iso.date().describe('Día del pago en Colombia (AAAA-MM-DD)'),
     amount: z.number().describe('Lo que se pagó en total, en COP'),
     interest: z.number().describe('Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto'),
@@ -169,11 +189,31 @@ const loanPaymentSchema = component(
   'Pago a un préstamo, separado en capital e intereses. No pasa por la caja ni por un turno',
 );
 
+const loanDiscountSchema = component(
+  'LoanDiscount',
+  z.object({
+    id: z.string(),
+    discountDate: z.iso.date().describe('Día de la rebaja en Colombia (AAAA-MM-DD)'),
+    amount: z.number().describe('Lo que perdonó el prestamista, en COP: baja el capital'),
+    reason: z.string().describe('Por qué la perdonó'),
+    deleteNeedsPlan: z
+      .boolean()
+      .describe('Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarla devuelve el plan anterior'),
+    deleteRemovesPlan: z
+      .boolean()
+      .describe('Solo en una rebaja hecha sin plan: borrarla quita el plan que se definió después'),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Rebaja del prestamista: baja el capital, pero no es un pago ni una ganancia',
+);
+
 const loanDetailSchema = component(
   'LoanDetail',
   loanSchema.extend({
     receipts: z.array(paymentReceiptSchema).describe('Los soportes del préstamo (pagaré o contrato), hasta 3, del primero que se agregó al último'),
-    payments: z.array(loanPaymentSchema).describe('Los pagos, del más reciente al más viejo'),
+    payments: z.array(loanPaymentSchema).describe('Los pagos y abonos, del más reciente al más viejo'),
+    discounts: z.array(loanDiscountSchema).describe('Las rebajas, de la más reciente a la más vieja'),
     installments: z
       .array(
         z.object({
@@ -201,7 +241,7 @@ const loanPaymentResult = component(
 const loanAfterPayment = component(
   'LoanPaymentRemoved',
   z.object({ loan: loanSchema }),
-  'Pago borrado y cómo quedó el préstamo',
+  'Pago, abono o rebaja borrado y cómo quedó el préstamo',
 );
 
 const interest = money
@@ -239,6 +279,54 @@ const updatePaymentRequest = component(
     .partial()
     .refine(hasChanges, NO_CHANGES_MESSAGE),
   'Lo que cambia de un pago; lo que no se envía se queda como está',
+);
+
+const recordPrepaymentRequest = component(
+  'RecordLoanPrepaymentRequest',
+  z.strictObject({
+    amount: amount.describe('Lo que se abona, en COP: todo va a capital. No puede superar el capital pendiente'),
+    paymentDate: businessDay.optional().describe('Día del abono (AAAA-MM-DD, hora de Colombia); sin él, hoy. Nunca futuro'),
+    paymentMethodId: z.uuid().describe('Medio de pago activo de la organización; nunca uno de tipo `CREDIT`'),
+    notes: optionalText(500),
+    plan: planRequest
+      .nullish()
+      .describe('El plan que queda: reemplaza las cuotas sin cubrir y valida contra el capital que queda. Obligatorio si el préstamo tiene plan; prohibido si el abono deja el capital en cero'),
+  }),
+  'Abono a capital: no cubre cuotas y, si hay plan, trae el nuevo en la misma transacción',
+);
+
+const recordDiscountRequest = component(
+  'RecordLoanDiscountRequest',
+  z.strictObject({
+    amount: amount.describe('Lo que perdonó el prestamista, en COP. No puede superar el capital pendiente'),
+    discountDate: businessDay.optional().describe('Día de la rebaja (AAAA-MM-DD, hora de Colombia); sin él, hoy. Nunca futuro'),
+    reason: z
+      .string()
+      .trim()
+      .min(1, 'Escribe el motivo de la rebaja')
+      .max(MAX_REASON, `El motivo no puede superar ${MAX_REASON} caracteres`)
+      .describe('Por qué la perdonó'),
+    plan: planRequest
+      .nullish()
+      .describe('El plan que queda, como en el abono: obligatorio si el préstamo tiene plan; prohibido si la rebaja deja el capital en cero'),
+  }),
+  'Rebaja del prestamista: baja el capital, no es pago ni ganancia',
+);
+
+const undoRequest = component(
+  'UndoLoanAdjustmentRequest',
+  z.strictObject({
+    plan: planRequest
+      .nullish()
+      .describe('El plan que queda; solo si `deleteNeedsPlan` es `true`. Corrige el plan vigente y conserva sus pagos'),
+  }),
+  'Lo que pide borrar un abono o una rebaja cuyo plan ya no se puede devolver',
+);
+
+const loanDiscountResult = component(
+  'LoanDiscountResult',
+  z.object({ discount: loanDiscountSchema, loan: loanSchema }),
+  'La rebaja y cómo quedó el préstamo',
 );
 
 const loanList = component(
@@ -303,6 +391,7 @@ const lenderQuery = z.object({
 
 const loanParams = z.object({ id: z.uuid().describe('Identificador del préstamo') });
 const paymentParams = loanParams.extend({ paymentId: z.uuid().describe('Identificador del pago') });
+const discountParams = loanParams.extend({ discountId: z.uuid().describe('Identificador de la rebaja') });
 
 const loanRemoved = component('LoanRemoved', z.object({ id: z.string() }), 'Préstamo borrado');
 
@@ -312,10 +401,15 @@ const toPayment = (payment: LoanPaymentView, receiptUrl: ReceiptUrl): z.output<t
   receipts: toPaymentReceipts(payment.receipts, receiptUrl),
   createdAt: payment.createdAt.toISOString(),
 });
+const toDiscount = (discount: LoanDiscountView): z.output<typeof loanDiscountSchema> => ({
+  ...discount,
+  createdAt: discount.createdAt.toISOString(),
+});
 const toDetail = (loan: LoanDetail, receiptUrl: ReceiptUrl): z.output<typeof loanDetailSchema> => ({
   ...toLoan(loan),
   receipts: toPaymentReceipts(loan.receipts, receiptUrl),
   payments: loan.payments.map((payment) => toPayment(payment, receiptUrl)),
+  discounts: loan.discounts.map(toDiscount),
   installments: loan.installments,
 });
 
@@ -433,7 +527,7 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     operationId: 'deleteLoan',
     tag: TAG,
     summary:
-      'Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
+      'Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos o rebajas. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
     access: 'session',
     params: loanParams,
     problems: [409],
@@ -523,14 +617,80 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     operationId: 'deleteLoanPayment',
     tag: TAG,
     summary:
-      'Borrar un pago (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
+      'Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
     access: 'session',
     params: paymentParams,
+    body: undoRequest,
+    bodyOptional: true,
     responses: { 200: { description: 'El préstamo como quedó', schema: loanAfterPayment } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { id, paymentId } = validate(paymentParams, req.params);
-    const loan = await prisma.$transaction((tx) => deleteLoanPayment(tx, actor, id, paymentId));
+    const input = validate(undoRequest, req.body ?? {});
+    const loan = await prisma.$transaction((tx) => deleteLoanPayment(tx, actor, id, paymentId, input));
+    return { status: 200, body: { loan: toLoan(loan) } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/prepayments',
+    operationId: 'recordLoanPrepayment',
+    tag: TAG,
+    summary:
+      'Abonar a capital: todo el monto baja el capital, cuenta como pago (sale en Entradas y salidas de dinero) y no cubre cuotas. Si el préstamo tiene plan, trae el plan que queda, que reemplaza las cuotas sin cubrir: los pagos anteriores quedan con el plan anterior. Si el capital llega a cero, no lleva plan y el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora con el plan anterior y el nuevo. 422 si supera el capital pendiente (también con dos a la vez), con fecha futura, medio inactivo o de tipo crédito, o si falta o sobra el plan. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    body: recordPrepaymentRequest,
+    idempotent: true,
+    responses: { 201: { description: 'El abono y el préstamo', schema: loanPaymentResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(loanParams, req.params);
+    const input = validate(recordPrepaymentRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'recordLoanPrepayment', payload: { id, ...input } }, async (tx) => {
+      const result = await recordLoanPrepayment(tx, actor, id, input);
+      return { status: 201 as const, body: { payment: toPayment(result.payment, receiptUrl), loan: toLoan(result.loan) } };
+    });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/discounts',
+    operationId: 'recordLoanDiscount',
+    tag: TAG,
+    summary:
+      'Anotar una rebaja del prestamista: baja el capital, pero no es un pago (no sale en Entradas y salidas de dinero) ni una ganancia. Con plan, trae el plan que queda, como el abono. Si el capital llega a cero, el préstamo queda pagado. Un préstamo con rebajas no se borra. Queda en la Bitácora. 422 sin motivo, si supera el capital pendiente, con fecha futura o si falta o sobra el plan. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    body: recordDiscountRequest,
+    idempotent: true,
+    responses: { 201: { description: 'La rebaja y el préstamo', schema: loanDiscountResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(loanParams, req.params);
+    const input = validate(recordDiscountRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'recordLoanDiscount', payload: { id, ...input } }, async (tx) => {
+      const result = await recordLoanDiscount(tx, actor, id, input);
+      return { status: 201 as const, body: { discount: toDiscount(result.discount), loan: toLoan(result.loan) } };
+    });
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id/discounts/:discountId',
+    operationId: 'deleteLoanDiscount',
+    tag: TAG,
+    summary:
+      'Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
+    access: 'session',
+    params: discountParams,
+    body: undoRequest,
+    bodyOptional: true,
+    responses: { 200: { description: 'El préstamo como quedó', schema: loanAfterPayment } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, discountId } = validate(discountParams, req.params);
+    const input = validate(undoRequest, req.body ?? {});
+    const loan = await prisma.$transaction((tx) => deleteLoanDiscount(tx, actor, id, discountId, input));
     return { status: 200, body: { loan: toLoan(loan) } };
   }),
   defineRoute({

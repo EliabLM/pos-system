@@ -142,6 +142,7 @@ function PaymentForm({
   const today = businessDayKey(new Date())
   const editing = mode.kind === "edit" ? mode.payment : null
   const payOff = mode.kind === "payOff"
+  const editingPrepayment = editing?.kind === "PREPAYMENT"
   const plan = mode.kind === "installment" ? loan.plan : null
   const proposalOf = (amount: number) =>
     plan && !Number.isNaN(amount) && amount > 0 ? installmentProposal({ ...loan, plan }, amount, today) : null
@@ -331,7 +332,9 @@ function PaymentForm({
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
       <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
         <DialogHeader>
-          <DialogTitle>{payOff ? "Pagar todo" : editing ? "Corregir pago" : plan ? "Pagar cuota" : "Registrar pago"}</DialogTitle>
+          <DialogTitle>
+            {payOff ? "Pagar todo" : editingPrepayment ? "Corregir abono" : editing ? "Corregir pago" : plan ? "Pagar cuota" : "Registrar pago"}
+          </DialogTitle>
           <DialogDescription>
             {payOff
               ? `${loan.lender} · cierra el préstamo`
@@ -385,6 +388,21 @@ function PaymentForm({
             </div>
             {shown("amount") && <p className="text-sm text-destructive">{shown("amount")}</p>}
             <p className="text-sm text-muted-foreground">El préstamo queda pagado y pasa a «Pagados».</p>
+          </>
+        ) : editingPrepayment && editing ? (
+          <>
+            <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-muted-foreground">Abono a capital</span>
+                <span className="font-semibold tabular-nums">{formatLoanMoney(editing.amount)}</span>
+              </div>
+              <p className="mt-1 text-muted-foreground">El monto no se corrige: bórralo y anótalo otra vez.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {dateField}
+              {methodField}
+            </div>
+            {notesField}
           </>
         ) : (
           <>
