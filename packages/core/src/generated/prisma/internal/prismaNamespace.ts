@@ -5089,6 +5089,12 @@ export const LoanScalarFieldEnum = {
   disbursedOn: 'disbursedOn',
   paymentMethodId: 'paymentMethodId',
   disbursedAmount: 'disbursedAmount',
+  planFrequency: 'planFrequency',
+  planInstallments: 'planInstallments',
+  planInstallment: 'planInstallment',
+  planTotal: 'planTotal',
+  planFirstDate: 'planFirstDate',
+  planMonthlyRate: 'planMonthlyRate',
   createdById: 'createdById',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
@@ -5519,6 +5525,20 @@ export type EnumPaymentReceiptTargetFieldRefInput<$PrismaModel> = FieldRefInputT
  * Reference to a field of type 'PaymentReceiptTarget[]'
  */
 export type ListEnumPaymentReceiptTargetFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentReceiptTarget[]'>
+    
+
+
+/**
+ * Reference to a field of type 'LoanPlanFrequency'
+ */
+export type EnumLoanPlanFrequencyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoanPlanFrequency'>
+    
+
+
+/**
+ * Reference to a field of type 'LoanPlanFrequency[]'
+ */
+export type ListEnumLoanPlanFrequencyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoanPlanFrequency[]'>
     
 
 /**

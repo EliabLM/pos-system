@@ -101,6 +101,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'loan.deleted': 'Préstamo borrado',
   'loan.receipt_added': 'Soporte de préstamo agregado',
   'loan.receipt_removed': 'Soporte de préstamo quitado',
+  'loan_plan.created': 'Plan de cuotas definido',
+  'loan_plan.updated': 'Plan de cuotas corregido',
+  'loan_plan.removed': 'Plan de cuotas quitado',
   'loan_payment.created': 'Pago de préstamo registrado',
   'loan_payment.updated': 'Pago de préstamo modificado',
   'loan_payment.deleted': 'Pago de préstamo borrado',
@@ -217,6 +220,15 @@ const planText = (values: Values): string =>
   values.frequency === 'ONCE'
     ? `Una sola vez el ${text(values.firstDate)}`
     : `${PLAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`;
+
+const LOAN_FREQUENCIES: Record<string, string> = { DAILY: 'diarias', WEEKLY: 'semanales', BIWEEKLY: 'quincenales', MONTHLY: 'mensuales' };
+
+const loanPlanText = (values: Values): string =>
+  [
+    `${text(values.installments)} cuotas ${LOAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`,
+    `devuelve ${amount(values.total)}`,
+    ...(typeof values.monthlyRate === 'number' ? [`tasa ${values.monthlyRate} % mensual`] : []),
+  ].join(' · ');
 
 const STOCK_TYPES: Record<string, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
 
@@ -527,6 +539,12 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       ];
       return changes.join(', ');
     }
+    case 'loan_plan.created':
+      return `${text(after.lender)} · ${loanPlanText(after)}`;
+    case 'loan_plan.updated':
+      return `${text(after.lender)} · ${loanPlanText(before)} → ${loanPlanText(after)}`;
+    case 'loan_plan.removed':
+      return `${text(before.lender)} · ${loanPlanText(before)}`;
     case 'loan_payment.created':
     case 'loan_payment.deleted': {
       const values = entry.event === 'loan_payment.deleted' ? before : after;
