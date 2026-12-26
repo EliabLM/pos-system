@@ -35,6 +35,14 @@ Correo que recibe el propietario a las 7:00 a. m. de Colombia cuando una cuota p
 - **La pantalla** (`pos-system-client/src/app/dashboard/profile/`): al pulsar, el interruptor queda deshabilitado mientras guarda y muestra el valor nuevo; si falla vuelve como estaba y aparece «No se pudo guardar el cambio». Al terminar sale el aviso «Apagaste el aviso por correo. Puedes encenderlo cuando quieras.» o «Encendiste el aviso por correo. Te llega desde la siguiente mañana que toque.».
 - **Para probar sin enviar nada:** `RESEND_API_URL` (opcional) cambia la dirección del envío. El CI de las E2E y `pnpm verificar` ponen una llave de mentira y un puerto cerrado, para que la sección aparezca sin que salga un correo. No se define en producción.
 
+## El aviso en la app (#815)
+
+- **Mi perfil** (Más, «Mi perfil»; `pos-system-app/src/features/notices/`): para el propietario, la sección «Avisos» con el mismo interruptor «Avisarme por correo de las cuentas por pagar» de la web, sobre `GET` y `PATCH /api/v1/me/notice-preferences`. Al pulsar muestra el valor nuevo con el interruptor deshabilitado; si falla vuelve como estaba y dice «No se pudo guardar. Revisa tu conexión. El aviso sigue encendido (o apagado).». Sin `Idempotency-Key`: es el mismo valor, repetirlo no cambia nada. Es la misma preferencia que apaga el correo, así que lo apagado desde el enlace del correo se ve apagado aquí.
+- **Recordatorio de confirmar el correo:** la franja ámbar «Falta confirmar tu correo» dentro de «Avisos» y «Confirma tu correo» en Inicio, arriba de Cuentas por pagar. Aparece con las reglas de la API, sin otra regla en la app: `needsConfirmation` de `GET /api/v1/me/email-confirmation` (hay llave de Resend, ya salió una confirmación y no se abrió) y el interruptor encendido. Apagarlo la quita; encenderlo la devuelve.
+- **Reenviar** (`POST /api/v1/me/email-confirmation`, sin `Idempotency-Key`): confirma «Te enviamos un enlace nuevo a … Dura 7 días.» con el aviso «Enlace enviado.» y quita el botón. Pasado el límite de 3 por hora, la app lee `Retry-After` y dice «Podrás pedir otro a las 4:40 p. m.» en hora de Colombia; sin esa cabecera muestra el texto de la API.
+- **Quién lo ve:** solo el propietario. El administrador no ve la sección ni la franja y la app ni las pide. Sin llave de Resend (`available` falso) tampoco aparecen. Si no cargan, Inicio sigue igual y Mi perfil ofrece «Reintentar».
+- **Diferencia con el Design:** la franja de Mi perfil no dice la fecha en que salió el enlace («el 8 ene»): la API no la entrega (`EmailConfirmation` no trae `sentAt`) y la app no la inventa.
+
 ## Tope de 80 correos al día (#817)
 
 - **El tope:** POS envía como mucho 80 correos al día entre avisos, confirmaciones y los «Reenviar», para no agotar los 100 diarios que la cuenta de Resend comparte con Alfolí. Se cambia con `EMAIL_DAILY_LIMIT` (por defecto 80; 0 no deja salir ninguno). El día es el UTC, el que cuenta Resend; de 7:00 a. m. a 12:00 m. de Colombia es el mismo día.
@@ -69,7 +77,7 @@ Ningún correo está confirmado. Con la llave en Coolify, el primer día con avi
 
 ## Pendiente en otros tickets del spec #808
 
-El interruptor y el recordatorio en la app (#815) y los rebotes (#816). Cuando un rebote o una queja frenen una dirección, esos correos tampoco gastarán el tope.
+Los rebotes (#816). Cuando un rebote o una queja frenen una dirección, esos correos tampoco gastarán el tope.
 
 ## Pruebas
 
@@ -83,4 +91,5 @@ El interruptor y el recordatorio en la app (#815) y los rebotes (#816). Cuando u
 - `pos-system-server/src/notices/resend.test.ts`: sin llave no hay envío; la petición lleva la clave de idempotencia, las dos versiones y las cabeceras de baja.
 - `pos-system-server/src/notices/due-notice-email.test.ts`: el asunto en todas sus formas, la versión de texto plano del Design línea por línea, el HTML (botón, enlace de baja, celular), más de 10 cuotas, bloque vacío, la ventana que cruza de mes y el escape de HTML.
 - `pos-system-server/src/notices/due-notice-unsubscribe.db.test.ts` (contra Postgres): las cabeceras y el enlace del correo, y que la baja con un clic funciona; abrir el enlace no apaga nada; el botón apaga solo esa persona en ese negocio (ni el otro propietario ni otro negocio) y deja la Bitácora a su nombre; se ve en «Mi perfil»; repetirlo no duplica el registro; el aviso deja de llegar; enlaces alterados, de otro negocio, sin firma, de un administrador, de un propietario retirado o de un negocio desactivado dan 404 sin datos; sin sesión ni `Idempotency-Key`.
+- `pos-system-app/src/features/notices/notices.test.tsx` (pantallas con la API simulada): el interruptor encendido, apagado, guardando, sin conexión y rechazado vuelve como estaba, sin llave de Resend y el administrador sin la sección ni peticiones; el recordatorio de Mi perfil y de Inicio con las reglas de la API, Reenviar, el límite con la hora de Colombia y el aviso apagado.
 - `pos-system-client/e2e/notice-unsubscribe-p0.spec.ts`: abrir el enlace no apaga, el botón sí, la Bitácora, «Mi perfil» lo muestra apagado, el enlace alterado, el error de conexión y 390 px sin desbordar.
