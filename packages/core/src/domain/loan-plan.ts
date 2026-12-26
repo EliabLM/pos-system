@@ -7,6 +7,7 @@ export type LoanPlanFrequency = (typeof LOAN_PLAN_FREQUENCIES)[number];
 
 export const MAX_LOAN_INSTALLMENTS = 400;
 export const MAX_MONTHLY_RATE = 100;
+export const MAX_PLAN_TOTAL = 9_999_999_999.99;
 
 export const DAYS_PER_INSTALLMENT: Record<LoanPlanFrequency, number> = { DAILY: 1, WEEKLY: 7, BIWEEKLY: 15, MONTHLY: 30 };
 
@@ -17,7 +18,8 @@ export const TOTAL_MISMATCH_MESSAGE = 'El total no cuadra con las cuotas: la úl
 export const BELOW_PRINCIPAL_MESSAGE = 'Con estas cuotas devuelves menos que el capital';
 export const FIRST_DATE_MESSAGE = 'La primera fecha no es válida';
 export const FIRST_DATE_BEFORE_LOAN_MESSAGE = 'La primera cuota no puede ser antes del préstamo';
-export const MONTHLY_RATE_MESSAGE = `La tasa mensual va de 0 a ${MAX_MONTHLY_RATE} %, con dos decimales como mucho`;
+export const MONTHLY_RATE_MESSAGE = `La tasa mensual debe ser mayor a 0 y no pasar de ${MAX_MONTHLY_RATE} %, con dos decimales como mucho`;
+export const PLAN_TOO_LARGE_MESSAGE = 'El total del plan es demasiado grande';
 
 export interface LoanPlan {
   frequency: LoanPlanFrequency;
@@ -95,6 +97,25 @@ export function suggestedInstallment(input: {
 export const defaultPlanTotal = (installments: number, installmentAmount: number): number =>
   (cents(installmentAmount) * installments) / 100;
 
+export function planTotal(input: {
+  principal: number;
+  frequency: LoanPlanFrequency;
+  installments: number;
+  installmentAmount: number;
+  monthlyRate: number | null;
+}): number {
+  const principalCents = cents(input.principal);
+  const rate = (input.monthlyRate ?? 0) / 100;
+  const interestCents = toPesoCents((principalCents * rate * DAYS_PER_INSTALLMENT[input.frequency] * input.installments) / 30);
+  const expectedCents = principalCents + interestCents;
+  const plainCents = cents(input.installmentAmount) * input.installments;
+  return Math.abs(plainCents - expectedCents) < roundingRoomCents(input.installments)
+    ? expectedCents / 100
+    : plainCents / 100;
+}
+
+const roundingRoomCents = (installments: number) => installments * 100;
+
 function interestPerInstallmentCents(plan: LoanPlan, principal: number): number {
   const interestCents = Math.max(cents(plan.total) - cents(principal), 0);
   return toPesoCents(interestCents / plan.installments);
@@ -143,7 +164,8 @@ export function loanPlanProblem(plan: LoanPlan, principal: number, loanDate: str
   const amountCents = cents(plan.installmentAmount);
   const totalCents = cents(plan.total);
   const lastCents = totalCents - amountCents * (count - 1);
-  if (!Number.isFinite(plan.total) || !hasTwoDecimals(plan.total) || lastCents <= 0 || lastCents > amountCents) {
+  if (!Number.isFinite(plan.total) || totalCents > cents(MAX_PLAN_TOTAL)) return PLAN_TOO_LARGE_MESSAGE;
+  if (!hasTwoDecimals(plan.total) || lastCents <= 0 || lastCents >= amountCents + roundingRoomCents(count)) {
     return TOTAL_MISMATCH_MESSAGE;
   }
   if (totalCents < cents(principal)) return BELOW_PRINCIPAL_MESSAGE;
@@ -219,8 +241,7 @@ export function proposeLoanPayment(
   const endCents = paidCents + amountCents;
   const totalCents = rows.reduce((total, row) => total + row.amountCents, 0);
 
-  let interestCents = interestUpTo(rows, endCents) - interestUpTo(rows, paidCents);
-  if (endCents >= totalCents && paidCents < totalCents) interestCents = Math.max(amountCents - outstandingCents, 0);
+  let interestCents = interestUpTo(rows, Math.min(endCents, totalCents)) - interestUpTo(rows, paidCents);
   if (amountCents - interestCents > outstandingCents) interestCents = amountCents - outstandingCents;
 
   const covers: CoveredInstallment[] = [];
@@ -241,4 +262,23 @@ export function proposeLoanPayment(
   });
 
   return { capital: (amountCents - interestCents) / 100, interest: interestCents / 100, covers };
+}
+
+export function nextInstallmentAmount(
+  plan: LoanPlan,
+  principal: number,
+  loan: { paid: number; outstanding: number },
+  today: string,
+): number | null {
+  const rows = scheduleOf(plan, principal);
+  const paidCents = cents(loan.paid);
+  const totalCents = rows.reduce((total, row) => total + row.amountCents, 0);
+  if (paidCents >= totalCents) return null;
+  const next = loanInstallments(plan, principal, { paid: loan.paid, status: 'OPEN' }, today).find(
+    (installment) => installment.status !== 'PAID',
+  );
+  if (!next) return null;
+  if (next.number < rows.length) return next.pending;
+  const lastInterestCents = interestUpTo(rows, totalCents) - interestUpTo(rows, paidCents);
+  return (cents(loan.outstanding) + lastInterestCents) / 100;
 }

@@ -188,6 +188,7 @@ const ENUM_LABELS: Record<string, string> = {
   OUT: 'Salida',
   ADJUSTMENT: 'Ajuste',
   ONCE: 'Una sola vez',
+  DAILY: 'Diaria',
   WEEKLY: 'Semanal',
   BIWEEKLY: 'Quincenal',
   MONTHLY: 'Mensual',

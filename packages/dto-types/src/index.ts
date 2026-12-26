@@ -3943,7 +3943,7 @@ export interface components {
              * @description Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo
              */
             firstDate: string;
-            /** @description Total a devolver en COP; sin él, número de cuotas × valor. La última cuota es lo que reste: entre un peso y el valor de la cuota. Nunca menor que el capital */
+            /** @description Total a devolver en COP; sin él, número de cuotas × valor, salvo que difiera del capital más los intereses de la tasa en menos de un peso por cuota: entonces es ese, y la última cuota absorbe el redondeo. La última cuota es lo que reste: más de cero y menos que el valor de la cuota más un peso por cuota. Nunca menor que el capital ni mayor que $ 9.999.999.999,99 */
             total?: number;
             /** @description Tasa mensual simple en %, solo como dato: con ella se propone la cuota (capital × tasa × días / 30 + capital / cuotas). POS no la compara con el límite legal */
             monthlyRate?: number | null;

@@ -19,7 +19,7 @@ ALTER TABLE "loans" ADD CONSTRAINT "loans_plan_check" CHECK (
     AND "plan_installment" > 0
     AND "plan_total" >= "principal"
     AND "plan_total" > "plan_installment" * ("plan_installments" - 1)
-    AND "plan_total" <= "plan_installment" * "plan_installments"
+    AND "plan_total" < "plan_installment" * "plan_installments" + "plan_installments"
     AND ("plan_monthly_rate" IS NULL OR ("plan_monthly_rate" > 0 AND "plan_monthly_rate" <= 100))
   )
 );

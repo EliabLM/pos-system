@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MONTHLY_RATE_MESSAGE,
+  PLAN_TOO_LARGE_MESSAGE,
+  TOTAL_MISMATCH_MESSAGE,
   loanInstallments,
   loanPlanProblem,
   loanPlanStanding,
+  nextInstallmentAmount,
   planFigures,
+  planTotal,
   proposeLoanPayment,
   suggestedInstallment,
   type LoanPlan,
@@ -72,6 +77,39 @@ describe('planFigures', () => {
   });
 });
 
+describe('planTotal', () => {
+  const total = (principal: number, installments: number, installmentAmount: number, monthlyRate: number | null) =>
+    planTotal({ principal, frequency: 'MONTHLY', installments, installmentAmount, monthlyRate });
+
+  it('sin tasa, $1.000.000 en 3 cuotas de $333.333 devuelve el capital: la última es $333.334', () => {
+    expect(total(1_000_000, 3, 333_333, null)).toBe(1_000_000);
+    expect(planFigures({ ...bank, installments: 3, installmentAmount: 333_333, total: 1_000_000 }, 1_000_000)).toMatchObject({
+      interest: 0,
+      lastInstallment: 333_334,
+    });
+  });
+
+  it('sin tasa, 3 cuotas de $333.334 tampoco inventan intereses: la última es $333.332', () => {
+    expect(total(1_000_000, 3, 333_334, null)).toBe(1_000_000);
+  });
+
+  it('sin tasa, cuotas que pasan del capital son intereses', () => {
+    expect(total(10_000_000, 12, 1_000_000, null)).toBe(12_000_000);
+  });
+
+  it('con tasa, la última cuota absorbe el redondeo: $1.000.000 en 12 mensuales al 2 % devuelven $1.240.000', () => {
+    expect(total(1_000_000, 12, 103_333, 2)).toBe(1_240_000);
+    expect(planFigures({ ...bank, installmentAmount: 103_333, total: 1_240_000, monthlyRate: 2 }, 1_000_000)).toMatchObject({
+      interest: 240_000,
+      lastInstallment: 103_337,
+    });
+  });
+
+  it('con tasa y una cuota escrita a mano, vale la cuota', () => {
+    expect(total(1_000_000, 12, 110_000, 2)).toBe(1_320_000);
+  });
+});
+
 describe('loanPlanProblem', () => {
   it('acepta un préstamo sin intereses', () => {
     expect(loanPlanProblem({ ...bank, installments: 10, total: 10_000_000 }, 10_000_000, '2026-12-01')).toBeNull();
@@ -94,7 +132,23 @@ describe('loanPlanProblem', () => {
   it('el total deja la última cuota entre un peso y el valor de la cuota', () => {
     const message = 'El total no cuadra con las cuotas: la última quedaría en cero o mayor que las demás';
     expect(loanPlanProblem({ ...bank, total: 11_000_000 }, 10_000_000, '2026-12-01')).toBe(message);
-    expect(loanPlanProblem({ ...bank, total: 12_000_001 }, 10_000_000, '2026-12-01')).toBe(message);
+    expect(loanPlanProblem({ ...bank, total: 12_000_012 }, 10_000_000, '2026-12-01')).toBe(message);
+  });
+
+  it('la última cuota puede llevar el redondeo de repartir el total al peso', () => {
+    const plan = { ...bank, installments: 3, installmentAmount: 333_333, total: 1_000_000 };
+    expect(loanPlanProblem(plan, 1_000_000, '2026-12-01')).toBeNull();
+    expect(loanPlanProblem({ ...plan, total: 1_000_100 }, 1_000_000, '2026-12-01')).toBe(TOTAL_MISMATCH_MESSAGE);
+  });
+
+  it('un plan que no cabe en la base es un error de reglas y no un 500', () => {
+    const huge = { ...bank, installments: 400, installmentAmount: 9_000_000_000, total: 9_000_000_000 * 400 };
+    expect(loanPlanProblem(huge, 1_000_000, '2026-12-01')).toBe(PLAN_TOO_LARGE_MESSAGE);
+  });
+
+  it('la tasa cero dice que debe ser mayor a 0', () => {
+    expect(loanPlanProblem({ ...bank, monthlyRate: 0 }, 10_000_000, '2026-12-01')).toBe(MONTHLY_RATE_MESSAGE);
+    expect(MONTHLY_RATE_MESSAGE).toContain('mayor a 0');
   });
 
   it('la primera cuota no va antes del préstamo', () => {
@@ -200,6 +254,28 @@ describe('proposeLoanPayment', () => {
   it('el pago que cubre la última cuota propone todo el capital que falte', () => {
     const proposal = proposeLoanPayment(bank, 10_000_000, { paid: 11_000_000, outstanding: 833_337 }, 1_000_000, '2027-12-01');
     expect(proposal).toMatchObject({ capital: 833_337, interest: 166_663 });
+  });
+
+  it('en la última cuota propone todo el capital pendiente más los intereses de esa cuota', () => {
+    const loan = { paid: 11_000_000, outstanding: 2_300_000 };
+    expect(nextInstallmentAmount(bank, 10_000_000, loan, '2027-12-01')).toBe(2_466_663);
+    expect(proposeLoanPayment(bank, 10_000_000, loan, 2_466_663, '2027-12-01')).toMatchObject({
+      capital: 2_300_000,
+      interest: 166_663,
+    });
+  });
+
+  it('antes de la última, propone lo que falta de la cuota más vieja', () => {
+    expect(nextInstallmentAmount(lender, 1_000_000, { paid: 410_000, outstanding: 658_326 }, '2026-12-24')).toBe(10_000);
+    expect(nextInstallmentAmount(bank, 10_000_000, { paid: 0, outstanding: 10_000_000 }, '2027-01-01')).toBe(1_000_000);
+  });
+
+  it('la mora de la última cuota va a intereses', () => {
+    const loan = { paid: 11_000_000, outstanding: 2_300_000 };
+    expect(proposeLoanPayment(bank, 10_000_000, loan, 2_471_663, '2027-12-01')).toMatchObject({
+      capital: 2_300_000,
+      interest: 171_663,
+    });
   });
 
   it('nunca propone más capital del que se debe', () => {

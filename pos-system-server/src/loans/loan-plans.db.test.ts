@@ -215,9 +215,24 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
       expect(odd.body.plan).toMatchObject({ total: 1_190_000, lastInstallment: 10_000, interest: 190_000 });
     });
 
+    it('sin intereses, $1.000.000 en 3 cuotas de $333.333 se guarda: la última es lo que reste', async () => {
+      const plan = dailyPlan({ installments: 3, installmentAmount: 333_333, monthlyRate: null });
+      const res = await createLoan({ principal: 1_000_000, plan });
+      expect(res.status).toBe(201);
+      expect(res.body.plan).toMatchObject({ total: 1_000_000, interest: 0, lastInstallment: 333_334 });
+    });
+
+    it('un plan que no cabe en la base responde 422, no 500', async () => {
+      const plan = dailyPlan({ installments: 400, installmentAmount: 9_000_000_000, monthlyRate: null });
+      const res = await createLoan({ principal: 1_000_000, plan });
+      expect([res.status, res.body.detail]).toEqual([422, 'El total del plan es demasiado grande']);
+    });
+
     it('el registro queda en la Bitácora con su plan', async () => {
       const res = await createLoan({ principal: 1_000_000, plan: dailyPlan() });
       const [entry] = await eventsOf(res.body.id, 'loan_plan.created');
+      const shown = await request(app).get(`/api/v1/audit-logs/${entry?.id}`).set('cookie', owner);
+      expect(shown.body.changes).toContainEqual(expect.objectContaining({ field: 'frequency', after: 'Diaria' }));
       expect(entry?.newValues).toEqual({
         lender: 'Don Efraín Rojas',
         frequency: 'DAILY',

@@ -6,7 +6,7 @@ import { RuleError } from '../../domain/errors.js';
 import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
 import {
   BELOW_PRINCIPAL_MESSAGE,
-  defaultPlanTotal,
+  planTotal,
   FIRST_DATE_BEFORE_LOAN_MESSAGE,
   loanInstallments,
   loanPlanProblem,
@@ -293,7 +293,15 @@ export function checkedPlan(input: LoanPlanInput, principal: number, loanDate: s
     frequency: input.frequency,
     installments: input.installments,
     installmentAmount: input.installmentAmount,
-    total: input.total ?? defaultPlanTotal(input.installments, input.installmentAmount),
+    total:
+      input.total ??
+      planTotal({
+        principal,
+        frequency: input.frequency,
+        installments: input.installments,
+        installmentAmount: input.installmentAmount,
+        monthlyRate: input.monthlyRate ?? null,
+      }),
     firstDate: input.firstDate,
     monthlyRate: input.monthlyRate ?? null,
   };
