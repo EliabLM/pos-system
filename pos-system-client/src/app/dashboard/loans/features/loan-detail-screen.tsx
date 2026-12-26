@@ -2,19 +2,23 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { IconArrowLeft, IconChevronDown, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowLeft, IconCheck, IconChevronDown, IconCoins, IconPencil, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useLoan, type LoanView } from "@/hooks/useLoans"
+import { useLoan, type LoanPaymentView, type LoanView } from "@/hooks/useLoans"
 import { cn } from "@/lib/utils"
 import DeleteLoanDialog from "./delete-loan-dialog"
+import DeleteLoanPaymentDialog from "./delete-loan-payment-dialog"
+import LoanPaymentDialog, { type PaymentDialogMode } from "./loan-payment-dialog"
+import LoanPaymentsCard from "./loan-payments-card"
 import LoanNotFound from "./loan-not-found"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, shortDay } from "./loan-format"
@@ -41,6 +45,9 @@ function Summary({ loan }: { loan: LoanView }) {
           {loan.discounted > 0 && <Row label="Rebajas">{formatLoanMoney(loan.discounted)}</Row>}
           <Row label="Capital que debes" strong>
             <span data-testid="loan-detail-outstanding">{formatLoanMoney(loan.outstanding)}</span>
+          </Row>
+          <Row label="Intereses pagados">
+            <span data-testid="loan-detail-interest">{formatLoanMoney(loan.interestPaid)}</span>
           </Row>
         </dl>
       </CardContent>
@@ -86,6 +93,8 @@ function Facts({ loan }: { loan: LoanView }) {
 export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   const loan = useLoan(loanId)
   const [deleting, setDeleting] = useState(false)
+  const [paying, setPaying] = useState<PaymentDialogMode | null>(null)
+  const [removing, setRemoving] = useState<LoanPaymentView | null>(null)
 
   if (loan.isLoading) {
     return (
@@ -100,6 +109,7 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   }
   if (!loan.data) return <LoanNotFound onRetry={() => void loan.refetch()} />
   const data = loan.data
+  const open = data.status === "OPEN"
   const subtitle = [
     formatLoanMoney(data.principal),
     data.disbursement ? `entró el ${shortDay(data.disbursement.date)}` : "sin entrada de dinero",
@@ -120,30 +130,41 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
           <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{data.lender}</h1>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="self-start" data-testid="loan-actions">
-              Más acciones
-              <IconChevronDown className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/dashboard/loans/${data.id}/edit`}>
-                <IconPencil className="size-4" aria-hidden="true" />
-                Editar préstamo
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!data.canDelete}
-              className="text-destructive focus:text-destructive"
-              onSelect={() => setDeleting(true)}
-            >
-              <IconTrash className="size-4" aria-hidden="true" />
-              Borrar préstamo
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex shrink-0 gap-2 self-start">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="loan-actions">
+                Más acciones
+                <IconChevronDown className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={!open} onSelect={() => setPaying({ kind: "payOff" })}>
+                <IconCheck className="size-4" aria-hidden="true" />
+                Pagar todo
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/loans/${data.id}/edit`}>
+                  <IconPencil className="size-4" aria-hidden="true" />
+                  Editar préstamo
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!data.canDelete}
+                className="text-destructive focus:text-destructive"
+                onSelect={() => setDeleting(true)}
+              >
+                <IconTrash className="size-4" aria-hidden="true" />
+                {data.canDelete ? "Borrar préstamo" : "Borrar (tiene pagos)"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button disabled={!open} onClick={() => setPaying({ kind: "new" })} data-testid="loan-pay">
+            <IconCoins className="size-4" aria-hidden="true" />
+            Registrar pago
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -154,11 +175,12 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
               <CardDescription>Sin plan de cuotas: pagas cuando puedas y nunca sale vencido.</CardDescription>
             </CardHeader>
           </Card>
-          {!data.canDelete && (
-            <p className="text-sm text-muted-foreground">
-              Tiene pagos o rebajas: ya no se puede borrar, pero sí editar.
-            </p>
-          )}
+          <LoanPaymentsCard
+            payments={data.payments}
+            refreshing={loan.isFetching}
+            onEdit={(payment) => setPaying({ kind: "edit", payment })}
+            onDelete={setRemoving}
+          />
         </div>
         <div className="space-y-4">
           <Summary loan={data} />
@@ -167,6 +189,8 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
       </div>
 
       <DeleteLoanDialog loan={data} open={deleting} onOpenChange={setDeleting} />
+      <LoanPaymentDialog loan={data} mode={paying} onOpenChange={(next) => !next && setPaying(null)} />
+      <DeleteLoanPaymentDialog loanId={data.id} payment={removing} onOpenChange={(next) => !next && setRemoving(null)} />
     </div>
   )
 }
