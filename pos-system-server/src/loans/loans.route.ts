@@ -172,7 +172,10 @@ const loanPaymentSchema = component(
       .describe('`PAYMENT` pago que cubre cuotas; `PREPAYMENT` abono a capital: todo va a capital y no cubre cuotas'),
     deleteNeedsPlan: z
       .boolean()
-      .describe('Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarlo devuelve el plan anterior'),
+      .describe('Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarlo devuelve el plan anterior'),
+    deleteRemovesPlan: z
+      .boolean()
+      .describe('Solo en un abono hecho sin plan: borrarlo quita el plan que se definió después'),
     paymentDate: z.iso.date().describe('Día del pago en Colombia (AAAA-MM-DD)'),
     amount: z.number().describe('Lo que se pagó en total, en COP'),
     interest: z.number().describe('Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto'),
@@ -195,7 +198,10 @@ const loanDiscountSchema = component(
     reason: z.string().describe('Por qué la perdonó'),
     deleteNeedsPlan: z
       .boolean()
-      .describe('Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarla devuelve el plan anterior'),
+      .describe('Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarla devuelve el plan anterior'),
+    deleteRemovesPlan: z
+      .boolean()
+      .describe('Solo en una rebaja hecha sin plan: borrarla quita el plan que se definió después'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
     createdAt: z.iso.datetime(),
   }),
@@ -611,7 +617,7 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     operationId: 'deleteLoanPayment',
     tag: TAG,
     summary:
-      'Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
+      'Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
     access: 'session',
     params: paymentParams,
     body: undoRequest,
@@ -674,7 +680,7 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     operationId: 'deleteLoanDiscount',
     tag: TAG,
     summary:
-      'Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
+      'Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
     access: 'session',
     params: discountParams,
     body: undoRequest,

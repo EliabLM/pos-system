@@ -119,6 +119,7 @@ describe('pagos de un préstamo por HTTP', () => {
         id: expect.any(String),
         kind: 'PAYMENT',
         deleteNeedsPlan: false,
+        deleteRemovesPlan: false,
         paymentDate: yesterday,
         amount: 20_000,
         interest: 3_333,

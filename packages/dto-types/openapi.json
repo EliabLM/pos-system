@@ -11207,7 +11207,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
+        "summary": "Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -11551,7 +11551,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
+        "summary": "Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -27090,7 +27090,11 @@
           },
           "deleteNeedsPlan": {
             "type": "boolean",
-            "description": "Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarlo devuelve el plan anterior"
+            "description": "Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarlo devuelve el plan anterior"
+          },
+          "deleteRemovesPlan": {
+            "type": "boolean",
+            "description": "Solo en un abono hecho sin plan: borrarlo quita el plan que se definió después"
           },
           "paymentDate": {
             "type": "string",
@@ -27176,6 +27180,7 @@
           "id",
           "kind",
           "deleteNeedsPlan",
+          "deleteRemovesPlan",
           "paymentDate",
           "amount",
           "interest",
@@ -27209,7 +27214,11 @@
           },
           "deleteNeedsPlan": {
             "type": "boolean",
-            "description": "Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarla devuelve el plan anterior"
+            "description": "Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarla devuelve el plan anterior"
+          },
+          "deleteRemovesPlan": {
+            "type": "boolean",
+            "description": "Solo en una rebaja hecha sin plan: borrarla quita el plan que se definió después"
           },
           "createdBy": {
             "type": "object",
@@ -27239,6 +27248,7 @@
           "amount",
           "reason",
           "deleteNeedsPlan",
+          "deleteRemovesPlan",
           "createdBy",
           "createdAt"
         ]

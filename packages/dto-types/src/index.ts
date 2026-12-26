@@ -1225,7 +1225,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario */
+        /** Borrar un pago o un abono (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Un abono que reemplazó el plan lo devuelve si el plan nuevo no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él) y corrige con él el plan vigente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario */
         delete: operations["deleteLoanPayment"];
         options?: never;
         head?: never;
@@ -1277,7 +1277,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos; si los tiene (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario */
+        /** Borrar una rebaja (borrado lógico): su capital vuelve a deberse. Devuelve el plan anterior si el plan que empezó no tiene pagos y el anterior alcanza para el capital; si no (`deleteNeedsPlan`), pide en el cuerpo el plan que queda (422 sin él). Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario */
         delete: operations["deleteLoanDiscount"];
         options?: never;
         head?: never;
@@ -4130,8 +4130,10 @@ export interface components {
              * @enum {string}
              */
             kind: "PAYMENT" | "PREPAYMENT";
-            /** @description Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarlo devuelve el plan anterior */
+            /** @description Solo en un abono: borrarlo pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarlo devuelve el plan anterior */
             deleteNeedsPlan: boolean;
+            /** @description Solo en un abono hecho sin plan: borrarlo quita el plan que se definió después */
+            deleteRemovesPlan: boolean;
             /**
              * Format: date
              * @description Día del pago en Colombia (AAAA-MM-DD)
@@ -4171,8 +4173,10 @@ export interface components {
             amount: number;
             /** @description Por qué la perdonó */
             reason: string;
-            /** @description Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos o hubo otro abono o rebaja después. Si es `false`, borrarla devuelve el plan anterior */
+            /** @description Borrarla pide el plan que queda, porque el plan que empezó ya tiene pagos, hubo otro abono o rebaja después o el plan anterior ya no alcanza para el capital que vuelve a deberse. Si es `false`, borrarla devuelve el plan anterior */
             deleteNeedsPlan: boolean;
+            /** @description Solo en una rebaja hecha sin plan: borrarla quita el plan que se definió después */
+            deleteRemovesPlan: boolean;
             /** @description Quién la registró */
             createdBy: {
                 id: string;

@@ -7,6 +7,8 @@ import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanSta
 import {
   BELOW_PRINCIPAL_MESSAGE,
   interestOnlyPlan,
+  LOAN_PLAN_FREQUENCIES,
+  LOAN_PLAN_KINDS,
   planTotal,
   FIRST_DATE_BEFORE_LOAN_MESSAGE,
   loanInstallments,
@@ -117,6 +119,7 @@ export interface LoanPaymentView {
   id: string;
   kind: LoanPaymentKind;
   deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
   paymentDate: string;
   amount: number;
   interest: number;
@@ -134,6 +137,7 @@ export interface LoanDiscountView {
   amount: number;
   reason: string;
   deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
   createdBy: { id: string; name: string };
   createdAt: Date;
 }
@@ -209,12 +213,19 @@ export const loanDiscountSelect = {
 
 export type LoanDiscountRow = Prisma.LoanDiscountGetPayload<{ select: typeof loanDiscountSelect }>;
 
-export const toLoanDiscountView = (row: LoanDiscountRow, deleteNeedsPlan = false): LoanDiscountView => ({
+export interface DeleteEffect {
+  deleteNeedsPlan: boolean;
+  deleteRemovesPlan: boolean;
+}
+
+const NO_EFFECT: DeleteEffect = { deleteNeedsPlan: false, deleteRemovesPlan: false };
+
+export const toLoanDiscountView = (row: LoanDiscountRow, effect: DeleteEffect = NO_EFFECT): LoanDiscountView => ({
   id: row.id,
   discountDate: row.discountDate.toISOString().slice(0, 10),
   amount: row.amount.toNumber(),
   reason: row.reason,
-  deleteNeedsPlan,
+  ...effect,
   createdBy: row.createdBy,
   createdAt: row.createdAt,
 });
@@ -222,11 +233,11 @@ export const toLoanDiscountView = (row: LoanDiscountRow, deleteNeedsPlan = false
 export const toLoanPaymentView = (
   row: LoanPaymentRow,
   receipts: PaymentReceiptRef[] = [],
-  deleteNeedsPlan = false,
+  effect: DeleteEffect = NO_EFFECT,
 ): LoanPaymentView => ({
   id: row.id,
   kind: row.kind,
-  deleteNeedsPlan,
+  ...effect,
   paymentDate: row.paymentDate.toISOString().slice(0, 10),
   amount: row.amount.toNumber(),
   interest: row.interest.toNumber(),
@@ -248,8 +259,8 @@ const centsOf = (value: { toString(): string }) => Math.round(Number(value.toStr
 
 type PlanRow = Pick<LoanRow, 'principal' | 'planVersion' | 'payments' | 'discounts'>;
 
-export function planCapitalCents(row: PlanRow): number {
-  const before = (event: { planVersion: number }) => event.planVersion < row.planVersion;
+export function planCapitalCents(row: PlanRow, version = row.planVersion): number {
+  const before = (event: { planVersion: number }) => event.planVersion < version;
   const paidBefore = row.payments.filter(before).reduce((total, payment) => total + capitalCentsOf(payment), 0);
   const discountedBefore = row.discounts.filter(before).reduce((total, discount) => total + centsOf(discount.amount), 0);
   return centsOf(row.principal) - paidBefore - discountedBefore;
@@ -260,10 +271,72 @@ const planPayments = (row: PlanRow) =>
 
 export interface PlanEvent {
   planVersion: number;
+  replacedPlan: unknown;
 }
 
-export const restoresPlan = (row: PlanRow, event: PlanEvent): boolean =>
-  event.planVersion + 1 === row.planVersion && planPayments(row).length === 0;
+export type PlanUndo = { restores: true; plan: LoanPlan | null } | { restores: false; needsPlan: boolean };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export function planOfSnapshot(value: unknown): LoanPlan | null {
+  if (!isRecord(value)) return null;
+  const { kind, frequency, installments, installmentAmount, total, firstDate, finalDate, monthlyRate } = value;
+  const knownKind = LOAN_PLAN_KINDS.find((item) => item === kind);
+  const knownFrequency = LOAN_PLAN_FREQUENCIES.find((item) => item === frequency);
+  if (!knownKind || !knownFrequency) return null;
+  if (typeof installments !== 'number' || typeof installmentAmount !== 'number' || typeof total !== 'number') return null;
+  if (typeof firstDate !== 'string') return null;
+  return {
+    kind: knownKind,
+    frequency: knownFrequency,
+    installments,
+    installmentAmount,
+    total,
+    firstDate,
+    finalDate: typeof finalDate === 'string' ? finalDate : null,
+    monthlyRate: typeof monthlyRate === 'number' ? monthlyRate : null,
+  };
+}
+
+function fittingPlan(plan: LoanPlan, capitalCents: number, loanDate: string): LoanPlan | null {
+  const interestOnly = plan.kind === 'INTEREST_ONLY';
+  try {
+    return checkedPlan(
+      {
+        kind: plan.kind,
+        frequency: plan.frequency,
+        installments: plan.installments,
+        installmentAmount: plan.installmentAmount,
+        firstDate: plan.firstDate,
+        finalDate: plan.finalDate ?? undefined,
+        total: interestOnly ? undefined : plan.total,
+        monthlyRate: plan.monthlyRate,
+      },
+      capitalCents / 100,
+      loanDate,
+    );
+  } catch (error) {
+    if (error instanceof RuleError) return null;
+    throw error;
+  }
+}
+
+export function planUndoOf(row: LoanRow, event: PlanEvent): PlanUndo {
+  const previous = planOfSnapshot(event.replacedPlan);
+  if (event.planVersion + 1 === row.planVersion && planPayments(row).length === 0) {
+    if (!previous) return { restores: true, plan: null };
+    const plan = fittingPlan(previous, planCapitalCents(row, event.planVersion), dayOf(row.loanDate));
+    if (plan) return { restores: true, plan };
+  }
+  return { restores: false, needsPlan: previous !== null || planOfRow(row) !== null };
+}
+
+export function deleteEffectOf(row: LoanRow, event: PlanEvent): DeleteEffect {
+  const undo = planUndoOf(row, event);
+  if (!undo.restores) return { deleteNeedsPlan: undo.needsPlan, deleteRemovesPlan: false };
+  return { deleteNeedsPlan: false, deleteRemovesPlan: undo.plan === null && planOfRow(row) !== null };
+}
 
 export function planOfRow(row: LoanRow): LoanPlan | null {
   if (!row.planFrequency || !row.planInstallments || !row.planInstallment || !row.planFirstDate) return null;
@@ -663,16 +736,14 @@ export async function getLoan(
   if (!row) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
   const payments = await db.loanPayment.findMany({
     where: { loanId: id, organizationId: actor.organizationId, isDeleted: false },
-    select: loanPaymentSelect,
+    select: { ...loanPaymentSelect, replacedPlan: true },
     orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
   });
   const discounts = await db.loanDiscount.findMany({
     where: { loanId: id, organizationId: actor.organizationId, isDeleted: false },
-    select: loanDiscountSelect,
+    select: { ...loanDiscountSelect, replacedPlan: true },
     orderBy: [{ discountDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
   });
-  const hasPlan = planOfRow(row) !== null;
-  const needsPlan = (event: PlanEvent) => hasPlan && !restoresPlan(row, event);
   const [onLoan, onPayments] = await Promise.all([
     receiptsOfPayments(db, actor.organizationId, [id], 'LOAN'),
     receiptsOfPayments(db, actor.organizationId, payments.map((payment) => payment.id), 'LOAN_PAYMENT'),
@@ -682,9 +753,9 @@ export async function getLoan(
     ...view,
     receipts: onLoan.get(id) ?? [],
     payments: payments.map((payment) =>
-      toLoanPaymentView(payment, onPayments.get(payment.id) ?? [], payment.kind === 'PREPAYMENT' && needsPlan(payment)),
+      toLoanPaymentView(payment, onPayments.get(payment.id) ?? [], payment.kind === 'PREPAYMENT' ? deleteEffectOf(row, payment) : undefined),
     ),
-    discounts: discounts.map((discount) => toLoanDiscountView(discount, needsPlan(discount))),
+    discounts: discounts.map((discount) => toLoanDiscountView(discount, deleteEffectOf(row, discount))),
     installments: installmentsOf(row, view.status, new Date()),
   };
 }

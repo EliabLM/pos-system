@@ -366,7 +366,7 @@ describe('abono a capital y rebaja del prestamista por HTTP', () => {
       const res = await removePayment(loanId, prepaid.body.payment.id, { plan: remainingDaily({ installments: 37 }) });
 
       expect(missing.status).toBe(422);
-      expect(missing.body.detail).toBe('El plan nuevo ya tiene pagos: escribe el plan que queda');
+      expect(missing.body.detail).toBe('El plan anterior ya no sirve: escribe el plan que queda');
       expect(res.status).toBe(200);
       expect(res.body.loan).toMatchObject({
         outstanding: 649_994,
@@ -393,6 +393,108 @@ describe('abono a capital y rebaja del prestamista por HTTP', () => {
       const res = await removeDiscount(loanId, made.body.discount.id);
 
       expect(res.body.loan).toMatchObject({ status: 'OPEN', outstanding: 666_660, plan: { installments: 60, paid: 400_000 } });
+    });
+    const fromStart = (installments: number) => ({ frequency: 'DAILY', installments, installmentAmount: 20_000, firstDate: firstDay });
+    const needsPlanOf = async (loanId: string) => {
+      const loan = (await detail(loanId)).body;
+      return [
+        ...loan.payments.filter((p: { kind: string }) => p.kind === 'PREPAYMENT').map((p: { deleteNeedsPlan: boolean }) => p.deleteNeedsPlan),
+        ...loan.discounts.map((d: { deleteNeedsPlan: boolean }) => d.deleteNeedsPlan),
+      ];
+    };
+
+    it('borrados encadenados: el plan anterior que ya no cubre el capital no vuelve solo, se pide el plan', async () => {
+      const loanId = await newLoan({ plan: fromStart(60) });
+      const rebate = await discount(loanId, { amount: 600_000, plan: fromStart(20) });
+      const prepaid = await prepay(loanId, { amount: 100_000, plan: fromStart(15) });
+
+      const first = await removeDiscount(loanId, rebate.body.discount.id, { plan: fromStart(45) });
+      expect(first.status).toBe(200);
+      expect(first.body.loan).toMatchObject({ outstanding: 900_000, plan: { installments: 45, capital: 900_000 } });
+      expect(await needsPlanOf(loanId)).toEqual([true]);
+
+      const missing = await removePayment(loanId, prepaid.body.payment.id);
+      const res = await removePayment(loanId, prepaid.body.payment.id, { plan: fromStart(50) });
+
+      expect(missing.status).toBe(422);
+      expect(missing.body.detail).toBe('El plan anterior ya no sirve: escribe el plan que queda');
+      expect(res.status).toBe(200);
+      expect(res.body.loan).toMatchObject({ outstanding: 1_000_000, plan: { installments: 50, total: 1_000_000, capital: 1_000_000 } });
+    });
+
+    it('si después del abono se subió el capital, el plan anterior no vuelve y se pide el plan', async () => {
+      const loanId = await newLoan({ plan: fromStart(50) });
+      const prepaid = await prepay(loanId, { amount: 500_000, plan: fromStart(30) });
+      const raised = await send('patch', `${LOANS}/${loanId}`, owner, { body: { principal: 1_100_000 }, key: null });
+      expect(raised.status).toBe(200);
+      expect(await needsPlanOf(loanId)).toEqual([true]);
+
+      const missing = await removePayment(loanId, prepaid.body.payment.id);
+      const res = await removePayment(loanId, prepaid.body.payment.id, { plan: fromStart(55) });
+
+      expect(missing.status).toBe(422);
+      expect(res.status).toBe(200);
+      expect(res.body.loan).toMatchObject({ outstanding: 1_100_000, plan: { installments: 55, total: 1_100_000 } });
+    });
+
+    it('el abono que dejó el capital en cero, con pagos después, pide el plan al borrarlo', async () => {
+      const loanId = await newLoan({ plan: dailyPlan() });
+      const earlier = await pay(loanId, 400_000, 66_660, addDaysToBusinessDay(today, -3));
+      const prepaid = await prepay(loanId, { amount: 666_660 });
+      expect(prepaid.body.loan).toMatchObject({ status: 'PAID', plan: null });
+      expect((await removePayment(loanId, earlier.body.payment.id)).body.loan).toMatchObject({ status: 'OPEN', plan: null });
+      expect((await pay(loanId, 100_000, 0)).status).toBe(201);
+      expect(await needsPlanOf(loanId)).toEqual([true]);
+
+      const missing = await removePayment(loanId, prepaid.body.payment.id);
+      const res = await removePayment(loanId, prepaid.body.payment.id, { plan: fromStart(50) });
+
+      expect(missing.status).toBe(422);
+      expect(res.status).toBe(200);
+      expect(res.body.loan).toMatchObject({ status: 'OPEN', outstanding: 900_000, plan: { installments: 50, capital: 1_000_000 } });
+      expect(await eventsOf(loanId, 'loan_plan.created')).toHaveLength(2);
+    });
+
+    it('borrar un abono sin plan quita el plan que se definió después y lo avisa', async () => {
+      const loanId = await newLoan();
+      const prepaid = await prepay(loanId, { amount: 200_000 });
+      expect((await send('post', `${LOANS}/${loanId}/plan`, owner, { body: fromStart(40), key: null })).status).toBe(200);
+      const before = (await detail(loanId)).body.payments[0];
+      expect(before).toMatchObject({ deleteNeedsPlan: false, deleteRemovesPlan: true });
+
+      const res = await removePayment(loanId, prepaid.body.payment.id);
+
+      expect(res.body.loan).toMatchObject({ outstanding: 1_000_000, plan: null });
+    });
+
+    it('solo intereses: borrar el abono devuelve el plan anterior', async () => {
+      const finalDate = addDaysToBusinessDay(today, 170);
+      const interestOnly = (installmentAmount: number) => ({ kind: 'INTEREST_ONLY', frequency: 'MONTHLY', installmentAmount, firstDate: firstDay, finalDate });
+      const loanId = await newLoan({ principal: 10_000_000, plan: interestOnly(300_000) });
+      const prepaid = await prepay(loanId, { amount: 2_000_000, plan: interestOnly(240_000) });
+      expect(prepaid.body.loan).toMatchObject({ outstanding: 8_000_000, plan: { kind: 'INTEREST_ONLY', capital: 8_000_000 } });
+
+      const res = await removePayment(loanId, prepaid.body.payment.id);
+
+      expect(res.status).toBe(200);
+      expect(res.body.loan).toMatchObject({
+        outstanding: 10_000_000,
+        plan: { kind: 'INTEREST_ONLY', installmentAmount: 300_000, capital: 10_000_000 },
+      });
+    });
+
+    it('borrar una rebaja cuando el plan nuevo ya tiene pagos pide el plan', async () => {
+      const loanId = await exampleB();
+      const made = await discount(loanId, { plan: remainingDaily({ installments: 29 }) });
+      expect((await pay(loanId, 20_000, 3_334)).status).toBe(201);
+      expect(await needsPlanOf(loanId)).toEqual([true]);
+
+      const missing = await removeDiscount(loanId, made.body.discount.id);
+      const res = await removeDiscount(loanId, made.body.discount.id, { plan: remainingDaily({ installments: 34 }) });
+
+      expect(missing.status).toBe(422);
+      expect(res.status).toBe(200);
+      expect(res.body.loan).toMatchObject({ discounted: 0, outstanding: 649_994, plan: { installments: 34, capital: 666_660, paid: 20_000 } });
     });
   });
 

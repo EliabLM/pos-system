@@ -1,7 +1,7 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
-import { LOAN_PLAN_FREQUENCIES, LOAN_PLAN_KINDS, type LoanPlan } from '../../domain/loan-plan.js';
+import type { LoanPlan } from '../../domain/loan-plan.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { audit } from './audit.js';
@@ -15,7 +15,7 @@ import {
   planCapitalCents,
   planData,
   planOfRow,
-  restoresPlan,
+  planUndoOf,
   toLoanDiscountView,
   toLoanView,
   type LoanDiscountView,
@@ -28,7 +28,7 @@ export const PLAN_AFTER_PREPAYMENT_MESSAGE = 'Escribe el plan que te queda despu
 export const PLAN_AFTER_DISCOUNT_MESSAGE = 'Escribe el plan que te queda después de la rebaja';
 export const PREPAYMENT_WITHOUT_PLAN_MESSAGE = 'El capital queda en cero: el abono no lleva plan';
 export const DISCOUNT_WITHOUT_PLAN_MESSAGE = 'El capital queda en cero: la rebaja no lleva plan';
-export const PLAN_HAS_PAYMENTS_MESSAGE = 'El plan nuevo ya tiene pagos: escribe el plan que queda';
+export const PLAN_NEEDED_MESSAGE = 'El plan anterior ya no sirve: escribe el plan que queda';
 export const FUTURE_DISCOUNT_MESSAGE = 'La fecha de la rebaja no puede ser futura';
 export const INVALID_DISCOUNT_DATE_MESSAGE = 'La fecha de la rebaja no es válida';
 export const REASON_MESSAGE = 'Escribe el motivo de la rebaja';
@@ -79,29 +79,6 @@ export const snapshotOf = (plan: LoanPlan | null): Prisma.InputJsonValue | typeo
         monthlyRate: plan.monthlyRate,
       }
     : Prisma.DbNull;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function planOfSnapshot(value: unknown): LoanPlan | null {
-  if (!isRecord(value)) return null;
-  const { kind, frequency, installments, installmentAmount, total, firstDate, finalDate, monthlyRate } = value;
-  const knownKind = LOAN_PLAN_KINDS.find((item) => item === kind);
-  const knownFrequency = LOAN_PLAN_FREQUENCIES.find((item) => item === frequency);
-  if (!knownKind || !knownFrequency) return null;
-  if (typeof installments !== 'number' || typeof installmentAmount !== 'number' || typeof total !== 'number') return null;
-  if (typeof firstDate !== 'string') return null;
-  return {
-    kind: knownKind,
-    frequency: knownFrequency,
-    installments,
-    installmentAmount,
-    total,
-    firstDate,
-    finalDate: typeof finalDate === 'string' ? finalDate : null,
-    monthlyRate: typeof monthlyRate === 'number' ? monthlyRate : null,
-  };
-}
 
 const loanDayOf = (loan: LoanRow) => dayOf(loan.loanDate);
 
@@ -193,8 +170,9 @@ export async function undoPlanEvent(
   input: PlanAfterUndo,
 ): Promise<void> {
   const current = planOfRow(loan);
-  if (restoresPlan(loan, event)) {
-    const previous = planOfSnapshot(event.replacedPlan);
+  const undo = planUndoOf(loan, event);
+  if (undo.restores) {
+    const previous = undo.plan;
     await tx.loan.update({ where: { id: loan.id }, data: { ...planData(previous), planVersion: event.planVersion } });
     if (!current && !previous) return;
     await audit(tx, actor, 'loan_plan.restored', {
@@ -205,14 +183,14 @@ export async function undoPlanEvent(
     });
     return;
   }
-  if (!current) return;
-  if (!input.plan) throw new RuleError('INVALID', PLAN_HAS_PAYMENTS_MESSAGE);
+  if (!undo.needsPlan) return;
+  if (!input.plan) throw new RuleError('INVALID', PLAN_NEEDED_MESSAGE);
   const plan = checkedPlan(input.plan, (planCapitalCents(loan) + event.capitalCents) / 100, loanDayOf(loan));
   await tx.loan.update({ where: { id: loan.id }, data: planData(plan) });
-  await audit(tx, actor, 'loan_plan.updated', {
+  await audit(tx, actor, current ? 'loan_plan.updated' : 'loan_plan.created', {
     targetType: 'loan',
     targetId: loan.id,
-    oldValues: planAuditValues(loan.lender, current),
+    ...(current ? { oldValues: planAuditValues(loan.lender, current) } : {}),
     newValues: planAuditValues(loan.lender, plan),
   });
 }
