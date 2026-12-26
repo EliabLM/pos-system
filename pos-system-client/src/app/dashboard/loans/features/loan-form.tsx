@@ -21,10 +21,10 @@ import {
   deductedText,
   emptyLoanDraft,
   formatLoanMoney,
-  loanChanges,
   loanDraftErrors,
-  loanDraftOf,
   loanRequest,
+  moveActiveOption,
+  openLoanEdit,
   type LoanDraft,
 } from "./loan-format"
 
@@ -84,11 +84,37 @@ function LenderField({
   error: string | null
 }) {
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
   const suggestions = useLenderSuggestions(value, open)
   const typed = value.trim()
   const options = suggestions.data ?? []
   const exact = options.some((option) => option.name.toLocaleLowerCase("es") === typed.toLocaleLowerCase("es"))
-  const showList = open && (options.length > 0 || (typed.length > 0 && !exact))
+  const offerNew = typed.length > 0 && !exact
+  const showList = open && (options.length > 0 || offerNew)
+  const picks = [...options.map((option) => option.name), ...(offerNew ? [typed] : [])]
+  const current = showList && active >= 0 && active < picks.length ? active : -1
+  const optionId = (index: number) => `loan-lender-option-${index}`
+
+  const pick = (name: string) => {
+    onChange(name)
+    setOpen(false)
+    setActive(-1)
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault()
+      setOpen(true)
+      setActive(moveActiveOption(event.key, current, picks.length))
+    } else if (event.key === "Enter" && current >= 0) {
+      event.preventDefault()
+      pick(picks[current])
+    } else if (event.key === "Escape" && showList) {
+      event.preventDefault()
+      setOpen(false)
+      setActive(-1)
+    }
+  }
 
   return (
     <div className="space-y-2">
@@ -104,13 +130,20 @@ function LenderField({
           role="combobox"
           aria-expanded={showList}
           aria-controls="loan-lender-options"
+          aria-autocomplete="list"
+          aria-activedescendant={current >= 0 ? optionId(current) : undefined}
           aria-invalid={!!error}
           className="pr-9"
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            setOpen(false)
+            setActive(-1)
+          }}
+          onKeyDown={handleKeyDown}
           onChange={(event) => {
             onChange(event.target.value)
             setOpen(true)
+            setActive(-1)
           }}
         />
         <IconSearch
@@ -124,17 +157,21 @@ function LenderField({
             className="absolute z-20 mt-1 w-full rounded-md border bg-popover p-1 text-sm shadow-md"
           >
             {options.length > 0 && <p className="px-2 py-1 text-xs text-muted-foreground">Ya los usaste</p>}
-            {options.map((option) => (
+            {options.map((option, index) => (
               <button
                 key={option.name}
+                id={optionId(index)}
                 type="button"
                 role="option"
-                aria-selected={option.name === value}
-                className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-muted"
+                tabIndex={-1}
+                aria-selected={index === current}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-muted",
+                  index === current && "bg-muted"
+                )}
                 onMouseDown={(event) => {
                   event.preventDefault()
-                  onChange(option.name)
-                  setOpen(false)
+                  pick(option.name)
                 }}
               >
                 <span className="truncate">{option.name}</span>
@@ -143,15 +180,20 @@ function LenderField({
                 </span>
               </button>
             ))}
-            {typed.length > 0 && !exact && (
+            {offerNew && (
               <button
+                id={optionId(options.length)}
                 type="button"
                 role="option"
-                aria-selected={false}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-muted"
+                tabIndex={-1}
+                aria-selected={current === options.length}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-muted",
+                  current === options.length && "bg-muted"
+                )}
                 onMouseDown={(event) => {
                   event.preventDefault()
-                  setOpen(false)
+                  pick(typed)
                 }}
               >
                 <IconPlus className="size-4 shrink-0" aria-hidden="true" />
@@ -215,7 +257,8 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
   const record = useRecordLoan()
   const update = useUpdateLoan()
   const saving = record.isPending || update.isPending
-  const [draft, setDraft] = useState<LoanDraft>(() => (loan ? loanDraftOf(loan, today) : emptyLoanDraft(today)))
+  const [edit] = useState(() => (loan ? openLoanEdit(loan, today) : null))
+  const [draft, setDraft] = useState<LoanDraft>(() => edit?.draft ?? emptyLoanDraft(today))
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -241,8 +284,8 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
     if (!valid || saving) return
     setServerError(null)
     try {
-      if (loan) {
-        const changes = loanChanges(loan, draft)
+      if (loan && edit) {
+        const changes = edit.changes(draft)
         if (Object.keys(changes).length > 0) {
           await update.mutateAsync({ id: loan.id, changes })
           toast.success("Préstamo actualizado")

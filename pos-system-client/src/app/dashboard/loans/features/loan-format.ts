@@ -118,6 +118,22 @@ export function loanChanges(loan: Loan, draft: LoanDraft): UpdateLoanRequest {
   };
 }
 
+export interface LoanEdit {
+  draft: LoanDraft;
+  changes: (draft: LoanDraft) => UpdateLoanRequest;
+}
+
+export function openLoanEdit(loan: Loan, today: string): LoanEdit {
+  const opened = structuredClone(loan);
+  return { draft: loanDraftOf(opened, today), changes: (draft) => loanChanges(opened, draft) };
+}
+
+export function moveActiveOption(key: 'ArrowDown' | 'ArrowUp', active: number, count: number): number {
+  if (count === 0) return -1;
+  if (key === 'ArrowDown') return active < 0 || active >= count - 1 ? 0 : active + 1;
+  return active <= 0 ? count - 1 : active - 1;
+}
+
 export function deductedText(principal: number, delivered: number, loanDate: string): string {
   return `Te descontaron ${formatLoanMoney(principal - delivered)}. Cuentan como intereses y otros cobros del ${shortDay(loanDate)}. La entrada es de ${formatLoanMoney(delivered)} y debes ${formatLoanMoney(principal)}.`;
 }

@@ -61,7 +61,15 @@ test('P0 — el propietario registra un préstamo con entrada y descuento, y otr
 
   await page.getByRole('link', { name: 'Préstamos', exact: true }).first().click();
   await page.getByRole('link', { name: 'Registrar préstamo' }).first().click();
-  await page.getByLabel('¿Quién te prestó?').fill(FAMILY);
+  const lender = page.getByLabel('¿Quién te prestó?');
+  await lender.fill(`Financiera E2E ${RUN}`.slice(0, -2));
+  await expect(page.getByRole('option', { name: new RegExp(BANK) })).toBeVisible();
+  await lender.press('ArrowDown');
+  await expect(page.getByRole('option', { name: new RegExp(BANK) })).toHaveAttribute('aria-selected', 'true');
+  await lender.press('Enter');
+  await expect(lender).toHaveValue(BANK);
+  await expect(lender).toHaveAttribute('aria-expanded', 'false');
+  await lender.fill(FAMILY);
   await page.getByLabel('Capital').fill('1500000');
   await page.getByTestId('loan-received-no').click();
   await expect(page.getByRole('combobox', { name: 'Medio de pago' })).toHaveCount(0);

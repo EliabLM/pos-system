@@ -8,7 +8,9 @@ import {
   loanDraftOf,
   loanRequest,
   loanSubtitle,
+  moveActiveOption,
   openCountText,
+  openLoanEdit,
   type LoanDraft,
 } from './loan-format';
 
@@ -115,6 +117,24 @@ test('al editar manda solo lo que cambió', () => {
   assert.deepEqual(loanChanges(loan, { ...draft, disbursedAmount: 9_500_000 }), {
     disbursement: { date: '2026-12-01', paymentMethodId: 'transfer', amount: 9_500_000 },
   });
+});
+
+test('al guardar compara con el préstamo como estaba al abrir el formulario', () => {
+  const edit = openLoanEdit(loan, today);
+  loan.principal = 12_000_000;
+
+  assert.equal(edit.draft.principal, 10_000_000);
+  assert.deepEqual(edit.changes({ ...edit.draft, notes: 'Pagaré firmado' }), { notes: 'Pagaré firmado' });
+  loan.principal = 10_000_000;
+});
+
+test('las flechas recorren las sugerencias en círculo, desde fuera de la lista', () => {
+  assert.equal(moveActiveOption('ArrowDown', -1, 3), 0);
+  assert.equal(moveActiveOption('ArrowDown', 1, 3), 2);
+  assert.equal(moveActiveOption('ArrowDown', 2, 3), 0);
+  assert.equal(moveActiveOption('ArrowUp', -1, 3), 2);
+  assert.equal(moveActiveOption('ArrowUp', 0, 3), 2);
+  assert.equal(moveActiveOption('ArrowDown', -1, 0), -1);
 });
 
 test('el subtítulo de la fila dice la nota y que no tiene plan, o cuándo se pagó', () => {
