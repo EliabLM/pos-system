@@ -221,7 +221,7 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Sin bucket:** `GET /api/v1/me` responde `features.paymentReceipts: false` (también al administrador), la web no muestra el campo ni la columna y los pagos funcionan igual; la subida responde 503.
 - **Web:** «Registrar pago» (y «Registrar anticipo») tiene «Soporte de pago (opcional)», con hasta 3 fotos (JPG, PNG o WEBP). Al guardar se registra el pago y luego se sube cada foto; si alguna no sube, el diálogo queda en «Pago registrado» con «Reintentar la foto» o «Cerrar sin la foto», y el pago no se repite. El reintento reusa la clave de una foto ya subida y solo vuelve a enlazarla, así no la duplica. Mientras guarda o sube, el diálogo no se cierra. La lista de pagos de la compra tiene la columna «Soporte» (el número de fotos o «+ Agregar»; con ella, la nota va bajo el medio de pago para que quepa a 1366 px). Abre «Soporte del pago», donde se agregan y quitan (con confirmación) y cada foto abre el visor a pantalla completa con zoom (rueda, + y −, arrastrar) y flechas entre fotos. La web pide las fotos por el reenvío, con la cookie, sin el optimizador de `next/image`.
 - **Pruebas:** `pos-system-server/src/purchases/payment-receipts.db.test.ts` (Postgres con almacenamiento en memoria: subir, enlazar, ver, el máximo con dos a la vez, repetir, quitar, pago repartido, editar y borrar el pago, el barrido, la ruta pública, aislamiento, roles y sin bucket) y el E2E `pos-system-client/e2e/purchase-payment-receipt-p0.spec.ts` (registrar un pago con foto, volver a abrirlo y verla).
-- **Falta:** la app (#826 y #827).
+- **Falta:** la app al recibir y en el pago repartido (#827, abajo).
 
 ## Soporte al recibir una compra y en un pago repartido (#825, spec #819)
 
@@ -231,7 +231,7 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Quitar la foto de un pago repartido la quita de todas las partes** (ADR 0010, #844): ya lo hacía la API y la confirmación de la web lo dice. Superó el criterio original del ticket («no la quita de los demás»).
 - **Mientras guarda o sube** el diálogo no se cierra con Escape ni con un clic fuera. La lógica de las fotos pendientes es una sola (`useReceiptPhotos`) para «Registrar pago», recibir y el reparto.
 - **Pruebas:** `payment-receipts.test.ts` y `receive-payment.test.ts` (una subida, un enlace por pago, el reintento sin volver a subir, el pago nuevo al recibir, cuándo hay pago que respaldar) y el E2E `purchase-receipt-receive-split-p0.spec.ts` (recibir con pago inicial y foto, quitarlo y que el campo desaparezca; pago repartido con foto: dos pagos, un archivo). La API ya cubre el pago repartido en `payment-receipts.db.test.ts`.
-- **Falta:** la app (#826 y #827).
+- **Falta:** la app (#826 y #827, abajo).
 
 ## Soporte de un pago en la app (#826, spec #819)
 
@@ -242,8 +242,16 @@ El reporte Flujo de caja pasó a llamarse «Entradas y salidas de dinero» en la
 - **Quitar:** pide confirmación («¿Quitar esta foto?»); en un pago repartido la foto deja de verse en todas las compras (decisión del Cto en #844) y queda en la Bitácora.
 - **Las fotos se piden con la sesión:** la URL de cada soporte es de la API y exige la cookie del propietario, así que la app la manda en la cabecera `Cookie` de `expo-image` (`useReceiptImage()`), con caché solo en memoria; no hay enlace público ni optimizador.
 - **Pruebas:** `payment-receipts.test.tsx` (pantallas con la API simulada: cámara, galería, permiso negado, archivo pesado, reintento solo de la foto sin repetir el pago, reintento que solo asocia, «Ahora no», marca en la lista, agregar a un pago de antes, visor, quitar con confirmación, anticipo, saldo inicial y sin almacenamiento). El zoom por gestos es nativo y no se prueba con Jest.
-- **Falta:** recibir una compra con pago inicial y el pago repartido de la ficha del proveedor en la app (#827).
+- **Falta:** nada de #826; recibir y el pago repartido están en #827.
+
+## Soporte al recibir y en el pago repartido, en la app (#827, spec #819)
+
+- **Recibir una compra** (`receive-sheet.tsx`): «Soporte de pago (opcional)» aparece solo si la recepción crea un pago: «Pagada completa» («Va con el pago de hoy. Sin pago, no aparece.») o «Queda debiendo» con pago inicial («Va con el pago inicial. Sin pago, no aparece.»). No aparece sin pago, solo con plan, ni cuando los anticipos cubren el total; quitar el pago inicial descarta las fotos. Primero se recibe (con su `Idempotency-Key` y `InDoubt`) y después se suben las fotos al pago que creó la recepción, el que no estaba entre los anticipos (`newPaymentIds()`); los anticipos tienen su propia foto.
+- **Pago repartido** (`split-payment-sheet.tsx`, «Registrar pago» en la ficha del proveedor): el mismo campo, con «Se ve en el pago de cada compra del reparto.». La foto se sube una vez y se asocia al pago creado en cada compra o saldo inicial (`sendReceipt()` recibe la lista de destinos y recuerda la clave tras subirla). Quitarla después la quita de todas las partes (#844).
+- **Si la foto falla:** la compra recibida o el reparto quedan guardados. La pantalla pasa a «Compra recibida» o «Pago registrado» con «Reintentar la foto» (reusa la clave ya subida y solo vuelve a asociar) y «Cerrar sin la foto» o «Ahora no». «Cerrar sin la foto» sigue al resumen de la compra y a su aviso de Precio bajo el costo. Mientras sube, la hoja no se cierra.
+- **Sin bucket** (`features.paymentReceipts` falso) el campo no aparece y la recepción y el reparto funcionan igual. Sin cambios de API ni de contrato.
+- **Pruebas:** `receive-receipts.test.tsx`, `split-receipts.test.tsx` (pantallas con la API simulada), `receipt-photos.test.ts` y `receive-payment.test.ts` (lógica). La API ya cubre el pago repartido en `payment-receipts.db.test.ts`.
 
 ## Lo que falta del spec
 
-Del spec #761, nada: la web y la app ya tienen todo. Del spec #819 (soporte de pago), ver arriba: falta #827 (la app al recibir y en el pago repartido).
+Del spec #761, nada: la web y la app ya tienen todo. Del spec #819 (soporte de pago), nada: la API, la web y la app lo tienen.
