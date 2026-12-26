@@ -292,6 +292,25 @@ describe('correo del Aviso de vencimientos con préstamos', () => {
     expect(text).toContain('Y 2 préstamos más con cuotas vencidas. Véalos todos en Préstamos.');
   });
 
+  it('lo vencido sale con la cuota más vieja primero, no la de más plata', () => {
+    const bankLine = line({ loanId: 'b', lender: 'Banco del Valle', frequency: 'MONTHLY', count: 1, amount: 1_000_000, installmentAmount: 1_000_000, firstDate: '2027-01-11', lastDate: '2027-01-11' });
+    const oldDaily = efrain({ count: 14, amount: 280_000, firstDate: '2026-12-29', lastDate: '2027-01-11' });
+    const { text } = render(withLoans(example, { ...loans, overdue: { amount: 1_280_000, count: 15, lines: [bankLine, oldDaily] } }));
+    expect(text.indexOf('Don Efraín Rojas · 14 cuotas')).toBeGreaterThan(-1);
+    expect(text.indexOf('Don Efraín Rojas · 14 cuotas')).toBeLessThan(text.indexOf('Banco del Valle · Cuota mensual'));
+  });
+
+  it('con más de 10 préstamos vencidos el corte deja fuera los más recientes, no el más viejo', () => {
+    const recent = Array.from({ length: 11 }, (_, index) =>
+      line({ loanId: `r${index}`, lender: `Reciente ${index + 1}`, frequency: 'MONTHLY', count: 1, amount: 5_000_000, installmentAmount: 5_000_000, firstDate: '2027-01-11', lastDate: '2027-01-11' }),
+    );
+    const oldest = efrain({ lender: 'Viejo Chico', count: 5, amount: 100_000, firstDate: '2026-12-20', lastDate: '2026-12-24' });
+    const { text } = render(withLoans(example, { ...loans, overdue: { amount: 55_100_000, count: 16, lines: [...recent, oldest] } }));
+    expect(text).toContain('Viejo Chico · 5 cuotas diarias de $ 20.000 · del 20 al 24 dic');
+    expect(text).not.toContain('Reciente 11');
+    expect(text).toContain('Y 2 préstamos más con cuotas vencidas. Véalos todos en Préstamos.');
+  });
+
   it('escapa en el HTML el nombre de quien prestó', () => {
     const { html } = render(withLoans(example, { ...loans, overdue: { amount: 20_000, count: 1, lines: [efrain({ lender: '<i>Efraín</i>', count: 1, amount: 20_000 })] } }));
     expect(html).not.toContain('<i>Efraín</i>');

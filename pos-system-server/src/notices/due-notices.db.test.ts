@@ -492,6 +492,19 @@ describe('Aviso de vencimientos por correo', () => {
       for (const message of sender.to(other.owner.email)) expect(message.text).not.toContain('Banco del Valle');
     });
 
+    it('un préstamo sin plan no entra al correo ni lo dispara', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-sinplan');
+      await verify(tenant.owner);
+      await db.loan.create({
+        data: { organizationId: tenant.organization.id, lender: 'Familiar', principal: 5_000_000, loanDate: asDate('2027-03-01'), createdById: tenant.owner.id },
+      });
+      const { sentDays } = await sentOn(tenant, '2027-03-02', 20);
+      expect(sentDays).toEqual([]);
+      await loan(tenant, 'Banco del Valle', bank, 10_000_000);
+      const withPlan = await sentOn(tenant, '2027-03-12', 1);
+      expect(withPlan.messages[0]!.text).not.toContain('Familiar');
+    });
+
     it('quien no confirmó su correo recibe la confirmación el día en que le tocaría un aviso de préstamos', async () => {
       const tenant = await fixtures.createTenant('aviso-pres-sinconfirmar');
       await loan(tenant, 'Banco del Valle', bank, 10_000_000);

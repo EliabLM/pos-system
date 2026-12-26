@@ -148,12 +148,15 @@ function loanMoreOf(count: number, overdue: boolean): string | null {
     : `Y ${count} préstamos más con cuotas ${state}. Véalos todos en Préstamos.`;
 }
 
+const byOldest = (a: DueLine, b: DueLine) => a.firstDate.localeCompare(b.firstDate);
+
 function loanSectionOf(block: LoansDue['overdue'], overdue: boolean, window: string): Section {
+  const lines = overdue ? [...block.lines].sort(byOldest) : block.lines;
   const base = sectionOf({ total: block.amount, count: block.count, items: [], more: 0 }, overdue, window);
   return {
     ...base,
     title: `Préstamos · ${overdue ? 'vencido' : 'próximos 7 días'}`,
-    rows: block.lines.slice(0, LOAN_BLOCK_LIMIT).map((line) => ({
+    rows: lines.slice(0, LOAN_BLOCK_LIMIT).map((line) => ({
       supplier: line.lender,
       detail: loanDetailOf(line, overdue),
       amount: pesos(line.amount),

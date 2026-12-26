@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dueNoticeOf, isDueNoticeHour, isFirstMorningAfter, type DueNoticeDebt } from '@pos/core/due-notice';
 import { loansDue, type DueLoan } from '@pos/core/loan-due';
-import { loanInstallments, type LoanPlan } from '@pos/core/loan-plan';
+import { interestOnlyPlan, loanInstallments, type LoanPlan } from '@pos/core/loan-plan';
 import { accountsPayableOf } from '@pos/core/payable-figures';
 import { purchasePayable, type PayablePurchase } from '@pos/core/purchase-payable';
 
@@ -369,6 +369,33 @@ describe('cuotas de préstamos en el aviso', () => {
     expect(notice?.overdue.count).toBe(1);
     expect(notice?.loans?.overdue.count).toBe(7);
     expect(notice?.installments).toBe(1 + 1 + 7 + 8);
+  });
+
+  it('una cuota quincenal avisa 3 días antes, el día y el día siguiente', () => {
+    const plan: LoanPlan = { frequency: 'BIWEEKLY', installments: 6, installmentAmount: 500_000, total: 3_000_000, firstDate: '2027-01-15', monthlyRate: null };
+    const biweekly = (value: string) => noticeOf(value, [loanAt('q', 'Cooperativa', plan, 2_500_000, 0, at7(value))]);
+    expect(biweekly('2027-01-11')).toBeNull();
+    expect(biweekly('2027-01-12')?.reasons).toEqual(['DUE_SOON']);
+    expect(biweekly('2027-01-15')?.reasons).toEqual(['DUE_TODAY']);
+    expect(biweekly('2027-01-16')?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(biweekly('2027-01-17')).toBeNull();
+    expect(biweekly('2027-01-25')?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(biweekly('2027-01-27')?.reasons).toEqual(['DUE_SOON']);
+  });
+
+  it('un plan de solo intereses avisa por cada fecha de intereses y la última trae el capital', () => {
+    const plan = interestOnlyPlan({ frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2027-01-15', finalDate: '2027-03-15', monthlyRate: null }, 10_000_000);
+    const only = (value: string) => noticeOf(value, [loanAt('i', 'Banco del Valle', plan, 10_000_000, 0, at7(value))]);
+    expect(only('2027-01-12')?.reasons).toEqual(['DUE_SOON']);
+    expect(only('2027-01-12')?.loans?.upcoming).toMatchObject({ amount: 300_000, count: 1 });
+    expect(only('2027-01-16')?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(only('2027-01-18')?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(only('2027-03-12')?.loans?.upcoming).toMatchObject({ amount: 10_300_000, count: 1 });
+    expect(only('2027-01-20')).toBeNull();
+  });
+
+  it('un préstamo sin cuotas pendientes no genera aviso', () => {
+    expect(noticeOf('2027-01-12', [{ id: 'n', lender: 'Familiar', frequency: 'MONTHLY', installments: [] }])).toBeNull();
   });
 
   it('la primera mañana sale también con solo cuotas de préstamos', () => {
