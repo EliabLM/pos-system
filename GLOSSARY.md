@@ -263,7 +263,7 @@ Pago extra que baja el capital pendiente sin cubrir ninguna cuota. Si el présta
 _Evitar_: adelanto, pago de cuota
 
 **Plan de cuotas**:
-Acuerdo para devolver un préstamo. Es de **cuotas iguales**, cada una con capital e intereses, o de **solo intereses**, con el capital completo al final. La cuota es diaria (todos los días, con domingos y festivos), semanal, quincenal o mensual. Es opcional: sin plan, el préstamo nunca está vencido.
+Acuerdo para devolver un préstamo. Es de **cuotas iguales**, cada una con capital e intereses, o de **solo intereses**, con el capital completo al final. La cuota es diaria (todos los días, con domingos y festivos), semanal, quincenal o mensual. Es opcional: sin plan, el préstamo nunca está vencido. Los pagos cubren las cuotas por orden, primero la más vieja; si las cuotas se acaban y queda capital, el préstamo sigue abierto.
 _Evitar_: plan de pagos (es de una compra), amortización
 
 **Rebaja del prestamista**:
