@@ -4,7 +4,11 @@ import { IconMail } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type ReminderOutcome = { kind: 'idle' } | { kind: 'sent' } | { kind: 'limit'; retryAt: string | null };
+export type ReminderOutcome =
+  | { kind: 'idle' }
+  | { kind: 'sent' }
+  | { kind: 'reopened' }
+  | { kind: 'limit'; retryAt: string | null };
 
 export interface ReminderProps {
   variant: 'panel' | 'profile';
@@ -18,6 +22,9 @@ export interface ReminderProps {
 const copy = ({ variant, email, outcome }: Pick<ReminderProps, 'variant' | 'email' | 'outcome'>) => {
   const panel = variant === 'panel';
   const confirmTitle = panel ? 'Confirma tu correo para recibir el aviso de vencimientos' : 'Falta confirmar tu correo';
+  if (outcome.kind === 'reopened') {
+    return { title: 'Falta confirmar tu correo', body: `Te enviamos una confirmación nueva a ${email}. Al abrirla vuelven los avisos.` };
+  }
   if (outcome.kind === 'sent') return { title: confirmTitle, body: `Te enviamos un enlace nuevo a ${email}. Dura 7 días.` };
   if (outcome.kind === 'limit') {
     const when = outcome.retryAt ? `a las ${outcome.retryAt}` : 'en un rato.';
