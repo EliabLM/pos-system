@@ -147,7 +147,8 @@ export default function LoanPlanFields({ draft, onChange, principal, loanDate, e
               </Label>
               <NumericFormat
                 id="loan-plan-installments"
-                value={Number.isNaN(draft.installments) ? "" : draft.installments}
+                {...moneyInputProps}
+                value={moneyInputValue(draft.installments)}
                 onValueChange={(values: NumberFormatValues) => update({ installments: values.floatValue ?? NaN })}
                 customInput={Input}
                 decimalScale={0}
@@ -164,16 +165,15 @@ export default function LoanPlanFields({ draft, onChange, principal, loanDate, e
               </Label>
               <NumericFormat
                 id="loan-plan-rate"
-                value={Number.isNaN(draft.monthlyRate) ? "" : draft.monthlyRate}
+                {...moneyInputProps}
+                value={moneyInputValue(draft.monthlyRate)}
                 onValueChange={(values: NumberFormatValues) =>
                   update({ monthlyRate: values.floatValue ?? NaN, amountTouched: false })
                 }
                 customInput={Input}
                 suffix=" %"
-                decimalSeparator=","
                 decimalScale={2}
                 allowNegative={false}
-                inputMode="decimal"
                 placeholder="—"
                 aria-invalid={!!errors.monthlyRate}
               />
