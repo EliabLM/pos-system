@@ -34,15 +34,20 @@ export const paymentDraftOf = (payment: LoanPayment): PaymentDraft => ({
 
 export function paymentErrors(draft: PaymentDraft, capitalRoom: number, today: string): PaymentDraftErrors {
   const validAmount = !Number.isNaN(draft.amount) && draft.amount > 0;
+  const negativeInterest = cents(draft.interest) < 0;
   const interestOver = validAmount && cents(draft.interest) > cents(draft.amount);
-  const capitalOver = validAmount && !interestOver && cents(capitalOf(draft)) > cents(capitalRoom);
+  const capitalOver = validAmount && !interestOver && !negativeInterest && cents(capitalOf(draft)) > cents(capitalRoom);
   return {
     amount: !validAmount
       ? 'Escribe el monto del pago'
       : capitalOver
         ? `La parte de capital no puede pasar del capital que debes: ${formatLoanMoney(capitalRoom)}`
         : null,
-    interest: interestOver ? 'Los intereses no pueden superar el monto del pago' : null,
+    interest: negativeInterest
+      ? 'Los intereses no pueden ser negativos: el capital no puede pasar del monto'
+      : interestOver
+        ? 'Los intereses no pueden superar el monto del pago'
+        : null,
     paymentDate: !draft.paymentDate
       ? 'Escoge la fecha del pago'
       : draft.paymentDate > today
@@ -52,12 +57,13 @@ export function paymentErrors(draft: PaymentDraft, capitalRoom: number, today: s
   };
 }
 
-export const paymentRequest = (draft: PaymentDraft): RecordLoanPaymentRequest => ({
+export const paymentRequest = (draft: PaymentDraft, payOff = false): RecordLoanPaymentRequest => ({
   amount: draft.amount,
   interest: Number.isNaN(draft.interest) ? 0 : draft.interest,
   paymentDate: draft.paymentDate,
   paymentMethodId: draft.paymentMethodId,
   notes: draft.notes.trim() || null,
+  ...(payOff ? { payOff: true } : {}),
 });
 
 export function paymentChanges(payment: LoanPayment, draft: PaymentDraft): UpdateLoanPaymentRequest {

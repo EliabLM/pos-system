@@ -148,7 +148,7 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
         const result = await update.mutateAsync({ paymentId: editing.id, changes })
         toast.success(savedPaymentText(result.payment.amount, result.loan, "corregido"))
       } else {
-        const result = await record.mutateAsync(paymentRequest(effective))
+        const result = await record.mutateAsync(paymentRequest(effective, payOff))
         toast.success(savedPaymentText(result.payment.amount, result.loan))
       }
       onOpenChange(false)

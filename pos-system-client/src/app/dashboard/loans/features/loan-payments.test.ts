@@ -51,6 +51,13 @@ test('los intereses pueden ser todo el pago, pero no más', () => {
   );
 });
 
+test('el capital no pasa del monto: los intereses nunca son negativos', () => {
+  assert.equal(
+    paymentErrors({ ...installment, amount: 20_000, interest: -5_000 }, 666_660, today).interest,
+    'Los intereses no pueden ser negativos: el capital no puede pasar del monto',
+  );
+});
+
 test('la parte de capital no pasa del capital que debes', () => {
   assert.equal(
     plain(paymentErrors({ ...installment, amount: 900_000, interest: 150_000 }, 666_660, today).amount),
@@ -80,6 +87,8 @@ test('el pedido lleva la nota recortada o null', () => {
   });
   assert.equal(paymentRequest({ ...installment, notes: '   ', interest: NaN }).notes, null);
   assert.equal(paymentRequest({ ...installment, interest: NaN }).interest, 0);
+  assert.equal(paymentRequest(installment, true).payOff, true);
+  assert.equal('payOff' in paymentRequest(installment), false);
 });
 
 test('editar manda solo lo que cambió', () => {
