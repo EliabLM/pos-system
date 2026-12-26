@@ -1,0 +1,8 @@
+Consulta: SELECT pu.purchase_number AS compra, p.amount AS monto, (SELECT count(*) FROM payment_receipt_links l WHERE l.target_id=p.id) AS enlaces, (SELECT string_agg(DISTINCT left(l.receipt_id::text,8), ',') FROM payment_receipt_links l WHERE l.target_id=p.id) AS archivo FROM supplier_payments p JOIN purchases pu ON pu.id=p.purchase_id JOIN suppliers s ON s.id=p.supplier_id WHERE s.name='Empaques del Valle' ORDER BY p.amount DESC
+
+       compra        |   monto    | enlaces | archivo  
+---------------------+------------+---------+----------
+ C-0214              | 2120000.00 |       1 | 01a2b0d1
+ SALDO-20261130-0009 |  180000.00 |       1 | 01a2b0d1
+(2 rows)
+
