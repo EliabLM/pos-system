@@ -1,0 +1,135 @@
+POST /api/auth/sign-in/email
+  cuerpo: {"email":"propietario@pos.test","password":"***"}
+  -> 200
+GET /api/v1/payment-methods?limit=50
+  -> 200
+  medio de pago usado: Transferencia
+POST /api/v1/loans  (Idempotency-Key: ***)
+  cuerpo: {"lender":"Don Efraín Rojas","principal":1000000,"loanDate":"2026-12-01","notes":"Prueba #842","disbursement":{"date":"2026-12-01","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"},"plan":{"frequency":"DAILY","installments":60,"installmentAmount":20000,"firstDate":"2026-12-02","monthlyRate":10}}
+  -> 201
+  préstamo: capital que debes 1000000, estado OPEN, capital del plan 1000000, plan 60 cuotas de 20000 desde 2026-12-02, falta 1200000, vencido 480000
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-02","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-03","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-04","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-05","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-06","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-07","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-08","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-09","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-10","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-11","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-12","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-13","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-14","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-15","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-16","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-17","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-18","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-19","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-20","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments  (Idempotency-Key: ***)
+  cuerpo: {"amount":20000,"interest":3333,"paymentDate":"2026-12-21","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 201
+  tras 20 cuotas: capital que debes 666660, estado OPEN, capital del plan 1000000, plan 60 cuotas de 20000 desde 2026-12-02, falta 800000, vencido 80000
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":300000,"paymentDate":"2026-12-24","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 422
+  sin plan en el abono: Escribe el plan que te queda después del abono
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":300000,"paymentDate":"2026-12-24","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c","plan":{"frequency":"DAILY","installments":22,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 201
+  tras abonar 300.000 con plan: capital que debes 366660, estado OPEN, capital del plan 366660, plan 22 cuotas de 20000 desde 2026-12-22, falta 440000, vencido 80000
+  abono: kind PREPAYMENT, capital 300000, interés 0, deleteNeedsPlan false
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":300000,"paymentDate":"2026-12-24","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c","plan":{"frequency":"DAILY","installments":22,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 201
+  mismo Idempotency-Key repetido: mismo abono true
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":9999999,"paymentDate":"2026-12-24","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c","plan":{"frequency":"DAILY","installments":22,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 422
+  abono mayor al capital: El abono supera el capital que debes: $ 366.660
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":1000,"paymentDate":"2027-01-30","paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c","plan":{"frequency":"DAILY","installments":22,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 422
+  abono con fecha futura: La fecha del abono no puede ser futura
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/discounts  (Idempotency-Key: ***)
+  cuerpo: {"amount":100000,"discountDate":"2026-12-24","reason":"Me perdonó una parte por pagar puntual","plan":{"frequency":"DAILY","installments":17,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 201
+  tras rebaja de 100.000: capital que debes 266660, estado OPEN, capital del plan 266660, plan 17 cuotas de 20000 desde 2026-12-22, falta 340000, vencido 80000
+  rebaja: deleteNeedsPlan false
+GET /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514
+  -> 200
+  detalle: 21 pagos (1 abono), 1 rebaja
+  el abono pide plan al borrar: true
+DELETE /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments/01a2b43b-26ce-7761-8605-cf4fac5da0dd
+  -> 422
+  borrar el abono sin plan: El plan anterior ya no sirve: escribe el plan que queda
+DELETE /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/discounts/01a2b43b-2746-7823-9d99-78884874487f
+  cuerpo: {"plan":{"frequency":"DAILY","installments":22,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 200
+  tras borrar la rebaja con plan nuevo: capital que debes 366660, estado OPEN, capital del plan 366660, plan 22 cuotas de 20000 desde 2026-12-22, falta 440000, vencido 80000
+DELETE /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/payments/01a2b43b-26ce-7761-8605-cf4fac5da0dd
+  cuerpo: {"plan":{"frequency":"DAILY","installments":40,"installmentAmount":20000,"firstDate":"2026-12-22","monthlyRate":null}}
+  -> 200
+  tras borrar el abono con plan nuevo: capital que debes 666660, estado OPEN, capital del plan 1000000, plan 60 cuotas de 20000 desde 2026-12-02, falta 800000, vencido 80000
+POST /api/auth/sign-out
+  cuerpo: {}
+  -> 200
+POST /api/auth/sign-in/email
+  cuerpo: {"email":"administrador@pos.test","password":"***"}
+  -> 200
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/prepayments  (Idempotency-Key: ***)
+  cuerpo: {"amount":1000,"paymentMethodId":"01a2b439-1bf5-71be-b828-d67a7362e36c"}
+  -> 403
+  administrador: 403 Acción no autorizada
+POST /api/auth/sign-out
+  cuerpo: {}
+  -> 200
+POST /api/auth/sign-in/email
+  cuerpo: {"email":"propietario.isolation@pos.test","password":"***"}
+  -> 200
+GET /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514
+  -> 404
+  otro negocio ve el préstamo: 404
+POST /api/v1/loans/01a2b43b-22dc-7e3f-9d77-0dd7ebd40514/discounts  (Idempotency-Key: ***)
+  cuerpo: {"amount":1000,"reason":"Intento ajeno"}
+  -> 404
+  otro negocio rebaja el préstamo: 404 El préstamo no existe
