@@ -2,6 +2,7 @@ import { addDaysToBusinessDay } from './business-day.js';
 
 export const PAYMENT_PLAN_FREQUENCIES = ['ONCE', 'WEEKLY', 'BIWEEKLY', 'MONTHLY'] as const;
 export type PaymentPlanFrequency = (typeof PAYMENT_PLAN_FREQUENCIES)[number];
+export type ScheduleFrequency = PaymentPlanFrequency | 'DAILY';
 
 export const MAX_INSTALLMENTS = 120;
 
@@ -40,10 +41,12 @@ function addMonthsKeepingDay(firstDate: string, months: number): string {
   return target.toISOString().slice(0, 10);
 }
 
-export function installmentDueDate(rule: Pick<PaymentPlanRule, 'frequency' | 'firstDate'>, index: number): string {
+export function installmentDueDate(rule: { frequency: ScheduleFrequency; firstDate: string }, index: number): string {
   switch (rule.frequency) {
     case 'ONCE':
       return rule.firstDate;
+    case 'DAILY':
+      return addDaysToBusinessDay(rule.firstDate, index);
     case 'MONTHLY':
       return addMonthsKeepingDay(rule.firstDate, index);
     case 'WEEKLY':

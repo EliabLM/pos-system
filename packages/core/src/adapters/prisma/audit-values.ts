@@ -117,6 +117,8 @@ export const FIELD_LABELS: Record<string, string> = {
   frequency: 'Frecuencia',
   installmentAmount: 'Valor de la cuota',
   firstDate: 'Primera fecha',
+  installments: 'Número de cuotas',
+  monthlyRate: 'Tasa mensual',
   items: 'Productos',
   payments: 'Pagos',
   receipts: 'Soportes',

@@ -128,6 +128,7 @@ describe('préstamos por HTTP', () => {
         outstanding: 10_000_000,
         status: 'OPEN',
         canDelete: true,
+        plan: null,
         createdBy: { id: alpha.owner.id, name: alpha.owner.name },
         createdAt: expect.any(String),
       });
@@ -286,7 +287,7 @@ describe('préstamos por HTTP', () => {
       const theirs = await detail(created.body.id, betaOwner);
 
       expect(mine.status).toBe(200);
-      expect(mine.body).toEqual({ ...created.body, payments: [] });
+      expect(mine.body).toEqual({ ...created.body, payments: [], installments: [] });
       expect(theirs.status).toBe(404);
     });
   });

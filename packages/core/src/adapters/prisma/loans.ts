@@ -4,6 +4,20 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
+import {
+  BELOW_PRINCIPAL_MESSAGE,
+  defaultPlanTotal,
+  FIRST_DATE_BEFORE_LOAN_MESSAGE,
+  loanInstallments,
+  loanPlanProblem,
+  loanPlanStanding,
+  planFigures,
+  type LoanInstallment,
+  type LoanPlan,
+  type LoanPlanFigures,
+  type LoanPlanFrequency,
+  type LoanPlanStanding,
+} from '../../domain/loan-plan.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { foldName } from '../../domain/name-match.js';
 import { assertOwner } from '../../domain/owner-only.js';
@@ -33,12 +47,26 @@ export interface DisbursementInput {
   amount?: number | undefined;
 }
 
+export interface LoanPlanInput {
+  frequency: LoanPlanFrequency;
+  installments: number;
+  installmentAmount: number;
+  firstDate: string;
+  total?: number | undefined;
+  monthlyRate?: number | null | undefined;
+}
+
 export interface NewLoan {
   lender: string;
   principal: number;
   loanDate?: string | undefined;
   notes?: string | null | undefined;
   disbursement?: DisbursementInput | null | undefined;
+  plan?: LoanPlanInput | null | undefined;
+}
+
+export interface LoanPlanView extends LoanPlan, LoanPlanFigures, LoanPlanStanding {
+  paid: number;
 }
 
 export interface LoanChanges {
@@ -67,6 +95,7 @@ export interface LoanView {
   outstanding: number;
   status: LoanStatus;
   canDelete: boolean;
+  plan: LoanPlanView | null;
   createdBy: { id: string; name: string };
   createdAt: Date;
 }
@@ -85,6 +114,7 @@ export interface LoanPaymentView {
 
 export interface LoanDetail extends LoanView {
   payments: LoanPaymentView[];
+  installments: LoanInstallment[];
 }
 
 export interface LoanList {
@@ -106,6 +136,12 @@ export const loanSelect = {
   disbursedOn: true,
   disbursedAmount: true,
   paymentMethodId: true,
+  planFrequency: true,
+  planInstallments: true,
+  planInstallment: true,
+  planTotal: true,
+  planFirstDate: true,
+  planMonthlyRate: true,
   createdAt: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
   createdBy: { select: { id: true, name: true } },
@@ -145,7 +181,39 @@ const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const lenderOf = (value: string) => value.trim().replace(/\s+/g, ' ');
 
-export function toLoanView(row: LoanRow): LoanView {
+export function planOfRow(row: LoanRow): LoanPlan | null {
+  if (!row.planFrequency || !row.planInstallments || !row.planInstallment || !row.planTotal || !row.planFirstDate) return null;
+  return {
+    frequency: row.planFrequency,
+    installments: row.planInstallments,
+    installmentAmount: row.planInstallment.toNumber(),
+    total: row.planTotal.toNumber(),
+    firstDate: dayOf(row.planFirstDate),
+    monthlyRate: row.planMonthlyRate ? row.planMonthlyRate.toNumber() : null,
+  };
+}
+
+const paidOf = (row: LoanRow) =>
+  row.payments.reduce((total, payment) => total + Math.round(payment.amount.toNumber() * 100), 0) / 100;
+
+function installmentsOf(row: LoanRow, status: LoanStatus, now: Date): LoanInstallment[] {
+  const plan = planOfRow(row);
+  if (!plan) return [];
+  return loanInstallments(plan, row.principal.toNumber(), { paid: paidOf(row), status }, businessDayKey(now));
+}
+
+function planViewOf(row: LoanRow, status: LoanStatus, now: Date): LoanPlanView | null {
+  const plan = planOfRow(row);
+  if (!plan) return null;
+  return {
+    ...plan,
+    ...planFigures(plan, row.principal.toNumber()),
+    paid: paidOf(row),
+    ...loanPlanStanding(installmentsOf(row, status, now)),
+  };
+}
+
+export function toLoanView(row: LoanRow, now: Date = new Date()): LoanView {
   const figures = loanFigures({ principal: row.principal, disbursedAmount: row.disbursedAmount, payments: row.payments });
   const disbursement =
     row.disbursedOn && row.paymentMethod && row.disbursedAmount
@@ -169,6 +237,7 @@ export function toLoanView(row: LoanRow): LoanView {
     outstanding: figures.outstanding,
     status: figures.status,
     canDelete: row.payments.length === 0 && committedCents(figures) === 0,
+    plan: planViewOf(row, figures.status, now),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
   };
@@ -215,6 +284,39 @@ function assertDisbursementFits(disbursement: Disbursement | null, loanDate: str
   if (disbursement.disbursedOn < loanDate) throw new RuleError('INVALID', DISBURSEMENT_BEFORE_LOAN_MESSAGE);
 }
 
+export function checkedPlan(input: LoanPlanInput, principal: number, loanDate: string): LoanPlan {
+  const plan: LoanPlan = {
+    frequency: input.frequency,
+    installments: input.installments,
+    installmentAmount: input.installmentAmount,
+    total: input.total ?? defaultPlanTotal(input.installments, input.installmentAmount),
+    firstDate: input.firstDate,
+    monthlyRate: input.monthlyRate ?? null,
+  };
+  const problem = loanPlanProblem(plan, principal, loanDate);
+  if (problem) throw new RuleError('INVALID', problem);
+  return plan;
+}
+
+export const planData = (plan: LoanPlan | null) => ({
+  planFrequency: plan?.frequency ?? null,
+  planInstallments: plan?.installments ?? null,
+  planInstallment: plan?.installmentAmount ?? null,
+  planTotal: plan?.total ?? null,
+  planFirstDate: plan ? dateOf(plan.firstDate) : null,
+  planMonthlyRate: plan?.monthlyRate ?? null,
+});
+
+export const planAuditValues = (lender: string, plan: LoanPlan) => ({
+  lender,
+  frequency: plan.frequency,
+  installments: plan.installments,
+  installmentAmount: plan.installmentAmount,
+  total: plan.total,
+  firstDate: plan.firstDate,
+  monthlyRate: plan.monthlyRate,
+});
+
 interface LoanValues {
   lender: string;
   principal: number;
@@ -258,6 +360,7 @@ export async function recordLoan(
   const loanDate = pastDay(input.loanDate, now, INVALID_LOAN_DATE_MESSAGE, FUTURE_LOAN_DATE_MESSAGE);
   const disbursement = input.disbursement ? disbursementOf(input.disbursement, principalCents, now) : null;
   assertDisbursementFits(disbursement, loanDate, principalCents);
+  const plan = input.plan ? checkedPlan(input.plan, principalCents / 100, loanDate) : null;
   if (disbursement) await assertUsableMethod(tx, organizationId, disbursement.paymentMethodId);
 
   const values: LoanValues = {
@@ -270,11 +373,18 @@ export async function recordLoan(
     disbursedAmount: disbursement ? disbursement.disbursedCents / 100 : null,
   };
   const row = await tx.loan.create({
-    data: { organizationId, createdById: actor.userId, ...dataOf(values) },
+    data: { organizationId, createdById: actor.userId, ...dataOf(values), ...planData(plan) },
     select: loanSelect,
   });
   await audit(tx, actor, 'loan.created', { targetType: 'loan', targetId: row.id, newValues: { ...values } });
-  return toLoanView(row);
+  if (plan) {
+    await audit(tx, actor, 'loan_plan.created', {
+      targetType: 'loan',
+      targetId: row.id,
+      newValues: planAuditValues(lender, plan),
+    });
+  }
+  return toLoanView(row, now);
 }
 
 export async function lockLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<LoanRow> {
@@ -299,7 +409,8 @@ export async function updateLoan(
 ): Promise<LoanView> {
   assertOwner(actor);
   if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
-  const current = toLoanView(await lockLoan(tx, actor, id));
+  const locked = await lockLoan(tx, actor, id);
+  const current = toLoanView(locked, now);
   const before = valuesOf(current);
 
   const lender = changes.lender === undefined ? before.lender : lenderText(changes.lender);
@@ -323,6 +434,9 @@ export async function updateLoan(
   else if (changes.disbursement) disbursement = disbursementOf(changes.disbursement, principalCents, now);
 
   if (principalCents < committedCents(current)) throw new RuleError('INVALID', PRINCIPAL_BELOW_COMMITTED_MESSAGE);
+  const plan = planOfRow(locked);
+  if (plan && principalCents > Math.round(plan.total * 100)) throw new RuleError('INVALID', BELOW_PRINCIPAL_MESSAGE);
+  if (plan && plan.firstDate < loanDate) throw new RuleError('INVALID', FIRST_DATE_BEFORE_LOAN_MESSAGE);
   assertDisbursementFits(disbursement, loanDate, principalCents);
   if (disbursement && disbursement.paymentMethodId !== before.paymentMethodId) {
     await assertUsableMethod(tx, actor.organizationId, disbursement.paymentMethodId);
@@ -348,7 +462,7 @@ export async function updateLoan(
     oldValues: pick(before),
     newValues: pick(after),
   });
-  return toLoanView(row);
+  return toLoanView(row, now);
 }
 
 export async function deleteLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
@@ -370,7 +484,7 @@ export async function listLoans(db: LoanDb, actor: Actor): Promise<LoanList> {
     select: loanSelect,
     orderBy: NEWEST_FIRST,
   });
-  const views = rows.map(toLoanView);
+  const views = rows.map((row) => toLoanView(row));
   return {
     summary: loansSummary(views),
     data: [...views.filter((loan) => loan.status === 'OPEN'), ...views.filter((loan) => loan.status === 'PAID')],
@@ -390,7 +504,8 @@ export async function getLoan(db: LoanDb & Pick<PrismaClient, 'loanPayment'>, ac
     select: loanPaymentSelect,
     orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
   });
-  return { ...toLoanView(row), payments: payments.map(toLoanPaymentView) };
+  const view = toLoanView(row);
+  return { ...view, payments: payments.map(toLoanPaymentView), installments: installmentsOf(row, view.status, new Date()) };
 }
 
 export async function suggestLenders(db: LoanDb, actor: Actor, query: string | undefined): Promise<LenderSuggestion[]> {

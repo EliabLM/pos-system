@@ -29,11 +29,19 @@ export type AggregateLoan = {
 export type LoanAvgAggregateOutputType = {
   principal: runtime.Decimal | null
   disbursedAmount: runtime.Decimal | null
+  planInstallments: number | null
+  planInstallment: runtime.Decimal | null
+  planTotal: runtime.Decimal | null
+  planMonthlyRate: runtime.Decimal | null
 }
 
 export type LoanSumAggregateOutputType = {
   principal: runtime.Decimal | null
   disbursedAmount: runtime.Decimal | null
+  planInstallments: number | null
+  planInstallment: runtime.Decimal | null
+  planTotal: runtime.Decimal | null
+  planMonthlyRate: runtime.Decimal | null
 }
 
 export type LoanMinAggregateOutputType = {
@@ -46,6 +54,12 @@ export type LoanMinAggregateOutputType = {
   disbursedOn: Date | null
   paymentMethodId: string | null
   disbursedAmount: runtime.Decimal | null
+  planFrequency: $Enums.LoanPlanFrequency | null
+  planInstallments: number | null
+  planInstallment: runtime.Decimal | null
+  planTotal: runtime.Decimal | null
+  planFirstDate: Date | null
+  planMonthlyRate: runtime.Decimal | null
   createdById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
@@ -63,6 +77,12 @@ export type LoanMaxAggregateOutputType = {
   disbursedOn: Date | null
   paymentMethodId: string | null
   disbursedAmount: runtime.Decimal | null
+  planFrequency: $Enums.LoanPlanFrequency | null
+  planInstallments: number | null
+  planInstallment: runtime.Decimal | null
+  planTotal: runtime.Decimal | null
+  planFirstDate: Date | null
+  planMonthlyRate: runtime.Decimal | null
   createdById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
@@ -80,6 +100,12 @@ export type LoanCountAggregateOutputType = {
   disbursedOn: number
   paymentMethodId: number
   disbursedAmount: number
+  planFrequency: number
+  planInstallments: number
+  planInstallment: number
+  planTotal: number
+  planFirstDate: number
+  planMonthlyRate: number
   createdById: number
   isDeleted: number
   createdAt: number
@@ -92,11 +118,19 @@ export type LoanCountAggregateOutputType = {
 export type LoanAvgAggregateInputType = {
   principal?: true
   disbursedAmount?: true
+  planInstallments?: true
+  planInstallment?: true
+  planTotal?: true
+  planMonthlyRate?: true
 }
 
 export type LoanSumAggregateInputType = {
   principal?: true
   disbursedAmount?: true
+  planInstallments?: true
+  planInstallment?: true
+  planTotal?: true
+  planMonthlyRate?: true
 }
 
 export type LoanMinAggregateInputType = {
@@ -109,6 +143,12 @@ export type LoanMinAggregateInputType = {
   disbursedOn?: true
   paymentMethodId?: true
   disbursedAmount?: true
+  planFrequency?: true
+  planInstallments?: true
+  planInstallment?: true
+  planTotal?: true
+  planFirstDate?: true
+  planMonthlyRate?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -126,6 +166,12 @@ export type LoanMaxAggregateInputType = {
   disbursedOn?: true
   paymentMethodId?: true
   disbursedAmount?: true
+  planFrequency?: true
+  planInstallments?: true
+  planInstallment?: true
+  planTotal?: true
+  planFirstDate?: true
+  planMonthlyRate?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -143,6 +189,12 @@ export type LoanCountAggregateInputType = {
   disbursedOn?: true
   paymentMethodId?: true
   disbursedAmount?: true
+  planFrequency?: true
+  planInstallments?: true
+  planInstallment?: true
+  planTotal?: true
+  planFirstDate?: true
+  planMonthlyRate?: true
   createdById?: true
   isDeleted?: true
   createdAt?: true
@@ -247,6 +299,12 @@ export type LoanGroupByOutputType = {
   disbursedOn: Date | null
   paymentMethodId: string | null
   disbursedAmount: runtime.Decimal | null
+  planFrequency: $Enums.LoanPlanFrequency | null
+  planInstallments: number | null
+  planInstallment: runtime.Decimal | null
+  planTotal: runtime.Decimal | null
+  planFirstDate: Date | null
+  planMonthlyRate: runtime.Decimal | null
   createdById: string
   isDeleted: boolean
   createdAt: Date
@@ -287,6 +345,12 @@ export type LoanWhereInput = {
   disbursedOn?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
   paymentMethodId?: Prisma.UuidNullableFilter<"Loan"> | string | null
   disbursedAmount?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.EnumLoanPlanFrequencyNullableFilter<"Loan"> | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.IntNullableFilter<"Loan"> | number | null
+  planInstallment?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
+  planMonthlyRate?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.UuidFilter<"Loan"> | string
   isDeleted?: Prisma.BoolFilter<"Loan"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Loan"> | Date | string
@@ -308,6 +372,12 @@ export type LoanOrderByWithRelationInput = {
   disbursedOn?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrderInput | Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  planFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
+  planInstallments?: Prisma.SortOrderInput | Prisma.SortOrder
+  planInstallment?: Prisma.SortOrderInput | Prisma.SortOrder
+  planTotal?: Prisma.SortOrderInput | Prisma.SortOrder
+  planFirstDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -333,6 +403,12 @@ export type LoanWhereUniqueInput = Prisma.AtLeast<{
   disbursedOn?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
   paymentMethodId?: Prisma.UuidNullableFilter<"Loan"> | string | null
   disbursedAmount?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.EnumLoanPlanFrequencyNullableFilter<"Loan"> | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.IntNullableFilter<"Loan"> | number | null
+  planInstallment?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
+  planMonthlyRate?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.UuidFilter<"Loan"> | string
   isDeleted?: Prisma.BoolFilter<"Loan"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Loan"> | Date | string
@@ -354,6 +430,12 @@ export type LoanOrderByWithAggregationInput = {
   disbursedOn?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrderInput | Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  planFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
+  planInstallments?: Prisma.SortOrderInput | Prisma.SortOrder
+  planInstallment?: Prisma.SortOrderInput | Prisma.SortOrder
+  planTotal?: Prisma.SortOrderInput | Prisma.SortOrder
+  planFirstDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -379,6 +461,12 @@ export type LoanScalarWhereWithAggregatesInput = {
   disbursedOn?: Prisma.DateTimeNullableWithAggregatesFilter<"Loan"> | Date | string | null
   paymentMethodId?: Prisma.UuidNullableWithAggregatesFilter<"Loan"> | string | null
   disbursedAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.EnumLoanPlanFrequencyNullableWithAggregatesFilter<"Loan"> | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.IntNullableWithAggregatesFilter<"Loan"> | number | null
+  planInstallment?: Prisma.DecimalNullableWithAggregatesFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.DecimalNullableWithAggregatesFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Loan"> | Date | string | null
+  planMonthlyRate?: Prisma.DecimalNullableWithAggregatesFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.UuidWithAggregatesFilter<"Loan"> | string
   isDeleted?: Prisma.BoolWithAggregatesFilter<"Loan"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Loan"> | Date | string
@@ -394,6 +482,12 @@ export type LoanCreateInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -414,6 +508,12 @@ export type LoanUncheckedCreateInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -430,6 +530,12 @@ export type LoanUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -450,6 +556,12 @@ export type LoanUncheckedUpdateInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,6 +580,12 @@ export type LoanCreateManyInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -483,6 +601,12 @@ export type LoanUpdateManyMutationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -499,6 +623,12 @@ export type LoanUncheckedUpdateManyInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -531,6 +661,12 @@ export type LoanCountOrderByAggregateInput = {
   disbursedOn?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+  planFrequency?: Prisma.SortOrder
+  planInstallments?: Prisma.SortOrder
+  planInstallment?: Prisma.SortOrder
+  planTotal?: Prisma.SortOrder
+  planFirstDate?: Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -541,6 +677,10 @@ export type LoanCountOrderByAggregateInput = {
 export type LoanAvgOrderByAggregateInput = {
   principal?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+  planInstallments?: Prisma.SortOrder
+  planInstallment?: Prisma.SortOrder
+  planTotal?: Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrder
 }
 
 export type LoanMaxOrderByAggregateInput = {
@@ -553,6 +693,12 @@ export type LoanMaxOrderByAggregateInput = {
   disbursedOn?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+  planFrequency?: Prisma.SortOrder
+  planInstallments?: Prisma.SortOrder
+  planInstallment?: Prisma.SortOrder
+  planTotal?: Prisma.SortOrder
+  planFirstDate?: Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -570,6 +716,12 @@ export type LoanMinOrderByAggregateInput = {
   disbursedOn?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+  planFrequency?: Prisma.SortOrder
+  planInstallments?: Prisma.SortOrder
+  planInstallment?: Prisma.SortOrder
+  planTotal?: Prisma.SortOrder
+  planFirstDate?: Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -580,6 +732,10 @@ export type LoanMinOrderByAggregateInput = {
 export type LoanSumOrderByAggregateInput = {
   principal?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+  planInstallments?: Prisma.SortOrder
+  planInstallment?: Prisma.SortOrder
+  planTotal?: Prisma.SortOrder
+  planMonthlyRate?: Prisma.SortOrder
 }
 
 export type LoanScalarRelationFilter = {
@@ -713,6 +869,10 @@ export type LoanUncheckedUpdateManyWithoutPaymentMethodNestedInput = {
   deleteMany?: Prisma.LoanScalarWhereInput | Prisma.LoanScalarWhereInput[]
 }
 
+export type NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput = {
+  set?: $Enums.LoanPlanFrequency | null
+}
+
 export type LoanCreateNestedOneWithoutPaymentsInput = {
   create?: Prisma.XOR<Prisma.LoanCreateWithoutPaymentsInput, Prisma.LoanUncheckedCreateWithoutPaymentsInput>
   connectOrCreate?: Prisma.LoanCreateOrConnectWithoutPaymentsInput
@@ -735,6 +895,12 @@ export type LoanCreateWithoutOrganizationInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -753,6 +919,12 @@ export type LoanUncheckedCreateWithoutOrganizationInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -800,6 +972,12 @@ export type LoanScalarWhereInput = {
   disbursedOn?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
   paymentMethodId?: Prisma.UuidNullableFilter<"Loan"> | string | null
   disbursedAmount?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.EnumLoanPlanFrequencyNullableFilter<"Loan"> | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.IntNullableFilter<"Loan"> | number | null
+  planInstallment?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.DateTimeNullableFilter<"Loan"> | Date | string | null
+  planMonthlyRate?: Prisma.DecimalNullableFilter<"Loan"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.UuidFilter<"Loan"> | string
   isDeleted?: Prisma.BoolFilter<"Loan"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Loan"> | Date | string
@@ -815,6 +993,12 @@ export type LoanCreateWithoutCreatedByInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -834,6 +1018,12 @@ export type LoanUncheckedCreateWithoutCreatedByInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -875,6 +1065,12 @@ export type LoanCreateWithoutPaymentMethodInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -892,6 +1088,12 @@ export type LoanUncheckedCreateWithoutPaymentMethodInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -934,6 +1136,12 @@ export type LoanCreateWithoutPaymentsInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -953,6 +1161,12 @@ export type LoanUncheckedCreateWithoutPaymentsInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -984,6 +1198,12 @@ export type LoanUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1003,6 +1223,12 @@ export type LoanUncheckedUpdateWithoutPaymentsInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1019,6 +1245,12 @@ export type LoanCreateManyOrganizationInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1034,6 +1266,12 @@ export type LoanUpdateWithoutOrganizationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1052,6 +1290,12 @@ export type LoanUncheckedUpdateWithoutOrganizationInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1069,6 +1313,12 @@ export type LoanUncheckedUpdateManyWithoutOrganizationInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1086,6 +1336,12 @@ export type LoanCreateManyCreatedByInput = {
   disbursedOn?: Date | string | null
   paymentMethodId?: string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1100,6 +1356,12 @@ export type LoanUpdateWithoutCreatedByInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1119,6 +1381,12 @@ export type LoanUncheckedUpdateWithoutCreatedByInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1136,6 +1404,12 @@ export type LoanUncheckedUpdateManyWithoutCreatedByInput = {
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1150,6 +1424,12 @@ export type LoanCreateManyPaymentMethodInput = {
   notes?: string | null
   disbursedOn?: Date | string | null
   disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: $Enums.LoanPlanFrequency | null
+  planInstallments?: number | null
+  planInstallment?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Date | string | null
+  planMonthlyRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById: string
   isDeleted?: boolean
   createdAt?: Date | string
@@ -1165,6 +1445,12 @@ export type LoanUpdateWithoutPaymentMethodInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1182,6 +1468,12 @@ export type LoanUncheckedUpdateWithoutPaymentMethodInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1198,6 +1490,12 @@ export type LoanUncheckedUpdateManyWithoutPaymentMethodInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFrequency?: Prisma.NullableEnumLoanPlanFrequencyFieldUpdateOperationsInput | $Enums.LoanPlanFrequency | null
+  planInstallments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  planInstallment?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planTotal?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  planFirstDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planMonthlyRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1246,6 +1544,12 @@ export type LoanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   disbursedOn?: boolean
   paymentMethodId?: boolean
   disbursedAmount?: boolean
+  planFrequency?: boolean
+  planInstallments?: boolean
+  planInstallment?: boolean
+  planTotal?: boolean
+  planFirstDate?: boolean
+  planMonthlyRate?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1268,6 +1572,12 @@ export type LoanSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   disbursedOn?: boolean
   paymentMethodId?: boolean
   disbursedAmount?: boolean
+  planFrequency?: boolean
+  planInstallments?: boolean
+  planInstallment?: boolean
+  planTotal?: boolean
+  planFirstDate?: boolean
+  planMonthlyRate?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1288,6 +1598,12 @@ export type LoanSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   disbursedOn?: boolean
   paymentMethodId?: boolean
   disbursedAmount?: boolean
+  planFrequency?: boolean
+  planInstallments?: boolean
+  planInstallment?: boolean
+  planTotal?: boolean
+  planFirstDate?: boolean
+  planMonthlyRate?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1308,6 +1624,12 @@ export type LoanSelectScalar = {
   disbursedOn?: boolean
   paymentMethodId?: boolean
   disbursedAmount?: boolean
+  planFrequency?: boolean
+  planInstallments?: boolean
+  planInstallment?: boolean
+  planTotal?: boolean
+  planFirstDate?: boolean
+  planMonthlyRate?: boolean
   createdById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
@@ -1315,7 +1637,7 @@ export type LoanSelectScalar = {
   deletedAt?: boolean
 }
 
-export type LoanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "lender" | "principal" | "loanDate" | "notes" | "disbursedOn" | "paymentMethodId" | "disbursedAmount" | "createdById" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["loan"]>
+export type LoanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "lender" | "principal" | "loanDate" | "notes" | "disbursedOn" | "paymentMethodId" | "disbursedAmount" | "planFrequency" | "planInstallments" | "planInstallment" | "planTotal" | "planFirstDate" | "planMonthlyRate" | "createdById" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["loan"]>
 export type LoanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1352,6 +1674,12 @@ export type $LoanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     disbursedOn: Date | null
     paymentMethodId: string | null
     disbursedAmount: runtime.Decimal | null
+    planFrequency: $Enums.LoanPlanFrequency | null
+    planInstallments: number | null
+    planInstallment: runtime.Decimal | null
+    planTotal: runtime.Decimal | null
+    planFirstDate: Date | null
+    planMonthlyRate: runtime.Decimal | null
     createdById: string
     isDeleted: boolean
     createdAt: Date
@@ -1793,6 +2121,12 @@ export interface LoanFieldRefs {
   readonly disbursedOn: Prisma.FieldRef<"Loan", 'DateTime'>
   readonly paymentMethodId: Prisma.FieldRef<"Loan", 'String'>
   readonly disbursedAmount: Prisma.FieldRef<"Loan", 'Decimal'>
+  readonly planFrequency: Prisma.FieldRef<"Loan", 'LoanPlanFrequency'>
+  readonly planInstallments: Prisma.FieldRef<"Loan", 'Int'>
+  readonly planInstallment: Prisma.FieldRef<"Loan", 'Decimal'>
+  readonly planTotal: Prisma.FieldRef<"Loan", 'Decimal'>
+  readonly planFirstDate: Prisma.FieldRef<"Loan", 'DateTime'>
+  readonly planMonthlyRate: Prisma.FieldRef<"Loan", 'Decimal'>
   readonly createdById: Prisma.FieldRef<"Loan", 'String'>
   readonly isDeleted: Prisma.FieldRef<"Loan", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Loan", 'DateTime'>

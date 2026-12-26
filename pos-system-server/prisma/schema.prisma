@@ -1086,6 +1086,15 @@ enum PaymentPlanFrequency {
   @@map("payment_plan_frequency")
 }
 
+enum LoanPlanFrequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+
+  @@map("loan_plan_frequency")
+}
+
 enum PurchaseKind {
   PURCHASE
   OPENING_BALANCE
@@ -1590,6 +1599,12 @@ model Loan {
   disbursedOn     DateTime?      @map("disbursed_on") @db.Date
   paymentMethodId String?        @map("payment_method_id") @db.Uuid
   disbursedAmount Decimal?       @map("disbursed_amount") @db.Decimal(12, 2)
+  planFrequency   LoanPlanFrequency? @map("plan_frequency")
+  planInstallments Int?          @map("plan_installments")
+  planInstallment Decimal?       @map("plan_installment") @db.Decimal(12, 2)
+  planTotal       Decimal?       @map("plan_total") @db.Decimal(12, 2)
+  planFirstDate   DateTime?      @map("plan_first_date") @db.Date
+  planMonthlyRate Decimal?       @map("plan_monthly_rate") @db.Decimal(5, 2)
   createdById     String         @map("created_by_id") @db.Uuid
   isDeleted       Boolean        @default(false) @map("is_deleted")
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
