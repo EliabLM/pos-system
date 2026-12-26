@@ -1,0 +1,7 @@
+Consulta: SELECT action, target_type, metadata->>'event' AS evento, new_values->>'report' AS reporte FROM audit_logs WHERE metadata->>'event' = 'report.exported' ORDER BY sequence DESC LIMIT 3
+
+ action | target_type |     evento      |  reporte   
+--------+-------------+-----------------+------------
+ EXPORT | report      | report.exported | loans.list
+(1 row)
+
