@@ -1,0 +1,13 @@
+pnpm typecheck
+sin errores
+
+pnpm lint
+sin errores
+
+vitest (lógica de préstamos)
+ Test Files  5 passed (5)
+      Tests  71 passed (71)
+
+jest (pantallas de préstamos, API simulada)
+Test Suites: 5 passed, 5 total
+Tests:       118 passed, 118 total
