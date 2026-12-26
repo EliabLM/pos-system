@@ -43,6 +43,7 @@ export interface AppDependencies {
   confirmationKeys?: ConfirmationKeys;
   emailSender?: EmailSender | null;
   emailConfirmationsPerHour?: number;
+  emailDailyLimit?: number;
 }
 
 const confirmationSecret = () => env.BETTER_AUTH_SECRET ?? randomBytes(32).toString('hex');
@@ -88,6 +89,7 @@ export function createApp(deps: AppDependencies = {}) {
     imageUploadsPerHour: deps.imageUploadsPerHour ?? IMAGE_UPLOADS_PER_HOUR,
     emailSender: deps.emailSender === undefined ? emailSenderFromEnv(env) : deps.emailSender,
     ...(deps.emailConfirmationsPerHour ? { emailConfirmationsPerHour: deps.emailConfirmationsPerHour } : {}),
+    emailDailyLimit: deps.emailDailyLimit ?? env.EMAIL_DAILY_LIMIT,
   });
   const contract = buildOpenApi(routes);
 

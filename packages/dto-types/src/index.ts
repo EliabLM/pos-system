@@ -116,7 +116,7 @@ export interface paths {
         /** Si falta confirmar mi correo para recibir el aviso de vencimientos, para que la web y la app lo recuerden. Solo el propietario */
         get: operations["getEmailConfirmation"];
         put?: never;
-        /** Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos. Sin Idempotency-Key: repetirlo envía otro enlace */
+        /** Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace */
         post: operations["resendEmailConfirmation"];
         delete?: never;
         options?: never;

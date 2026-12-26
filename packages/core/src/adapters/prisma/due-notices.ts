@@ -20,8 +20,8 @@ export interface DueNoticeRecipient {
 }
 
 export type OwnerNotice =
-  | { kind: 'DUE_NOTICE'; recipient: DueNoticeRecipient; notice: DueNotice }
-  | { kind: 'EMAIL_CONFIRMATION'; recipient: DueNoticeRecipient };
+  | { kind: 'DUE_NOTICE'; recipient: DueNoticeRecipient; notice: DueNotice; hasOverdue: boolean }
+  | { kind: 'EMAIL_CONFIRMATION'; recipient: DueNoticeRecipient; hasOverdue: boolean };
 
 export interface OrganizationNotices {
   organization: { id: string; name: string };
@@ -80,11 +80,13 @@ export async function loadOrganizationNotices(
   const notices = memberships.flatMap(({ user }): OwnerNotice[] => {
     const recipient = { userId: user.id, name: user.name, email: user.email };
     if (!user.emailVerified) {
-      return usual && !alreadyAsked.has(user.id) ? [{ kind: 'EMAIL_CONFIRMATION', recipient }] : [];
+      return usual && !alreadyAsked.has(user.id)
+        ? [{ kind: 'EMAIL_CONFIRMATION', recipient, hasOverdue: usual.overdue.count > 0 }]
+        : [];
     }
     if (user.emailVerifiedAt && businessDayKey(user.emailVerifiedAt) === day) return [];
     const notice = isFirstMorningAfter(user.emailVerifiedAt, now) ? dueNoticeOf(debts, now, { firstMorning: true }) : usual;
-    return notice ? [{ kind: 'DUE_NOTICE', recipient, notice }] : [];
+    return notice ? [{ kind: 'DUE_NOTICE', recipient, notice, hasOverdue: notice.overdue.count > 0 }] : [];
   });
   if (notices.length === 0) return null;
   return { organization, day, notices };
@@ -143,5 +145,12 @@ export async function markNoticeDeliveryFailed(db: DeliveryDb, claim: NoticeDeli
   await db.noticeDelivery.updateMany({
     where: { id: claim.id, status: 'SENDING', attempts: claim.attempt },
     data: { status: 'FAILED', lockedUntil: null },
+  });
+}
+
+export async function releaseNoticeDeliveryClaim(db: DeliveryDb, claim: NoticeDeliveryClaim): Promise<void> {
+  await db.noticeDelivery.updateMany({
+    where: { id: claim.id, status: 'SENDING', attempts: claim.attempt },
+    data: { status: 'PENDING', attempts: { decrement: 1 }, lockedUntil: null },
   });
 }

@@ -12,7 +12,8 @@ POS solo mostraba lo vencido dentro de sus pantallas: quien no entraba no se ent
 - **Viene encendido y cada propietario apaga el suyo**, en "Mi perfil" o desde el correo. El enlace del correo no apaga al abrirse: pide pulsar un botón, porque algunos antivirus abren los enlaces.
 - **La tarea corre dentro de la API, y la base decide quién envía.** Cada aviso tiene una fila única que se reserva antes de enviar, y Resend recibe una clave de idempotencia tomada de ella. Así un reinicio o dos copias de la API no lo mandan dos veces. Reintenta hasta las 12:00 m.; después, ese día se salta.
 - **La tarea no tiene actor.** Recorre los negocios de uno en uno y lee cada uno con su propio aislamiento ([0016](./0016-el-actor-abre-el-aislamiento.md)).
-- **Resend, con una llave propia de POS** y un tope de 80 correos al día. El plan gratis permite 100 al día para toda la cuenta, que se comparte con Alfolí. Sin llave no se envía nada.
+- **Resend, con una llave propia de POS** y un tope de 80 correos al día, configurable (`EMAIL_DAILY_LIMIT`). El plan gratis permite 100 al día para toda la cuenta, que se comparte con Alfolí. Sin llave no se envía nada.
+- **El tope lo cuenta la base, no la memoria.** Un contador por día UTC (`email_quotas`, sin datos del negocio) se toma con una sola sentencia atómica antes de cada envío y se devuelve si el envío falla, así que dos copias de la API no pasan del tope. Cuenta avisos, confirmaciones y los «Reenviar». Primero salen los avisos y confirmaciones con algo vencido. Al llegar al tope, y cuando un envío agota sus reintentos, la API deja un registro de nivel `error` con `event` (`email_daily_limit_reached`, `notice_retries_exhausted`) que Ops busca en su chequeo diario, sin correos ni montos.
 - **Un rebote permanente o una queja frena los envíos** a esa dirección hasta que se confirme otra vez.
 
 ## Opciones consideradas
