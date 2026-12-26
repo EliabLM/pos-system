@@ -2246,6 +2246,8 @@ export function fakeApi() {
       const method = api.paymentMethods.find((item) => item.id === request201.paymentMethodId);
       const payment: LoanPayment = {
         id: `lp-${payments.length + 1}`,
+        kind: 'PAYMENT',
+        deleteNeedsPlan: false,
         paymentDate: request201.paymentDate ?? '2026-12-24',
         amount: request201.amount,
         interest,
@@ -2586,6 +2588,8 @@ export const loan = (id: string, fields: Partial<Loan> = {}): Loan => ({
 
 export const paymentOf = (id: string, fields: Partial<LoanPayment> = {}): LoanPayment => ({
   id,
+  kind: 'PAYMENT',
+  deleteNeedsPlan: false,
   paymentDate: '2026-12-21',
   amount: 20000,
   interest: 3333,
