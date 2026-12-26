@@ -1,0 +1,8 @@
+Consulta: SELECT email, email_verified, email_stop_reason, email_stopped_at IS NOT NULL AS frenado FROM users WHERE email LIKE 'propietario%@pos.test' ORDER BY email
+
+             email              | email_verified | email_stop_reason | frenado 
+--------------------------------+----------------+-------------------+---------
+ propietario.isolation@pos.test | t              |                   | f
+ propietario@pos.test           | t              | BOUNCE            | t
+(2 rows)
+
