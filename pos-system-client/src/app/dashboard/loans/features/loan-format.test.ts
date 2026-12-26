@@ -47,6 +47,7 @@ const loan = {
   interestPaid: 0,
   discounted: 0,
   outstanding: 10_000_000,
+  planCapital: 10_000_000,
   status: 'OPEN' as const,
   canDelete: true,
   plan: null,

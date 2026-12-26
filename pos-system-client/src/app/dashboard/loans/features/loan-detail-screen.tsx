@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { IconArrowLeft, IconCheck, IconChevronDown, IconCoins, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowLeft, IconCheck, IconChevronDown, IconCoins, IconMinus, IconPencil, IconPigMoney, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -15,6 +15,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
 import { useLoan, type LoanPaymentView, type LoanView } from "@/hooks/useLoans"
+import type { AdjustmentKind } from "./loan-adjustments"
+import LoanAdjustmentDialog from "./loan-adjustment-dialog"
+import LoanDiscountsCard from "./loan-discounts-card"
+import UndoLoanAdjustmentDialog, { type UndoTarget } from "./undo-loan-adjustment-dialog"
 import { cn } from "@/lib/utils"
 import DeleteLoanDialog from "./delete-loan-dialog"
 import DeleteLoanPaymentDialog from "./delete-loan-payment-dialog"
@@ -119,6 +123,8 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   const [receiptsOf, setReceiptsOf] = useState<string | null>(null)
   const receiptsEnabled = usePaymentReceiptsEnabled()
   const [planning, setPlanning] = useState(false)
+  const [adjusting, setAdjusting] = useState<AdjustmentKind | null>(null)
+  const [undoing, setUndoing] = useState<UndoTarget | null>(null)
 
   if (loan.isLoading) {
     return (
@@ -166,9 +172,17 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={!open} onSelect={() => setAdjusting("prepayment")} data-testid="loan-prepay">
+                <IconPigMoney className="size-4" aria-hidden="true" />
+                Abonar a capital
+              </DropdownMenuItem>
               <DropdownMenuItem disabled={!open} onSelect={() => setPaying({ kind: "payOff" })}>
                 <IconCheck className="size-4" aria-hidden="true" />
                 Pagar todo
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!open} onSelect={() => setAdjusting("discount")} data-testid="loan-discount">
+                <IconMinus className="size-4" aria-hidden="true" />
+                Registrar rebaja
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
@@ -183,7 +197,7 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
                 onSelect={() => setDeleting(true)}
               >
                 <IconTrash className="size-4" aria-hidden="true" />
-                {data.canDelete ? "Borrar préstamo" : "Borrar (tiene pagos)"}
+                {data.canDelete ? "Borrar préstamo" : data.payments.length > 0 ? "Borrar (tiene pagos)" : "Borrar (tiene rebajas)"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -205,9 +219,12 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
             payments={data.payments}
             refreshing={loan.isFetching}
             onEdit={(payment) => setPaying({ kind: "edit", payment })}
-            onDelete={setRemoving}
+            onDelete={(payment) =>
+              payment.kind === "PREPAYMENT" ? setUndoing({ kind: "prepayment", payment }) : setRemoving(payment)
+            }
             onReceipts={receiptsEnabled ? (payment) => setReceiptsOf(payment.id) : undefined}
           />
+          <LoanDiscountsCard discounts={data.discounts} onDelete={(discount) => setUndoing({ kind: "discount", discount })} />
         </div>
         <div className="space-y-4">
           <Summary loan={data} />
@@ -224,6 +241,8 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
         payment={data.payments.find((payment) => payment.id === receiptsOf) ?? null}
         onOpenChange={(next) => !next && setReceiptsOf(null)}
       />
+      <LoanAdjustmentDialog loan={data} kind={adjusting} onOpenChange={(next) => !next && setAdjusting(null)} />
+      <UndoLoanAdjustmentDialog loan={data} target={undoing} onOpenChange={(next) => !next && setUndoing(null)} />
       <DeleteLoanPaymentDialog loanId={data.id} payment={removing} onOpenChange={(next) => !next && setRemoving(null)} />
     </div>
   )

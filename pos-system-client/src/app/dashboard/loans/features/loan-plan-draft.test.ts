@@ -130,6 +130,20 @@ test('Pagar cuota propone el capital y los intereses de las cuotas que cubre', (
   });
 });
 
+test('tras un abono, Pagar cuota reparte con el capital del plan nuevo y solo sus pagos', () => {
+  const loan = {
+    principal: 1_000_000,
+    outstanding: 366_660,
+    interestPaid: 66_660,
+    plan: { ...daily, installments: 22, total: 440_000, firstDate: '2026-12-22', monthlyRate: null, paid: 0, capital: 366_660, interestPaid: 0 },
+  };
+  assert.equal(nextInstallmentProposal(loan, '2026-12-24'), 20_000);
+  assert.deepEqual(
+    [installmentProposal(loan, 20_000, '2026-12-24').capital, installmentProposal(loan, 20_000, '2026-12-24').interest],
+    [16_666, 3_334],
+  );
+});
+
 test('si cambia la fecha del préstamo, la primera fecha propuesta la sigue; la escrita a mano se queda', () => {
   const proposed = emptyPlanDraft('2026-12-26');
   assert.equal(withLoanDate(proposed, '2026-12-26', '2026-12-01').firstDate, '2027-01-01');
