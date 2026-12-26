@@ -197,12 +197,12 @@ describe('registrar un pago', () => {
     });
   });
 
-  it('con el capital pagado deshabilita registrar y pagar todo, y el préstamo queda en Pagado', async () => {
+  it('con el capital pagado deshabilita registrar y el menú Más, y el préstamo queda en Pagado', async () => {
     api.loans = [efrain({ outstanding: 0, capitalPaid: 1000000, status: 'PAID', canDelete: false })];
     await openLoan();
 
     expect(screen.getByRole('button', { name: 'Registrar pago' }).props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Pagar todo' }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Más' }).props.accessibilityState.disabled).toBe(true);
   });
 });
 
@@ -467,6 +467,7 @@ describe('Pagar todo', () => {
   it('pide los intereses de cierre, suma lo que pagas en total y deja el préstamo pagado', async () => {
     api.loans = [owing()];
     await openLoan();
+    await press('Más');
     await press('Pagar todo');
 
     expect(await screen.findByRole('header', { name: 'Pagar todo' })).toBeTruthy();
@@ -487,12 +488,13 @@ describe('Pagar todo', () => {
       payOff: true,
     });
     expect(await screen.findAllByText('Pagado')).not.toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Pagar todo' }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Más' }).props.accessibilityState.disabled).toBe(true);
   });
 
   it('exige escribir los intereses, aunque sean $ 0', async () => {
     api.loans = [owing()];
     await openLoan();
+    await press('Más');
     await press('Pagar todo');
     await pickMethod('Efectivo');
     await press(/^Pagar \$\s666\.660$/);
@@ -511,6 +513,7 @@ describe('Pagar todo', () => {
     api.loans = [owing()];
     await openLoan();
     api.loans = [efrain({ outstanding: 600000, capitalPaid: 400000, canDelete: false })];
+    await press('Más');
     await press('Pagar todo');
     await type('Intereses y otros cobros', '0');
     await pickMethod('Efectivo');
@@ -524,6 +527,7 @@ describe('Pagar todo', () => {
     api.loans = [owing()];
     library.mockResolvedValue(picked('file:///cierre.jpg'));
     await openLoan();
+    await press('Más');
     await press('Pagar todo');
     await type('Intereses y otros cobros', '0');
     await pickMethod('Efectivo');

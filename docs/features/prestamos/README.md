@@ -19,7 +19,7 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Lista:** `GET /loans`: el recuadro «Capital que debes» con las cifras de la API (nunca se suman en la app), «Lo que debes», «Pagados» y, sin préstamos, la explicación con «Registrar préstamo».
 - **Registrar y editar:** una pantalla (`loan-form.tsx`) con las mismas reglas de la web, repetidas a mano en `loan-draft.ts` (ADR 0053). Fechas escritas como DD/MM/AAAA, como en Gastos. Registrar va por `useIdempotentMutation()` con `InDoubt`; editar manda solo lo que cambió y, si no cambió nada, vuelve sin escribir.
 - **Detalle:** `GET /loans/{id}` (abre también por su dirección), con Editar y «Borrar préstamo»; si `canDelete` es falso explica por qué no se borra.
-- **Falta en la app:** abono y rebaja (#842) y las tarjetas de Más e Inicio (#843). Los pagos, «Pagar todo» y las fotos son de #840 y el plan de cuotas con «Pagar cuota» es de #841 (abajo).
+- **Falta en la app:** las tarjetas de Más e Inicio (#843). Los pagos y las fotos son de #840, el plan de cuotas con «Pagar cuota» es de #841 y el abono con la rebaja son de #842 (abajo).
 
 ## Pagos (#829)
 
@@ -143,7 +143,14 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 | La rebaja lleva motivo | «Escribe el motivo de la rebaja» |
 | Borrar un préstamo con rebajas | «El préstamo tiene rebajas: no se puede borrar» (409) |
 
-- **Falta en la app (#842):** registrar y borrar abonos y rebajas (el `DELETE` de un pago en la app no manda cuerpo, así que aún no puede borrar un abono que pida plan); mientras tanto, la app propone «Pagar cuota» con lo prestado y no con el capital del plan.
+## Abono a capital y rebaja en la app (#842)
+
+- **El menú «Más»:** el botón «Más» de la barra del detalle (queda al lado de «Pagar cuota» o «Registrar pago»; deshabilitado si el préstamo está pagado) abre `loan-more-sheet.tsx` con «Abonar a capital», «Pagar todo», «Registrar rebaja» y «Corregir plan» (o «Definir plan» sin plan). Si el préstamo tiene pagos o rebajas dice «No se puede borrar: ya tiene pagos.». «Pagar todo» ya no tiene botón propio en la barra.
+- **Abonar y rebajar:** `loan-adjustment-sheet.tsx` (monto con «Todo va a capital. Máximo $ X.», fecha, medio de pago que propone el del último pago, y «Foto del recibo» solo en el abono; la rebaja lleva motivo y «No es un pago: no sale plata y no cuenta como ganancia.»). Las reglas están repetidas a mano en `loan-adjustments.ts` (ADR 0053): no pasa del capital, fecha no futura, medio de pago que no sea crédito y motivo obligatorio. Con plan y capital que sigue, pide «Plan después del abono» o «… de la rebaja» en el mismo paso (`PlanFields` con `after`): el abono muestra frecuencia, cuotas, valor y primera fecha; la rebaja solo cuotas y valor (la frecuencia y la fecha quedan como las propone el plan). Propone las cuotas que alcancen con `plan.installmentCapital` sobre el capital que queda y la fecha de la cuota sin pagar más vieja, y dice «Devuelves $ X más» con los intereses. Si el capital queda en cero no pide plan. Registrar va por `useIdempotentMutation()` con `InDoubt`; con foto, el abono se guarda primero y la foto después, y si no sube se reintenta sola.
+- **Corregir y borrar:** el lápiz de un abono abre «Corregir abono» (el monto no se corrige: se borra y se anota otra vez); «Borrar abono» y el basurero de la tarjeta «Rebajas» abren `undo-loan-adjustment.tsx`. Si `deleteNeedsPlan`, pide el plan que queda (el vigente sobre `planCapital` más lo que vuelve a deberse) y lo manda en el cuerpo del `DELETE`; si `deleteRemovesPlan`, avisa que se quita el plan que se definió después; si no, dice que vuelve el anterior. El `DELETE` de un pago o de una rebaja manda el cuerpo `{ plan }` solo cuando hace falta.
+- **Cifras:** «Pagar cuota» y la propuesta usan `plan.capital`, no lo prestado. La API da el estado de cada cuota, lo vencido y el capital; la app no lo decide.
+- **Pagaré al registrar:** el formulario de un préstamo nuevo trae «Pagaré o contrato» con hasta 3 fotos (solo si `/me` dice `features.paymentReceipts`). El préstamo se guarda primero y la foto después; si no sube, dice «El préstamo quedó guardado, pero 1 foto no subió», reintenta solo la foto y «Ahora no» abre el préstamo sin ella.
+- **Sin cambio de contrato ni de servidor.**
 
 ## Vencido y próximos 7 días (#835)
 

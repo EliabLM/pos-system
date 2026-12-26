@@ -56,14 +56,16 @@ export function LoanPaymentsCard({ loan, onEdit, onReceipts }: Props) {
           <View style={styles.text}>
             <Text style={[styles.main, { color: colors.text }]}>{`${dayOnly(payment.paymentDate)} · ${payment.paymentMethod.name}`}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-              {`Capital ${loanMoney.format(payment.capital)} · intereses ${loanMoney.format(payment.interest)}`}
+              {payment.kind === 'PREPAYMENT'
+                ? 'Abono a capital'
+                : `Capital ${loanMoney.format(payment.capital)} · intereses ${loanMoney.format(payment.interest)}`}
             </Text>
           </View>
           <Text style={[styles.amount, { color: colors.text }]}>{loanMoney.format(payment.amount)}</Text>
           {receipts && <ReceiptMark payment={payment} onPress={() => onReceipts(payment)} />}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Corregir pago del ${shortDay(payment.paymentDate)}`}
+            accessibilityLabel={`Corregir ${payment.kind === 'PREPAYMENT' ? 'abono' : 'pago'} del ${shortDay(payment.paymentDate)}`}
             hitSlop={8}
             onPress={() => onEdit(payment)}
             style={styles.mark}>

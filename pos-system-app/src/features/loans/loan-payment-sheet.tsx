@@ -55,6 +55,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   const colors = useColors();
   const today = dayKey(new Date());
   const editing = mode.kind === 'edit' ? mode.payment : null;
+  const editingPrepayment = editing?.kind === 'PREPAYMENT';
   const payOff = mode.kind === 'payOff';
   const plan = mode.kind === 'installment' ? loan.plan : null;
   const planned = plan ? { principal: loan.principal, outstanding: loan.outstanding, interestPaid: loan.interestPaid, plan } : null;
@@ -145,7 +146,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   }
 
   const failure = write.isError ? failureOf(write.error) : null;
-  const title = payOff ? 'Pagar todo' : editing ? 'Corregir pago' : plan ? 'Pagar cuota' : 'Registrar pago';
+  const title = payOff ? 'Pagar todo' : editingPrepayment ? 'Corregir abono' : editing ? 'Corregir pago' : plan ? 'Pagar cuota' : 'Registrar pago';
   const submitTitle = locked
     ? 'Guardando...'
     : editing
@@ -208,6 +209,14 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
             hint="Lo que te cobre al cerrar. Si no te cobra intereses, deja $ 0."
           />
         </>
+      ) : editingPrepayment && editing ? (
+        <View style={[styles.summary, { backgroundColor: colors.track }]}>
+          <View style={styles.line}>
+            <Text style={{ color: colors.textMuted }}>Abono a capital</Text>
+            <Text style={[styles.strong, { color: colors.text }]}>{loanMoney.format(editing.amount)}</Text>
+          </View>
+          <Text style={{ color: colors.textMuted, fontSize: 13 }}>El monto no se corrige: bórralo y anótalo otra vez.</Text>
+        </View>
       ) : (
         <>
           <TextField
@@ -341,7 +350,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
       ) : (
         <>
           <Button title={submitTitle} loading={locked} onPress={save} />
-          {editing && onDelete && <Button title="Borrar pago" variant="danger" disabled={locked} onPress={() => onDelete(editing)} />}
+          {editing && onDelete && <Button title={editingPrepayment ? 'Borrar abono' : 'Borrar pago'} variant="danger" disabled={locked} onPress={() => onDelete(editing)} />}
         </>
       )}
     </FormSheet>

@@ -1,6 +1,6 @@
 import type { Loan } from '@pos/dto-types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,7 +22,10 @@ import { MissingLoan } from './loan-detail-screen';
 import { changesOf, checkLoan, deductedText, draftOf, emptyDraft, type LoanDraft } from './loan-draft';
 import { Choice, PlanFields } from './loan-plan-fields';
 import { checkPlan, emptyPlanDraft, NO_PLAN_ERRORS, withLoanDate, withSuggestion, type PlanDraft } from './loan-plan-draft';
-import { rereadLoans, useLoan, useRecordLoan, useUpdateLoan } from './use-loans';
+import { ReceiptField, ReceiptTile } from '@/features/purchases/receipt-field';
+import { failedUploadText } from '@/features/purchases/receipt-photos';
+import { useReceiptsEnabled } from '@/features/purchases/use-receipt-photos';
+import { rereadLoans, useLoanReceiptPhotos, useLoan, useRecordLoan, useUpdateLoan } from './use-loans';
 
 export function NewLoanScreen() {
   return (
@@ -111,37 +114,91 @@ function useLoanFields(loan: Loan | null, today: string) {
 
 type Fields = ReturnType<typeof useLoanFields>;
 
+const PAPER_HINT = 'Hasta 3 fotos del pagaré o el contrato firmado. Son privadas.';
+
 function NewLoan() {
+  const colors = useColors();
   const [today] = useState(() => dayKey(new Date()));
   const fields = useLoanFields(null, today);
   const record = useRecordLoan();
-  useLeaveWarning(record.locked);
+  const photos = useLoanReceiptPhotos();
+  const withPaper = useReceiptsEnabled();
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const busy = record.locked || photos.uploading;
+  useLeaveWarning(busy);
 
-  useEffect(() => {
-    if (!record.isSuccess) return;
-    announce('Préstamo registrado');
-    router.replace({ pathname: '/loans/[id]', params: { id: record.data.id } });
-  }, [record.isSuccess, record.data]);
+  const open = (id: string) => router.replace({ pathname: '/loans/[id]', params: { id } });
+
+  async function sendPhotos(id: string) {
+    if ((await photos.send([{ loanId: id, paymentId: null }], photos.unsent)) === 0) open(id);
+  }
 
   function save() {
     const body = fields.check();
-    if (body) record.mutate(body);
+    if (!body) return;
+    record.mutate(body, {
+      onSuccess: ({ id }) => {
+        announce('Préstamo registrado');
+        if (!withPaper || photos.count === 0) return open(id);
+        setSavedId(id);
+        void sendPhotos(id);
+      },
+    });
   }
+
+  const tiles = photos.photos.map((photo, position) => (
+    <ReceiptTile
+      key={photo.id}
+      id={photo.id}
+      source={{ uri: photo.uri }}
+      imageLabel={`Foto ${position + 1}`}
+      state={photo.state}
+      onRemove={busy || savedId ? undefined : { label: `Quitar foto ${position + 1}`, press: () => photos.remove(photo.id) }}
+    />
+  ));
+  const retrying = savedId !== null && photos.failed > 0 && !photos.uploading;
 
   return (
     <Form
       intro="Solo tú lo ves. No toca la caja ni el turno."
       loan={null}
       fields={fields}
-      locked={record.locked}
+      locked={busy || savedId !== null}
       failure={record.error && `No se pudo registrar el préstamo. ${failureOf(record.error)}.`}
-      onEdit={() => record.reset()}>
+      onEdit={() => record.reset()}
+      extra={
+        withPaper && (
+          <View style={styles.field}>
+            {retrying && (
+              <Text
+                accessibilityRole="alert"
+                style={[styles.banner, { borderColor: colors.destructive, color: colors.destructive }]}>
+                {`El préstamo quedó guardado, pero ${failedUploadText(photos.failed).replace('El pago quedó guardado, pero ', '')} Revisa tu conexión y reintenta solo la foto.`}
+              </Text>
+            )}
+            <ReceiptField
+              title="Pagaré o contrato"
+              hint={PAPER_HINT}
+              count={photos.count}
+              tiles={tiles}
+              disabled={busy || savedId !== null}
+              canAdd={savedId === null}
+              onAdd={(uri) => photos.add(uri)}
+            />
+          </View>
+        )
+      }>
       {record.inDoubt ? (
         <InDoubt write={record} review="los préstamos" reread={rereadLoans} onDiscarded={() => router.back()} />
+      ) : retrying && savedId ? (
+        <>
+          <Button title="Reintentar la foto" onPress={() => void sendPhotos(savedId)} />
+          <Button title="Ahora no" variant="outline" onPress={() => open(savedId)} />
+        </>
       ) : (
         <Button
-          title={record.isPending ? 'Guardando...' : 'Registrar préstamo'}
-          loading={record.isPending}
+          title={record.isPending ? 'Guardando...' : photos.uploading ? 'Subiendo la foto...' : 'Registrar préstamo'}
+          loading={record.isPending || photos.uploading}
           onPress={save}
         />
       )}
@@ -186,6 +243,7 @@ function Form({
   locked,
   failure,
   onEdit,
+  extra,
   children,
 }: {
   intro: string;
@@ -194,6 +252,7 @@ function Form({
   locked: boolean;
   failure: string | null;
   onEdit: () => void;
+  extra?: ReactNode;
   children: ReactNode;
 }) {
   const colors = useColors();
@@ -426,6 +485,7 @@ function Form({
               />
             )}
           </View>
+          {extra}
         </ScrollView>
         <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
           <View style={styles.column}>{children}</View>
