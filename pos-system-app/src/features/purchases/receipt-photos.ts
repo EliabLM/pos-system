@@ -39,15 +39,15 @@ export interface ReceiptTarget {
   paymentId: string;
 }
 
-export interface ReceiptSteps {
+export interface ReceiptSteps<Target = ReceiptTarget> {
   upload: (uri: string) => Promise<string>;
-  link: (key: string, target: ReceiptTarget) => Promise<unknown>;
+  link: (key: string, target: Target) => Promise<unknown>;
 }
 
-export async function sendReceipt(
+export async function sendReceipt<Target = ReceiptTarget>(
   photo: Pick<LocalReceipt, 'uri' | 'key'>,
-  targets: readonly ReceiptTarget[],
-  steps: ReceiptSteps,
+  targets: readonly Target[],
+  steps: ReceiptSteps<Target>,
   remember: (key: string) => void,
 ): Promise<void> {
   let key = photo.key;

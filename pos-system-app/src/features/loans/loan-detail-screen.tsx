@@ -1,17 +1,24 @@
-import type { Loan } from '@pos/dto-types';
+import type { LoanDetail as LoanDetailData, LoanPayment } from '@pos/dto-types';
 import { router, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { shortDay } from '@/features/expenses/format';
 import { Notice } from '@/features/expenses/notice';
 import { ApiClientError } from '@pos/api-client';
+import { photosOf } from '@/features/purchases/receipt-photos';
+import { useReceiptsEnabled } from '@/features/purchases/use-receipt-photos';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { DeleteLoan } from './delete-loan';
+import { DeleteLoanPayment } from './delete-loan-payment';
 import { loanMoney } from './loan-draft';
+import { LoanPaymentSheet, type PaymentMode } from './loan-payment-sheet';
+import { dayOnly, LoanPaymentsCard } from './loan-payments-card';
+import { LoanPaymentReceiptsSheet, LoanReceiptsSheet } from './loan-receipts-sheets';
 import { useLoan } from './use-loans';
 
 export function LoanDetailScreen() {
@@ -57,8 +64,6 @@ export function MissingLoan() {
   );
 }
 
-const dayOnly = (day: string) => shortDay(day).slice(0, -5);
-
 function Row({ label, first, children }: { label: string; first: boolean; children: ReactNode }) {
   const colors = useColors();
   return (
@@ -69,9 +74,33 @@ function Row({ label, first, children }: { label: string; first: boolean; childr
   );
 }
 
-function LoanDetail({ loan }: { loan: Loan }) {
+function PaperRow({ loan, onPress }: { loan: LoanDetailData; onPress: () => void }) {
   const colors = useColors();
+  const total = loan.receipts.length;
+  const text = total > 0 ? photosOf(total) : 'Sin fotos';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Pagaré o contrato: ${total > 0 ? photosOf(total) : 'sin fotos'}`}
+      onPress={onPress}
+      style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border }]}>
+      <Text style={{ color: colors.textMuted }}>Pagaré</Text>
+      <View style={styles.paper}>
+        <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} tintColor={colors.text} size={16} />
+        <Text style={[styles.value, { color: colors.text }]}>{text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function LoanDetail({ loan }: { loan: LoanDetailData }) {
+  const colors = useColors();
+  const receipts = useReceiptsEnabled();
   const [deleting, setDeleting] = useState(false);
+  const [paying, setPaying] = useState<PaymentMode | null>(null);
+  const [deletingPayment, setDeletingPayment] = useState<LoanPayment | null>(null);
+  const [paymentReceipts, setPaymentReceipts] = useState<string | null>(null);
+  const [paper, setPaper] = useState(false);
   const box = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
   const entry = loan.disbursement;
   const paid = loan.status === 'PAID';
@@ -83,6 +112,7 @@ function LoanDetail({ loan }: { loan: Loan }) {
   const rows: [string, string][] = [
     ['Prestado', loanMoney.format(loan.principal)],
     ['Capital pagado', loanMoney.format(loan.capitalPaid)],
+    ['Intereses pagados', loanMoney.format(loan.interestPaid)],
     ...(loan.discounted > 0 ? [['Rebajas', loanMoney.format(loan.discounted)] as [string, string]] : []),
     ['Fecha', shortDay(loan.loanDate)],
     ['Entró al negocio', entry ? `${dayOnly(entry.date)} · ${entry.paymentMethod.name}` : 'No'],
@@ -125,12 +155,18 @@ function LoanDetail({ loan }: { loan: Loan }) {
             Sin plan de cuotas: pagas cuando puedas y nunca sale vencido.
           </Text>
         </View>
+        <LoanPaymentsCard
+          loan={loan}
+          onEdit={(payment) => setPaying({ kind: 'edit', payment })}
+          onReceipts={(payment) => setPaymentReceipts(payment.id)}
+        />
         <View style={box}>
           {rows.map(([label, value], index) => (
             <Row key={label} label={label} first={index === 0}>
               {value}
             </Row>
           ))}
+          {receipts && <PaperRow loan={loan} onPress={() => setPaper(true)} />}
         </View>
         <Button title="Editar" variant="outline" onPress={() => router.push({ pathname: '/loans/edit/[id]', params: { id: loan.id } })} />
         {loan.canDelete ? (
@@ -140,6 +176,29 @@ function LoanDetail({ loan }: { loan: Loan }) {
         )}
       </ScrollView>
       <Notice />
+      <View style={[styles.bar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+        <View style={styles.barButton}>
+          <Button title="Pagar todo" variant="outline" disabled={paid} onPress={() => setPaying({ kind: 'payOff' })} />
+        </View>
+        <View style={styles.barButton}>
+          <Button title="Registrar pago" disabled={paid} onPress={() => setPaying({ kind: 'new' })} />
+        </View>
+      </View>
+      {paying && (
+        <LoanPaymentSheet
+          key={paying.kind === 'edit' ? paying.payment.id : paying.kind}
+          loan={loan}
+          mode={paying}
+          onDelete={(payment) => {
+            setPaying(null);
+            setDeletingPayment(payment);
+          }}
+          onClose={() => setPaying(null)}
+        />
+      )}
+      {deletingPayment && <DeleteLoanPayment loan={loan} payment={deletingPayment} onClose={() => setDeletingPayment(null)} />}
+      {paymentReceipts && <LoanPaymentReceiptsSheet loan={loan} paymentId={paymentReceipts} onClose={() => setPaymentReceipts(null)} />}
+      {paper && <LoanReceiptsSheet loan={loan} onClose={() => setPaper(false)} />}
       {deleting && <DeleteLoan loan={loan} onClose={() => setDeleting(false)} />}
     </View>
   );
@@ -165,4 +224,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 8 },
   value: { flexShrink: 1, textAlign: 'right' },
+  paper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bar: { flexDirection: 'row', gap: 12, padding: 12, borderTopWidth: 1 },
+  barButton: { flex: 1 },
 });

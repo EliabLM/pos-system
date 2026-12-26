@@ -23,20 +23,22 @@ export function useReceiptImage(url: string) {
 export const messageOf = (error: unknown): string =>
   error instanceof ApiClientError && error.problem.detail ? error.problem.detail : RECEIPT_UPLOAD_FAILED;
 
-const steps = {
-  upload: async (uri: string) => (await uploadPaymentReceipt(api, new File(uri))).key,
-  link: (key: string, target: ReceiptTarget) =>
-    unwrap(
-      api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
-        params: { path: { id: target.purchaseId, paymentId: target.paymentId } },
-        body: { key },
-      }),
-    ),
-};
+export const uploadReceipt = async (uri: string) => (await uploadPaymentReceipt(api, new File(uri))).key;
+
+const linkToPayment = (key: string, target: ReceiptTarget) =>
+  unwrap(
+    api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
+      params: { path: { id: target.purchaseId, paymentId: target.paymentId } },
+      body: { key },
+    }),
+  );
 
 export const refreshPurchases = () => queryClient.invalidateQueries({ queryKey: ['purchases'] });
 
-export function useReceiptPhotos() {
+export const useReceiptPhotos = () =>
+  useReceiptUploads<ReceiptTarget>(linkToPayment, refreshPurchases);
+
+export function useReceiptUploads<Target>(link: (key: string, target: Target) => Promise<unknown>, refresh: () => Promise<unknown>) {
   const [photos, setPhotos] = useState<LocalReceipt[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,14 +47,14 @@ export function useReceiptPhotos() {
   const patch = (id: string, change: Partial<LocalReceipt>) =>
     setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, ...change } : photo)));
 
-  async function send(targets: readonly ReceiptTarget[], waiting: readonly LocalReceipt[]): Promise<number> {
+  async function send(targets: readonly Target[], waiting: readonly LocalReceipt[]): Promise<number> {
     setUploading(true);
     setError(null);
     let failed = 0;
     for (const photo of waiting) {
       patch(photo.id, { state: 'uploading' });
       try {
-        await sendReceipt(photo, targets, steps, (key) => patch(photo.id, { key }));
+        await sendReceipt(photo, targets, { upload: uploadReceipt, link }, (key) => patch(photo.id, { key }));
         patch(photo.id, { state: 'sent' });
       } catch (failure) {
         failed += 1;
@@ -60,7 +62,7 @@ export function useReceiptPhotos() {
         patch(photo.id, { state: 'failed' });
       }
     }
-    await refreshPurchases();
+    await refresh();
     setUploading(false);
     return failed;
   }

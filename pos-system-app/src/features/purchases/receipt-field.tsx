@@ -97,9 +97,10 @@ interface ReceiptFieldProps {
   onAdd: (uri: string) => void;
   notice?: ReactNode;
   hint?: string;
+  title?: string;
 }
 
-export function ReceiptField({ count, tiles, disabled, canAdd = true, onAdd, notice, hint = RECEIPT_HINT }: ReceiptFieldProps) {
+export function ReceiptField({ count, tiles, disabled, canAdd = true, onAdd, notice, hint = RECEIPT_HINT, title = 'Soporte de pago' }: ReceiptFieldProps) {
   const colors = useColors();
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -137,7 +138,7 @@ export function ReceiptField({ count, tiles, disabled, canAdd = true, onAdd, not
     <View style={styles.field}>
       <View style={styles.label}>
         <View style={styles.labelText}>
-          <Text style={[styles.labelMain, { color: colors.text }]}>Soporte de pago</Text>
+          <Text style={[styles.labelMain, { color: colors.text }]}>{title}</Text>
           <Text style={{ color: colors.textMuted, fontSize: 14 }}> (opcional)</Text>
         </View>
         <Text style={{ color: colors.textMuted, fontSize: 14 }}>{receiptCountLabel(count)}</Text>
