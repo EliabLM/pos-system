@@ -1,0 +1,50 @@
+## Propietario: lee su aviso
+GET /api/v1/me/notice-preferences 
+{"dueNoticeEnabled":true,"email":"propietario@pos.test","available":true}
+HTTP 200
+
+## Propietario: lo apaga
+PATCH /api/v1/me/notice-preferences {"dueNoticeEnabled":false}
+{"dueNoticeEnabled":false,"email":"propietario@pos.test","available":true}
+HTTP 200
+
+## Propietario: lo vuelve a leer, apagado
+GET /api/v1/me/notice-preferences 
+{"dueNoticeEnabled":false,"email":"propietario@pos.test","available":true}
+HTTP 200
+
+## Propietario: lo enciende
+PATCH /api/v1/me/notice-preferences {"dueNoticeEnabled":true}
+{"dueNoticeEnabled":true,"email":"propietario@pos.test","available":true}
+HTTP 200
+
+## Propietario: estado del correo (el de la semilla ya está confirmado: no hay recordatorio)
+GET /api/v1/me/email-confirmation 
+{"email":"propietario@pos.test","verified":true,"sent":false,"available":true,"needsConfirmation":false}
+HTTP 200
+
+## Propietario: Reenviar con el correo ya confirmado
+POST /api/v1/me/email-confirmation 
+{"type":"urn:pos-agil:problem:conflict","title":"Conflicto","status":409,"detail":"Tu correo ya está confirmado"}
+HTTP 409
+
+## Administrador: lee su aviso (403)
+GET /api/v1/me/notice-preferences 
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+HTTP 403
+
+## Administrador: lo cambia (403)
+PATCH /api/v1/me/notice-preferences {"dueNoticeEnabled":false}
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+HTTP 403
+
+## Administrador: estado del correo (403)
+GET /api/v1/me/email-confirmation 
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+HTTP 403
+
+## Sin sesión (401)
+GET /api/v1/me/notice-preferences 
+{"type":"urn:pos-agil:problem:unauthenticated","title":"No autenticado","status":401,"detail":"No autenticado"}
+HTTP 401
+
