@@ -27,7 +27,7 @@ import LoanPaymentsCard from "./loan-payments-card"
 import { LoanPaymentReceiptsDialog, LoanReceiptsCard } from "./loan-receipts"
 import LoanInstallmentsCard from "./loan-installments-card"
 import LoanPlanDialog from "./loan-plan-dialog"
-import { planHeadline } from "./loan-plan-draft"
+import { loanHeadline } from "./loan-plan-draft"
 import LoanNotFound from "./loan-not-found"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, shortDay } from "./loan-format"
@@ -141,7 +141,7 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   const data = loan.data
   const open = data.status === "OPEN"
   const subtitle = data.plan
-    ? planHeadline(data.principal, data.plan)
+    ? loanHeadline({ principal: data.principal, plan: data.plan })
     : [
         formatLoanMoney(data.principal),
         data.disbursement ? `entró el ${shortDay(data.disbursement.date)}` : "sin entrada de dinero",

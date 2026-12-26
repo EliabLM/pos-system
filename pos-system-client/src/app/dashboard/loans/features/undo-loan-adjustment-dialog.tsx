@@ -14,7 +14,7 @@ import {
 } from "@/hooks/useLoans"
 import { undoPlanDraft } from "./loan-adjustments"
 import { formatLoanMoney, shortDay } from "./loan-format"
-import { NO_PLAN_ERRORS, planDraftErrors, planRequest, type PlanDraft } from "./loan-plan-draft"
+import { emptyPlanDraft, NO_PLAN_ERRORS, planDraftErrors, planRequest, type PlanDraft } from "./loan-plan-draft"
 import LoanPlanFields from "./loan-plan-fields"
 
 export type UndoTarget = { kind: "prepayment"; payment: LoanPaymentView } | { kind: "discount"; discount: LoanDiscountView }
@@ -43,8 +43,11 @@ function UndoForm({ loan, target, onOpenChange }: { loan: LoanView; target: Undo
   const amount = event.amount
   const day = shortDay(prepayment ? target.payment.paymentDate : target.discount.discountDate, true)
   const capital = Math.round((loan.planCapital + amount) * 100) / 100
-  const needsPlan = event.deleteNeedsPlan && loan.plan !== null
-  const [draft, setDraft] = useState<PlanDraft | null>(() => (needsPlan && loan.plan ? undoPlanDraft(loan.plan, capital) : null))
+  const needsPlan = event.deleteNeedsPlan
+  const [draft, setDraft] = useState<PlanDraft | null>(() => {
+    if (!needsPlan) return null
+    return loan.plan ? undoPlanDraft(loan.plan, capital) : { ...emptyPlanDraft(loan.loanDate), enabled: true }
+  })
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const errors = draft ? planDraftErrors(draft, capital, loan.loanDate) : NO_PLAN_ERRORS
@@ -71,8 +74,10 @@ function UndoForm({ loan, target, onOpenChange }: { loan: LoanView; target: Undo
   }
 
   const description = needsPlan
-    ? `Después de este ${what} hubo pagos u otro cambio al plan, así que el plan anterior ya no sirve. Escribe el plan que queda con ${formatLoanMoney(capital)} de capital; los pagos se conservan.`
-    : `Sus ${formatLoanMoney(amount)} vuelven a deberse. Si cambió el plan, vuelve el anterior.`
+    ? `El plan anterior ya no sirve: después de este ${what} hubo pagos u otros cambios. Escribe el plan que queda con ${formatLoanMoney(capital)} de capital; los pagos se conservan.`
+    : event.deleteRemovesPlan
+      ? `Sus ${formatLoanMoney(amount)} vuelven a deberse y se quita el plan que definiste después, porque antes no tenías plan.`
+      : `Sus ${formatLoanMoney(amount)} vuelven a deberse. Si cambió el plan, vuelve el anterior.`
 
   return (
     <DialogContent className={needsPlan ? "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl" : "sm:max-w-md"}>

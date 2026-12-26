@@ -96,6 +96,7 @@ test('editar manda solo lo que cambió', () => {
     id: 'p1',
     kind: 'PAYMENT' as const,
     deleteNeedsPlan: false,
+    deleteRemovesPlan: false,
     paymentDate: '2026-12-22',
     amount: 20_000,
     interest: 3_333,

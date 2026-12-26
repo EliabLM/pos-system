@@ -347,6 +347,9 @@ export const planHeadline = (principal: number, plan: PlanLike): string =>
         `cuota ${SINGULAR[plan.frequency]} de ${formatLoanMoney(plan.installmentAmount)}`,
       ].join(' · ');
 
+export const loanHeadline = (loan: { principal: number; plan: PlanLike & { capital?: number | undefined } }): string =>
+  planHeadline(loan.plan.capital ?? loan.principal, loan.plan);
+
 const corePlan = (plan: PlanLike): LoanPlan => ({
   kind: plan.kind ?? 'EQUAL',
   finalDate: plan.finalDate ?? null,

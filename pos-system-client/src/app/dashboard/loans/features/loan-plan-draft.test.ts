@@ -9,6 +9,7 @@ import {
   nextInstallmentProposal,
   planDescription,
   planDraftErrors,
+  loanHeadline,
   planHeadline,
   planPreview,
   planRequest,
@@ -320,6 +321,11 @@ test('solo intereses: el encabezado y la descripción del detalle', () => {
     plain(planDescription(plan)),
     'Intereses el 5 de cada mes. El capital completo se paga el 5 jun 2027, con la última.',
   );
+});
+
+test('el encabezado usa el capital sobre el que se armó el plan, no lo prestado', () => {
+  const plan = { ...interestOnly, installmentAmount: 240_000, total: 9_440_000, installments: 6, lastDate: '2027-06-05', capital: 8_000_000 };
+  assert.equal(plain(loanHeadline({ principal: 10_000_000, plan })), 'Solo intereses · $ 8.000.000 · $ 240.000 cada mes');
 });
 
 test('solo intereses: con la fecha final antes de la primera no hay resumen y el error se ve al escribirla', () => {
