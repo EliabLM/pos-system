@@ -153,9 +153,12 @@ export function loanSubtitle(loan: Pick<Loan, 'notes' | 'status'> & { plan?: Pic
   return loan.plan ? `${state.charAt(0).toUpperCase()}${state.slice(1)}` : 'Sin plan de cuotas';
 }
 
-export function nextInstallmentText(loan: Pick<Loan, 'status'> & { plan: Pick<NonNullable<Loan['plan']>, 'nextInstallment'> | null }): string {
-  const next = loan.status === 'OPEN' ? loan.plan?.nextInstallment : null;
-  return next ? `${shortDay(next.dueDate)} · ${formatLoanMoney(next.pending)}` : '—';
+export function nextInstallmentText(
+  loan: Pick<Loan, 'status'> & { plan: Pick<NonNullable<Loan['plan']>, 'nextDue'> | null },
+  today: string,
+): string {
+  const next = loan.status === 'OPEN' ? loan.plan?.nextDue : null;
+  return next ? `${next.dueDate === today ? 'Hoy' : shortDay(next.dueDate)} · ${formatLoanMoney(next.pending)}` : '—';
 }
 
 export const openCountText = (count: number): string =>

@@ -36,6 +36,16 @@ export const useLoans = () => {
   });
 };
 
+export const useLoansSummary = (enabled = true) => {
+  const organizationId = useScope();
+  return useQuery({
+    queryKey: ['loans', organizationId, 'summary'],
+    queryFn: () => unwrap(api.GET('/api/v1/loans/summary')),
+    enabled: enabled && !!organizationId,
+    staleTime: 60 * 1000,
+  });
+};
+
 export const useLoan = (id: string) => {
   const organizationId = useScope();
   return useQuery({

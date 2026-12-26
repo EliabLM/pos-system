@@ -10354,6 +10354,72 @@
         }
       }
     },
+    "/api/v1/loans/summary": {
+      "get": {
+        "operationId": "getLoansSummary",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "El mismo resumen de `GET /loans` sin la lista: capital que se debe, vencido, cuota de hoy y próximos 7 días. Es lo que muestra la tarjeta del Panel. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El resumen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoansSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loans/lenders": {
       "get": {
         "operationId": "suggestLenders",
@@ -27002,7 +27068,39 @@
                         "type": "null"
                       }
                     ],
-                    "description": "La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado"
+                    "description": "La cuota sin cubrir más vieja, aunque esté vencida; `null` si terminaron las cuotas o el préstamo está pagado"
+                  },
+                  "nextDue": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "pending": {
+                            "type": "number",
+                            "description": "Lo que le falta"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "dueDate",
+                          "pending"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "La próxima cuota que no está vencida (la de hoy cuenta): la que muestra la lista. Como en Cuentas por pagar, lo vencido va aparte; `null` si no hay más cuotas por venir"
                   }
                 },
                 "required": [
@@ -27024,7 +27122,8 @@
                   "interestPaid",
                   "remaining",
                   "overdue",
-                  "nextInstallment"
+                  "nextInstallment",
+                  "nextDue"
                 ]
               },
               {
@@ -27506,7 +27605,39 @@
                         "type": "null"
                       }
                     ],
-                    "description": "La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado"
+                    "description": "La cuota sin cubrir más vieja, aunque esté vencida; `null` si terminaron las cuotas o el préstamo está pagado"
+                  },
+                  "nextDue": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "pending": {
+                            "type": "number",
+                            "description": "Lo que le falta"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "dueDate",
+                          "pending"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "La próxima cuota que no está vencida (la de hoy cuenta): la que muestra la lista. Como en Cuentas por pagar, lo vencido va aparte; `null` si no hay más cuotas por venir"
                   }
                 },
                 "required": [
@@ -27528,7 +27659,8 @@
                   "interestPaid",
                   "remaining",
                   "overdue",
-                  "nextInstallment"
+                  "nextInstallment",
+                  "nextDue"
                 ]
               },
               {
@@ -27899,41 +28031,256 @@
           "loan"
         ]
       },
+      "LoansSummary": {
+        "type": "object",
+        "properties": {
+          "outstanding": {
+            "type": "number",
+            "description": "Capital que se debe: la suma del capital pendiente de los préstamos abiertos"
+          },
+          "open": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos préstamos tienen capital pendiente"
+          },
+          "paid": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos ya están pagados"
+          },
+          "withPlan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos préstamos abiertos tienen plan de cuotas; sin ninguno el Panel no muestra la tarjeta"
+          },
+          "overdue": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Lo que falta de las cuotas cuyo día ya terminó, en COP. Sin plan nada sale vencido"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Cuántas cuotas"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "loanId": {
+                      "type": "string"
+                    },
+                    "lender": {
+                      "type": "string"
+                    },
+                    "frequency": {
+                      "type": "string",
+                      "enum": [
+                        "DAILY",
+                        "WEEKLY",
+                        "BIWEEKLY",
+                        "MONTHLY"
+                      ],
+                      "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Cuántas cuotas suman la línea"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo que falta de esas cuotas, en COP"
+                    },
+                    "installmentAmount": {
+                      "description": "Lo que falta de cada una cuando todas son iguales; `null` si difieren (por ejemplo, una pagada a medias)",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "firstDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Día de la primera cuota de la línea"
+                    },
+                    "lastDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Día de la última cuota de la línea"
+                    }
+                  },
+                  "required": [
+                    "loanId",
+                    "lender",
+                    "frequency",
+                    "count",
+                    "amount",
+                    "installmentAmount",
+                    "firstDate",
+                    "lastDate"
+                  ]
+                },
+                "description": "Una línea por préstamo, la de más plata primero"
+              }
+            },
+            "required": [
+              "amount",
+              "count",
+              "lines"
+            ],
+            "description": "Lo vencido, con la misma definición de Cuentas por pagar"
+          },
+          "today": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Lo que falta de las cuotas de hoy"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "amount",
+              "count"
+            ],
+            "description": "La cuota de hoy (Colombia); ya está dentro de los próximos 7 días"
+          },
+          "upcoming": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Hoy en Colombia"
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Siete días después, incluido"
+              },
+              "amount": {
+                "type": "number",
+                "description": "Lo que falta de las cuotas de `from` a `to`, ambos incluidos, sin lo vencido"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "loanId": {
+                      "type": "string"
+                    },
+                    "lender": {
+                      "type": "string"
+                    },
+                    "frequency": {
+                      "type": "string",
+                      "enum": [
+                        "DAILY",
+                        "WEEKLY",
+                        "BIWEEKLY",
+                        "MONTHLY"
+                      ],
+                      "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Cuántas cuotas suman la línea"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "description": "Lo que falta de esas cuotas, en COP"
+                    },
+                    "installmentAmount": {
+                      "description": "Lo que falta de cada una cuando todas son iguales; `null` si difieren (por ejemplo, una pagada a medias)",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "firstDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Día de la primera cuota de la línea"
+                    },
+                    "lastDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Día de la última cuota de la línea"
+                    }
+                  },
+                  "required": [
+                    "loanId",
+                    "lender",
+                    "frequency",
+                    "count",
+                    "amount",
+                    "installmentAmount",
+                    "firstDate",
+                    "lastDate"
+                  ]
+                },
+                "description": "Una línea por préstamo: las cuotas diarias se agrupan con cuántas son y cuánto suman"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "amount",
+              "count",
+              "lines"
+            ],
+            "description": "Los próximos 7 días, con la misma ventana de Cuentas por pagar"
+          }
+        },
+        "required": [
+          "outstanding",
+          "open",
+          "paid",
+          "withPlan",
+          "overdue",
+          "today",
+          "upcoming"
+        ]
+      },
       "LoanList": {
         "type": "object",
         "properties": {
           "summary": {
-            "type": "object",
-            "properties": {
-              "outstanding": {
-                "type": "number",
-                "description": "Capital que se debe: la suma del capital pendiente de los préstamos abiertos"
-              },
-              "open": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "Cuántos préstamos tienen capital pendiente"
-              },
-              "paid": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "Cuántos ya están pagados"
-              }
-            },
-            "required": [
-              "outstanding",
-              "open",
-              "paid"
-            ]
+            "$ref": "#/components/schemas/LoansSummary"
           },
           "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Loan"
             },
-            "description": "Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo"
+            "description": "Primero los abiertos con algo vencido (el que más debe vencido primero), luego los demás abiertos y al final los pagados; en cada grupo, del más reciente al más antiguo"
           }
         },
         "required": [

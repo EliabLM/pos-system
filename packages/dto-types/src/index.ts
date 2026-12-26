@@ -1144,6 +1144,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loans/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El mismo resumen de `GET /loans` sin la lista: capital que se debe, vencido, cuota de hoy y próximos 7 días. Es lo que muestra la tarjeta del Panel. Solo el propietario */
+        get: operations["getLoansSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans/lenders": {
         parameters: {
             query?: never;
@@ -4106,8 +4123,16 @@ export interface components {
                 remaining: number;
                 /** @description Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia */
                 overdue: number;
-                /** @description La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado */
+                /** @description La cuota sin cubrir más vieja, aunque esté vencida; `null` si terminaron las cuotas o el préstamo está pagado */
                 nextInstallment: {
+                    number: number;
+                    /** Format: date */
+                    dueDate: string;
+                    /** @description Lo que le falta */
+                    pending: number;
+                } | null;
+                /** @description La próxima cuota que no está vencida (la de hoy cuenta): la que muestra la lista. Como en Cuentas por pagar, lo vencido va aparte; `null` si no hay más cuotas por venir */
+                nextDue: {
                     number: number;
                     /** Format: date */
                     dueDate: string;
@@ -4282,8 +4307,16 @@ export interface components {
                 remaining: number;
                 /** @description Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia */
                 overdue: number;
-                /** @description La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado */
+                /** @description La cuota sin cubrir más vieja, aunque esté vencida; `null` si terminaron las cuotas o el préstamo está pagado */
                 nextInstallment: {
+                    number: number;
+                    /** Format: date */
+                    dueDate: string;
+                    /** @description Lo que le falta */
+                    pending: number;
+                } | null;
+                /** @description La próxima cuota que no está vencida (la de hoy cuenta): la que muestra la lista. Como en Cuentas por pagar, lo vencido va aparte; `null` si no hay más cuotas por venir */
+                nextDue: {
                     number: number;
                     /** Format: date */
                     dueDate: string;
@@ -4410,16 +4443,100 @@ export interface components {
             discount: components["schemas"]["LoanDiscount"];
             loan: components["schemas"]["Loan"];
         };
-        LoanList: {
-            summary: {
-                /** @description Capital que se debe: la suma del capital pendiente de los préstamos abiertos */
-                outstanding: number;
-                /** @description Cuántos préstamos tienen capital pendiente */
-                open: number;
-                /** @description Cuántos ya están pagados */
-                paid: number;
+        LoansSummary: {
+            /** @description Capital que se debe: la suma del capital pendiente de los préstamos abiertos */
+            outstanding: number;
+            /** @description Cuántos préstamos tienen capital pendiente */
+            open: number;
+            /** @description Cuántos ya están pagados */
+            paid: number;
+            /** @description Cuántos préstamos abiertos tienen plan de cuotas; sin ninguno el Panel no muestra la tarjeta */
+            withPlan: number;
+            /** @description Lo vencido, con la misma definición de Cuentas por pagar */
+            overdue: {
+                /** @description Lo que falta de las cuotas cuyo día ya terminó, en COP. Sin plan nada sale vencido */
+                amount: number;
+                /** @description Cuántas cuotas */
+                count: number;
+                /** @description Una línea por préstamo, la de más plata primero */
+                lines: {
+                    loanId: string;
+                    lender: string;
+                    /**
+                     * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
+                     * @enum {string}
+                     */
+                    frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+                    /** @description Cuántas cuotas suman la línea */
+                    count: number;
+                    /** @description Lo que falta de esas cuotas, en COP */
+                    amount: number;
+                    /** @description Lo que falta de cada una cuando todas son iguales; `null` si difieren (por ejemplo, una pagada a medias) */
+                    installmentAmount: number | null;
+                    /**
+                     * Format: date
+                     * @description Día de la primera cuota de la línea
+                     */
+                    firstDate: string;
+                    /**
+                     * Format: date
+                     * @description Día de la última cuota de la línea
+                     */
+                    lastDate: string;
+                }[];
             };
-            /** @description Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo */
+            /** @description La cuota de hoy (Colombia); ya está dentro de los próximos 7 días */
+            today: {
+                /** @description Lo que falta de las cuotas de hoy */
+                amount: number;
+                count: number;
+            };
+            /** @description Los próximos 7 días, con la misma ventana de Cuentas por pagar */
+            upcoming: {
+                /**
+                 * Format: date
+                 * @description Hoy en Colombia
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @description Siete días después, incluido
+                 */
+                to: string;
+                /** @description Lo que falta de las cuotas de `from` a `to`, ambos incluidos, sin lo vencido */
+                amount: number;
+                count: number;
+                /** @description Una línea por préstamo: las cuotas diarias se agrupan con cuántas son y cuánto suman */
+                lines: {
+                    loanId: string;
+                    lender: string;
+                    /**
+                     * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
+                     * @enum {string}
+                     */
+                    frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+                    /** @description Cuántas cuotas suman la línea */
+                    count: number;
+                    /** @description Lo que falta de esas cuotas, en COP */
+                    amount: number;
+                    /** @description Lo que falta de cada una cuando todas son iguales; `null` si difieren (por ejemplo, una pagada a medias) */
+                    installmentAmount: number | null;
+                    /**
+                     * Format: date
+                     * @description Día de la primera cuota de la línea
+                     */
+                    firstDate: string;
+                    /**
+                     * Format: date
+                     * @description Día de la última cuota de la línea
+                     */
+                    lastDate: string;
+                }[];
+            };
+        };
+        LoanList: {
+            summary: components["schemas"]["LoansSummary"];
+            /** @description Primero los abiertos con algo vencido (el que más debe vencido primero), luego los demás abiertos y al final los pagados; en cada grupo, del más reciente al más antiguo */
             data: components["schemas"]["Loan"][];
         };
         RecordLoanRequest: {
@@ -14389,6 +14506,62 @@ export interface operations {
             };
         };
     };
+    getLoansSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El resumen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoansSummary"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     suggestLenders: {
         parameters: {
             query?: {
@@ -22811,6 +22984,7 @@ export type LoanPaymentResult = components['schemas']['LoanPaymentResult'];
 export type LoanPlanRequest = components['schemas']['LoanPlanRequest'];
 export type LoanReceipts = components['schemas']['LoanReceipts'];
 export type LoanRemoved = components['schemas']['LoanRemoved'];
+export type LoansSummary = components['schemas']['LoansSummary'];
 export type Me = components['schemas']['Me'];
 export type MeAccess = components['schemas']['MeAccess'];
 export type Member = components['schemas']['Member'];

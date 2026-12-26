@@ -27,7 +27,7 @@ const installmentsText = (count: number): string =>
       ? '1 cuota'
       : `${count} cuotas`;
 
-const Figure = ({
+export const Figure = ({
   label,
   value,
   hint,

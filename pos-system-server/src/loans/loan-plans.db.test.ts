@@ -116,6 +116,7 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
         remaining: 1_200_000,
         overdue: 440_000,
         nextInstallment: { number: 1, dueDate: firstDay, pending: 20_000 },
+        nextDue: { number: 23, dueDate: today, pending: 20_000 },
       });
       const loan = await detail(res.body.id);
       expect(loan.body.installments).toHaveLength(60);

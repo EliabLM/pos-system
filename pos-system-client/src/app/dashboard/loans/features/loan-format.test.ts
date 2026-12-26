@@ -152,11 +152,14 @@ test('los préstamos abiertos se cuentan en singular y plural', () => {
   assert.equal(openCountText(4), '4 préstamos abiertos');
 });
 
-test('con plan, la fila dice la cuota y la próxima por pagar', () => {
-  const plan = { frequency: 'DAILY' as const, nextInstallment: { number: 21, dueDate: '2026-12-22', pending: 20_000 } };
+test('con plan, la fila dice la cuota y la próxima por pagar, con Hoy si es de hoy', () => {
+  const plan = { frequency: 'DAILY' as const, nextDue: { number: 23, dueDate: '2026-12-24', pending: 20_000 } };
   assert.equal(loanSubtitle({ notes: 'Para surtir diciembre', status: 'OPEN', plan }), 'Para surtir diciembre · cuota diaria');
   assert.equal(loanSubtitle({ notes: null, status: 'OPEN', plan }), 'Cuota diaria');
-  assert.equal(nextInstallmentText({ status: 'OPEN', plan })?.replace(/\s/g, ' '), '22 dic · $ 20.000');
-  assert.equal(nextInstallmentText({ status: 'OPEN', plan: null }), '—');
-  assert.equal(nextInstallmentText({ status: 'PAID', plan }), '—');
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan }, today)?.replace(/\s/g, ' '), 'Hoy · $ 20.000');
+  const later = { ...plan, nextDue: { number: 24, dueDate: '2026-12-25', pending: 20_000 } };
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan: later }, today)?.replace(/\s/g, ' '), '25 dic · $ 20.000');
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan: { ...plan, nextDue: null } }, today), '—');
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan: null }, today), '—');
+  assert.equal(nextInstallmentText({ status: 'PAID', plan }, today), '—');
 });

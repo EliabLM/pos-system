@@ -6,6 +6,7 @@ import { runIdempotent } from '@pos/core/idempotency';
 import {
   deleteLoan,
   getLoan,
+  getLoansSummary,
   listLoans,
   MAX_LENDER,
   recordLoan,
@@ -153,7 +154,11 @@ const loanSchema = component(
         nextInstallment: z
           .object({ number: z.int(), dueDate: z.iso.date(), pending: z.number().describe('Lo que le falta') })
           .nullable()
-          .describe('La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado'),
+          .describe('La cuota sin cubrir más vieja, aunque esté vencida; `null` si terminaron las cuotas o el préstamo está pagado'),
+        nextDue: z
+          .object({ number: z.int(), dueDate: z.iso.date(), pending: z.number().describe('Lo que le falta') })
+          .nullable()
+          .describe('La próxima cuota que no está vencida (la de hoy cuenta): la que muestra la lista. Como en Cuentas por pagar, lo vencido va aparte; `null` si no hay más cuotas por venir'),
       })
       .nullable()
       .describe('Plan de cuotas; `null` sin plan: nunca sale vencido'),
@@ -329,15 +334,54 @@ const loanDiscountResult = component(
   'La rebaja y cómo quedó el préstamo',
 );
 
+const dueLine = z.object({
+  loanId: z.string(),
+  lender: z.string(),
+  frequency: frequencySchema,
+  count: z.int().describe('Cuántas cuotas suman la línea'),
+  amount: z.number().describe('Lo que falta de esas cuotas, en COP'),
+  installmentAmount: z.number().nullable().describe('Lo que falta de cada una cuando todas son iguales; `null` si difieren (por ejemplo, una pagada a medias)'),
+  firstDate: z.iso.date().describe('Día de la primera cuota de la línea'),
+  lastDate: z.iso.date().describe('Día de la última cuota de la línea'),
+});
+
+const loansSummarySchema = component(
+  'LoansSummary',
+  z.object({
+    outstanding: z.number().describe('Capital que se debe: la suma del capital pendiente de los préstamos abiertos'),
+    open: z.int().describe('Cuántos préstamos tienen capital pendiente'),
+    paid: z.int().describe('Cuántos ya están pagados'),
+    withPlan: z.int().describe('Cuántos préstamos abiertos tienen plan de cuotas; sin ninguno el Panel no muestra la tarjeta'),
+    overdue: z
+      .object({
+        amount: z.number().describe('Lo que falta de las cuotas cuyo día ya terminó, en COP. Sin plan nada sale vencido'),
+        count: z.int().describe('Cuántas cuotas'),
+        lines: z.array(dueLine).describe('Una línea por préstamo, la de más plata primero'),
+      })
+      .describe('Lo vencido, con la misma definición de Cuentas por pagar'),
+    today: z
+      .object({ amount: z.number().describe('Lo que falta de las cuotas de hoy'), count: z.int() })
+      .describe('La cuota de hoy (Colombia); ya está dentro de los próximos 7 días'),
+    upcoming: z
+      .object({
+        from: z.iso.date().describe('Hoy en Colombia'),
+        to: z.iso.date().describe('Siete días después, incluido'),
+        amount: z.number().describe('Lo que falta de las cuotas de `from` a `to`, ambos incluidos, sin lo vencido'),
+        count: z.int(),
+        lines: z.array(dueLine).describe('Una línea por préstamo: las cuotas diarias se agrupan con cuántas son y cuánto suman'),
+      })
+      .describe('Los próximos 7 días, con la misma ventana de Cuentas por pagar'),
+  }),
+  'Cuánto capital se debe y qué está vencido, es de hoy o vence en los próximos 7 días. Una sola cuenta para la lista y el Panel',
+);
+
 const loanList = component(
   'LoanList',
   z.object({
-    summary: z.object({
-      outstanding: z.number().describe('Capital que se debe: la suma del capital pendiente de los préstamos abiertos'),
-      open: z.int().describe('Cuántos préstamos tienen capital pendiente'),
-      paid: z.int().describe('Cuántos ya están pagados'),
-    }),
-    data: z.array(loanSchema).describe('Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo'),
+    summary: loansSummarySchema,
+    data: z
+      .array(loanSchema)
+      .describe('Primero los abiertos con algo vencido (el que más debe vencido primero), luego los demás abiertos y al final los pagados; en cada grupo, del más reciente al más antiguo'),
   }),
   'Los préstamos de la organización con el capital que se debe',
 );
@@ -455,6 +499,19 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const loans = await listLoans(prisma, actor);
     return { status: 200, body: { summary: loans.summary, data: loans.data.map(toLoan) } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/loans/summary',
+    operationId: 'getLoansSummary',
+    tag: TAG,
+    summary:
+      'El mismo resumen de `GET /loans` sin la lista: capital que se debe, vencido, cuota de hoy y próximos 7 días. Es lo que muestra la tarjeta del Panel. Solo el propietario',
+    access: 'session',
+    responses: { 200: { description: 'El resumen', schema: loansSummarySchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    return { status: 200, body: await getLoansSummary(prisma, actor) };
   }),
   defineRoute({
     method: 'get',

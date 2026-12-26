@@ -137,6 +137,14 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 
 - **Falta en la app (#842):** registrar y borrar abonos y rebajas (el `DELETE` de un pago en la app no manda cuerpo, así que aún no puede borrar un abono que pida plan); mientras tanto, la app propone «Pagar cuota» con lo prestado y no con el capital del plan.
 
+## Vencido y próximos 7 días (#835)
+
+- **Una sola cuenta:** `@pos/core/loan-due` (`loansDue`, ADR 0015) recibe las cuotas de los préstamos abiertos con plan y devuelve `overdue` (lo que falta de las cuotas cuyo día ya terminó en Colombia), `today` (la cuota de hoy) y `upcoming` (de hoy a siete días después, ambos incluidos, sin lo vencido; la de hoy ya está dentro). La ventana es la de Cuentas por pagar (`upcomingWindow`), que no cambia. Un préstamo diario de $ 20.000 al día suma 8 cuotas: $ 160.000. Sin plan nada sale vencido; un préstamo pagado no cuenta.
+- **Una línea por préstamo:** cada cifra trae `lines` con el préstamo, cuántas cuotas son, cuánto suman, el valor de cada una (`null` si difieren, por ejemplo una pagada a medias) y de qué día a qué día; la de más plata primero. Las cuotas diarias salen así en una sola línea, y las demás frecuencias también.
+- **API:** el `summary` de `GET /api/v1/loans` suma `withPlan`, `overdue`, `today` y `upcoming`; `GET /api/v1/loans/summary` da el mismo resumen sin la lista (es lo que lee el Panel). Cada `plan` suma `nextDue`: la próxima cuota que no está vencida (la de hoy cuenta), distinta de `nextInstallment`, que es la más vieja sin cubrir. La lista pone primero los abiertos con algo vencido (el que más debe vencido primero), luego los demás abiertos y al final los pagados. Solo el propietario; otra organización nunca entra.
+- **Web:** la lista muestra «Capital que debes», «Vencido» (en rojo, con a quién) y «Próximos 7 días» («8 cuotas diarias, hoy incluida»), y la columna «Próxima cuota» dice «Hoy · $ 20.000» o la fecha. El Panel del propietario suma la tarjeta «Préstamos» bajo Cuentas por pagar: «Vencido», «Cuota de hoy» y «Próximos 7 días» con hasta tres líneas («Don Efraín Rojas · 8 cuotas diarias de $ 20.000, del 24 al 31 dic» y «y N préstamos más»), y «Ver préstamos». No cambia con el filtro de tienda, no aparece sin préstamos abiertos con plan y el administrador no la ve.
+- **Falta:** el aviso por correo (#836), el Excel (#837), el asistente (#838) y la tarjeta de Inicio y de Más en la app (#843).
+
 ## Lo que falta del spec #820
 
-Reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
