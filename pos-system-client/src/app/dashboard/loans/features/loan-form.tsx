@@ -25,13 +25,14 @@ import { cn } from "@/lib/utils"
 import {
   deductedText,
   emptyLoanDraft,
-  formatLoanMoney,
   loanDraftErrors,
   loanRequest,
   moveActiveOption,
   openLoanEdit,
   type LoanDraft,
 } from "./loan-format"
+import LoanPlanFields from "./loan-plan-fields"
+import { emptyPlanDraft, planDraftErrors, planRequest, withLoanDate, withSuggestedInstallment, type PlanDraft } from "./loan-plan-draft"
 
 function FieldError({ message }: { message: string | null }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null
@@ -267,6 +268,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
   const saving = record.isPending || update.isPending || receipts.uploading
   const [edit] = useState(() => (loan ? openLoanEdit(loan, today) : null))
   const [draft, setDraft] = useState<LoanDraft>(() => edit?.draft ?? emptyLoanDraft(today))
+  const [plan, setPlan] = useState<PlanDraft>(() => emptyPlanDraft(edit?.draft.loanDate ?? today))
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -275,7 +277,18 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
 
   const errors = loanDraftErrors(draft, today)
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
-  const valid = Object.values(errors).every((error) => error === null)
+  const planErrors = planDraftErrors(plan, draft.principal, draft.loanDate)
+  const shownPlan = {
+    installments: submitted ? planErrors.installments : null,
+    installmentAmount: submitted ? planErrors.installmentAmount : null,
+    firstDate: submitted ? planErrors.firstDate : null,
+    monthlyRate: submitted ? planErrors.monthlyRate : null,
+  }
+  const visiblePlan =
+    planErrors.installments?.startsWith("Con estas cuotas") ? { ...shownPlan, installments: planErrors.installments } : shownPlan
+  const valid =
+    Object.values(errors).every((error) => error === null) &&
+    (!!loan || Object.values(planErrors).every((error) => error === null))
   const selectable = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
   const kept =
     loan?.disbursement && !selectable.some((method) => method.id === loan.disbursement?.paymentMethod.id)
@@ -308,7 +321,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
         router.push(`/dashboard/loans/${loan.id}`)
         return
       }
-      const created = await record.mutateAsync(loanRequest(draft))
+      const created = await record.mutateAsync(loanRequest(draft, planRequest(plan)))
       if (receipts.count > 0) {
         setSavedId(created.id)
         await uploadPhotos(created.id)
@@ -362,7 +375,10 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
                 label="Capital"
                 required
                 value={draft.principal}
-                onChange={(value) => set("principal", value)}
+                onChange={(value) => {
+                  set("principal", value)
+                  setPlan((current) => withSuggestedInstallment(current, value))
+                }}
                 error={shown("principal")}
                 hint={draft.received ? "Lo que te prestaron, sin intereses." : "Lo que debes hoy, sin intereses."}
               />
@@ -378,6 +394,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
                   aria-invalid={!!shown("loanDate")}
                   onChange={(event) => {
                     const value = event.target.value
+                    setPlan((current) => withLoanDate(current, draft.loanDate, value))
                     setDraft((current) => ({
                       ...current,
                       loanDate: value,
@@ -518,22 +535,23 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Plan de cuotas</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Sin cuotas: el préstamo suma a lo que debes, pero nunca sale vencido.
-            </p>
-            <div className="rounded-lg border bg-muted/40 p-4">
-              <p className="text-lg font-bold" data-testid="loan-owed">
-                Debes {formatLoanMoney(validPrincipal ? draft.principal : 0)}
-              </p>
-              <p className="text-sm text-muted-foreground">Sin intereses y sin fechas.</p>
-            </div>
-          </CardContent>
-        </Card>
+        {!loan && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Plan de cuotas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <LoanPlanFields
+                draft={plan}
+                onChange={setPlan}
+                principal={draft.principal}
+                loanDate={draft.loanDate}
+                errors={visiblePlan}
+                withChoice
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {receiptsEnabled && (
           <Card>

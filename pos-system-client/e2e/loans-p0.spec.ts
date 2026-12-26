@@ -8,6 +8,7 @@ const RUN = Date.now();
 const BANK = `Financiera E2E ${RUN}`;
 const FAMILY = `Tía Marta E2E ${RUN}`;
 const LENDER = `Don Efraín E2E ${RUN}`;
+const DAILY = `Prestamista diario E2E ${RUN}`;
 
 test.describe.configure({ mode: 'serial' });
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -15,7 +16,7 @@ const shown = (amount: number) => money.format(amount).replace(/\s/g, ' ');
 const textOf = async (page: Page, testId: string) => ((await page.getByTestId(testId).textContent()) ?? '').replace(/\s/g, ' ');
 
 test.afterAll(async () => {
-  const where = { lender: { in: [BANK, FAMILY, LENDER] } };
+  const where = { lender: { in: [BANK, FAMILY, LENDER, DAILY] } };
   const created = await db.loan.findMany({ where, select: { id: true } });
   const loanIds = created.map(({ id }) => id);
   const payments = await db.loanPayment.findMany({ where: { loanId: { in: loanIds } }, select: { id: true } });
@@ -152,6 +153,51 @@ test('P0 — el propietario paga una parte del préstamo y luego Pagar todo lo d
     [1_023_333, 40_000],
   ]);
   expect(await db.auditLog.count({ where: { targetType: 'loan_payment', targetId: { in: saved.map(({ id }) => id) } } })).toBe(2);
+});
+
+test('P0 — el propietario registra un préstamo diario con tasa y paga una cuota', async ({ page }) => {
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/loans/new');
+  await page.getByLabel('¿Quién te prestó?').fill(DAILY);
+  await page.getByLabel('Capital').fill('1000000');
+  await page.getByTestId('loan-received-no').click();
+  await page.getByTestId('loan-plan-equal').click();
+  await page.getByTestId('loan-plan-frequency-DAILY').click();
+  await page.getByLabel('Número de cuotas').fill('60');
+  await page.getByLabel('Tasa mensual').fill('10');
+  await expect(page.getByLabel('Valor de la cuota')).toHaveValue('$ 20.000');
+  await expect.poll(() => textOf(page, 'loan-plan-preview')).toContain(`Devuelves ${shown(1_200_000)}`);
+  await expect.poll(() => textOf(page, 'loan-plan-preview')).toContain(`Cada una: ${shown(16_667)} de capital y ${shown(3_333)} de intereses.`);
+  await page.getByRole('button', { name: 'Registrar préstamo' }).click();
+
+  await expect(page.getByRole('heading', { name: DAILY })).toBeVisible();
+  await expect(page.getByTestId('loan-plan-description')).toContainText('60 cuotas diarias');
+  await expect.poll(() => textOf(page, 'loan-detail-remaining')).toBe(shown(1_200_000));
+
+  await page.getByRole('button', { name: 'Pagar cuota' }).click();
+  const pay = page.getByRole('dialog', { name: 'Pagar cuota' });
+  await expect(pay.getByLabel('Monto')).toHaveValue('$ 20.000');
+  await expect(pay.getByLabel('Intereses y otros cobros')).toHaveValue('$ 3.333');
+  await expect(pay.getByLabel('Capital')).toHaveValue('$ 16.667');
+  await expect(pay.getByTestId('loan-payment-covers')).toContainText('por venir');
+  await pay.getByRole('combobox', { name: 'Medio de pago' }).click();
+  await page.getByRole('option', { name: 'Efectivo' }).click();
+  await pay.getByRole('button', { name: `Pagar ${shown(20_000)}` }).click();
+
+  await expect(page.getByText(`Pago de ${shown(20_000)} guardado. Capital que debes: ${shown(983_333)}.`)).toBeVisible();
+  await expect.poll(() => textOf(page, 'loan-detail-outstanding')).toBe(shown(983_333));
+  await expect.poll(() => textOf(page, 'loan-detail-remaining')).toBe(shown(1_180_000));
+  await expect(page.getByTestId('loan-installment').first()).toHaveAttribute('data-status', 'PAID');
+
+  const saved = await db.loan.findFirstOrThrow({ where: { lender: DAILY }, include: { payments: true } });
+  expect([saved.planFrequency, saved.planInstallments, saved.planInstallment?.toNumber(), saved.planTotal?.toNumber()]).toEqual([
+    'DAILY',
+    60,
+    20_000,
+    1_200_000,
+  ]);
+  expect(saved.planMonthlyRate?.toNumber()).toBe(10);
+  expect(saved.payments.map((row) => [row.amount.toNumber(), row.interest.toNumber()])).toEqual([[20_000, 3_333]]);
 });
 
 test('P0 — el administrador no ve Préstamos en el menú', async ({ page }) => {

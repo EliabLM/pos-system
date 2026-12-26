@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { IconArrowLeft, IconCheck, IconChevronDown, IconCoins, IconPencil, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,9 @@ import DeleteLoanPaymentDialog from "./delete-loan-payment-dialog"
 import LoanPaymentDialog, { type PaymentDialogMode } from "./loan-payment-dialog"
 import LoanPaymentsCard from "./loan-payments-card"
 import { LoanPaymentReceiptsDialog, LoanReceiptsCard } from "./loan-receipts"
+import LoanInstallmentsCard from "./loan-installments-card"
+import LoanPlanDialog from "./loan-plan-dialog"
+import { planHeadline } from "./loan-plan-draft"
 import LoanNotFound from "./loan-not-found"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, shortDay } from "./loan-format"
@@ -48,6 +51,19 @@ function Summary({ loan }: { loan: LoanView }) {
           <Row label="Capital que debes" strong>
             <span data-testid="loan-detail-outstanding">{formatLoanMoney(loan.outstanding)}</span>
           </Row>
+          {loan.plan && loan.status === "OPEN" && (
+            <Row label="Falta con intereses">
+              <span data-testid="loan-detail-remaining">{formatLoanMoney(loan.plan.remaining)}</span>
+            </Row>
+          )}
+          {loan.plan && loan.plan.overdue > 0 && (
+            <div className="flex items-baseline justify-between gap-4 border-b py-2.5 text-destructive last:border-b-0">
+              <dt className="text-sm">Vencido</dt>
+              <dd className="text-right text-sm font-bold tabular-nums" data-testid="loan-detail-overdue">
+                {formatLoanMoney(loan.plan.overdue)}
+              </dd>
+            </div>
+          )}
           <Row label="Intereses pagados">
             <span data-testid="loan-detail-interest">{formatLoanMoney(loan.interestPaid)}</span>
           </Row>
@@ -75,6 +91,9 @@ function Facts({ loan }: { loan: LoanView }) {
               {disbursement ? `${shortDay(disbursement.date)} · ${disbursement.paymentMethod.name}` : "No"}
             </span>
           </Row>
+          {loan.plan?.monthlyRate != null && (
+            <Row label="Tasa">{`${loan.plan.monthlyRate.toLocaleString("es-CO")} % mensual (dato)`}</Row>
+          )}
           {disbursement && disbursement.deducted > 0 && (
             <>
               <Row label="Te entregaron">{formatLoanMoney(disbursement.amount)}</Row>
@@ -99,6 +118,7 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   const [removing, setRemoving] = useState<LoanPaymentView | null>(null)
   const [receiptsOf, setReceiptsOf] = useState<string | null>(null)
   const receiptsEnabled = usePaymentReceiptsEnabled()
+  const [planning, setPlanning] = useState(false)
 
   if (loan.isLoading) {
     return (
@@ -114,11 +134,14 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   if (!loan.data) return <LoanNotFound onRetry={() => void loan.refetch()} />
   const data = loan.data
   const open = data.status === "OPEN"
-  const subtitle = [
-    formatLoanMoney(data.principal),
-    data.disbursement ? `entró el ${shortDay(data.disbursement.date)}` : "sin entrada de dinero",
-    "sin plan de cuotas",
-  ].join(" · ")
+  const subtitle = data.plan
+    ? planHeadline(data.principal, data.plan)
+    : [
+        formatLoanMoney(data.principal),
+        data.disbursement ? `entró el ${shortDay(data.disbursement.date)}` : "sin entrada de dinero",
+        "sin plan de cuotas",
+      ].join(" · ")
+  const payInstallment = open && !!data.plan?.nextInstallment
 
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
@@ -164,21 +187,20 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button disabled={!open} onClick={() => setPaying({ kind: "new" })} data-testid="loan-pay">
+          <Button
+            disabled={!open}
+            onClick={() => setPaying({ kind: payInstallment ? "installment" : "new" })}
+            data-testid="loan-pay"
+          >
             <IconCoins className="size-4" aria-hidden="true" />
-            Registrar pago
+            {payInstallment ? "Pagar cuota" : "Registrar pago"}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Cuotas</CardTitle>
-              <CardDescription>Sin plan de cuotas: pagas cuando puedas y nunca sale vencido.</CardDescription>
-            </CardHeader>
-          </Card>
+          <LoanInstallmentsCard loan={data} onEditPlan={() => setPlanning(true)} />
           <LoanPaymentsCard
             payments={data.payments}
             refreshing={loan.isFetching}
@@ -195,6 +217,7 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
       </div>
 
       <DeleteLoanDialog loan={data} open={deleting} onOpenChange={setDeleting} />
+      <LoanPlanDialog loan={data} open={planning} onOpenChange={setPlanning} />
       <LoanPaymentDialog loan={data} mode={paying} onOpenChange={(next) => !next && setPaying(null)} />
       <LoanPaymentReceiptsDialog
         loan={data}

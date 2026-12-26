@@ -1,4 +1,4 @@
-import type { Loan, RecordLoanRequest, UpdateLoanRequest } from '@pos/dto-types';
+import type { Loan, LoanPlanRequest, RecordLoanRequest, UpdateLoanRequest } from '@pos/dto-types';
 import { shortDay } from '../../accounts-payable/features/accounts-payable';
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments';
 
@@ -88,13 +88,14 @@ const disbursementOf = (draft: LoanDraft) =>
       }
     : null;
 
-export function loanRequest(draft: LoanDraft): RecordLoanRequest {
+export function loanRequest(draft: LoanDraft, plan: LoanPlanRequest | null = null): RecordLoanRequest {
   return {
     lender: draft.lender.trim(),
     principal: draft.principal,
     loanDate: draft.loanDate,
     notes: draft.notes.trim() || null,
     disbursement: disbursementOf(draft),
+    ...(plan ? { plan } : {}),
   };
 }
 
@@ -138,9 +139,23 @@ export function deductedText(principal: number, delivered: number, loanDate: str
   return `Te descontaron ${formatLoanMoney(principal - delivered)}. Cuentan como intereses y otros cobros del ${shortDay(loanDate)}. La entrada es de ${formatLoanMoney(delivered)} y debes ${formatLoanMoney(principal)}.`;
 }
 
-export function loanSubtitle(loan: Pick<Loan, 'notes' | 'status'>): string {
-  const state = loan.status === 'PAID' ? 'pagado' : 'sin plan';
-  return loan.notes ? `${loan.notes} · ${state}` : loan.status === 'PAID' ? 'Pagado' : 'Sin plan de cuotas';
+const CADENCE: Record<NonNullable<Loan['plan']>['frequency'], string> = {
+  DAILY: 'cuota diaria',
+  WEEKLY: 'cuota semanal',
+  BIWEEKLY: 'cuota quincenal',
+  MONTHLY: 'cuota mensual',
+};
+
+export function loanSubtitle(loan: Pick<Loan, 'notes' | 'status'> & { plan?: Pick<NonNullable<Loan['plan']>, 'frequency'> | null }): string {
+  const state = loan.status === 'PAID' ? 'pagado' : loan.plan ? CADENCE[loan.plan.frequency] : 'sin plan';
+  if (loan.notes) return `${loan.notes} · ${state}`;
+  if (loan.status === 'PAID') return 'Pagado';
+  return loan.plan ? `${state.charAt(0).toUpperCase()}${state.slice(1)}` : 'Sin plan de cuotas';
+}
+
+export function nextInstallmentText(loan: Pick<Loan, 'status'> & { plan: Pick<NonNullable<Loan['plan']>, 'nextInstallment'> | null }): string {
+  const next = loan.status === 'OPEN' ? loan.plan?.nextInstallment : null;
+  return next ? `${shortDay(next.dueDate)} · ${formatLoanMoney(next.pending)}` : '—';
 }
 
 export const openCountText = (count: number): string =>
