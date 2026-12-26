@@ -1,0 +1,14 @@
+SELECT l.lender, l.plan_version, l.plan_installments, l.plan_total, p.kind, p.amount, p.interest, p.plan_version AS pago_version, (p.replaced_plan->>'installments') AS cuotas_plan_reemplazado FROM loans l JOIN loan_payments p ON p.loan_id = l.id WHERE l.lender = 'Cooperativa La Esperanza' AND NOT p.is_deleted ORDER BY p.created_at;
+SELECT d.amount, d.reason, d.plan_version, (d.replaced_plan->>'installments') AS cuotas_plan_reemplazado FROM loan_discounts d JOIN loans l ON l.id = d.loan_id WHERE l.lender = 'Cooperativa La Esperanza';
+
+          lender          | plan_version | plan_installments | plan_total |    kind    |  amount   | interest | pago_version | cuotas_plan_reemplazado 
+--------------------------+--------------+-------------------+------------+------------+-----------+----------+--------------+-------------------------
+ Cooperativa La Esperanza |            2 |                19 |  380000.00 | PAYMENT    | 400000.00 | 66660.00 |            0 | 
+ Cooperativa La Esperanza |            2 |                19 |  380000.00 | PREPAYMENT | 300000.00 |     0.00 |            0 | 60
+(2 rows)
+
+  amount  |                 reason                 | plan_version | cuotas_plan_reemplazado 
+----------+----------------------------------------+--------------+-------------------------
+ 66660.00 | Me perdonó una parte por pagar puntual |            1 | 22
+(1 row)
+
