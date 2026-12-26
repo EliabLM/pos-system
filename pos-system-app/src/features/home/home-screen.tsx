@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { refreshPayablesSummary, usePayablesSummary } from '@/features/accounts-payable/use-accounts-payable';
+import { Notice } from '@/features/expenses/notice';
+import { HomeReminder } from '@/features/notices/home-reminder';
+import { refreshNotices } from '@/features/notices/use-notices';
 import { retryMe, useKnownMe } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -32,6 +35,7 @@ export function HomeScreen() {
 
   useFocusEffect(refreshDashboard);
   useFocusEffect(refreshPayablesSummary);
+  useFocusEffect(refreshNotices);
 
   const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
   const error = kpis.error ?? alerts.error;
@@ -54,38 +58,42 @@ export function HomeScreen() {
   );
 
   return (
-    <ScrollView
-      accessibilityLabel="Portada"
-      style={{ backgroundColor: colors.page }}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={ready && fetching} onRefresh={retry} />}>
-      {failure}
-      <View style={styles.header}>
-        {owner ? (
-          <StoreSelector selected={store} onSelect={setStore} />
+    <View style={styles.fill}>
+      <ScrollView
+        accessibilityLabel="Portada"
+        style={{ backgroundColor: colors.page }}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={ready && fetching} onRefresh={retry} />}>
+        {failure}
+        <View style={styles.header}>
+          {owner ? (
+            <StoreSelector selected={store} onSelect={setStore} />
+          ) : (
+            <Text style={[styles.store, { color: colors.text }]}>{me?.store?.name}</Text>
+          )}
+          {ready && (
+            <Text style={[styles.updated, { color: colors.textMuted }]}>
+              {fetching ? 'Actualizando…' : `Actualizado a las ${timeOfDay.format(updatedAt)}`}
+            </Text>
+          )}
+        </View>
+        {ready ? (
+          <>
+            <Indicators kpis={kpis.data} />
+            {owner && <HomeReminder />}
+            {owner && <HomePayables query={payables} announced={Boolean(error)} />}
+            {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}
+            <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
+            <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />
+            <CashStatus query={cash} announced={Boolean(error)} />
+            <StockAlerts key={store?.id ?? 'all'} alerts={alerts.data} />
+          </>
         ) : (
-          <Text style={[styles.store, { color: colors.text }]}>{me?.store?.name}</Text>
+          !error && <Loading />
         )}
-        {ready && (
-          <Text style={[styles.updated, { color: colors.textMuted }]}>
-            {fetching ? 'Actualizando…' : `Actualizado a las ${timeOfDay.format(updatedAt)}`}
-          </Text>
-        )}
-      </View>
-      {ready ? (
-        <>
-          <Indicators kpis={kpis.data} />
-          {owner && <HomePayables query={payables} announced={Boolean(error)} />}
-          {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}
-          <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />
-          <TopProducts storeId={store?.id ?? null} announced={Boolean(error)} />
-          <CashStatus query={cash} announced={Boolean(error)} />
-          <StockAlerts key={store?.id ?? 'all'} alerts={alerts.data} />
-        </>
-      ) : (
-        !error && <Loading />
-      )}
-    </ScrollView>
+      </ScrollView>
+    <Notice />
+    </View>
   );
 }
 
@@ -105,6 +113,7 @@ function Loading() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   content: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   store: { fontSize: 14, fontWeight: '500', flexShrink: 1 },
