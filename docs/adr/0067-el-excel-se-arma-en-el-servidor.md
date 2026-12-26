@@ -21,3 +21,4 @@ La app necesita exportar los mismos reportes que la web ([0066](./0066-la-web-y-
 - La web y la app piden el mismo archivo al endpoint `/export` de cada reporte (la web desde #678, la app desde #632): las columnas y encabezados viven una sola vez, en `@pos/core/report-columns`, y quien las cambia ya no revisa dos lados. La web dejó de cargar `exceljs`.
 - La API carga ExcelJS y las versiones que fija la raíz también la cubren.
 - Cuentas por pagar (#772) usa el mismo mecanismo: `GET /accounts-payable/export` arma el archivo con el cálculo de la pantalla y registra `report.exported` con el código `payables.debts`, que no lleva rango de fechas.
+- Préstamos (#837) usa el mismo mecanismo: `GET /loans/export` arma un archivo de dos hojas, «Préstamos» y «Movimientos», con las cifras de la pantalla y registra `report.exported` con el código `loans.list`, sin rango de fechas. El armado del libro acepta más de una hoja.

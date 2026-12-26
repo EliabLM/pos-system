@@ -10199,6 +10199,83 @@
         }
       }
     },
+    "/api/v1/loans/export": {
+      "get": {
+        "operationId": "exportLoans",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "El Excel de préstamos: una hoja con los préstamos y otra con sus pagos, abonos y rebajas, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de préstamos: una hoja con los préstamos y otra con sus pagos, abonos y rebajas, con las mismas cifras de la pantalla",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loans": {
       "get": {
         "operationId": "listLoans",
@@ -32123,7 +32200,8 @@
               "customers.top",
               "customers.segments",
               "customers.retention",
-              "payables.debts"
+              "payables.debts",
+              "loans.list"
             ],
             "description": "El reporte que se exporta a Excel"
           },
@@ -32188,7 +32266,8 @@
               "customers.top",
               "customers.segments",
               "customers.retention",
-              "payables.debts"
+              "payables.debts",
+              "loans.list"
             ]
           },
           "filters": {

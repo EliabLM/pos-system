@@ -797,3 +797,80 @@ export async function suggestLenders(db: LoanDb, actor: Actor, query: string | u
     .sort((a, b) => b.loans - a.loans || a.name.localeCompare(b.name, 'es'))
     .slice(0, MAX_LENDER_SUGGESTIONS);
 }
+
+export type LoanMovementKind = LoanPaymentKind | 'DISCOUNT';
+
+export interface LoanMovementRow {
+  loanId: string;
+  lender: string;
+  loanDate: string;
+  principal: number;
+  kind: LoanMovementKind;
+  date: string;
+  paymentMethod: string | null;
+  amount: number;
+  capital: number;
+  interest: number;
+  notes: string | null;
+}
+
+export interface LoanExportData {
+  summary: LoanListSummary;
+  loans: LoanView[];
+  movements: LoanMovementRow[];
+}
+
+export async function getLoanExportData(
+  db: LoanDb & Pick<PrismaClient, 'loanPayment' | 'loanDiscount'>,
+  actor: Actor,
+  now: Date = new Date(),
+): Promise<LoanExportData> {
+  const { summary, data } = await listLoans(db, actor, now);
+  const byId = new Map(data.map((loan) => [loan.id, loan]));
+  const where = { organizationId: actor.organizationId, isDeleted: false, loanId: { in: [...byId.keys()] } };
+  const [payments, discounts] = await Promise.all([
+    db.loanPayment.findMany({ where, select: loanPaymentSelect }),
+    db.loanDiscount.findMany({ where, select: { ...loanDiscountSelect, loanId: true } }),
+  ]);
+  const rows = [
+    ...payments.map((payment) => ({
+      createdAt: payment.createdAt,
+      movement: {
+        loanId: payment.loanId,
+        lender: byId.get(payment.loanId)!.lender,
+        loanDate: byId.get(payment.loanId)!.loanDate,
+        principal: byId.get(payment.loanId)!.principal,
+        kind: payment.kind,
+        date: dayOf(payment.paymentDate),
+        paymentMethod: payment.paymentMethod.name,
+        amount: payment.amount.toNumber(),
+        capital: capitalCentsOf(payment) / 100,
+        interest: payment.interest.toNumber(),
+        notes: payment.notes,
+      } satisfies LoanMovementRow,
+    })),
+    ...discounts.map((discount) => ({
+      createdAt: discount.createdAt,
+      movement: {
+        loanId: discount.loanId,
+        lender: byId.get(discount.loanId)!.lender,
+        loanDate: byId.get(discount.loanId)!.loanDate,
+        principal: byId.get(discount.loanId)!.principal,
+        kind: 'DISCOUNT',
+        date: dayOf(discount.discountDate),
+        paymentMethod: null,
+        amount: discount.amount.toNumber(),
+        capital: discount.amount.toNumber(),
+        interest: 0,
+        notes: discount.reason,
+      } satisfies LoanMovementRow,
+    })),
+  ];
+  rows.sort(
+    (a, b) =>
+      b.movement.date.localeCompare(a.movement.date) ||
+      b.createdAt.getTime() - a.createdAt.getTime() ||
+      a.movement.lender.localeCompare(b.movement.lender, 'es'),
+  );
+  return { summary, loans: data, movements: rows.map((row) => row.movement) };
+}

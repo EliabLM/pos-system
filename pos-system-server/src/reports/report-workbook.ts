@@ -34,9 +34,8 @@ function headerOf(headers: Record<string, string>, key: string): string {
   return header;
 }
 
-export async function buildWorkbook(report: ReportSheet, generatedAt: Date): Promise<Buffer> {
+function addSheet(workbook: ExcelJS.Workbook, report: ReportSheet, generatedAt: Date): void {
   const headers = report.keys.map((key) => headerOf(report.headers, key));
-  const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(report.sheetName);
 
   worksheet.addRow([`Generado: ${GENERATED_FORMAT.format(generatedAt)}`]);
@@ -55,6 +54,10 @@ export async function buildWorkbook(report: ReportSheet, generatedAt: Date): Pro
     const widest = report.rows.reduce((width, row) => Math.max(width, (row[key] instanceof Date ? 10 : String(row[key] ?? '').length)), headers[index]!.length);
     column.width = Math.min(widest + 2, MAX_WIDTH);
   });
+}
 
+export async function buildWorkbook(report: ReportSheet, generatedAt: Date): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  for (const page of [report, ...(report.more ?? [])]) addSheet(workbook, page, generatedAt);
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }

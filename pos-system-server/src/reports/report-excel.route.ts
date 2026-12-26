@@ -21,6 +21,7 @@ import {
   inventoryRotation,
   inventoryStockStatus,
   inventoryValuation,
+  loansList,
   payablesDebts,
   salesByCategory,
   salesByPaymentMethod,
@@ -83,8 +84,9 @@ const ranged = (query: z.ZodObject) => (input: unknown): Query => readReportQuer
 const plain = (query: z.ZodObject) => (input: unknown): Query => validate(query, input) as Query;
 const rangeOf = (query: Query): Range => query as Range;
 
-export const createReportExcelRoutes = (actors: ActorResolver) => {
-  const define = <Parsed extends Query>(definition: ExportDefinition<Parsed>) =>
+const defineExport =
+  (actors: ActorResolver) =>
+  <Parsed extends Query>(definition: ExportDefinition<Parsed>) =>
     defineRoute({
       method: 'get',
       path: definition.path,
@@ -120,6 +122,23 @@ export const createReportExcelRoutes = (actors: ActorResolver) => {
         },
       };
     });
+
+export const createLoanExcelRoutes = (actors: ActorResolver) => [
+  defineExport(actors)({
+    report: 'loans.list',
+    path: '/loans/export',
+    operationId: 'exportLoans',
+    what: 'préstamos: una hoja con los préstamos y otra con sus pagos, abonos y rebajas, con las mismas cifras de la pantalla',
+    tag: 'Préstamos',
+    fileSuffix: dayInWords,
+    query: z.object({}),
+    parse: plain(z.object({})),
+    sheet: (context) => loansList(context),
+  }),
+];
+
+export const createReportExcelRoutes = (actors: ActorResolver) => {
+  const define = defineExport(actors);
 
   return [
     define({

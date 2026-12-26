@@ -449,6 +449,7 @@ const READS_AND_LOCKS = new Set([
   'loans:getLoan',
   'loans:listLoans',
   'loans:getLoansSummary',
+  'loans:getLoanExportData',
   'loans:checkedPlan',
   'loans:lockLoan',
   'loans:planAuditValues',
