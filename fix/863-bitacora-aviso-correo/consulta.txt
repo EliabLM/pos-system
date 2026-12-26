@@ -1,0 +1,7 @@
+Consulta: SELECT target_type, old_values, new_values FROM audit_logs WHERE new_values ? 'dueNoticeEnabled'
+
+ target_type |         old_values         |         new_values          
+-------------+----------------------------+-----------------------------
+ membership  | {"dueNoticeEnabled": true} | {"dueNoticeEnabled": false}
+(1 row)
+
