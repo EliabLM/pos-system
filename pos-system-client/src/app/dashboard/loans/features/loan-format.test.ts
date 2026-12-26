@@ -9,6 +9,7 @@ import {
   loanRequest,
   loanSubtitle,
   moveActiveOption,
+  nextInstallmentText,
   openCountText,
   openLoanEdit,
   type LoanDraft,
@@ -48,6 +49,7 @@ const loan = {
   outstanding: 10_000_000,
   status: 'OPEN' as const,
   canDelete: true,
+  plan: null,
   createdBy: { id: 'u', name: 'Dueña' },
   createdAt: '2026-12-01T15:00:00.000Z',
 };
@@ -147,4 +149,13 @@ test('el subtítulo de la fila dice la nota y que no tiene plan, o cuándo se pa
 test('los préstamos abiertos se cuentan en singular y plural', () => {
   assert.equal(openCountText(1), '1 préstamo abierto');
   assert.equal(openCountText(4), '4 préstamos abiertos');
+});
+
+test('con plan, la fila dice la cuota y la próxima por pagar', () => {
+  const plan = { frequency: 'DAILY' as const, nextInstallment: { number: 21, dueDate: '2026-12-22', pending: 20_000 } };
+  assert.equal(loanSubtitle({ notes: 'Para surtir diciembre', status: 'OPEN', plan }), 'Para surtir diciembre · cuota diaria');
+  assert.equal(loanSubtitle({ notes: null, status: 'OPEN', plan }), 'Cuota diaria');
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan })?.replace(/\s/g, ' '), '22 dic · $ 20.000');
+  assert.equal(nextInstallmentText({ status: 'OPEN', plan: null }), '—');
+  assert.equal(nextInstallmentText({ status: 'PAID', plan }), '—');
 });

@@ -5,6 +5,7 @@ import type {
   LoanDetail,
   LoanList,
   LoanPayment,
+  LoanPlanRequest,
   RecordLoanPaymentRequest,
   RecordLoanRequest,
   UpdateLoanPaymentRequest,
@@ -113,6 +114,23 @@ export const useDeleteLoanPayment = (loanId: string) => {
   return useMutation({
     mutationFn: (paymentId: string) =>
       unwrap(api.DELETE('/api/v1/loans/{id}/payments/{paymentId}', { params: { path: { id: loanId, paymentId } } })),
+    onSuccess: () => refresh(),
+  });
+};
+
+export const useSetLoanPlan = (loanId: string) => {
+  const refresh = useRefreshLoans();
+  return useMutation({
+    mutationFn: (plan: LoanPlanRequest) =>
+      unwrap(api.POST('/api/v1/loans/{id}/plan', { params: { path: { id: loanId } }, body: plan })),
+    onSuccess: () => refresh(),
+  });
+};
+
+export const useRemoveLoanPlan = (loanId: string) => {
+  const refresh = useRefreshLoans();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/loans/{id}/plan', { params: { path: { id: loanId } } })),
     onSuccess: () => refresh(),
   });
 };

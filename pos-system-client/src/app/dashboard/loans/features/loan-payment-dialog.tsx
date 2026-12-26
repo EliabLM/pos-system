@@ -38,8 +38,14 @@ import {
   savedPaymentText,
   type PaymentDraft,
 } from "./loan-payments"
+import { installmentProposal } from "./loan-plan-draft"
+import { coverFooter, coverLabel, hiddenCoversText, installmentAmountError, preferredMethod, shownCovers } from "./loan-installments"
 
-export type PaymentDialogMode = { kind: "new" } | { kind: "payOff" } | { kind: "edit"; payment: LoanPaymentView }
+export type PaymentDialogMode =
+  | { kind: "new" }
+  | { kind: "installment" }
+  | { kind: "payOff" }
+  | { kind: "edit"; payment: LoanPaymentView }
 
 interface LoanPaymentDialogProps {
   loan: LoanView
@@ -102,32 +108,46 @@ function MoneyInput({
   )
 }
 
-function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: PaymentDialogMode; onOpenChange: (open: boolean) => void }) {
+function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView & { payments?: LoanPaymentView[] }; mode: PaymentDialogMode; onOpenChange: (open: boolean) => void }) {
   const today = businessDayKey(new Date())
   const editing = mode.kind === "edit" ? mode.payment : null
   const payOff = mode.kind === "payOff"
+  const plan = mode.kind === "installment" ? loan.plan : null
+  const proposalOf = (amount: number) =>
+    plan && !Number.isNaN(amount) && amount > 0 ? installmentProposal({ ...loan, plan }, amount, today) : null
   const methods = useActivePaymentMethods()
   const record = useRecordLoanPayment(loan.id)
   const update = useUpdateLoanPayment(loan.id)
   const pending = record.isPending || update.isPending
 
-  const [draft, setDraft] = useState<PaymentDraft>(() =>
-    editing ? paymentDraftOf(editing) : { ...emptyPaymentDraft(today), interest: payOff ? NaN : 0 },
-  )
+  const [draft, setDraft] = useState<PaymentDraft>(() => {
+    if (editing) return paymentDraftOf(editing)
+    const amount = plan?.nextInstallment?.pending
+    if (plan && amount !== undefined) {
+      return { ...emptyPaymentDraft(today), amount, interest: proposalOf(amount)?.interest ?? 0 }
+    }
+    return { ...emptyPaymentDraft(today), interest: payOff ? NaN : 0 }
+  })
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const set = (changes: Partial<PaymentDraft>) => setDraft((current) => ({ ...current, ...changes }))
 
+  const options = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
+  const proposedMethod = plan ? preferredMethod(loan, options) : ""
   const capitalRoom = loan.outstanding + (editing?.capital ?? 0)
+  const filled: PaymentDraft = { ...draft, paymentMethodId: draft.paymentMethodId || proposedMethod }
   const effective: PaymentDraft = payOff
-    ? { ...draft, amount: payOffTotal(loan.outstanding, draft.interest) }
-    : draft
-  const errors = paymentErrors(effective, capitalRoom, today)
+    ? { ...filled, amount: payOffTotal(loan.outstanding, draft.interest) }
+    : filled
+  const baseErrors = paymentErrors(effective, capitalRoom, today)
+  const errors = plan
+    ? { ...baseErrors, amount: installmentAmountError(effective.amount, plan.remaining) ?? baseErrors.amount }
+    : baseErrors
+  const proposal = proposalOf(draft.amount)
   const interestMissing = payOff && Number.isNaN(draft.interest)
   const valid = Object.values(errors).every((error) => error === null) && !interestMissing
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
 
-  const options = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
   const selectable =
     editing && !options.some((method) => method.id === editing.paymentMethod.id)
       ? [...options, editing.paymentMethod]
@@ -191,7 +211,7 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
       <Label htmlFor="loan-payment-method">
         Medio de pago <Required />
       </Label>
-      <Select value={draft.paymentMethodId} onValueChange={(paymentMethodId) => set({ paymentMethodId })}>
+      <Select value={effective.paymentMethodId} onValueChange={(paymentMethodId) => set({ paymentMethodId })}>
         <SelectTrigger id="loan-payment-method" className="w-full" aria-invalid={!!shown("paymentMethodId")}>
           <SelectValue placeholder="Escoge el medio de pago" />
         </SelectTrigger>
@@ -225,7 +245,7 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
       <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
         <DialogHeader>
-          <DialogTitle>{payOff ? "Pagar todo" : editing ? "Corregir pago" : "Registrar pago"}</DialogTitle>
+          <DialogTitle>{payOff ? "Pagar todo" : editing ? "Corregir pago" : plan ? "Pagar cuota" : "Registrar pago"}</DialogTitle>
           <DialogDescription>
             {payOff
               ? `${loan.lender} · cierra el préstamo`
@@ -290,7 +310,9 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
                 <MoneyInput
                   id="loan-payment-amount"
                   value={draft.amount}
-                  onChange={(amount) => set({ amount })}
+                  onChange={(amount) =>
+                    set(plan ? { amount, interest: proposalOf(amount)?.interest ?? 0 } : { amount })
+                  }
                   invalid={!!shown("amount")}
                   describedBy="loan-payment-amount-hint"
                 />
@@ -303,6 +325,25 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
               {dateField}
             </div>
             {methodField}
+            {plan && proposal && proposal.covers.length > 0 && !errors.amount && (
+              <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm" data-testid="loan-payment-covers">
+                <p className="border-b pb-2 font-semibold">Cubre</p>
+                <ul>
+                  {shownCovers(proposal.covers).map((cover) => (
+                    <li key={cover.number} className="flex items-baseline justify-between gap-4 border-b py-2 last:border-b-0">
+                      <span className="text-muted-foreground">{coverLabel(cover, today, proposal.covers.length)}</span>
+                      <span className="tabular-nums">{formatLoanMoney(cover.covered)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {hiddenCoversText(proposal.covers) && (
+                  <p className="border-t py-2 text-muted-foreground">{hiddenCoversText(proposal.covers)}</p>
+                )}
+                {coverFooter(proposal.covers, plan.overdue) && (
+                  <p className="pt-2 text-muted-foreground">{coverFooter(proposal.covers, plan.overdue)}</p>
+                )}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="loan-payment-capital">Capital</Label>
@@ -316,7 +357,7 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
                   describedBy="loan-payment-capital-hint"
                 />
                 <p id="loan-payment-capital-hint" className="text-sm text-muted-foreground">
-                  Lo que baja el capital: el monto menos los intereses.
+                  {plan ? "Propuesto según el plan." : "Lo que baja el capital: el monto menos los intereses."}
                 </p>
               </div>
               <div className="space-y-2">

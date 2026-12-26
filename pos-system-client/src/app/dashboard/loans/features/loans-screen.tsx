@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLoans, type LoanView } from "@/hooks/useLoans"
 import LoanStatusBadge from "./loan-status-badge"
-import { formatLoanMoney, loanSubtitle, openCountText } from "./loan-format"
+import { formatLoanMoney, loanSubtitle, nextInstallmentText, openCountText } from "./loan-format"
 
 const ROW_GRID = "md:grid-cols-[minmax(0,2fr)_9rem_10rem_minmax(0,1fr)_7rem_1.5rem]"
 
@@ -73,7 +73,9 @@ function LoanRows({ loans }: { loans: LoanView[] }) {
           <p className="text-right font-bold tabular-nums" data-testid="loan-outstanding">
             {formatLoanMoney(loan.outstanding)}
           </p>
-          <span className="hidden text-muted-foreground md:block">—</span>
+          <span className="hidden text-muted-foreground md:block" data-testid="loan-next-installment">
+            {nextInstallmentText(loan)}
+          </span>
           <span className="col-span-2 flex items-center gap-2 md:col-span-1">
             <LoanStatusBadge loan={loan} />
             <span className="text-xs text-muted-foreground md:hidden">Prestado {formatLoanMoney(loan.principal)}</span>
