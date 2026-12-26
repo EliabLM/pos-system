@@ -1,0 +1,19 @@
+SELECT l.lender, l.principal, l.loan_date, l.disbursed_on, pm.name AS medio, l.disbursed_amount, l.notes, l.is_deleted FROM loans l LEFT JOIN payment_methods pm ON pm.id = l.payment_method_id JOIN organizations o ON o.id = l.organization_id WHERE o.name = 'Pos Demo Org' ORDER BY l.loan_date;
+SET
+        lender         |  principal  | loan_date  | disbursed_on |     medio     | disbursed_amount |           notes            | is_deleted 
+-----------------------+-------------+------------+--------------+---------------+------------------+----------------------------+------------
+ Inversiones Altamar   | 10000000.00 | 2026-11-05 |              |               |                  |                            | f
+ Don Efraín Rojas      |  1000000.00 | 2026-12-01 | 2026-12-01   | Efectivo      |       1000000.00 | Para surtir diciembre      | f
+ Financiera Monteverde | 10000000.00 | 2026-12-02 | 2026-12-03   | Transferencia |       9800000.00 | Crédito de libre inversión | f
+ Marta Cárdenas        |  1500000.00 | 2026-12-10 |              |               |                  | Familiar, sin intereses    | f
+(4 rows)
+
+SELECT metadata->>'event' AS evento, new_values->>'lender' AS prestamista, new_values->>'disbursedAmount' AS entregado FROM audit_logs WHERE target_type = 'loan' ORDER BY sequence;
+    evento    |      prestamista      | entregado 
+--------------+-----------------------+-----------
+ loan.created | Don Efraín Rojas      | 1000000
+ loan.created | Financiera Monteverde | 9800000
+ loan.created | Inversiones Altamar   | 
+ loan.created | Marta Cárdenas        | 
+(4 rows)
+
