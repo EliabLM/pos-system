@@ -1,4 +1,13 @@
 import { expenseMoney } from '../../src/features/expenses/format';
+import { dayKey } from '../../src/features/audit/format';
+import {
+  interestOnlyPlan,
+  loanInstallments,
+  loanPlanStanding,
+  planFigures,
+  planTotal,
+  type LoanPlan,
+} from '../../src/features/loans/loan-plan';
 import { coverInstallments, scheduleInstallments } from '../../src/features/purchases/payment-plan';
 import type {
   AccountsPayableSummary,
@@ -23,6 +32,7 @@ import type {
   Expense,
   Loan,
   LoanPayment,
+  LoanPlanRequest,
   PaymentReceipt,
   RecordLoanPaymentRequest,
   UpdateLoanPaymentRequest,
@@ -230,6 +240,7 @@ export function fakeApi() {
     expenseRefusal: null as { status: number; detail: string } | null,
     loans: [] as Loan[],
     loanRequests: [] as { key: string | null; body: RecordLoanRequest }[],
+    loanPlanRequests: [] as { method: string; id: string; body: LoanPlanRequest | null }[],
     loanChanges: [] as { id: string; body: UpdateLoanRequest }[],
     lenderQueries: [] as string[],
     loanPayments: new Map<string, LoanPayment[]>(),
@@ -1321,7 +1332,10 @@ export function fakeApi() {
           return Response.json(replay.loan, { status: 201 });
         }
         if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
-        const saved = loan(`ln-${api.loans.length + 1}`, loanFields(body));
+        const saved = loan(`ln-${api.loans.length + 1}`, {
+          ...loanFields(body),
+          ...(body.plan ? { plan: planFor(body.plan, body.principal) } : {}),
+        });
         api.loans.push(saved);
         loanReplies.set(key, { body: JSON.stringify(body), loan: saved });
         if (api.failNextWriteAnswer) return failWrite();
@@ -1338,6 +1352,19 @@ export function fakeApi() {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         return writeLoanReceipt(request, loanReceiptPath[1] ?? '', loanReceiptPath[2] ?? null, loanReceiptPath[3] ?? null);
+      }
+      const loanPlanId = /^\/api\/v1\/loans\/([^/]+)\/plan$/.exec(pathname)?.[1];
+      if (loanPlanId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const found = api.loans.find((item) => item.id === loanPlanId);
+        if (!found) return problem(404, 'Préstamo no encontrado');
+        const body = request.method === 'POST' ? ((await request.json()) as LoanPlanRequest) : null;
+        api.loanPlanRequests.push({ method: request.method, id: loanPlanId, body });
+        if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
+        const saved: Loan = { ...found, plan: body ? planFor(body, found.planCapital) : null };
+        api.loans = api.loans.map((item) => (item.id === loanPlanId ? saved : item));
+        return Response.json(refigureLoan(loanPlanId));
       }
       const loanId = /^\/api\/v1\/loans\/([^/]+)$/.exec(pathname)?.[1];
       if (loanId) {
@@ -2200,7 +2227,14 @@ export function fakeApi() {
     return Response.json(saved);
   }
   function loanDetail(found: Loan) {
-    return { ...found, receipts: api.loanReceipts.get(found.id) ?? [], payments: api.loanPayments.get(found.id) ?? [] };
+    const payments = api.loanPayments.get(found.id) ?? [];
+    const planPayments = payments.filter((item) => item.kind === 'PAYMENT');
+    const paid = planPayments.reduce((sum, item) => sum + item.amount, 0);
+    const interestPaid = planPayments.reduce((sum, item) => sum + item.interest, 0);
+    const installments = found.plan
+      ? loanInstallments(corePlanOf(found.plan), found.plan.capital, { paid, interestPaid, status: found.status }, dayKey(new Date()))
+      : [];
+    return { ...found, receipts: api.loanReceipts.get(found.id) ?? [], payments, installments };
   }
   function refigureLoan(id: string): Loan {
     const found = api.loans.find((item) => item.id === id);
@@ -2208,10 +2242,13 @@ export function fakeApi() {
     const payments = api.loanPayments.get(id) ?? [];
     const capitalPaid = payments.reduce((sum, item) => sum + item.capital, 0);
     const outstanding = found.principal - capitalPaid - found.discounted;
+    const paid = payments.reduce((sum, item) => sum + item.amount, 0);
+    const interestPaid = payments.reduce((sum, item) => sum + item.interest, 0);
     const saved: Loan = {
       ...found,
+      plan: found.plan ? planFor(planRequestOf(found.plan), found.plan.capital, { paid, interestPaid, outstanding }) : null,
       capitalPaid,
-      interestPaid: payments.reduce((sum, item) => sum + item.interest, 0),
+      interestPaid,
       outstanding,
       status: outstanding <= 0 ? 'PAID' : 'OPEN',
       canDelete: payments.length === 0 && found.discounted === 0,
@@ -2562,6 +2599,91 @@ export const expense = (id: string, fields: Partial<Expense> = {}): Expense => (
   createdAt: '2026-12-10T15:00:00.000Z',
   ...fields,
 });
+
+type PlanOf = NonNullable<Loan['plan']>;
+
+const corePlanOf = (plan: PlanOf): LoanPlan => ({
+  kind: plan.kind ?? 'EQUAL',
+  finalDate: plan.finalDate ?? null,
+  frequency: plan.frequency,
+  installments: plan.installments,
+  installmentAmount: plan.installmentAmount,
+  total: plan.total,
+  firstDate: plan.firstDate,
+  monthlyRate: plan.monthlyRate,
+});
+
+const planRequestOf = (plan: PlanOf): LoanPlanRequest => ({
+  ...(plan.kind === 'INTEREST_ONLY' ? { kind: 'INTEREST_ONLY' as const, finalDate: plan.finalDate ?? plan.firstDate } : { installments: plan.installments }),
+  frequency: plan.frequency,
+  installmentAmount: plan.installmentAmount,
+  firstDate: plan.firstDate,
+  monthlyRate: plan.monthlyRate,
+});
+
+export function planFor(
+  request: LoanPlanRequest,
+  capital: number,
+  standing: { paid: number; interestPaid: number; outstanding: number } = { paid: 0, interestPaid: 0, outstanding: capital },
+): PlanOf {
+  const monthlyRate = request.monthlyRate ?? null;
+  const core: LoanPlan =
+    request.kind === 'INTEREST_ONLY'
+      ? interestOnlyPlan(
+          {
+            frequency: request.frequency,
+            installmentAmount: request.installmentAmount,
+            firstDate: request.firstDate,
+            finalDate: request.finalDate ?? request.firstDate,
+            monthlyRate,
+          },
+          capital,
+        )
+      : {
+          kind: 'EQUAL',
+          frequency: request.frequency,
+          installments: request.installments ?? 1,
+          installmentAmount: request.installmentAmount,
+          total:
+            request.total ??
+            planTotal({
+              principal: capital,
+              frequency: request.frequency,
+              installments: request.installments ?? 1,
+              installmentAmount: request.installmentAmount,
+              monthlyRate,
+            }),
+          firstDate: request.firstDate,
+          monthlyRate,
+        };
+  const figures = planFigures(core, capital);
+  const rows = loanInstallments(core, capital, { ...standing, status: 'OPEN' }, dayKey(new Date()));
+  const where = loanPlanStanding(rows, standing.outstanding, core.kind);
+  return {
+    kind: core.kind ?? 'EQUAL',
+    frequency: core.frequency,
+    installments: core.installments,
+    installmentAmount: core.installmentAmount,
+    total: core.total,
+    firstDate: core.firstDate,
+    finalDate: core.finalDate ?? null,
+    monthlyRate,
+    interest: figures.interest,
+    installmentCapital: figures.installmentCapital,
+    installmentInterest: figures.installmentInterest,
+    lastInstallment: figures.lastInstallment,
+    lastDate: figures.lastDate,
+    capital,
+    paid: standing.paid,
+    interestPaid: standing.interestPaid,
+    remaining: where.remaining,
+    overdue: where.overdue,
+    nextInstallment: where.nextInstallment,
+    nextDue: ((row) => (row ? { number: row.number, dueDate: row.dueDate, pending: row.pending } : null))(
+      rows.find((item) => item.status === 'UPCOMING'),
+    ),
+  };
+}
 
 export const loan = (id: string, fields: Partial<Loan> = {}): Loan => ({
   id,

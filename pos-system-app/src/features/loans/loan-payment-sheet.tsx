@@ -16,7 +16,17 @@ import { useReceiptsEnabled } from '@/features/purchases/use-receipt-photos';
 import { Button } from '@/ui/button';
 import { SelectField } from '@/ui/select';
 import { useColors } from '@/ui/theme';
+import { typedAmount } from '@/features/expenses/format';
 import { loanMoney } from './loan-draft';
+import {
+  coverFooter,
+  coverLabel,
+  hiddenCoversText,
+  installmentProposal,
+  nextInstallmentProposal,
+  preferredMethod,
+  shownCovers,
+} from './loan-installments';
 import {
   capitalText,
   checkPayment,
@@ -30,7 +40,7 @@ import {
 } from './loan-payments';
 import { rereadLoan, useLoanReceiptPhotos, useRecordLoanPayment, useUpdateLoanPayment } from './use-loans';
 
-export type PaymentMode = { kind: 'new' } | { kind: 'payOff' } | { kind: 'edit'; payment: LoanPayment };
+export type PaymentMode = { kind: 'new' } | { kind: 'installment' } | { kind: 'payOff' } | { kind: 'edit'; payment: LoanPayment };
 
 interface LoanPaymentSheetProps {
   loan: LoanDetail;
@@ -46,6 +56,12 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   const today = dayKey(new Date());
   const editing = mode.kind === 'edit' ? mode.payment : null;
   const payOff = mode.kind === 'payOff';
+  const plan = mode.kind === 'installment' ? loan.plan : null;
+  const planned = plan ? { principal: loan.principal, outstanding: loan.outstanding, interestPaid: loan.interestPaid, plan } : null;
+  const proposalOf = (text: string) => {
+    const amount = parseAmount(text);
+    return planned && amount !== null && amount > 0 ? installmentProposal(planned, amount, today) : null;
+  };
   const methods = usePaymentMethods();
   const record = useRecordLoanPayment(loan.id);
   const update = useUpdateLoanPayment(loan.id);
@@ -55,12 +71,27 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   const locked = editing ? update.isPending : record.locked || photos.uploading;
   useLeaveWarning(record.locked || photos.uploading);
 
-  const [draft, setDraft] = useState<PaymentDraft>(() => (editing ? paymentDraftOf(editing) : emptyPaymentDraft(today)));
+  const [draft, setDraft] = useState<PaymentDraft>(() => {
+    if (editing) return paymentDraftOf(editing);
+    const next = planned ? nextInstallmentProposal(planned, today) : null;
+    if (next === null) return emptyPaymentDraft(today);
+    const amount = typedAmount.format(next);
+    return { ...emptyPaymentDraft(today), amount, interest: typedAmount.format(proposalOf(amount)?.interest ?? 0) };
+  });
   const [capitalTyped, setCapitalTyped] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const room = loan.outstanding + (editing?.capital ?? 0);
-  const { errors, request } = checkPayment(draft, { room, today, payOff });
+  const proposedMethod = planned
+    ? preferredMethod(
+        loan,
+        (methods.data ?? []).filter((method) => method.type !== 'CREDIT'),
+      )
+    : '';
+  const filled: PaymentDraft = { ...draft, paymentMethodId: draft.paymentMethodId || proposedMethod };
+  const { errors, request } = checkPayment(filled, { room, today, payOff });
+  const proposal = proposalOf(draft.amount);
+  const paysOff = request !== null && Math.round((request.amount - (request.interest ?? 0)) * 100) >= Math.round(loan.outstanding * 100);
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null);
   const write = editing ? update : record;
   const total = payOff ? payOffTotal(loan.outstanding, parseAmount(draft.interest) ?? 0) : parseAmount(draft.amount);
@@ -114,7 +145,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   }
 
   const failure = write.isError ? failureOf(write.error) : null;
-  const title = payOff ? 'Pagar todo' : editing ? 'Corregir pago' : 'Registrar pago';
+  const title = payOff ? 'Pagar todo' : editing ? 'Corregir pago' : plan ? 'Pagar cuota' : 'Registrar pago';
   const submitTitle = locked
     ? 'Guardando...'
     : editing
@@ -186,10 +217,33 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
             placeholder="$ 0"
             editable={!locked}
             value={draft.amount}
-            onChangeText={(amount) => change({ amount })}
+            onChangeText={(amount) =>
+              change(planned ? { amount, interest: typedAmount.format(proposalOf(amount)?.interest ?? 0) } : { amount })
+            }
             error={shown('amount')}
             hint={`Capital que debes: ${loanMoney.format(room)}`}
           />
+          {plan && proposal && proposal.covers.length > 0 && !errors.amount && (
+            <View accessibilityLabel="Cubre" style={[styles.summary, { backgroundColor: colors.track }]}>
+              <Text style={[styles.strong, { color: colors.text }]}>Cubre</Text>
+              {shownCovers(proposal.covers).map((cover) => (
+                <View key={cover.number} style={[styles.line, styles.cover, { borderTopColor: colors.border }]}>
+                  <Text style={{ color: colors.text, flexShrink: 1 }}>{coverLabel(cover, today, proposal.covers.length)}</Text>
+                  <Text style={[styles.strong, { color: colors.text }]}>{loanMoney.format(cover.covered)}</Text>
+                </View>
+              ))}
+              {hiddenCoversText(proposal.covers, today) && (
+                <Text style={[styles.note, { color: colors.textMuted, borderTopColor: colors.border }]}>
+                  {hiddenCoversText(proposal.covers, today)}
+                </Text>
+              )}
+              {coverFooter(proposal.covers, plan.overdue, today, paysOff) && (
+                <Text style={[styles.note, { color: colors.textMuted }]}>
+                  {coverFooter(proposal.covers, plan.overdue, today, paysOff)}
+                </Text>
+              )}
+            </View>
+          )}
           <View style={styles.pair}>
             <View style={styles.half}>
               <TextField
@@ -200,7 +254,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
                 value={capitalTyped ?? capitalText(draft)}
                 onChangeText={changeCapital}
                 error={null}
-                hint="Lo que baja el capital."
+                hint={plan ? 'Propuesto según el plan.' : 'Lo que baja el capital.'}
               />
             </View>
             <View style={styles.half}>
@@ -233,7 +287,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
         label="Medio de pago"
         required
         placeholder="Escoge el medio de pago"
-        value={draft.paymentMethodId}
+        value={filled.paymentMethodId}
         onChange={(paymentMethodId) => change({ paymentMethodId }, true)}
         disabled={locked}
         invalid={!!shown('paymentMethodId')}
@@ -299,6 +353,8 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   summary: { borderRadius: 10, padding: 12, gap: 6 },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  cover: { paddingTop: 8, borderTopWidth: 1 },
+  note: { fontSize: 13, paddingTop: 4 },
   strong: { fontSize: 15, fontWeight: '700' },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },

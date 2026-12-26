@@ -19,7 +19,9 @@ import { SelectField, type SelectOption } from '@/ui/select';
 import { radius, useColors } from '@/ui/theme';
 import { LenderField } from './lender-field';
 import { MissingLoan } from './loan-detail-screen';
-import { changesOf, checkLoan, deductedText, draftOf, emptyDraft, loanMoney, type LoanDraft } from './loan-draft';
+import { changesOf, checkLoan, deductedText, draftOf, emptyDraft, type LoanDraft } from './loan-draft';
+import { Choice, PlanFields } from './loan-plan-fields';
+import { checkPlan, emptyPlanDraft, NO_PLAN_ERRORS, withLoanDate, withSuggestion, type PlanDraft } from './loan-plan-draft';
 import { rereadLoans, useLoan, useRecordLoan, useUpdateLoan } from './use-loans';
 
 export function NewLoanScreen() {
@@ -69,18 +71,29 @@ function OpenedLoan({ loan }: { loan: Loan }) {
 
 function useLoanFields(loan: Loan | null, today: string) {
   const [draft, setDraft] = useState<LoanDraft>(() => (loan ? draftOf(loan, today) : emptyDraft(today)));
+  const [plan, setPlan] = useState<PlanDraft>(() => emptyPlanDraft(parseDay(draft.loanDate)));
   const [submitted, setSubmitted] = useState(false);
   const { errors, request } = checkLoan(draft, today);
+  const principal = parseAmount(draft.principal);
+  const planCheck = checkPlan(plan, principal, parseDay(draft.loanDate));
   const none = { lender: null, principal: null, loanDate: null, disbursedOn: null, paymentMethodId: null, disbursedAmount: null };
 
   return {
     draft,
+    plan,
     today,
     errors: submitted ? errors : none,
+    planErrors: submitted ? planCheck.errors : NO_PLAN_ERRORS,
     set<Key extends keyof LoanDraft>(key: Key, value: LoanDraft[Key]) {
       setDraft((current) => ({ ...current, [key]: value }));
     },
+    setPlan,
+    setPrincipal(value: string) {
+      setPlan((current) => withSuggestion(current, parseAmount(value)));
+      setDraft((current) => ({ ...current, principal: value }));
+    },
     setLoanDate(value: string) {
+      setPlan((current) => withLoanDate(current, parseDay(draft.loanDate), parseDay(value)));
       setDraft((current) => ({
         ...current,
         loanDate: value,
@@ -89,7 +102,9 @@ function useLoanFields(loan: Loan | null, today: string) {
     },
     check() {
       setSubmitted(true);
-      return request;
+      if (!request) return null;
+      if (plan.enabled && !planCheck.request) return null;
+      return planCheck.request ? { ...request, plan: planCheck.request } : request;
     },
   };
 }
@@ -164,42 +179,6 @@ function EditLoan({ loan, today }: { loan: Loan; today: string }) {
   );
 }
 
-function Choice({
-  checked,
-  title,
-  hint,
-  disabled,
-  onSelect,
-}: {
-  checked: boolean;
-  title: string;
-  hint: string;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={title}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      onPress={onSelect}
-      style={[
-        styles.choice,
-        { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.accentSoft : colors.card },
-      ]}>
-      <View style={[styles.dot, { borderColor: checked ? colors.primary : colors.textMuted }]}>
-        {checked && <View style={[styles.dotFill, { backgroundColor: colors.primary }]} />}
-      </View>
-      <View style={styles.choiceText}>
-        <Text style={[styles.choiceTitle, { color: colors.text }]}>{title}</Text>
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 function Form({
   intro,
   loan,
@@ -220,7 +199,7 @@ function Form({
   const colors = useColors();
   const methods = usePaymentMethods();
   const { draft, errors, today } = fields;
-  const invalid = Object.values(errors).some(Boolean);
+  const invalid = Object.values(errors).some(Boolean) || Object.values(fields.planErrors).some(Boolean);
   const principal = parseAmount(draft.principal);
   const delivered = parseAmount(draft.disbursedAmount);
   const validPrincipal = principal !== null && principal > 0;
@@ -296,7 +275,7 @@ function Form({
               placeholderTextColor={colors.textMuted}
               editable={!locked}
               value={draft.principal}
-              onChangeText={edit((value: string) => fields.set('principal', value))}
+              onChangeText={edit(fields.setPrincipal)}
               style={inputStyle(errors.principal)}
             />
             {problem(errors.principal) ??
@@ -432,13 +411,20 @@ function Form({
             <Text accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>
               Plan de cuotas
             </Text>
-            {note('Sin cuotas: el préstamo suma a lo que debes, pero nunca sale vencido.')}
-            <View style={[styles.owed, { borderColor: colors.border, backgroundColor: colors.card }]}>
-              <Text style={[styles.owedTitle, { color: colors.text }]}>
-                {`Debes ${loanMoney.format(validPrincipal ? principal : 0)}`}
-              </Text>
-              {note('Sin intereses y sin fechas.')}
-            </View>
+            {loan ? (
+              note('El plan se define o se corrige desde el detalle del préstamo.')
+            ) : (
+              <PlanFields
+                draft={fields.plan}
+                onChange={edit(fields.setPlan)}
+                principal={validPrincipal ? principal : null}
+                loanDate={parseDay(draft.loanDate)}
+                errors={fields.planErrors}
+                today={today}
+                disabled={locked}
+                withNone
+              />
+            )}
           </View>
         </ScrollView>
         <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
@@ -459,14 +445,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
   hint: { fontSize: 13 },
   banner: { borderWidth: 1, borderRadius: radius.control, padding: 12, fontSize: 14, overflow: 'hidden' },
-  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderWidth: 1, borderRadius: radius.card, padding: 12 },
-  choiceText: { flex: 1, gap: 2 },
-  choiceTitle: { fontSize: 15, fontWeight: '600' },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  dotFill: { width: 10, height: 10, borderRadius: 5 },
   link: { minHeight: 44, justifyContent: 'center' },
-  owed: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 2 },
-  owedTitle: { fontSize: 18, fontWeight: '700' },
   footer: { borderTopWidth: 1, padding: 16 },
   column: { width: '100%', maxWidth: 448, alignSelf: 'center', gap: 8 },
 });

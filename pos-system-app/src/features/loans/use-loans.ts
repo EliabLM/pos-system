@@ -2,6 +2,7 @@ import { ApiClientError, unwrap } from '@pos/api-client';
 import type {
   Loan,
   LoanDetail,
+  LoanPlanRequest,
   RecordLoanPaymentRequest,
   RecordLoanRequest,
   UpdateLoanPaymentRequest,
@@ -93,6 +94,18 @@ export const useDeleteLoan = (id: string) =>
       queryClient.removeQueries({ queryKey: detailKey(id) });
       void queryClient.invalidateQueries({ queryKey: ['loans'] });
     },
+  });
+
+export const useSetLoanPlan = (id: string) =>
+  useMutation({
+    mutationFn: (body: LoanPlanRequest) => unwrap(api.POST('/api/v1/loans/{id}/plan', { params: { path: { id } }, body })),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['loans'] }),
+  });
+
+export const useRemoveLoanPlan = (id: string) =>
+  useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/loans/{id}/plan', { params: { path: { id } } })),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['loans'] }),
   });
 
 export const useRecordLoanPayment = (id: string) =>
