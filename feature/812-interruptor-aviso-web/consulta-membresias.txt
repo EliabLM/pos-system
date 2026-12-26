@@ -1,0 +1,14 @@
+Consulta: SELECT u.email, m.role, m.due_notice_enabled FROM memberships m JOIN users u ON u.id = m.user_id ORDER BY u.email
+
+              email               | role  | due_notice_enabled 
+----------------------------------+-------+--------------------
+ administrador.isolation@pos.test | ADMIN | t
+ administrador@pos.test           | ADMIN | t
+ conflict@pos.test                | ADMIN | t
+ lock@pos.test                    | ADMIN | t
+ propietario.isolation@pos.test   | OWNER | t
+ propietario@pos.test             | OWNER | t
+ trash@pos.test                   | ADMIN | t
+ turno@pos.test                   | ADMIN | t
+(8 rows)
+
