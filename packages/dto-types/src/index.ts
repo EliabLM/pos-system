@@ -1136,7 +1136,7 @@ export interface paths {
         /** Préstamos del negocio con el capital que se debe: primero los abiertos y después los pagados. Solo el propietario */
         get: operations["listLoans"];
         put?: never;
-        /** Registrar un préstamo, con o sin entrada de dinero. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital o medio de pago inactivo o de tipo crédito. Solo el propietario */
+        /** Registrar un préstamo, con o sin entrada de dinero y con o sin plan de cuotas. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital medio de pago inactivo o de tipo crédito, o un plan que devuelve menos que el capital, con más de 400 cuotas o con la primera antes del préstamo. Solo el propietario */
         post: operations["recordLoan"];
         delete?: never;
         options?: never;
@@ -1178,6 +1178,24 @@ export interface paths {
         head?: never;
         /** Corregir un préstamo en cualquier momento: prestamista, capital, fecha, nota o entrada. Las mismas reglas de registrar, solo sobre lo que cambia. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si fue borrado o es de otra organización. Solo el propietario */
         patch: operations["updateLoan"];
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Definir o corregir el plan de cuotas iguales de un préstamo: número, valor, frecuencia, primera fecha y, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario */
+        post: operations["setLoanPlan"];
+        /** Quitar el plan de cuotas de un préstamo: los pagos se conservan y el préstamo nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario */
+        delete: operations["removeLoanPlan"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/loans/{id}/payments": {
@@ -3434,6 +3452,26 @@ export interface components {
         ExpenseCategoryRemoved: {
             id: string;
         };
+        LoanPlanRequest: {
+            /**
+             * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
+             * @enum {string}
+             */
+            frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+            /** @description Número de cuotas, de 1 a 400 */
+            installments: number;
+            /** @description Valor de cada cuota en COP, con capital e intereses. Es lo que vale: la tasa solo ayuda a calcularlo */
+            installmentAmount: number;
+            /**
+             * Format: date
+             * @description Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo
+             */
+            firstDate: string;
+            /** @description Total a devolver en COP; sin él, número de cuotas × valor. La última cuota es lo que reste: entre un peso y el valor de la cuota. Nunca menor que el capital */
+            total?: number;
+            /** @description Tasa mensual simple en %, solo como dato: con ella se propone la cuota (capital × tasa × días / 30 + capital / cuotas). POS no la compara con el límite legal */
+            monthlyRate?: number | null;
+        };
         Loan: {
             id: string;
             /** @description Quién prestó */
@@ -3479,6 +3517,54 @@ export interface components {
             status: "OPEN" | "PAID";
             /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
             canDelete: boolean;
+            /** @description Plan de cuotas iguales; `null` sin plan: nunca sale vencido */
+            plan: {
+                /**
+                 * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
+                 * @enum {string}
+                 */
+                frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+                /** @description Número de cuotas */
+                installments: number;
+                /** @description Valor de cada cuota en COP */
+                installmentAmount: number;
+                /** @description Total a devolver, con intereses */
+                total: number;
+                /**
+                 * Format: date
+                 * @description Día de la primera cuota
+                 */
+                firstDate: string;
+                /** @description Tasa mensual en %, solo como dato */
+                monthlyRate: number | null;
+                /** @description Intereses del plan: el total menos el capital */
+                interest: number;
+                /** @description Capital que POS propone por cuota */
+                installmentCapital: number;
+                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso */
+                installmentInterest: number;
+                /** @description Valor de la última cuota: lo que reste del total */
+                lastInstallment: number;
+                /**
+                 * Format: date
+                 * @description Día de la última cuota
+                 */
+                lastDate: string;
+                /** @description Lo que suman los pagos: cubre las cuotas, primero la más vieja */
+                paid: number;
+                /** @description Lo que falta con intereses: lo que queda sin cubrir de las cuotas */
+                remaining: number;
+                /** @description Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia */
+                overdue: number;
+                /** @description La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado */
+                nextInstallment: {
+                    number: number;
+                    /** Format: date */
+                    dueDate: string;
+                    /** @description Lo que le falta */
+                    pending: number;
+                } | null;
+            } | null;
             /** @description Quién lo registró */
             createdBy: {
                 id: string;
@@ -3560,6 +3646,54 @@ export interface components {
             status: "OPEN" | "PAID";
             /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
             canDelete: boolean;
+            /** @description Plan de cuotas iguales; `null` sin plan: nunca sale vencido */
+            plan: {
+                /**
+                 * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
+                 * @enum {string}
+                 */
+                frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+                /** @description Número de cuotas */
+                installments: number;
+                /** @description Valor de cada cuota en COP */
+                installmentAmount: number;
+                /** @description Total a devolver, con intereses */
+                total: number;
+                /**
+                 * Format: date
+                 * @description Día de la primera cuota
+                 */
+                firstDate: string;
+                /** @description Tasa mensual en %, solo como dato */
+                monthlyRate: number | null;
+                /** @description Intereses del plan: el total menos el capital */
+                interest: number;
+                /** @description Capital que POS propone por cuota */
+                installmentCapital: number;
+                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso */
+                installmentInterest: number;
+                /** @description Valor de la última cuota: lo que reste del total */
+                lastInstallment: number;
+                /**
+                 * Format: date
+                 * @description Día de la última cuota
+                 */
+                lastDate: string;
+                /** @description Lo que suman los pagos: cubre las cuotas, primero la más vieja */
+                paid: number;
+                /** @description Lo que falta con intereses: lo que queda sin cubrir de las cuotas */
+                remaining: number;
+                /** @description Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia */
+                overdue: number;
+                /** @description La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado */
+                nextInstallment: {
+                    number: number;
+                    /** Format: date */
+                    dueDate: string;
+                    /** @description Lo que le falta */
+                    pending: number;
+                } | null;
+            } | null;
             /** @description Quién lo registró */
             createdBy: {
                 id: string;
@@ -3569,6 +3703,28 @@ export interface components {
             createdAt: string;
             /** @description Los pagos, del más reciente al más viejo */
             payments: components["schemas"]["LoanPayment"][];
+            /** @description Las cuotas del plan, de la primera a la última; vacío sin plan. Con el préstamo pagado, solo las cubiertas */
+            installments: {
+                number: number;
+                /**
+                 * Format: date
+                 * @description Día de la cuota
+                 */
+                dueDate: string;
+                /** @description Valor de la cuota */
+                amount: number;
+                /** @description Capital que POS propone para la cuota */
+                capital: number;
+                /** @description Intereses que POS propone para la cuota */
+                interest: number;
+                /** @description Lo que le falta */
+                pending: number;
+                /**
+                 * @description `PAID` cubierta, `OVERDUE` su día terminó sin cubrirla, `UPCOMING` por venir (incluye la de hoy)
+                 * @enum {string}
+                 */
+                status: "PAID" | "OVERDUE" | "UPCOMING";
+            }[];
         };
         LoanPaymentResult: {
             payment: components["schemas"]["LoanPayment"];
@@ -3651,6 +3807,8 @@ export interface components {
                 /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
                 amount?: number;
             } | null;
+            /** @description Plan de cuotas iguales; `null` o sin él, sin plan */
+            plan?: components["schemas"]["LoanPlanRequest"] | null;
         };
         UpdateLoanRequest: {
             /** @description Quién prestó */
@@ -14290,6 +14448,164 @@ export interface operations {
             };
         };
     };
+    setLoanPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description El préstamo con su plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loan"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeLoanPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El préstamo sin plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loan"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     recordLoanPayment: {
         parameters: {
             query?: never;
@@ -18075,7 +18391,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan_plan.created" | "loan_plan.updated" | "loan_plan.removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -21621,6 +21937,7 @@ export type LoanList = components['schemas']['LoanList'];
 export type LoanPayment = components['schemas']['LoanPayment'];
 export type LoanPaymentRemoved = components['schemas']['LoanPaymentRemoved'];
 export type LoanPaymentResult = components['schemas']['LoanPaymentResult'];
+export type LoanPlanRequest = components['schemas']['LoanPlanRequest'];
 export type LoanRemoved = components['schemas']['LoanRemoved'];
 export type Me = components['schemas']['Me'];
 export type MeAccess = components['schemas']['MeAccess'];

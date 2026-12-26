@@ -10269,7 +10269,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Registrar un préstamo, con o sin entrada de dinero. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital o medio de pago inactivo o de tipo crédito. Solo el propietario",
+        "summary": "Registrar un préstamo, con o sin entrada de dinero y con o sin plan de cuotas. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital medio de pago inactivo o de tipo crédito, o un plan que devuelve menos que el capital, con más de 400 cuotas o con la primera antes del préstamo. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -10714,6 +10714,212 @@
           },
           "409": {
             "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/plan": {
+      "post": {
+        "operationId": "setLoanPlan",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Definir o corregir el plan de cuotas iguales de un préstamo: número, valor, frecuencia, primera fecha y, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El préstamo con su plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeLoanPlan",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Quitar el plan de cuotas de un préstamo: los pagos se conservan y el préstamo nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El préstamo sin plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15854,6 +16060,9 @@
                 "loan.created",
                 "loan.updated",
                 "loan.deleted",
+                "loan_plan.created",
+                "loan_plan.updated",
+                "loan_plan.removed",
                 "loan_payment.created",
                 "loan_payment.updated",
                 "loan_payment.deleted",
@@ -24308,6 +24517,67 @@
           "id"
         ]
       },
+      "LoanPlanRequest": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BIWEEKLY",
+              "MONTHLY"
+            ],
+            "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
+          },
+          "installments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 400,
+            "description": "Número de cuotas, de 1 a 400"
+          },
+          "installmentAmount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Valor de cada cuota en COP, con capital e intereses. Es lo que vale: la tasa solo ayuda a calcularlo"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo"
+          },
+          "total": {
+            "description": "Total a devolver en COP; sin él, número de cuotas × valor. La última cuota es lo que reste: entre un peso y el valor de la cuota. Nunca menor que el capital",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01
+          },
+          "monthlyRate": {
+            "description": "Tasa mensual simple en %, solo como dato: con ella se propone la cuota (capital × tasa × días / 30 + capital / cuotas). POS no la compara con el límite legal",
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "frequency",
+          "installments",
+          "installmentAmount",
+          "firstDate"
+        ]
+      },
       "Loan": {
         "type": "object",
         "properties": {
@@ -24422,6 +24692,139 @@
             "type": "boolean",
             "description": "Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "DAILY",
+                      "WEEKLY",
+                      "BIWEEKLY",
+                      "MONTHLY"
+                    ],
+                    "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
+                  },
+                  "installments": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Número de cuotas"
+                  },
+                  "installmentAmount": {
+                    "type": "number",
+                    "description": "Valor de cada cuota en COP"
+                  },
+                  "total": {
+                    "type": "number",
+                    "description": "Total a devolver, con intereses"
+                  },
+                  "firstDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Día de la primera cuota"
+                  },
+                  "monthlyRate": {
+                    "description": "Tasa mensual en %, solo como dato",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "description": "Intereses del plan: el total menos el capital"
+                  },
+                  "installmentCapital": {
+                    "type": "number",
+                    "description": "Capital que POS propone por cuota"
+                  },
+                  "installmentInterest": {
+                    "type": "number",
+                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso"
+                  },
+                  "lastInstallment": {
+                    "type": "number",
+                    "description": "Valor de la última cuota: lo que reste del total"
+                  },
+                  "lastDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Día de la última cuota"
+                  },
+                  "paid": {
+                    "type": "number",
+                    "description": "Lo que suman los pagos: cubre las cuotas, primero la más vieja"
+                  },
+                  "remaining": {
+                    "type": "number",
+                    "description": "Lo que falta con intereses: lo que queda sin cubrir de las cuotas"
+                  },
+                  "overdue": {
+                    "type": "number",
+                    "description": "Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia"
+                  },
+                  "nextInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "pending": {
+                            "type": "number",
+                            "description": "Lo que le falta"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "dueDate",
+                          "pending"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado"
+                  }
+                },
+                "required": [
+                  "frequency",
+                  "installments",
+                  "installmentAmount",
+                  "total",
+                  "firstDate",
+                  "monthlyRate",
+                  "interest",
+                  "installmentCapital",
+                  "installmentInterest",
+                  "lastInstallment",
+                  "lastDate",
+                  "paid",
+                  "remaining",
+                  "overdue",
+                  "nextInstallment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plan de cuotas iguales; `null` sin plan: nunca sale vencido"
+          },
           "createdBy": {
             "type": "object",
             "properties": {
@@ -24457,6 +24860,7 @@
           "outstanding",
           "status",
           "canDelete",
+          "plan",
           "createdBy",
           "createdAt"
         ]
@@ -24666,6 +25070,139 @@
             "type": "boolean",
             "description": "Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "DAILY",
+                      "WEEKLY",
+                      "BIWEEKLY",
+                      "MONTHLY"
+                    ],
+                    "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
+                  },
+                  "installments": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Número de cuotas"
+                  },
+                  "installmentAmount": {
+                    "type": "number",
+                    "description": "Valor de cada cuota en COP"
+                  },
+                  "total": {
+                    "type": "number",
+                    "description": "Total a devolver, con intereses"
+                  },
+                  "firstDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Día de la primera cuota"
+                  },
+                  "monthlyRate": {
+                    "description": "Tasa mensual en %, solo como dato",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "description": "Intereses del plan: el total menos el capital"
+                  },
+                  "installmentCapital": {
+                    "type": "number",
+                    "description": "Capital que POS propone por cuota"
+                  },
+                  "installmentInterest": {
+                    "type": "number",
+                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso"
+                  },
+                  "lastInstallment": {
+                    "type": "number",
+                    "description": "Valor de la última cuota: lo que reste del total"
+                  },
+                  "lastDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Día de la última cuota"
+                  },
+                  "paid": {
+                    "type": "number",
+                    "description": "Lo que suman los pagos: cubre las cuotas, primero la más vieja"
+                  },
+                  "remaining": {
+                    "type": "number",
+                    "description": "Lo que falta con intereses: lo que queda sin cubrir de las cuotas"
+                  },
+                  "overdue": {
+                    "type": "number",
+                    "description": "Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia"
+                  },
+                  "nextInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "pending": {
+                            "type": "number",
+                            "description": "Lo que le falta"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "dueDate",
+                          "pending"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado"
+                  }
+                },
+                "required": [
+                  "frequency",
+                  "installments",
+                  "installmentAmount",
+                  "total",
+                  "firstDate",
+                  "monthlyRate",
+                  "interest",
+                  "installmentCapital",
+                  "installmentInterest",
+                  "lastInstallment",
+                  "lastDate",
+                  "paid",
+                  "remaining",
+                  "overdue",
+                  "nextInstallment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plan de cuotas iguales; `null` sin plan: nunca sale vencido"
+          },
           "createdBy": {
             "type": "object",
             "properties": {
@@ -24693,6 +25230,60 @@
               "$ref": "#/components/schemas/LoanPayment"
             },
             "description": "Los pagos, del más reciente al más viejo"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "dueDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "Día de la cuota"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "Valor de la cuota"
+                },
+                "capital": {
+                  "type": "number",
+                  "description": "Capital que POS propone para la cuota"
+                },
+                "interest": {
+                  "type": "number",
+                  "description": "Intereses que POS propone para la cuota"
+                },
+                "pending": {
+                  "type": "number",
+                  "description": "Lo que le falta"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PAID",
+                    "OVERDUE",
+                    "UPCOMING"
+                  ],
+                  "description": "`PAID` cubierta, `OVERDUE` su día terminó sin cubrirla, `UPCOMING` por venir (incluye la de hoy)"
+                }
+              },
+              "required": [
+                "number",
+                "dueDate",
+                "amount",
+                "capital",
+                "interest",
+                "pending",
+                "status"
+              ]
+            },
+            "description": "Las cuotas del plan, de la primera a la última; vacío sin plan. Con el préstamo pagado, solo las cubiertas"
           }
         },
         "required": [
@@ -24708,9 +25299,11 @@
           "outstanding",
           "status",
           "canDelete",
+          "plan",
           "createdBy",
           "createdAt",
-          "payments"
+          "payments",
+          "installments"
         ]
       },
       "LoanPaymentResult": {
@@ -24937,6 +25530,17 @@
                   "paymentMethodId"
                 ],
                 "description": "La plata entró al negocio: cuenta como entrada de dinero"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "description": "Plan de cuotas iguales; `null` o sin él, sin plan",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanPlanRequest"
               },
               {
                 "type": "null"

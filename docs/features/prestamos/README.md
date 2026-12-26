@@ -42,6 +42,27 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Bloqueo:** el pago lee antes el medio de pago y después bloquea el préstamo (`FOR UPDATE`) antes de leer sus pagos: dos pagos a la vez nunca pasan del capital. Borrar el préstamo lo bloquea antes de contar sus pagos ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
 - **Bitácora:** `loan_payment.created` («Pago de préstamo registrado», con capital e intereses), `loan_payment.updated` (solo lo que cambió, con el prestamista delante) y `loan_payment.deleted`; en el detalle, la fila «Préstamo» muestra el prestamista, en la misma transacción, en el tema Negocio.
 
+## Plan de cuotas (#830)
+
+- **Web, al registrar:** la tarjeta «Plan de cuotas» elige entre «Cuotas iguales» y «Sin plan» (por defecto). Con cuotas: frecuencia (diaria, semanal, quincenal o mensual; la diaria cuenta todos los días, con domingos y festivos), número de cuotas (1 a 400), tasa mensual opcional, valor de la cuota y primera fecha (por defecto, un periodo después del préstamo, y la sigue si cambia la fecha del préstamo). Con tasa, la cuota se calcula como capital × tasa × días / 30 + capital / cuotas, redondeada al peso ($ 1.000.000 al 10 % diario por 60 días da 60 cuotas de $ 20.000); se puede cambiar y lo que vale es la cuota guardada. Antes de guardar, «Devuelves $ X» muestra el total, los intereses, las fechas y cuánto de cada cuota es capital e intereses; en rojo si devuelves menos que el capital. «Solo intereses» es de #831.
+- **Web, en el detalle:** el subtítulo dice la tasa y la cuota; la tarjeta «Cuotas» muestra la última pagada y las cinco siguientes (fecha, valor, capital + intereses y estado: Pagada, Vencida con hace cuántos días, Hoy o Por venir) y «Ver las N cuotas». «Corregir plan» (o «Definir plan» si no tiene) abre el mismo formulario con «Quitar plan»; los pagos se conservan. El Resumen suma «Falta con intereses» y, en rojo, «Vencido»; el estado dice «Vencido $ X», «Al día», «Sin plan» o «Pagado». La lista suma la columna «Próxima cuota». Sin plan nada sale vencido.
+- **Pagar cuota:** con plan, el botón principal es «Pagar cuota»: propone lo que falta de la cuota más vieja sin pagar, el medio del último pago (o el de la entrada), y reparte capital e intereses según el plan. «Cubre» muestra qué cuotas cubre ese monto (tres y el resumen del resto si son más de cuatro), si queda media cuota pendiente o si quedas al día. El monto no pasa de lo que falta con intereses (solo en la web). El pago que cubre la última cuota propone todo el capital que queda; si las cuotas se acaban y aún queda capital, el préstamo sigue abierto.
+- **Núcleo:** `@pos/core/loan-plan` (puro, también lo usa la web): `suggestedInstallment`, `planFigures`, `loanPlanProblem`, `loanInstallments`, `loanPlanStanding` y `proposeLoanPayment`. Reusa `installmentDueDate` y `coverInstallments` del plan de pagos a proveedor, que suma la frecuencia diaria sin cambiar las otras. `@pos/core/loan-plans` (`setLoanPlan`, `removeLoanPlan`).
+- **Cómo cubre:** los pagos suman su monto completo (capital e intereses) y cubren las cuotas por orden, primero la más vieja; un plan definido después de pagar cuenta esos pagos. Los intereses de cada cuota son los intereses del plan entre las cuotas, redondeados al peso, y la última lleva el resto (12 cuotas de $ 1.000.000 sobre $ 10.000.000 dan $ 166.667 de intereses cada una). Una cuota está vencida si su día terminó en Colombia y no se cubrió completa.
+- **API:** `POST /api/v1/loans/{id}/plan` (`{ frequency, installments, installmentAmount, firstDate, monthlyRate?, total? }`, define o corrige) y `DELETE /api/v1/loans/{id}/plan`, sin `Idempotency-Key`; responden el préstamo. `POST /loans` acepta `plan`. `GET /loans` y `/loans/{id}` traen `plan` (con total, intereses, lo que falta, lo vencido y la próxima cuota) y el detalle, `installments`. Sin `total`, es valor × cuotas.
+- **Base:** columnas `plan_*` en `loans` (frecuencia, cuotas, valor, total, primera fecha y tasa), con un `CHECK` que pide todas o ninguna, de 1 a 400 cuotas, total no menor que el capital y una última cuota entre un peso y el valor de las demás. Migración `20261226160000_loan_plans`. Sin tablas nuevas.
+
+| Regla del plan | Mensaje |
+| --- | --- |
+| De 1 a 400 cuotas | «El número de cuotas va de 1 a 400» |
+| Total no menor que el capital | «Con estas cuotas devuelves menos que el capital» |
+| Última cuota de más de cero y no mayor que las demás | «El total no cuadra con las cuotas: la última quedaría en cero o mayor que las demás» |
+| Primera cuota no antes del préstamo | «La primera cuota no puede ser antes del préstamo» |
+| Tasa de más de 0 y hasta 100 %, dos decimales como mucho | «La tasa mensual va de 0 a 100 %, con dos decimales como mucho» |
+| Corregir el capital por encima del total del plan | «Con estas cuotas devuelves menos que el capital» (422) |
+
+- **Bitácora:** `loan_plan.created` («Plan de cuotas definido»), `loan_plan.updated` («Plan de cuotas corregido», con el plan anterior y el nuevo) y `loan_plan.removed` («Plan de cuotas quitado»), en el tema Negocio. Guardar el mismo plan no escribe ni registra.
+
 ## Reglas
 
 | Regla | Mensaje |
@@ -62,4 +83,4 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 
 ## Lo que falta del spec #820
 
-Plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
