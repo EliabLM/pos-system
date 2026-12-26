@@ -34,6 +34,8 @@ La app móvil escribe por la red del celular, que se cae a mitad de una petició
 
 - **Excepción (spec #808, #812):** encender o apagar el aviso en «Mi perfil» (`PATCH /me/notice-preferences`) no exige la clave. Manda el valor final, no un cambio: repetirlo deja lo mismo y no vuelve a registrar en la Bitácora.
 
+- **Excepción (spec #808, #813):** apagar el aviso desde el enlace del correo (`POST /notice-unsubscribe`, pública y sin sesión) no exige la clave. Manda el valor final, no un cambio: repetirlo, también por un cliente de correo que reintente la baja con un clic, deja lo mismo y no vuelve a registrar en la Bitácora.
+
 - **Excepción (spec #342, #357):** crear la organización (`POST /organizations`) no exige la clave. Las claves se guardan por organización y quien llama todavía no tiene una. Una persona solo puede crear una organización: repetir la petición responde 403 y dos a la vez se esperan en la base (la segunda recibe 409). El cliente que no recibió la respuesta pregunta `GET /me`.
 
 ## Opciones consideradas
