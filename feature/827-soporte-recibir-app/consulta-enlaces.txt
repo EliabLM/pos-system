@@ -1,0 +1,7 @@
+Consulta: select count(distinct r.id) as archivos, count(l.id) as enlaces from payment_receipts r left join payment_receipt_links l on l.receipt_id = r.id
+
+ archivos | enlaces 
+----------+---------
+        1 |       1
+(1 row)
+
