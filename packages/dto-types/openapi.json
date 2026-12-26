@@ -462,7 +462,7 @@
         "tags": [
           "Cuenta"
         ],
-        "summary": "Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace",
+        "summary": "Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Es también «Intentar otra vez» de un correo frenado por un rebote o una queja: si el enlace sale, la dirección deja de estar frenada y queda sin confirmar hasta que lo abra. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y no está frenado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace",
         "security": [
           {
             "sessionCookie": []
@@ -835,6 +835,81 @@
           },
           "500": {
             "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email-events": {
+      "post": {
+        "operationId": "receiveEmailEvent",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Recibir los avisos de Resend sobre los correos de POS, sin sesión: la credencial es la firma (svix-id, svix-timestamp y svix-signature, con 5 minutos de margen). Un rebote permanente o una queja por spam frenan los correos a esa dirección hasta que el propietario la confirme otra vez; un rebote temporal no. Los avisos de correos que no son de POS (la cuenta se comparte con Alfolí), de direcciones que no están en POS o repetidos responden 204 sin cambiar nada. 401 con la firma inválida, 422 si el cuerpo firmado no es JSON, 503 sin la clave de firma configurada. Sin Idempotency-Key",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "El aviso se recibió"
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23514,7 +23589,22 @@
           },
           "needsConfirmation": {
             "type": "boolean",
-            "description": "Falta confirmar el correo: hay envío de correos, ya salió una confirmación y no se ha abierto el enlace"
+            "description": "Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada"
+          },
+          "stoppedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BOUNCE",
+                  "COMPLAINT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos"
           }
         },
         "required": [
@@ -23522,7 +23612,8 @@
           "verified",
           "sent",
           "available",
-          "needsConfirmation"
+          "needsConfirmation",
+          "stoppedBy"
         ]
       },
       "Me": {
@@ -23702,6 +23793,46 @@
         },
         "required": [
           "dueNoticeEnabled"
+        ]
+      },
+      "EmailEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Tipo de evento de Resend: `email.bounced` o `email.complained` frenan la dirección; los demás se ignoran"
+          },
+          "created_at": {
+            "description": "Cuándo ocurrió, ISO 8601",
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "description": "Las direcciones del correo",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tags": {
+                "description": "Etiquetas del correo: solo cuentan los de POS (`app: pos`)"
+              },
+              "bounce": {
+                "description": "Solo un rebote `Permanent` frena la dirección",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "type"
         ]
       },
       "ApplyNoticeUnsubscribeRequest": {

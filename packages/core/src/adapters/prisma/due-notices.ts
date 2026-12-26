@@ -10,7 +10,7 @@ export const DUE_NOTICE_OWNER_WHERE = {
   role: 'OWNER',
   dueNoticeEnabled: true,
   ...ACTIVE_MEMBERSHIP_WHERE,
-  user: { isActive: true, isDeleted: false },
+  user: { isActive: true, isDeleted: false, emailStoppedAt: null },
 } satisfies Prisma.MembershipWhereInput;
 
 export interface DueNoticeRecipient {
@@ -38,24 +38,37 @@ export async function listDueNoticeOrganizations(db: Pick<PrismaClient, 'organiz
   return organizations.map(({ id }) => id);
 }
 
+const CONFIRMATION_PREFIX = 'email-confirmation:';
+
 const asDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
 
-async function confirmedBefore(
-  db: Pick<PrismaClient, 'noticeDelivery'>,
+async function askedBefore(
+  db: Pick<PrismaClient, 'noticeDelivery' | 'verification'>,
   organizationId: string,
   userIds: string[],
   day: string,
 ): Promise<Set<string>> {
   if (userIds.length === 0) return new Set();
-  const rows = await db.noticeDelivery.findMany({
-    where: { organizationId, userId: { in: userIds }, kind: 'EMAIL_CONFIRMATION', status: 'SENT', day: { lt: asDay(day) } },
-    select: { userId: true },
-  });
-  return new Set(rows.map((row) => row.userId));
+  const [rows, pending] = await Promise.all([
+    db.noticeDelivery.findMany({
+      where: { organizationId, userId: { in: userIds }, kind: 'EMAIL_CONFIRMATION' },
+      select: { id: true, userId: true, status: true, day: true },
+    }),
+    db.verification.findMany({
+      where: { identifier: { in: userIds.map((id) => `${CONFIRMATION_PREFIX}${id}`) } },
+      select: { identifier: true, value: true },
+    }),
+  ]);
+  const ownDeliveries = new Set(rows.map((row) => row.id));
+  const asked = rows.filter((row) => row.status === 'SENT' && row.day < asDay(day)).map((row) => row.userId);
+  const requested = pending
+    .filter((row) => row.value === null || !ownDeliveries.has(row.value))
+    .map((row) => row.identifier.slice(CONFIRMATION_PREFIX.length));
+  return new Set([...asked, ...requested]);
 }
 
 export async function loadOrganizationNotices(
-  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'noticeDelivery'>,
+  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'noticeDelivery' | 'verification'>,
   organizationId: string,
   now: Date,
 ): Promise<OrganizationNotices | null> {
@@ -75,7 +88,7 @@ export async function loadOrganizationNotices(
   const day = businessDayKey(now);
   const usual = dueNoticeOf(debts, now);
   const unconfirmed = memberships.filter(({ user }) => !user.emailVerified).map(({ user }) => user.id);
-  const alreadyAsked = usual ? await confirmedBefore(db, organizationId, unconfirmed, day) : new Set<string>();
+  const alreadyAsked = usual ? await askedBefore(db, organizationId, unconfirmed, day) : new Set<string>();
 
   const notices = memberships.flatMap(({ user }): OwnerNotice[] => {
     const recipient = { userId: user.id, name: user.name, email: user.email };

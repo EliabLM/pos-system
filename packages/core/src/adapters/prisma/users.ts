@@ -67,6 +67,8 @@ const composeUser = (user: UserWithMemberships): UserWithTenancy => {
     image: user.image,
     emailVerified: user.emailVerified,
     emailVerifiedAt: user.emailVerifiedAt,
+    emailStoppedAt: user.emailStoppedAt,
+    emailStopReason: user.emailStopReason,
     isActive: user.isActive,
     isDeleted: user.isDeleted,
     deletedAt: user.deletedAt,
@@ -338,6 +340,8 @@ export async function updateMember(
       if (changes.email !== undefined && changes.email !== existing.email) {
         userChanges.emailVerified = false;
         userChanges.emailVerifiedAt = null;
+        userChanges.emailStoppedAt = null;
+        userChanges.emailStopReason = null;
       }
       if (changes.image !== undefined) userChanges.image = changes.image;
       if (changes.isActive !== undefined) userChanges.isActive = changes.isActive;

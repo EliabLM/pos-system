@@ -31,6 +31,8 @@ export type UserMinAggregateOutputType = {
   image: string | null
   emailVerified: boolean | null
   emailVerifiedAt: Date | null
+  emailStoppedAt: Date | null
+  emailStopReason: $Enums.EmailStopReason | null
   isActive: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
@@ -47,6 +49,8 @@ export type UserMaxAggregateOutputType = {
   image: string | null
   emailVerified: boolean | null
   emailVerifiedAt: Date | null
+  emailStoppedAt: Date | null
+  emailStopReason: $Enums.EmailStopReason | null
   isActive: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
@@ -63,6 +67,8 @@ export type UserCountAggregateOutputType = {
   image: number
   emailVerified: number
   emailVerifiedAt: number
+  emailStoppedAt: number
+  emailStopReason: number
   isActive: number
   isDeleted: number
   deletedAt: number
@@ -81,6 +87,8 @@ export type UserMinAggregateInputType = {
   image?: true
   emailVerified?: true
   emailVerifiedAt?: true
+  emailStoppedAt?: true
+  emailStopReason?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -97,6 +105,8 @@ export type UserMaxAggregateInputType = {
   image?: true
   emailVerified?: true
   emailVerifiedAt?: true
+  emailStoppedAt?: true
+  emailStopReason?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -113,6 +123,8 @@ export type UserCountAggregateInputType = {
   image?: true
   emailVerified?: true
   emailVerifiedAt?: true
+  emailStoppedAt?: true
+  emailStopReason?: true
   isActive?: true
   isDeleted?: true
   deletedAt?: true
@@ -202,6 +214,8 @@ export type UserGroupByOutputType = {
   image: string | null
   emailVerified: boolean
   emailVerifiedAt: Date | null
+  emailStoppedAt: Date | null
+  emailStopReason: $Enums.EmailStopReason | null
   isActive: boolean
   isDeleted: boolean
   deletedAt: Date | null
@@ -239,6 +253,8 @@ export type UserWhereInput = {
   image?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  emailStoppedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  emailStopReason?: Prisma.EnumEmailStopReasonNullableFilter<"User"> | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -279,6 +295,8 @@ export type UserOrderByWithRelationInput = {
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailStoppedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailStopReason?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -322,6 +340,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   image?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  emailStoppedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  emailStopReason?: Prisma.EnumEmailStopReasonNullableFilter<"User"> | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -362,6 +382,8 @@ export type UserOrderByWithAggregationInput = {
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailStoppedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailStopReason?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -384,6 +406,8 @@ export type UserScalarWhereWithAggregatesInput = {
   image?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   emailVerified?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  emailStoppedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  emailStopReason?: Prisma.EnumEmailStopReasonNullableWithAggregatesFilter<"User"> | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   isDeleted?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
@@ -400,6 +424,8 @@ export type UserCreateInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -440,6 +466,8 @@ export type UserUncheckedCreateInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -480,6 +508,8 @@ export type UserUpdateInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -520,6 +550,8 @@ export type UserUncheckedUpdateInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -560,6 +592,8 @@ export type UserCreateManyInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -576,6 +610,8 @@ export type UserUpdateManyMutationInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -592,6 +628,8 @@ export type UserUncheckedUpdateManyInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -618,6 +656,8 @@ export type UserCountOrderByAggregateInput = {
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  emailStoppedAt?: Prisma.SortOrder
+  emailStopReason?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -634,6 +674,8 @@ export type UserMaxOrderByAggregateInput = {
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  emailStoppedAt?: Prisma.SortOrder
+  emailStopReason?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -650,6 +692,8 @@ export type UserMinOrderByAggregateInput = {
   image?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  emailStoppedAt?: Prisma.SortOrder
+  emailStopReason?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -687,6 +731,10 @@ export type UserUpdateOneWithoutClosedShiftsNestedInput = {
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutClosedShiftsInput, Prisma.UserUpdateWithoutClosedShiftsInput>, Prisma.UserUncheckedUpdateWithoutClosedShiftsInput>
+}
+
+export type NullableEnumEmailStopReasonFieldUpdateOperationsInput = {
+  set?: $Enums.EmailStopReason | null
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -1018,6 +1066,8 @@ export type UserCreateWithoutOpenedShiftsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1057,6 +1107,8 @@ export type UserUncheckedCreateWithoutOpenedShiftsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1101,6 +1153,8 @@ export type UserCreateWithoutClosedShiftsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1140,6 +1194,8 @@ export type UserUncheckedCreateWithoutClosedShiftsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1195,6 +1251,8 @@ export type UserUpdateWithoutOpenedShiftsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1234,6 +1292,8 @@ export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1284,6 +1344,8 @@ export type UserUpdateWithoutClosedShiftsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1323,6 +1385,8 @@ export type UserUncheckedUpdateWithoutClosedShiftsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1362,6 +1426,8 @@ export type UserCreateWithoutSessionsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1401,6 +1467,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1456,6 +1524,8 @@ export type UserUpdateWithoutSessionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1495,6 +1565,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1534,6 +1606,8 @@ export type UserCreateWithoutAuditLogsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1573,6 +1647,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1628,6 +1704,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1667,6 +1745,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1706,6 +1786,8 @@ export type UserCreateWithoutSellersInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1745,6 +1827,8 @@ export type UserUncheckedCreateWithoutSellersInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1800,6 +1884,8 @@ export type UserUpdateWithoutSellersInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1839,6 +1925,8 @@ export type UserUncheckedUpdateWithoutSellersInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1878,6 +1966,8 @@ export type UserCreateWithoutSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1917,6 +2007,8 @@ export type UserUncheckedCreateWithoutSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -1972,6 +2064,8 @@ export type UserUpdateWithoutSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2011,6 +2105,8 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2050,6 +2146,8 @@ export type UserCreateWithoutRequestedPendingSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2089,6 +2187,8 @@ export type UserUncheckedCreateWithoutRequestedPendingSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2133,6 +2233,8 @@ export type UserCreateWithoutResolvedPendingSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2172,6 +2274,8 @@ export type UserUncheckedCreateWithoutResolvedPendingSalesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2227,6 +2331,8 @@ export type UserUpdateWithoutRequestedPendingSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2266,6 +2372,8 @@ export type UserUncheckedUpdateWithoutRequestedPendingSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2316,6 +2424,8 @@ export type UserUpdateWithoutResolvedPendingSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2355,6 +2465,8 @@ export type UserUncheckedUpdateWithoutResolvedPendingSalesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2394,6 +2506,8 @@ export type UserCreateWithoutStockMovementsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2433,6 +2547,8 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2488,6 +2604,8 @@ export type UserUpdateWithoutStockMovementsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2527,6 +2645,8 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2566,6 +2686,8 @@ export type UserCreateWithoutMembershipsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2605,6 +2727,8 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2660,6 +2784,8 @@ export type UserUpdateWithoutMembershipsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2699,6 +2825,8 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2738,6 +2866,8 @@ export type UserCreateWithoutInvitationsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2777,6 +2907,8 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2832,6 +2964,8 @@ export type UserUpdateWithoutInvitationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2871,6 +3005,8 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2910,6 +3046,8 @@ export type UserCreateWithoutAccountsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -2949,6 +3087,8 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3004,6 +3144,8 @@ export type UserUpdateWithoutAccountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3043,6 +3185,8 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3082,6 +3226,8 @@ export type UserCreateWithoutCashMovementsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3121,6 +3267,8 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3176,6 +3324,8 @@ export type UserUpdateWithoutCashMovementsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3215,6 +3365,8 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3254,6 +3406,8 @@ export type UserCreateWithoutIdempotencyKeysInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3293,6 +3447,8 @@ export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3348,6 +3504,8 @@ export type UserUpdateWithoutIdempotencyKeysInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3387,6 +3545,8 @@ export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3426,6 +3586,8 @@ export type UserCreateWithoutOauthClientsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3465,6 +3627,8 @@ export type UserUncheckedCreateWithoutOauthClientsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3520,6 +3684,8 @@ export type UserUpdateWithoutOauthClientsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3559,6 +3725,8 @@ export type UserUncheckedUpdateWithoutOauthClientsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3598,6 +3766,8 @@ export type UserCreateWithoutOauthConsentsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3637,6 +3807,8 @@ export type UserUncheckedCreateWithoutOauthConsentsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3692,6 +3864,8 @@ export type UserUpdateWithoutOauthConsentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3731,6 +3905,8 @@ export type UserUncheckedUpdateWithoutOauthConsentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3770,6 +3946,8 @@ export type UserCreateWithoutOauthRefreshTokensInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3809,6 +3987,8 @@ export type UserUncheckedCreateWithoutOauthRefreshTokensInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3864,6 +4044,8 @@ export type UserUpdateWithoutOauthRefreshTokensInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3903,6 +4085,8 @@ export type UserUncheckedUpdateWithoutOauthRefreshTokensInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3942,6 +4126,8 @@ export type UserCreateWithoutOauthAccessTokensInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -3981,6 +4167,8 @@ export type UserUncheckedCreateWithoutOauthAccessTokensInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4036,6 +4224,8 @@ export type UserUpdateWithoutOauthAccessTokensInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4075,6 +4265,8 @@ export type UserUncheckedUpdateWithoutOauthAccessTokensInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4114,6 +4306,8 @@ export type UserCreateWithoutCreatedExpensesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4153,6 +4347,8 @@ export type UserUncheckedCreateWithoutCreatedExpensesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4208,6 +4404,8 @@ export type UserUpdateWithoutCreatedExpensesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4247,6 +4445,8 @@ export type UserUncheckedUpdateWithoutCreatedExpensesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4286,6 +4486,8 @@ export type UserCreateWithoutCreatedSupplierPaymentsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4325,6 +4527,8 @@ export type UserUncheckedCreateWithoutCreatedSupplierPaymentsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4380,6 +4584,8 @@ export type UserUpdateWithoutCreatedSupplierPaymentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4419,6 +4625,8 @@ export type UserUncheckedUpdateWithoutCreatedSupplierPaymentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4458,6 +4666,8 @@ export type UserCreateWithoutCreatedSupplierDiscountsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4497,6 +4707,8 @@ export type UserUncheckedCreateWithoutCreatedSupplierDiscountsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4552,6 +4764,8 @@ export type UserUpdateWithoutCreatedSupplierDiscountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4591,6 +4805,8 @@ export type UserUncheckedUpdateWithoutCreatedSupplierDiscountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4630,6 +4846,8 @@ export type UserCreateWithoutNoticeDeliveriesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4669,6 +4887,8 @@ export type UserUncheckedCreateWithoutNoticeDeliveriesInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4724,6 +4944,8 @@ export type UserUpdateWithoutNoticeDeliveriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4763,6 +4985,8 @@ export type UserUncheckedUpdateWithoutNoticeDeliveriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4802,6 +5026,8 @@ export type UserCreateWithoutCreatedPaymentReceiptsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4841,6 +5067,8 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptsInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -4896,6 +5124,8 @@ export type UserUpdateWithoutCreatedPaymentReceiptsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4935,6 +5165,8 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4974,6 +5206,8 @@ export type UserCreateWithoutCreatedPaymentReceiptLinksInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -5013,6 +5247,8 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptLinksInput = {
   image?: string | null
   emailVerified?: boolean
   emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
@@ -5068,6 +5304,8 @@ export type UserUpdateWithoutCreatedPaymentReceiptLinksInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5107,6 +5345,8 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5384,6 +5624,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   image?: boolean
   emailVerified?: boolean
   emailVerifiedAt?: boolean
+  emailStoppedAt?: boolean
+  emailStopReason?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5425,6 +5667,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   image?: boolean
   emailVerified?: boolean
   emailVerifiedAt?: boolean
+  emailStoppedAt?: boolean
+  emailStopReason?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5441,6 +5685,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   image?: boolean
   emailVerified?: boolean
   emailVerifiedAt?: boolean
+  emailStoppedAt?: boolean
+  emailStopReason?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5457,6 +5703,8 @@ export type UserSelectScalar = {
   image?: boolean
   emailVerified?: boolean
   emailVerifiedAt?: boolean
+  emailStoppedAt?: boolean
+  emailStopReason?: boolean
   isActive?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
@@ -5466,7 +5714,7 @@ export type UserSelectScalar = {
   passwordChangedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "emailVerifiedAt" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "emailVerifiedAt" | "emailStoppedAt" | "emailStopReason" | "isActive" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt" | "lastLoginAt" | "passwordChangedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
   requestedPendingSales?: boolean | Prisma.User$requestedPendingSalesArgs<ExtArgs>
@@ -5532,6 +5780,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     image: string | null
     emailVerified: boolean
     emailVerifiedAt: Date | null
+    emailStoppedAt: Date | null
+    emailStopReason: $Enums.EmailStopReason | null
     isActive: boolean
     isDeleted: boolean
     deletedAt: Date | null
@@ -5992,6 +6242,8 @@ export interface UserFieldRefs {
   readonly image: Prisma.FieldRef<"User", 'String'>
   readonly emailVerified: Prisma.FieldRef<"User", 'Boolean'>
   readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly emailStoppedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly emailStopReason: Prisma.FieldRef<"User", 'EmailStopReason'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly isDeleted: Prisma.FieldRef<"User", 'Boolean'>
   readonly deletedAt: Prisma.FieldRef<"User", 'DateTime'>

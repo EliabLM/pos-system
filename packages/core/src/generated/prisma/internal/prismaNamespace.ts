@@ -4145,6 +4145,8 @@ export const UserScalarFieldEnum = {
   image: 'image',
   emailVerified: 'emailVerified',
   emailVerifiedAt: 'emailVerifiedAt',
+  emailStoppedAt: 'emailStoppedAt',
+  emailStopReason: 'emailStopReason',
   isActive: 'isActive',
   isDeleted: 'isDeleted',
   deletedAt: 'deletedAt',
@@ -5048,6 +5050,20 @@ export type EnumCashShiftStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$
  * Reference to a field of type 'CashShiftStatus[]'
  */
 export type ListEnumCashShiftStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CashShiftStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'EmailStopReason'
+ */
+export type EnumEmailStopReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailStopReason'>
+    
+
+
+/**
+ * Reference to a field of type 'EmailStopReason[]'
+ */
+export type ListEnumEmailStopReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailStopReason[]'>
     
 
 

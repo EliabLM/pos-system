@@ -26,7 +26,7 @@ describe('envío por Resend', () => {
     expect(emailSenderFromEnv({ RESEND_API_KEY: 're_prueba' })).not.toBeNull();
   });
 
-  it('manda la clave de idempotencia de la fila, el remitente de POS y las dos versiones', async () => {
+  it('manda la clave de idempotencia de la fila, el remitente de POS, las dos versiones y la etiqueta de POS', async () => {
     const { calls, fetch } = recording(200, { id: 'resend-1' });
     const sender = createResendSender({ apiKey: 're_prueba', fetch });
     await expect(sender.send(message)).resolves.toEqual({ id: 'resend-1' });
@@ -44,6 +44,7 @@ describe('envío por Resend', () => {
       subject: message.subject,
       html: message.html,
       text: message.text,
+      tags: [{ name: 'app', value: 'pos' }],
     });
   });
 
