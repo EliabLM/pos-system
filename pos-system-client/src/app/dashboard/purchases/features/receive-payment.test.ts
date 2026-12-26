@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { receiveBody, receiveErrors, receivedMessage, owingSummary, type ReceiveDraft } from './receive-payment';
+import { receiveBody, receivesPayment, receiveErrors, receivedMessage, owingSummary, type ReceiveDraft } from './receive-payment';
 
 const day = (value: string) => value;
 const plain = (value: string) => value.replace(/\s/g, ' ');
@@ -95,4 +95,16 @@ test('el aviso al terminar dice qué quedó debiendo', () => {
     'Quedas debiendo $ 311.200.',
   );
   assert.equal(receivedMessage({ balance: 0, paymentStatus: 'PAID', nextInstallment: null, installments: [] }, day), 'La compra quedó pagada.');
+});
+
+test('al recibir, solo hay pago que respaldar si se paga hoy lo que falta o si hay pago inicial', () => {
+  const full: ReceiveDraft = { mode: 'full', methodId: 'cash', initial: null, plan: NONE };
+  assert.equal(receivesPayment(full, 311_200), true);
+  assert.equal(receivesPayment(full, 0), false);
+  assert.equal(receivesPayment(owing(), 311_200), false);
+  assert.equal(receivesPayment(owing({ initial: { amount: 111_200, methodId: 'transfer' } }), 311_200), true);
+  assert.equal(
+    receivesPayment(owing({ plan: { frequency: 'ONCE', installmentAmount: null, firstDate: '2027-01-15' } }), 311_200),
+    false,
+  );
 });

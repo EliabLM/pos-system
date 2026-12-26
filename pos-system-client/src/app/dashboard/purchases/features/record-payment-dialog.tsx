@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { NumericFormat, type NumberFormatValues } from "react-number-format"
 import { toast } from "sonner"
 import { IconAlertTriangle, IconInfoCircle, IconRefresh } from "@tabler/icons-react"
@@ -18,22 +18,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
-import { useAddPaymentReceipt, usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { useReceiptPhotos } from "@/hooks/useReceiptPhotos"
 import { useRecordPurchasePayment, type PurchaseDetail } from "@/hooks/usePurchases"
 import { purchaseName } from "./opening-balance"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { businessDayKey } from "@/lib/time"
-import { RECEIPT_HINT, failedUploadText, guardOpenChange, receiptFileProblem } from "./payment-receipts"
+import { RECEIPT_HINT, failedUploadText, guardOpenChange } from "./payment-receipts"
 import { formatPurchaseMoney, paymentErrors, payableNow } from "./purchase-payments"
-import ReceiptField, { type ReceiptTileState } from "./receipt-field"
-
-interface PendingPhoto {
-  id: string
-  file: File
-  src: string
-  key: string | null
-  state: ReceiptTileState | "done"
-}
+import ReceiptField from "./receipt-field"
 
 interface SavedPayment {
   id: string
@@ -73,18 +66,10 @@ function RecordPaymentForm({
   const methods = useActivePaymentMethods()
   const record = useRecordPurchasePayment(purchase.id)
   const receiptsEnabled = usePaymentReceiptsEnabled()
-  const addReceipt = useAddPaymentReceipt(purchase.id)
-  const [photos, setPhotos] = useState<PendingPhoto[]>([])
-  const [photoError, setPhotoError] = useState<string | null>(null)
+  const receipts = useReceiptPhotos()
   const [saved, setSaved] = useState<SavedPayment | null>(null)
-  const [uploading, setUploading] = useState(false)
   const [recovering, setRecovering] = useState(false)
-  const shownPhotos = useRef<PendingPhoto[]>([])
-  shownPhotos.current = photos
-
-  useEffect(() => () => shownPhotos.current.forEach((photo) => URL.revokeObjectURL(photo.src)), [])
-
-  const working = record.isPending || uploading
+  const working = record.isPending || receipts.uploading
   useEffect(() => {
     onBusyChange(working)
     return () => onBusyChange(false)
@@ -102,51 +87,8 @@ function RecordPaymentForm({
   const valid = Object.values(errors).every((error) => error === null)
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
 
-  const setPhotoState = (id: string, state: PendingPhoto["state"]) =>
-    setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, state } : photo)))
-
-  const rememberKey = (id: string, key: string) => {
-    setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, key } : photo)))
-  }
-
-  const handleAddPhotos = (files: File[]) => {
-    setPhotoError(null)
-    const accepted: PendingPhoto[] = []
-    for (const file of files) {
-      const problem = receiptFileProblem(file)
-      if (problem) setPhotoError(problem)
-      else accepted.push({ id: crypto.randomUUID(), file, src: URL.createObjectURL(file), key: null, state: "ready" })
-    }
-    setPhotos((current) => [...current, ...accepted])
-  }
-
-  const handleRemovePhoto = (id: string) => {
-    setPhotos((current) => {
-      const removed = current.find((photo) => photo.id === id)
-      if (removed) URL.revokeObjectURL(removed.src)
-      return current.filter((photo) => photo.id !== id)
-    })
-  }
-
   const uploadPhotos = async (payment: SavedPayment): Promise<boolean> => {
-    setUploading(true)
-    let failed = 0
-    for (const photo of photos.filter((item) => item.state !== "done")) {
-      setPhotoState(photo.id, "uploading")
-      try {
-        await addReceipt.mutateAsync({
-          paymentId: payment.id,
-          file: photo.file,
-          key: photo.key,
-          remember: (key) => rememberKey(photo.id, key),
-        })
-        setPhotoState(photo.id, "done")
-      } catch {
-        failed += 1
-        setPhotoState(photo.id, "failed")
-      }
-    }
-    setUploading(false)
+    const failed = await receipts.send([{ purchaseId: purchase.id, paymentId: payment.id }])
     if (failed > 0) {
       setRecovering(true)
       return false
@@ -159,7 +101,7 @@ function RecordPaymentForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (!valid || record.isPending || uploading) return
+    if (!valid || record.isPending || receipts.uploading) return
     setServerError(null)
     try {
       const { payment, purchase: updated } = await record.mutateAsync({
@@ -172,7 +114,7 @@ function RecordPaymentForm({
         ? `Anticipo registrado. Faltará al recibirla: ${formatPurchaseMoney(payableNow(updated) ?? 0)}.`
         : `Pago registrado. Saldo: ${formatPurchaseMoney(updated.balance)}.`
       const result: SavedPayment = { id: payment.id, amount: payment.amount, done }
-      if (photos.length === 0) {
+      if (receipts.count === 0) {
         toast.success(done)
         onOpenChange(false)
         return
@@ -183,13 +125,6 @@ function RecordPaymentForm({
       setServerError(error instanceof Error ? error.message : "No se pudo registrar el pago")
     }
   }
-
-  const failed = photos.filter((photo) => photo.state === "failed").length
-  const tiles = photos.map((photo) => ({
-    id: photo.id,
-    src: photo.src,
-    state: photo.state === "done" ? ("ready" as const) : photo.state,
-  }))
 
   if (saved && recovering) {
     return (
@@ -204,18 +139,18 @@ function RecordPaymentForm({
           <IconAlertTriangle className="h-4 w-4" />
           <AlertDescription>
             <p>
-              <strong>{failedUploadText(failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+              <strong>{failedUploadText(receipts.failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
             </p>
           </AlertDescription>
         </Alert>
-        <ReceiptField tiles={tiles} hint={RECEIPT_HINT} locked />
+        <ReceiptField tiles={receipts.tiles} hint={RECEIPT_HINT} locked />
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" disabled={uploading} onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={receipts.uploading} onClick={() => onOpenChange(false)}>
             Cerrar sin la foto
           </Button>
-          <Button type="button" disabled={uploading} onClick={() => void uploadPhotos(saved)}>
+          <Button type="button" disabled={receipts.uploading} onClick={() => void uploadPhotos(saved)}>
             <IconRefresh className="h-4 w-4" />
-            {uploading ? "Reintentando..." : "Reintentar la foto"}
+            {receipts.uploading ? "Reintentando..." : "Reintentar la foto"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -314,12 +249,12 @@ function RecordPaymentForm({
 
         {receiptsEnabled && (
           <ReceiptField
-            tiles={busy ? tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state })) : tiles}
+            tiles={busy ? receipts.tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state })) : receipts.tiles}
             hint={RECEIPT_HINT}
-            error={photoError}
+            error={receipts.error}
             locked={busy}
-            onAdd={handleAddPhotos}
-            onRemove={(tile) => handleRemovePhoto(tile.id)}
+            onAdd={receipts.add}
+            onRemove={(tile) => receipts.remove(tile.id)}
           />
         )}
 

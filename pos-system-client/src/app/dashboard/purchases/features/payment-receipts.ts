@@ -75,3 +75,32 @@ export const withoutUploading = <T extends { id: string }>(
   paymentId: string,
   tileId: string,
 ): UploadingByPayment<T> => ({ ...state, [paymentId]: uploadingOf(state, paymentId).filter((tile) => tile.id !== tileId) })
+
+export interface ReceiptTarget {
+  purchaseId: string
+  paymentId: string
+}
+
+export interface ReceiptTargetSteps<F> {
+  upload: (file: F) => Promise<string>
+  link: (key: string, target: ReceiptTarget) => Promise<unknown>
+}
+
+export async function sendReceiptPhotoToPayments<F>(
+  photo: ReceiptPhotoAttempt<F>,
+  targets: readonly ReceiptTarget[],
+  steps: ReceiptTargetSteps<F>,
+  remember: (key: string) => void,
+): Promise<void> {
+  let key = photo.key
+  if (key === null) {
+    key = await steps.upload(photo.file)
+    remember(key)
+  }
+  for (const target of targets) await steps.link(key, target)
+}
+
+export const newPaymentIds = (before: readonly { id: string }[], after: readonly { id: string }[]): string[] => {
+  const known = new Set(before.map((payment) => payment.id))
+  return after.filter((payment) => !known.has(payment.id)).map((payment) => payment.id)
+}

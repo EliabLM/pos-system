@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { NumericFormat, type NumberFormatValues } from "react-number-format"
 import { toast } from "sonner"
-import { IconAlertTriangle, IconInfoCircle, IconLoader2 } from "@tabler/icons-react"
+import { IconAlertTriangle, IconInfoCircle, IconLoader2, IconRefresh } from "@tabler/icons-react"
 import { ApiClientError } from "@pos/api-client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -18,12 +18,16 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { useReceiptPhotos } from "@/hooks/useReceiptPhotos"
 import { usePaymentAllocation, useRecordSplitPayment, type PaymentAllocationView } from "@/hooks/useAccountsPayable"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
 import { apiErrorMessage } from "@/lib/api/errors"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { businessDayKey } from "@/lib/time"
+import { RECEIPT_HINT, failedUploadText, guardOpenChange } from "../../purchases/features/payment-receipts"
 import { formatPurchaseMoney, paymentErrors } from "../../purchases/features/purchase-payments"
+import ReceiptField from "../../purchases/features/receipt-field"
 import { allocationNote, allocationTitle, balanceChanged, conflictAmount, splitSavedText } from "./split-payment"
 
 interface SplitPaymentDialogProps {
@@ -35,9 +39,10 @@ interface SplitPaymentDialogProps {
 }
 
 export default function SplitPaymentDialog(props: SplitPaymentDialogProps) {
+  const [busy, setBusy] = useState(false)
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      {props.open && <SplitPaymentForm {...props} />}
+    <Dialog open={props.open} onOpenChange={guardOpenChange(busy, props.onOpenChange)}>
+      {props.open && <SplitPaymentForm {...props} onBusyChange={setBusy} />}
     </Dialog>
   )
 }
@@ -106,10 +111,30 @@ function Allocation({
   )
 }
 
-function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, refreshBalance }: Omit<SplitPaymentDialogProps, "open">) {
+interface SavedSplit {
+  text: string
+  amount: number
+  targets: { purchaseId: string; paymentId: string }[]
+}
+
+function SplitPaymentForm({
+  supplier,
+  balance: initialBalance,
+  onOpenChange,
+  refreshBalance,
+  onBusyChange,
+}: Omit<SplitPaymentDialogProps, "open"> & { onBusyChange: (busy: boolean) => void }) {
   const today = businessDayKey(new Date())
   const methods = useActivePaymentMethods()
   const record = useRecordSplitPayment(supplier.id)
+  const receiptsEnabled = usePaymentReceiptsEnabled()
+  const receipts = useReceiptPhotos()
+  const [saved, setSaved] = useState<SavedSplit | null>(null)
+  const working = record.isPending || receipts.uploading
+  useEffect(() => {
+    onBusyChange(working)
+    return () => onBusyChange(false)
+  }, [working, onBusyChange])
 
   const [balance, setBalance] = useState(initialBalance)
   const [amount, setAmount] = useState<number>(NaN)
@@ -133,10 +158,17 @@ function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, ref
   const selectableMethods = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
   const cash = selectableMethods.find((method) => method.id === paymentMethodId)?.type === "CASH"
 
+  const uploadPhotos = async (result: SavedSplit): Promise<void> => {
+    const failed = await receipts.send(result.targets)
+    if (failed > 0) return
+    toast.success(result.text)
+    onOpenChange(false)
+  }
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (!valid || !preview || record.isPending) return
+    if (!valid || !preview || working) return
     setServerError(null)
     try {
       const result = await record.mutateAsync({
@@ -146,8 +178,19 @@ function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, ref
         notes: notes.trim() || null,
         allocation: preview.lines.map((line) => ({ purchaseId: line.purchaseId, amount: line.amount })),
       })
-      toast.success(splitSavedText(result))
-      onOpenChange(false)
+      const text = splitSavedText(result)
+      if (!receiptsEnabled || receipts.count === 0) {
+        toast.success(text)
+        onOpenChange(false)
+        return
+      }
+      const done: SavedSplit = {
+        text,
+        amount: result.amount,
+        targets: result.payments.map((payment) => ({ purchaseId: payment.purchaseId, paymentId: payment.id })),
+      }
+      setSaved(done)
+      await uploadPhotos(done)
     } catch (error) {
       if (error instanceof ApiClientError && (error.status === 409 || error.status === 422)) {
         const overBalance = /^(El pago supera|No le debes)/.test(error.problem.detail ?? "")
@@ -164,6 +207,38 @@ function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, ref
       }
       setServerError(apiErrorMessage(error))
     }
+  }
+
+  if (saved && !receipts.uploading && receipts.failed > 0) {
+    return (
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="break-words">Pago registrado</DialogTitle>
+          <DialogDescription>
+            {supplier.name} · {formatPurchaseMoney(saved.amount)}
+          </DialogDescription>
+        </DialogHeader>
+        <Alert variant="destructive" role="alert">
+          <IconAlertTriangle className="size-4" aria-hidden="true" />
+          <AlertDescription>
+            <p>
+              <strong>{failedUploadText(receipts.failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se
+              repite.
+            </p>
+          </AlertDescription>
+        </Alert>
+        <ReceiptField tiles={receipts.tiles} hint={RECEIPT_HINT} locked />
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Cerrar sin la foto
+          </Button>
+          <Button type="button" onClick={() => void uploadPhotos(saved)}>
+            <IconRefresh className="size-4" aria-hidden="true" />
+            Reintentar la foto
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    )
   }
 
   return (
@@ -256,6 +331,17 @@ function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, ref
 
         <Allocation preview={preview} loading={allocation.isFetching} error={previewError} />
 
+        {receiptsEnabled && (
+          <ReceiptField
+            tiles={working ? receipts.tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state })) : receipts.tiles}
+            hint="Se adjunta una vez y se ve en el pago de cada compra del reparto."
+            error={receipts.error}
+            locked={working}
+            onAdd={receipts.add}
+            onRemove={(tile) => receipts.remove(tile.id)}
+          />
+        )}
+
         {cash && (
           <div className="flex gap-2 rounded-md bg-muted p-3 text-sm">
             <IconInfoCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -267,11 +353,11 @@ function SplitPaymentForm({ supplier, balance: initialBalance, onOpenChange, ref
         )}
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={working} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={record.isPending || (submitted && valid && !preview)}>
-            {record.isPending ? "Guardando..." : changed ? "Confirmar pago" : "Registrar pago"}
+          <Button type="submit" disabled={working || (submitted && valid && !preview)}>
+            {working ? "Guardando..." : changed ? "Confirmar pago" : "Registrar pago"}
           </Button>
         </DialogFooter>
       </form>
