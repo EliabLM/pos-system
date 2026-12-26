@@ -22,6 +22,7 @@ import {
   IconHistory,
   IconClockHour4,
   IconReceipt,
+  IconBuildingBank,
 } from '@tabler/icons-react';
 
 import { NavParametrization } from '@/components/nav-parametrization';
@@ -82,6 +83,11 @@ const data = {
       title: 'Cuentas por pagar',
       url: '/dashboard/accounts-payable',
       icon: IconWallet,
+    },
+    {
+      title: 'Préstamos',
+      url: '/dashboard/loans',
+      icon: IconBuildingBank,
     },
     {
       title: 'Gastos',

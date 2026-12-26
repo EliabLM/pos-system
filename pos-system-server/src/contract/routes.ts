@@ -9,6 +9,7 @@ import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createDashboardRoutes } from '../dashboard/dashboard.route.js';
 import { createExpenseRoutes } from '../expenses/expenses.route.js';
+import { createLoanRoutes } from '../loans/loans.route.js';
 import { createHealthRoutes, type ReadinessCheck } from '../health/health.route.js';
 import { createImageRoutes } from '../images/images.route.js';
 import { createInvitationRoutes } from '../invitations/invitations.route.js';
@@ -103,6 +104,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   }),
   ...createAccountsPayableRoutes(deps.actors),
   ...createExpenseRoutes(deps.actors),
+  ...createLoanRoutes(deps.actors),
   ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),

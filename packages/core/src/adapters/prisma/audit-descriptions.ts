@@ -96,6 +96,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'expense_category.created': 'Categoría de gasto creada',
   'expense_category.updated': 'Categoría de gasto modificada',
   'expense_category.deleted': 'Categoría de gasto borrada',
+  'loan.created': 'Préstamo registrado',
+  'loan.updated': 'Préstamo modificado',
+  'loan.deleted': 'Préstamo borrado',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -479,6 +482,33 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         storeName(named(values, 'storeId', 'store')),
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
+    }
+    case 'loan.created':
+    case 'loan.deleted': {
+      const values = entry.event === 'loan.deleted' ? before : after;
+      return [
+        `${text(values.lender)} · ${amount(values.principal)} · ${text(values.loanDate)}`,
+        typeof values.disbursedOn === 'string'
+          ? `entró ${amount(values.disbursedAmount)} por ${text(named(values, 'paymentMethodId', 'paymentMethod'))} el ${values.disbursedOn}`
+          : 'sin entrada de dinero',
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
+      ].join(' · ');
+    }
+    case 'loan.updated': {
+      const changes = [
+        ...('lender' in after ? [`prestamista ${text(before.lender)} → ${text(after.lender)}`] : []),
+        ...('principal' in after ? [`capital ${amount(before.principal)} → ${amount(after.principal)}`] : []),
+        ...('loanDate' in after ? [`fecha ${text(before.loanDate)} → ${text(after.loanDate)}`] : []),
+        ...('disbursedOn' in after ? [`fecha de la entrada ${text(before.disbursedOn)} → ${text(after.disbursedOn)}`] : []),
+        ...('paymentMethodId' in after
+          ? [`medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`]
+          : []),
+        ...('disbursedAmount' in after
+          ? [`plata entregada ${amount(before.disbursedAmount)} → ${amount(after.disbursedAmount)}`]
+          : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ];
+      return changes.join(', ');
     }
     case 'expense_category.created':
       return text(after.name);

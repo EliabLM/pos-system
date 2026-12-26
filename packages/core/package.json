@@ -51,6 +51,8 @@
     "./errors": "./dist/domain/errors.js",
     "./expense-categories": "./dist/adapters/prisma/expense-categories.js",
     "./expenses": "./dist/adapters/prisma/expenses.js",
+    "./loan-figures": "./dist/domain/loan-figures.js",
+    "./loans": "./dist/adapters/prisma/loans.js",
     "./financial-reports": "./dist/adapters/prisma/financial-reports.js",
     "./idempotency": "./dist/adapters/prisma/idempotency.js",
     "./images": "./dist/adapters/images/index.js",

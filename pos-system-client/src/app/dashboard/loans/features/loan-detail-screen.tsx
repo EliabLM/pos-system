@@ -1,0 +1,172 @@
+"use client"
+
+import { useState, type ReactNode } from "react"
+import Link from "next/link"
+import { IconArrowLeft, IconChevronDown, IconPencil, IconTrash } from "@tabler/icons-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useLoan, type LoanView } from "@/hooks/useLoans"
+import { cn } from "@/lib/utils"
+import DeleteLoanDialog from "./delete-loan-dialog"
+import LoanNotFound from "./loan-not-found"
+import LoanStatusBadge from "./loan-status-badge"
+import { formatLoanMoney, shortDay } from "./loan-format"
+
+function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4 border-b py-2.5 last:border-b-0", strong && "py-3")}>
+      <dt className={cn("text-sm", strong ? "font-semibold" : "text-muted-foreground")}>{label}</dt>
+      <dd className={cn("text-right text-sm tabular-nums", strong && "text-lg font-bold")}>{children}</dd>
+    </div>
+  )
+}
+
+function Summary({ loan }: { loan: LoanView }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Resumen</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl>
+          <Row label="Prestado">{formatLoanMoney(loan.principal)}</Row>
+          <Row label="Capital pagado">{formatLoanMoney(loan.capitalPaid)}</Row>
+          {loan.discounted > 0 && <Row label="Rebajas">{formatLoanMoney(loan.discounted)}</Row>}
+          <Row label="Capital que debes" strong>
+            <span data-testid="loan-detail-outstanding">{formatLoanMoney(loan.outstanding)}</span>
+          </Row>
+        </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Facts({ loan }: { loan: LoanView }) {
+  const disbursement = loan.disbursement
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Préstamo</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl>
+          <Row label="Estado">
+            <LoanStatusBadge loan={loan} />
+          </Row>
+          <Row label="Fecha">{shortDay(loan.loanDate, true)}</Row>
+          <Row label="Entró al negocio">
+            <span data-testid="loan-detail-entry">
+              {disbursement ? `${shortDay(disbursement.date)} · ${disbursement.paymentMethod.name}` : "No"}
+            </span>
+          </Row>
+          {disbursement && disbursement.deducted > 0 && (
+            <>
+              <Row label="Te entregaron">{formatLoanMoney(disbursement.amount)}</Row>
+              <Row label="Descontado al desembolsar">{formatLoanMoney(disbursement.deducted)}</Row>
+            </>
+          )}
+          {loan.notes && (
+            <Row label="Nota">
+              <span className="break-words">{loan.notes}</span>
+            </Row>
+          )}
+        </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default function LoanDetailScreen({ loanId }: { loanId: string }) {
+  const loan = useLoan(loanId)
+  const [deleting, setDeleting] = useState(false)
+
+  if (loan.isLoading) {
+    return (
+      <div className="space-y-4 p-4 sm:p-8 sm:pt-6" aria-busy="true" aria-label="Cargando préstamo">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    )
+  }
+  if (!loan.data) return <LoanNotFound onRetry={() => void loan.refetch()} />
+  const data = loan.data
+  const subtitle = [
+    formatLoanMoney(data.principal),
+    data.disbursement ? `entró el ${shortDay(data.disbursement.date)}` : "sin entrada de dinero",
+    "sin plan de cuotas",
+  ].join(" · ")
+
+  return (
+    <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
+      <Link
+        href="/dashboard/loans"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <IconArrowLeft className="size-4" aria-hidden="true" />
+        Préstamos
+      </Link>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{data.lender}</h1>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="self-start" data-testid="loan-actions">
+              Más acciones
+              <IconChevronDown className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link href={`/dashboard/loans/${data.id}/edit`}>
+                <IconPencil className="size-4" aria-hidden="true" />
+                Editar préstamo
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!data.canDelete}
+              className="text-destructive focus:text-destructive"
+              onSelect={() => setDeleting(true)}
+            >
+              <IconTrash className="size-4" aria-hidden="true" />
+              Borrar préstamo
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Cuotas</CardTitle>
+              <CardDescription>Sin plan de cuotas: pagas cuando puedas y nunca sale vencido.</CardDescription>
+            </CardHeader>
+          </Card>
+          {!data.canDelete && (
+            <p className="text-sm text-muted-foreground">
+              Tiene pagos o rebajas: ya no se puede borrar, pero sí editar.
+            </p>
+          )}
+        </div>
+        <div className="space-y-4">
+          <Summary loan={data} />
+          <Facts loan={data} />
+        </div>
+      </div>
+
+      <DeleteLoanDialog loan={data} open={deleting} onOpenChange={setDeleting} />
+    </div>
+  )
+}
