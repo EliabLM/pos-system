@@ -19,7 +19,7 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Lista:** `GET /loans`: el recuadro «Capital que debes» con las cifras de la API (nunca se suman en la app), «Lo que debes», «Pagados» y, sin préstamos, la explicación con «Registrar préstamo».
 - **Registrar y editar:** una pantalla (`loan-form.tsx`) con las mismas reglas de la web, repetidas a mano en `loan-draft.ts` (ADR 0053). Fechas escritas como DD/MM/AAAA, como en Gastos. Registrar va por `useIdempotentMutation()` con `InDoubt`; editar manda solo lo que cambió y, si no cambió nada, vuelve sin escribir.
 - **Detalle:** `GET /loans/{id}` (abre también por su dirección), con Editar y «Borrar préstamo»; si `canDelete` es falso explica por qué no se borra.
-- **Falta en la app:** el plan de cuotas, «Pagar cuota», abono, rebaja y «Pagar todo» (#840 a #842), las fotos del pagaré (soportes) y las tarjetas de Más e Inicio (#843).
+- **Falta en la app:** el plan de cuotas y «Pagar cuota» (#841), abono y rebaja (#842) y las tarjetas de Más e Inicio (#843). Los pagos, «Pagar todo» y las fotos son de #840 (abajo).
 
 ## Pagos (#829)
 
@@ -92,7 +92,16 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Bitácora:** `loan.receipt_added` y `loan.receipt_removed` («Soporte de préstamo agregado» y «quitado»), `loan_payment.receipt_added` y `loan_payment.receipt_removed` («Soporte de pago de préstamo agregado» y «quitado»), con el prestamista, el monto y cuántas fotos quedan; nunca la imagen ni su dirección.
 - **Borrar:** borrar un pago o un préstamo sin pagos conserva sus fotos, que dejan de verse. La limpieza de imágenes huérfanas no las borra.
 - **Web:** «Registrar préstamo» lleva la tarjeta «Pagaré o contrato»; «Registrar pago» y «Pagar todo» llevan «Foto del recibo». El detalle muestra la tarjeta «Pagaré o contrato» (ver, agregar y quitar desde el visor) y la columna «Soporte» de los pagos abre «Soporte del pago».
-- **Falta:** la app (#840).
+- **App:** ver abajo, «Pagos y fotos en la app (#840)».
+
+## Pagos y fotos en la app (#840)
+
+- **Detalle** (`src/features/loans/loan-detail-screen.tsx`): debajo de «Cuotas», la tarjeta «Pagos» (`loan-payments-card.tsx`) lista cada pago, del más reciente al más viejo, con su fecha, medio, capital, intereses y monto, la marca de fotos y el lápiz para corregir. El resumen suma «Intereses pagados» y la fila «Pagaré» abre «Pagaré o contrato». Abajo, la barra fija con «Pagar todo» y «Registrar pago», deshabilitados con el préstamo pagado.
+- **Registrar y corregir** (`loan-payment-sheet.tsx`, hoja a pantalla casi completa): monto, capital e «Intereses y otros cobros» (escribir uno calcula el otro, las mismas reglas de la web repetidas a mano en `loan-payments.ts`, ADR 0053), fecha como DD/MM/AAAA (pasada o de hoy), medio de pago sin los de tipo crédito, nota y «Foto del recibo». El botón dice «Pagar $ X». «Pagar todo» muestra el capital que debes, pide los intereses de cierre (aunque sean $ 0), suma «Pagas en total» y manda `payOff: true`; si el capital cambió en otra sesión, la API responde 409 y no guarda nada.
+- **Si no se sabe si se guardó** (ADR 0051): registrar y «Pagar todo» van por `useIdempotentMutation()`; con `InDoubt` la hoja conserva el intento, ofrece «Reintentar» con la misma llave y «Descartar» solo después de releer el préstamo. Corregir y borrar no llevan llave.
+- **Borrar:** «Borrar pago» (desde «Corregir pago») pide confirmación, dice a cuánto vuelve el capital y avisa que queda en la Bitácora.
+- **Fotos:** hasta 3 en cada pago y en el préstamo, con cámara (con la vista previa «Revisa la foto») o galería, al registrar o después. Se guarda primero el pago y la foto sube y se asocia después; si falla, el pago queda guardado y «Reintentar la foto» manda solo la foto (la que ya subió no se sube otra vez). «Soporte del pago» y «Pagaré o contrato» muestran, agregan, amplían y quitan (con confirmación) las fotos. Todo se ve solo si `/me` dice `features.paymentReceipts`. Reusa los componentes de las fotos de Cuentas por pagar (#826): `ReceiptField`, `ReceiptsSheet`, `ReceiptViewer` y `useReceiptUploads`.
+- **Sin cambio de contrato ni de servidor:** la app usa lo de #829 y #834.
 
 ## Lo que falta del spec #820
 
