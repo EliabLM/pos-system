@@ -187,6 +187,7 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket de imágenes de OCI Object Storage (#347, valores solo en Coolify). Las cinco o ninguna: con algunas no arranca. Sin ellas responde 503 a subir y servir imágenes y avisa en el log ([`imagenes-producto.md`](./imagenes-producto.md)) |
 | `MAX_IMAGE_UPLOAD_MB` | Límite de subida de imágenes (por defecto 5) |
 | `RESEND_API_KEY` | Llave de Resend propia de POS, solo de envío (#810, valor solo en Coolify; no es la de Alfolí). Sin ella la tarea del Aviso de vencimientos no corre y no sale ningún correo |
+| `RESEND_API_URL` | Solo para pruebas (#812): dirección a la que va el envío en vez de la de Resend. El CI de las E2E y `pnpm verificar` la apuntan a un puerto cerrado con una llave de mentira, para que la sección Avisos de «Mi perfil» aparezca sin enviar ningún correo. No se define en producción |
 | `EMAIL_FROM` | Remitente de los correos; por defecto `POS Ágil <no-responder@posagil.com>` |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |

@@ -26,18 +26,28 @@ Correo que recibe el propietario a las 7:00 a. m. de Colombia cuando una cuota p
 - **Entrar a POS no cambia:** Better Auth no exige el correo confirmado (`requireEmailVerification` apagado), también para las cuentas que ya existen.
 - **Registros:** el `token` de la URL y de la consulta se ocultan en los registros de la API, y la cabecera `Referer` no se registra. La página responde `Referrer-Policy: no-referrer` y su llamada a la API va con `referrerPolicy: 'no-referrer'`, para que el enlace no salga en el `Referer`.
 
+## El interruptor de «Mi perfil» (#812)
+
+- **Dónde:** en la web, «Mi perfil» (`/dashboard/profile`, desde el menú de la persona, «Mi Perfil»), tarjeta «Avisos» junto a «Información», solo para el propietario. El administrador ve «Mi perfil» sin la sección. La página reemplaza el diálogo de antes y conserva «Asistentes conectados».
+- **Qué hace:** «Avisarme por correo de las cuentas por pagar». Viene encendido, también para los propietarios que ya existían (`memberships.due_notice_enabled`, `DEFAULT true`; migración `20261226110000_membership_due_notice_enabled`). Es de cada persona en cada negocio: cambiarlo no toca el de otro propietario del mismo negocio ni el de otro negocio.
+- **Apagado no sale nada:** `DUE_NOTICE_OWNER_WHERE` (`@pos/core/due-notices`) pide `dueNoticeEnabled: true`, así que ni el aviso ni «Confirme su correo» se calculan para esa persona, y los negocios sin propietarios encendidos ni se recorren. Al encenderlo vuelven desde la siguiente mañana en que toque, con las reglas de siempre.
+- **La API** (solo el propietario, el administrador recibe 403): `GET /api/v1/me/notice-preferences` responde `dueNoticeEnabled`, `email` (a dónde llega) y `available` (hay llave de Resend: sin ella la web no muestra la sección); `PATCH` con `{ dueNoticeEnabled }` cambia el propio. Sin `Idempotency-Key` ([ADR 0003](../../adr/0003-idempotencia-de-las-escrituras.md)): repetirlo deja lo mismo. `@pos/core/notice-preferences` bloquea la fila de la membresía, cambia y registra `notice_preference.updated` en la Bitácora en la misma transacción; guardar el mismo valor no deja registro.
+- **La pantalla** (`pos-system-client/src/app/dashboard/profile/`): al pulsar, el interruptor queda deshabilitado mientras guarda y muestra el valor nuevo; si falla vuelve como estaba y aparece «No se pudo guardar el cambio». Al terminar sale el aviso «Apagaste el aviso por correo. Puedes encenderlo cuando quieras.» o «Encendiste el aviso por correo. Te llega desde la siguiente mañana que toque.».
+- **Para probar sin enviar nada:** `RESEND_API_URL` (opcional) cambia la dirección del envío. El CI de las E2E y `pnpm verificar` ponen una llave de mentira y un puerto cerrado, para que la sección aparezca sin que salga un correo. No se define en producción.
+
 ## Hoy en producción
 
 Ningún correo está confirmado. Con la llave en Coolify, el primer día con aviso cada propietario recibe «Confirme su correo» y el aviso le llega desde la mañana siguiente a confirmar. Sin la llave la tarea ni siquiera corre.
 
 ## Pendiente en otros tickets del spec #808
 
-El interruptor de «Mi perfil» en la web (#812) y en la app (#815), apagarlo desde el correo, sus cabeceras de baja y el Design del correo (#813), el recordatorio del Panel (#814), los rebotes (#816) y el tope de 80 correos al día (#817).
+El interruptor de «Mi perfil» en la app (#815), apagarlo desde el correo, sus cabeceras de baja y el Design del correo (#813), el recordatorio del Panel (#814), los rebotes (#816) y el tope de 80 correos al día (#817).
 
 ## Pruebas
 
 - `pos-system-server/src/notices/due-notice.test.ts`: el ejemplo de referencia de #808 día por día, las cifras del resumen, el límite de 10, compra sin plan, cuota pagada y la hora.
 - `pos-system-server/src/notices/due-notices.db.test.ts` (contra Postgres, hora fijada y un proveedor de correo simulado): el ejemplo de referencia completo con su texto, a quién le llega, aislamiento entre negocios y RLS de la fila, cifras iguales al resumen, 10 por bloque, reintento con la misma clave, parar a las 12:00 m., dos tareas a la vez, la caída en pleno envío, la fila sin contenido y los registros sin datos personales.
+- `pos-system-server/src/me/notice-preferences.db.test.ts` (contra Postgres): viene encendido, sin llave `available` es falso, 403 al administrador y 401 sin sesión, cuerpo inválido, el cambio es solo del propio propietario (otro del negocio y otro negocio no cambian), Bitácora con quien, el valor anterior y el nuevo y sin registro al guardar lo mismo, apagado no sale ni el aviso ni «Confirme su correo» y al encenderlo vuelven la siguiente mañana, y el otro propietario sigue recibiendo el suyo. Web: `pos-system-client/e2e/notice-preferences-p0.spec.ts` (apagar y volver a encender, el error al guardar, el celular de 390 y el administrador sin la sección).
 - `pos-system-server/src/notices/email-confirmation.db.test.ts` (contra Postgres): una sola confirmación sin cifras, reintento al día siguiente si falló, el mismo enlace en un reintento, 7 días, enlace alterado, de otro o reemplazado, la primera mañana (con algo y sin nada, y no el mismo día), el estado de la API, reenviar con su límite, 403 al administrador, sin llave de Resend, entrar sin confirmar y registros sin correos ni enlaces.
 - `pos-system-client/e2e/email-confirmation-p0.spec.ts`: la página del enlace, confirmado y que ya no sirve, a 390 sin desbordar.
 - `pos-system-server/src/notices/resend.test.ts`: sin llave no hay envío; la petición lleva la clave de idempotencia y las dos versiones.
