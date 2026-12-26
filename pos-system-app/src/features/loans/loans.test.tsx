@@ -7,7 +7,7 @@ import { clearNotice } from '@/features/expenses/notice';
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
-import { fakeApi, loan, ME, PASSWORD, paymentMethod } from '../../../test/stubs/fake-api';
+import { fakeApi, loan, ME, PASSWORD, paymentMethod, planFor } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
@@ -37,9 +37,17 @@ const marta = () =>
     outstanding: 1500000,
     disbursement: null,
   });
-const altamar = () => loan('ln-3', { lender: 'Inversiones Altamar', principal: 10000000, outstanding: 10000000 });
-const monteverde = () =>
-  loan('ln-4', { lender: 'Financiera Monteverde', principal: 10000000, outstanding: 5833335, capitalPaid: 4166665, canDelete: false });
+const altamar = (fields = {}) =>
+  loan('ln-3', { lender: 'Inversiones Altamar', principal: 10000000, outstanding: 10000000, ...fields });
+const monteverde = (fields = {}) =>
+  loan('ln-4', {
+    lender: 'Financiera Monteverde',
+    principal: 10000000,
+    outstanding: 5833335,
+    capitalPaid: 4166665,
+    canDelete: false,
+    ...fields,
+  });
 const nuevaEra = () =>
   loan('ln-5', {
     lender: 'Crédito Nueva Era',
@@ -94,6 +102,146 @@ describe('Préstamos en la app: quién los ve', () => {
       expect(api.requests.filter((request) => request.includes('/api/v1/loans'))).toEqual([]);
     },
   );
+});
+
+const dailyPlan = (fields = {}) => ({
+  ...planFor({ frequency: 'DAILY', installments: 60, installmentAmount: 20000, firstDate: '2026-12-01' }, 1000000),
+  ...fields,
+});
+const efrainDebe = () =>
+  efrain({
+    outstanding: 666660,
+    plan: dailyPlan({ overdue: 40000, nextDue: { number: 26, dueDate: today(), pending: 20000 } }),
+  });
+const monteverdeConPlan = () =>
+  monteverde({
+    plan: {
+      ...planFor({ frequency: 'MONTHLY', installments: 12, installmentAmount: 1000000, firstDate: '2027-01-15' }, 10000000),
+      overdue: 0,
+      nextDue: { number: 6, dueDate: '2027-01-15', pending: 1000000 },
+    },
+  });
+const altamarSoloIntereses = () =>
+  altamar({
+    plan: {
+      ...planFor(
+        { kind: 'INTEREST_ONLY', frequency: 'MONTHLY', installmentAmount: 300000, firstDate: '2027-01-05', finalDate: '2027-12-05' },
+        10000000,
+      ),
+      overdue: 0,
+      nextDue: { number: 1, dueDate: '2027-01-05', pending: 300000 },
+    },
+  });
+const resumenDelDiseno = {
+  overdue: { amount: 40000, count: 2, lines: [] },
+  today: { amount: 20000, count: 1 },
+  upcoming: { from: dayKey(new Date()), to: dayKey(new Date()), amount: 160000, count: 8, lines: [] },
+};
+
+describe('lista de préstamos: vencido, próximos y próxima cuota', () => {
+  it('arriba muestra el capital, lo vencido y los próximos 7 días tal como los manda la API', async () => {
+    api.loans = [efrainDebe(), monteverdeConPlan(), altamarSoloIntereses(), marta()];
+    api.loansSummary = resumenDelDiseno;
+
+    await openLoans();
+
+    expect(await text('Capital que debes')).toBeTruthy();
+    expect(screen.getByText('$ 17.999.995')).toBeTruthy();
+    expect(screen.getByText('4 préstamos abiertos')).toBeTruthy();
+    expect(screen.getByText('Vencido')).toBeTruthy();
+    expect(screen.getAllByText('$ 40.000').length).toBeGreaterThan(0);
+    expect(screen.getByText('2 cuotas')).toBeTruthy();
+    expect(screen.getByText('Próximos 7 días')).toBeTruthy();
+    expect(screen.getByText('$ 160.000')).toBeTruthy();
+    expect(screen.getByText('8 cuotas, hoy incluida')).toBeTruthy();
+  });
+
+  it('una sola cuota vencida y ninguna hoy se dicen en singular y sin hoy incluida', async () => {
+    api.loans = [efrainDebe()];
+    api.loansSummary = {
+      overdue: { amount: 20000, count: 1, lines: [] },
+      today: { amount: 0, count: 0 },
+      upcoming: { from: dayKey(new Date()), to: dayKey(new Date()), amount: 20000, count: 1, lines: [] },
+    };
+
+    await openLoans();
+
+    expect(await screen.findAllByText('1 cuota')).toHaveLength(2);
+    expect(screen.queryByText(/hoy incluida/)).toBeNull();
+  });
+
+  it('sin nada vencido ni por venir lo dice', async () => {
+    api.loans = [monteverdeConPlan()];
+
+    await openLoans();
+
+    expect(await text('Nada vencido')).toBeTruthy();
+    expect(screen.getByText('Ninguna cuota')).toBeTruthy();
+  });
+
+  it('cada préstamo con plan muestra su próxima cuota y el vencido, y ya no dice Sin plan', async () => {
+    api.loans = [marta(), monteverdeConPlan(), efrainDebe(), altamarSoloIntereses()];
+    api.loansSummary = resumenDelDiseno;
+
+    await openLoans();
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Don Efraín Rojas, $ 666.660, Próxima: Hoy · $ 20.000, Vencido $ 40.000',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Próxima: Hoy · $ 20.000')).toBeTruthy();
+    expect(screen.getByText('Vencido $ 40.000')).toBeTruthy();
+    expect(screen.getByText('Próxima: 15 ene 2027 · $ 1.000.000')).toBeTruthy();
+    expect(screen.getByText('Próxima: 5 ene 2027 · $ 300.000')).toBeTruthy();
+    expect(screen.getAllByText('Sin plan')).toHaveLength(1);
+  });
+
+  it('un préstamo sin plan no habla de cuotas y no entra en lo vencido', async () => {
+    api.loans = [marta()];
+
+    await openLoans();
+
+    expect(await text('Sin plan · nunca sale vencido')).toBeTruthy();
+    expect(screen.getByText('Sin plan')).toBeTruthy();
+    expect(screen.queryByText(/Próxima/)).toBeNull();
+    expect(screen.queryByText('Próximos 7 días')).toBeNull();
+    expect(screen.queryByText('Vencido')).toBeNull();
+  });
+
+  it('pone primero a quien tiene algo vencido, en el orden que manda la API', async () => {
+    api.loans = [marta(), monteverdeConPlan(), efrainDebe()];
+
+    await openLoans();
+
+    await screen.findByText('Lo que debes');
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.props.accessibilityLabel as string | undefined)
+      .filter((label): label is string => !!label && /^(Don|Financiera|Marta)/.test(label))
+      .map((label) => label.split(',')[0]);
+    expect(names).toEqual(['Don Efraín Rojas', 'Marta Cárdenas', 'Financiera Monteverde']);
+  });
+
+  it('un plan que ya no tiene cuotas por venir no inventa una fecha', async () => {
+    api.loans = [efrain({ outstanding: 500000, plan: dailyPlan({ overdue: 500000, nextDue: null }) })];
+
+    await openLoans();
+
+    expect(await text('Sin cuotas por venir')).toBeTruthy();
+    expect(screen.getByText('Vencido $ 500.000')).toBeTruthy();
+    expect(screen.queryByText('Sin plan')).toBeNull();
+  });
+
+  it('los pagados siguen aparte, sin próxima cuota ni Sin plan', async () => {
+    api.loans = [monteverdeConPlan(), nuevaEra()];
+
+    await openLoans();
+
+    expect(await screen.findByRole('header', { name: 'Pagados' })).toBeTruthy();
+    expect(screen.queryAllByText('Sin plan')).toHaveLength(0);
+    expect(screen.getAllByText(/^Próxima:/)).toHaveLength(1);
+  });
 });
 
 describe('lista de préstamos', () => {
