@@ -126,6 +126,12 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
     await pay(bank.id, '2026-11-10', 1_000_000, 200_000, card);
     await pay(bank.id, '2026-11-12', 500_000, 0, card, { isDeleted: true });
     await pay(bank.id, '2026-11-20', 700_000, 100_000, card);
+    await loan({
+      lender: 'Escalonado',
+      principal: 2_000_000,
+      loanDate: '2026-12-01',
+      entry: { amount: 1_900_000, date: '2026-12-05', methodId: card },
+    });
     await loan({ lender: 'Familiar', principal: 3_000_000, loanDate: '2026-11-06' });
     const hidden = await loan({
       lender: 'Borrado',
@@ -285,6 +291,28 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
 
       expect(header.slice(-3)).toEqual(['Gastos de operación', 'Intereses y otros cobros', 'Ganancia Neta']);
       expect(total.slice(-3)).toEqual([10_000, 400_000, -370_000]);
+    });
+  });
+
+  describe('fechas distintas entre el préstamo y su entrada', () => {
+    it('la entrada cuenta en la fecha de la entrada y no en la del préstamo', async () => {
+      const loanDay = await get('cash-flow', { from: '2026-12-01', to: '2026-12-03' });
+      const entryDay = await get('cash-flow', { from: '2026-12-04', to: '2026-12-06' });
+
+      expect(loanDay.body.summary).toMatchObject({ loanInflows: 0, cashInflows: 0 });
+      expect(entryDay.body.summary).toMatchObject({
+        loanInflows: 1_900_000,
+        cashInflows: 1_900_000,
+        cashByMethod: [{ method: 'Tarjeta', amount: 1_900_000 }],
+      });
+    });
+
+    it('lo descontado cuenta en la fecha del préstamo y no en la de la entrada', async () => {
+      const loanDay = await get('profit-loss', { from: '2026-12-01', to: '2026-12-03' });
+      const entryDay = await get('profit-loss', { from: '2026-12-04', to: '2026-12-06' });
+
+      expect(loanDay.body.summary).toMatchObject({ loanInterest: 100_000, netProfit: -100_000 });
+      expect(entryDay.body.summary).toMatchObject({ loanInterest: 0, netProfit: 0 });
     });
   });
 

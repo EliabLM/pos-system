@@ -121,7 +121,8 @@ export default function CashFlowReportPage(): React.ReactElement {
             ))}
           </div>
         ) : reportData?.summary ? (
-          <div className="grid gap-4 @min-[50rem]:grid-cols-4">
+          <div
+            className={`grid gap-4 ${reportData.summary.loanPaymentOutflows > 0 ? '@min-[50rem]:grid-cols-5' : '@min-[50rem]:grid-cols-4'}`}>
             <KpiCard
               title="Entradas"
               value={formatCurrency(reportData.summary.cashInflows)}
@@ -137,6 +138,13 @@ export default function CashFlowReportPage(): React.ReactElement {
               value={formatCurrency(reportData.summary.supplierPaymentOutflows)}
               icon={<IconTruckDelivery className="size-5 text-red-600" />}
             />
+            {reportData.summary.loanPaymentOutflows > 0 && (
+              <KpiCard
+                title="Pagos de préstamos"
+                value={formatCurrency(reportData.summary.loanPaymentOutflows)}
+                icon={<IconCashBanknote className="size-5 text-red-600" />}
+              />
+            )}
             <KpiCard
               title="Neto"
               value={formatCurrency(reportData.summary.netCashFlow)}

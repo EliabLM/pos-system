@@ -29,6 +29,9 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
         <Stat wide label="Entradas" value={price.format(summary.cashInflows)} />
         <Stat label="Gastos" value={price.format(summary.expenseOutflows)} tone="negative" />
         <Stat label="Pagos a proveedores" value={price.format(summary.supplierPaymentOutflows)} tone="negative" />
+        {summary.loanPaymentOutflows > 0 && (
+          <Stat label="Pagos de préstamos" value={price.format(summary.loanPaymentOutflows)} tone="negative" />
+        )}
         <Stat wide label="Neto" value={price.format(summary.netCashFlow)} tone={toneOfProfit(summary.netCashFlow)} />
       </Stats>
       <Section title="Tendencia de entradas y salidas" description="Evolución de entradas, salidas y neto en el período">

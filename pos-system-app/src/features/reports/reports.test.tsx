@@ -724,6 +724,22 @@ describe('préstamos en los reportes financieros', () => {
     expect(ledger.getByText(money('-370.000'))).toBeTruthy();
   });
 
+  it('Entradas y salidas sin pagos de préstamos no muestra su tarjeta', async () => {
+    api.salesReports.set('financial/cash-flow', cashFlow);
+    await openReport('cash-flow');
+
+    await card('Pagos a proveedores');
+    expect(screen.queryByLabelText('Pagos de préstamos')).toBeNull();
+  });
+
+  it('Pérdidas y ganancias explica que solo restan los intereses y otros cobros', async () => {
+    api.salesReports.set('financial/profit-loss', { ...profitLoss, summary: { ...profitLoss.summary, loanInterest: 50000 } });
+    await openReport('profit-loss');
+
+    await card('Desglose del estado de resultados');
+    expect(screen.getByText(/Solo restan los intereses y otros cobros/)).toBeTruthy();
+  });
+
   it('Pérdidas y ganancias sin préstamos no muestra la línea', async () => {
     api.salesReports.set('financial/profit-loss', profitLoss);
     await openReport('profit-loss');
@@ -749,6 +765,7 @@ describe('préstamos en los reportes financieros', () => {
     } satisfies CashFlowReport);
     await openReport('cash-flow');
 
+    expect((await card('Pagos de préstamos')).getByText(money('1.000.000'))).toBeTruthy();
     const ledger = await card('Resumen de entradas y salidas');
     expect(ledger.getByText('Préstamos recibidos (ya están en las entradas)')).toBeTruthy();
     expect(ledger.getByText(money('9.800.000'))).toBeTruthy();

@@ -139,7 +139,7 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   Retiro que se anota aparte tampoco cuenta, así el pago no se suma dos veces. Con `storeId` solo
   cuentan los gastos de esa tienda, sin los de todo el negocio ni los pagos a proveedores (una
   compra no tiene tienda), y la pantalla lo avisa con «No incluye los gastos generales del
-  negocio ni los pagos a proveedores»; sin `storeId` cuentan todos. Pérdidas y ganancias no cambia
+  negocio, los pagos a proveedores ni los préstamos»; sin `storeId` cuentan todos. Pérdidas y ganancias no cambia
   al pagar una compra: la mercancía ya cuenta como costo de ventas al vender (ADR 0070).
 - Préstamos (#833, spec #820, ADR 0073): `loanInflows` suma la plata entregada de cada préstamo con entrada, en
   la fecha de la entrada (`disbursedOn`), y entra en `cashInflows` y en `cashByMethod`; un préstamo sin entrada no
@@ -156,7 +156,7 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   $200.000 de intereses): entrada $9.800.000, salida $1.000.000, intereses y otros cobros $400.000
   (`loans-reports.db.test.ts`). Los campos son nuevos y los viejos no cambian: una app anterior sigue mostrando
   los reportes.
-- La web muestra las tarjetas Entradas, Gastos, Pagos a proveedores y Neto, y la tarjeta «Salidas por
+- La web muestra las tarjetas Entradas, Gastos, Pagos a proveedores, Pagos de préstamos (solo si hay) y Neto, y la tarjeta «Salidas por
   medio de pago» (con «Ver gastos»); la app, las mismas cifras. El Excel («Entradas y salidas de
   dinero») trae las columnas Entradas, Gastos, Pagos a proveedores, Salidas y Neto, una fila
   «Total» y una fila por medio de pago («Salidas: Efectivo»). Web, API, app y Excel dan las mismas

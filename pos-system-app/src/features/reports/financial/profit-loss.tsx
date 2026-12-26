@@ -6,7 +6,7 @@ import { price } from '@/features/products/format';
 import { api } from '@/features/session/app-session';
 import { LineChart } from '@/ui/charts';
 import { useColors } from '@/ui/theme';
-import { Bars, Ledger, Link, Section, Stat, Stats, toneOfProfit } from '../blocks';
+import { Bars, Footnote, Ledger, Link, Section, Stat, Stats, toneOfProfit } from '../blocks';
 import { percent } from '../format';
 import type { ReportQuery } from '../report-definition';
 import { periodLabel } from '../report-range';
@@ -41,6 +41,17 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
               dashed: true,
               values: data.map((row) => row.operatingExpenses),
             },
+            ...(summary.loanInterest > 0
+              ? [
+                  {
+                    name: 'Intereses y otros cobros',
+                    color: 'purple' as const,
+                    filled: false,
+                    dashed: true,
+                    values: data.map((row) => row.loanInterest),
+                  },
+                ]
+              : []),
             { name: 'Ganancia neta', color: 'ink', filled: false, values: data.map((row) => row.netProfit) },
           ]}
           formatValue={price.format}
@@ -96,6 +107,9 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
             },
           ]}
         />
+        {summary.loanInterest > 0 && (
+          <Footnote text="Solo restan los intereses y otros cobros de tus préstamos. Recibir un préstamo no sube la ganancia y devolver el capital no la baja." />
+        )}
       </Section>
       <Section
         title="Gastos de operación por categoría"
