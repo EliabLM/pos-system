@@ -1,4 +1,4 @@
-import type { Loan } from '@pos/dto-types';
+import type { Loan, LoansSummary } from '@pos/dto-types';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +9,7 @@ import { Notice } from '@/features/expenses/notice';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
-import { loanMoney, loanSubtitle, openCountText } from './loan-draft';
+import { loanMoney, loanSubtitle, nextInstallmentText, openCountText, overdueText, upcomingText } from './loan-draft';
 import { useLoans } from './use-loans';
 
 export function LoansScreen() {
@@ -50,13 +50,15 @@ function LoanList() {
               <Text style={[styles.total, { color: colors.text }]}>{loanMoney.format(data.summary.outstanding)}</Text>
               <Text style={[styles.small, { color: colors.textMuted }]}>{openCountText(data.summary.open)}</Text>
             </View>
-            {open.length > 0 && <Group title="Lo que debes" loans={open} />}
+            {data.summary.withPlan > 0 && <Due summary={data.summary} />}
+            {open.length > 0 && <Group title="Lo que debes" loans={open} today={data.summary.upcoming.from} />}
             {open.length > 0 && (
               <Text style={[styles.small, { color: colors.textMuted }]}>
-                El número es el capital que debes, sin intereses.
+                {data.summary.withPlan > 0 ? 'Primero los que tienen algo vencido. ' : ''}El número es el capital que
+                debes, sin intereses.
               </Text>
             )}
-            {paid.length > 0 && <Group title="Pagados" loans={paid} />}
+            {paid.length > 0 && <Group title="Pagados" loans={paid} today={data.summary.upcoming.from} />}
           </>
         )}
       </ScrollView>
@@ -90,7 +92,37 @@ function Empty() {
   );
 }
 
-function Group({ title, loans }: { title: string; loans: Loan[] }) {
+function Due({ summary }: { summary: LoansSummary }) {
+  const colors = useColors();
+  const late = summary.overdue.amount > 0;
+  return (
+    <View style={styles.pair}>
+      <View
+        style={[
+          styles.card,
+          styles.half,
+          late
+            ? { backgroundColor: colors.destructiveWash, borderColor: colors.destructive }
+            : { backgroundColor: colors.card, borderColor: colors.border },
+        ]}>
+        <Text style={{ color: late ? colors.down : colors.textMuted }}>Vencido</Text>
+        <Text style={[styles.figure, { color: late ? colors.down : colors.text }]}>
+          {loanMoney.format(summary.overdue.amount)}
+        </Text>
+        <Text style={[styles.small, { color: colors.textMuted }]}>{overdueText(summary.overdue.count)}</Text>
+      </View>
+      <View style={[styles.card, styles.half, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={{ color: colors.textMuted }}>Próximos 7 días</Text>
+        <Text style={[styles.figure, { color: colors.text }]}>{loanMoney.format(summary.upcoming.amount)}</Text>
+        <Text style={[styles.small, { color: colors.textMuted }]}>
+          {upcomingText(summary.upcoming.count, summary.today.count)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Group({ title, loans, today }: { title: string; loans: Loan[]; today: string }) {
   const colors = useColors();
   return (
     <View style={styles.group}>
@@ -99,21 +131,24 @@ function Group({ title, loans }: { title: string; loans: Loan[] }) {
       </Text>
       <View style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border }]}>
         {loans.map((loan, index) => (
-          <LoanRow key={loan.id} loan={loan} first={index === 0} />
+          <LoanRow key={loan.id} loan={loan} first={index === 0} today={today} />
         ))}
       </View>
     </View>
   );
 }
 
-function LoanRow({ loan, first }: { loan: Loan; first: boolean }) {
+function LoanRow({ loan, first, today }: { loan: Loan; first: boolean; today: string }) {
   const colors = useColors();
   const paid = loan.status === 'PAID';
-  const subtitle = loanSubtitle(loan);
+  const plan = loan.plan;
+  const late = !paid && plan !== null && plan.overdue > 0;
+  const subtitle = paid || !plan ? loanSubtitle(loan) : nextInstallmentText(plan.nextDue, today);
+  const overdue = late && plan ? `Vencido ${loanMoney.format(plan.overdue)}` : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${loan.lender}, ${paid ? 'Pagado' : loanMoney.format(loan.outstanding)}, ${subtitle}`}
+      accessibilityLabel={`${loan.lender}, ${paid ? 'Pagado' : loanMoney.format(loan.outstanding)}, ${subtitle}${overdue ? `, ${overdue}` : ''}`}
       onPress={() => router.push({ pathname: '/loans/[id]', params: { id: loan.id } })}
       style={[styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
       <View style={styles.line}>
@@ -124,8 +159,13 @@ function LoanRow({ loan, first }: { loan: Loan; first: boolean }) {
         )}
       </View>
       <View style={styles.line}>
-        <Text style={[styles.small, styles.shrink, { color: colors.textMuted }]}>{subtitle}</Text>
-        {!paid && <Text style={[styles.chip, { backgroundColor: colors.gold, color: colors.goldText }]}>Sin plan</Text>}
+        <Text style={[styles.small, styles.shrink, { color: late ? colors.down : colors.textMuted }]}>{subtitle}</Text>
+        {overdue && (
+          <Text style={[styles.chip, { backgroundColor: colors.destructiveSoft, color: colors.down }]}>{overdue}</Text>
+        )}
+        {!paid && !plan && (
+          <Text style={[styles.chip, { backgroundColor: colors.gold, color: colors.goldText }]}>Sin plan</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -138,6 +178,9 @@ const styles = StyleSheet.create({
   message: { gap: 12, paddingVertical: 8 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 4 },
   total: { fontSize: 32, fontWeight: '700' },
+  figure: { fontSize: 22, fontWeight: '700' },
+  pair: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
   small: { fontSize: 13 },
   group: { gap: 8 },
   heading: { fontSize: 13, fontWeight: '600' },

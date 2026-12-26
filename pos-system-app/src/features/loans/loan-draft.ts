@@ -137,3 +137,15 @@ export const loanSubtitle = (loan: Pick<Loan, 'status' | 'principal' | 'loanDate
   loan.status === 'PAID'
     ? `Prestó ${loanMoney.format(loan.principal)} · ${shortDay(loan.loanDate)}`
     : 'Sin plan · nunca sale vencido';
+
+const cuotas = (count: number) => (count === 1 ? '1 cuota' : `${count} cuotas`);
+
+export const overdueText = (count: number) => (count === 0 ? 'Nada vencido' : cuotas(count));
+
+export const upcomingText = (count: number, todayCount: number) =>
+  count === 0 ? 'Ninguna cuota' : todayCount > 0 ? `${cuotas(count)}, hoy incluida` : cuotas(count);
+
+export const nextInstallmentText = (next: { dueDate: string; pending: number } | null, today: string) =>
+  next
+    ? `Próxima: ${next.dueDate === today ? 'Hoy' : shortDay(next.dueDate)} · ${loanMoney.format(next.pending)}`
+    : 'Sin cuotas por venir';

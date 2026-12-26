@@ -34,6 +34,7 @@ import type {
   LoanDiscount,
   LoanPayment,
   LoanPlanRequest,
+  LoansSummary,
   PaymentReceipt,
   RecordLoanDiscountRequest,
   RecordLoanPaymentRequest,
@@ -242,6 +243,7 @@ export function fakeApi() {
     expenseChanges: [] as { id: string; body: UpdateExpenseRequest }[],
     expenseRefusal: null as { status: number; detail: string } | null,
     loans: [] as Loan[],
+    loansSummary: {} as Partial<LoansSummary>,
     loanRequests: [] as { key: string | null; body: RecordLoanRequest }[],
     loanPlanRequests: [] as { method: string; id: string; body: LoanPlanRequest | null }[],
     loanChanges: [] as { id: string; body: UpdateLoanRequest }[],
@@ -1306,10 +1308,21 @@ export function fakeApi() {
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const open = api.loans.filter((item) => item.status === 'OPEN');
         const paid = api.loans.filter((item) => item.status === 'PAID');
-        return Response.json({
-          summary: { outstanding: open.reduce((sum, item) => sum + item.outstanding, 0), open: open.length, paid: paid.length },
-          data: [...open, ...paid],
-        });
+        const planned = open.filter((item) => item.plan);
+        const owed = (item: Loan) => item.plan?.overdue ?? 0;
+        const today = dayKey(new Date());
+        const summary: LoansSummary = {
+          outstanding: open.reduce((sum, item) => sum + item.outstanding, 0),
+          open: open.length,
+          paid: paid.length,
+          withPlan: planned.length,
+          overdue: { amount: planned.reduce((sum, item) => sum + owed(item), 0), count: 0, lines: [] },
+          today: { amount: 0, count: 0 },
+          upcoming: { from: today, to: today, amount: 0, count: 0, lines: [] },
+          ...api.loansSummary,
+        };
+        const byOverdue = [...open].sort((a, b) => owed(b) - owed(a));
+        return Response.json({ summary, data: [...byOverdue, ...paid] });
       }
       if (pathname === '/api/v1/loans/lenders' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
