@@ -75,8 +75,8 @@ describe('el Excel de Préstamos por HTTP (#837)', { timeout: 60_000 }, () => {
   const [lender, loanDate, principal, capitalPending, owedWithInterest, overdue, nextDate, nextAmount, status] = LOAN_HEADERS as [
     string, string, string, string, string, string, string, string, string,
   ];
-  const [mLender, mDate, mType, mMethod, mAmount, mCapital, mInterest, mNotes] = MOVEMENT_HEADERS as [
-    string, string, string, string, string, string, string, string,
+  const [mLender, mLoanDate, mLoanPrincipal, mDate, mType, mMethod, mAmount, mCapital, mInterest, mNotes] = MOVEMENT_HEADERS as [
+    string, string, string, string, string, string, string, string, string, string,
   ];
 
   beforeAll(async () => {
@@ -199,11 +199,13 @@ describe('el Excel de Préstamos por HTTP (#837)', { timeout: 60_000 }, () => {
     const { rows } = (await open((await download()).body)).read('Movimientos');
 
     expect(rows).toEqual([
-      { [mLender]: 'Banco Andino', [mDate]: utc(day(-1)), [mType]: 'Pago', [mMethod]: 'Efectivo', [mAmount]: 100_000, [mCapital]: 100_000, [mInterest]: 0, [mNotes]: null },
-      { [mLender]: 'Tía Marta', [mDate]: utc(day(-2)), [mType]: 'Rebaja', [mMethod]: null, [mAmount]: 50_000, [mCapital]: 50_000, [mInterest]: 0, [mNotes]: 'Me perdonó una parte' },
-      { [mLender]: 'Don Efraín Rojas', [mDate]: utc(day(-3)), [mType]: 'Pago', [mMethod]: 'Efectivo', [mAmount]: 400_000, [mCapital]: 333_340, [mInterest]: 66_660, [mNotes]: 'Veinte cuotas' },
-      { [mLender]: 'Total', [mDate]: null, [mType]: null, [mMethod]: null, [mAmount]: 550_000, [mCapital]: 483_340, [mInterest]: 66_660, [mNotes]: null },
+      { [mLender]: 'Banco Andino', [mLoanDate]: utc(day(-30)), [mLoanPrincipal]: 100_000, [mDate]: utc(day(-1)), [mType]: 'Pago', [mMethod]: 'Efectivo', [mAmount]: 100_000, [mCapital]: 100_000, [mInterest]: 0, [mNotes]: null },
+      { [mLender]: 'Tía Marta', [mLoanDate]: utc(day(-10)), [mLoanPrincipal]: 500_000, [mDate]: utc(day(-2)), [mType]: 'Rebaja', [mMethod]: null, [mAmount]: 50_000, [mCapital]: 50_000, [mInterest]: 0, [mNotes]: 'Me perdonó una parte' },
+      { [mLender]: 'Don Efraín Rojas', [mLoanDate]: utc(day(-23)), [mLoanPrincipal]: 1_000_000, [mDate]: utc(day(-3)), [mType]: 'Pago', [mMethod]: 'Efectivo', [mAmount]: 400_000, [mCapital]: 333_340, [mInterest]: 66_660, [mNotes]: 'Veinte cuotas' },
+      { [mLender]: 'Total pagado', [mLoanDate]: null, [mLoanPrincipal]: null, [mDate]: null, [mType]: null, [mMethod]: null, [mAmount]: 500_000, [mCapital]: 433_340, [mInterest]: 66_660, [mNotes]: null },
+      { [mLender]: 'Total rebajas', [mLoanDate]: null, [mLoanPrincipal]: null, [mDate]: null, [mType]: null, [mMethod]: null, [mAmount]: 50_000, [mCapital]: 50_000, [mInterest]: 0, [mNotes]: null },
     ]);
+
   });
 
   it('un abono a capital sale como Abono a capital', async () => {
@@ -245,7 +247,8 @@ describe('el Excel de Préstamos por HTTP (#837)', { timeout: 60_000 }, () => {
     ]);
     expect(mine.read('Movimientos').rows.map((row) => [row[mLender], row[mAmount]])).toEqual([
       ['Prestamista de Beta', 1_000_000],
-      ['Total', 1_000_000],
+      ['Total pagado', 1_000_000],
+      ['Total rebajas', 0],
     ]);
     expect(JSON.stringify((await open((await download()).body)).read('Préstamos').rows)).not.toContain('Beta');
   });
@@ -283,7 +286,71 @@ describe('el Excel de Préstamos por HTTP (#837)', { timeout: 60_000 }, () => {
     expect(workbook.read('Préstamos').rows.map((row) => [row[lender], row[principal], row[capitalPending], row[overdue]])).toEqual([
       ['Total', 0, 0, 0],
     ]);
-    expect(workbook.read('Movimientos').rows.map((row) => [row[mLender], row[mAmount]])).toEqual([['Total', 0]]);
+    expect(workbook.read('Movimientos').rows.map((row) => [row[mLender], row[mAmount]])).toEqual([['Total pagado', 0], ['Total rebajas', 0]]);
+  });
+
+  it('dos préstamos del mismo prestamista se distinguen por su fecha y su capital, y coinciden con la hoja Préstamos', async () => {
+    const first = await loan(owner, { lender: 'Banco Gemelo', principal: 2_000_000, loanDate: day(-40) });
+    const second = await loan(owner, { lender: 'Banco Gemelo', principal: 800_000, loanDate: day(-12) });
+    await send('post', `${LOANS}/${first}/payments`, owner, { amount: 150_000, interest: 0, paymentDate: day(-5), paymentMethodId: cash });
+    await send('post', `${LOANS}/${second}/prepayments`, owner, { amount: 90_000, paymentDate: day(-4), paymentMethodId: cash });
+    await send('post', `${LOANS}/${second}/discounts`, owner, { amount: 10_000, discountDate: day(-3), reason: 'Descuento por pronto pago' });
+
+    const workbook = await open((await download()).body);
+    const mine = workbook.read('Movimientos').rows.filter((row) => row[mLender] === 'Banco Gemelo');
+    const loans = workbook.read('Préstamos').rows.filter((row) => row[lender] === 'Banco Gemelo');
+
+    expect(mine.map((row) => [row[mLoanDate], row[mLoanPrincipal], row[mType], row[mAmount]])).toEqual([
+      [utc(day(-12)), 800_000, 'Rebaja', 10_000],
+      [utc(day(-12)), 800_000, 'Abono a capital', 90_000],
+      [utc(day(-40)), 2_000_000, 'Pago', 150_000],
+    ]);
+    expect(loans.map((row) => [row[loanDate], row[principal], row[capitalPending]])).toEqual([
+      [utc(day(-12)), 800_000, 700_000],
+      [utc(day(-40)), 2_000_000, 1_850_000],
+    ]);
+  });
+
+  it('una rebaja borrada queda fuera de Movimientos y de sus totales', async () => {
+    const id = await loan(owner, { lender: 'Prestamista de rebaja borrada', principal: 400_000, loanDate: day(-6) });
+    const made = await send('post', `${LOANS}/${id}/discounts`, owner, { amount: 25_000, discountDate: day(-2), reason: 'Rebaja equivocada' });
+    expect(made.status).toBe(201);
+    const before = (await open((await download()).body)).read('Movimientos').rows.find((row) => row[mLender] === 'Total rebajas')!;
+    expect((await request(app).delete(`${LOANS}/${id}/discounts/${made.body.discount.id}`).set({ cookie: owner })).status).toBe(200);
+
+    const { rows } = (await open((await download()).body)).read('Movimientos');
+
+    expect(JSON.stringify(rows)).not.toContain('Rebaja equivocada');
+    expect(rows.find((row) => row[mLender] === 'Total rebajas')![mAmount]).toBe((before[mAmount] as number) - 25_000);
+    const loans = (await open((await download()).body)).read('Préstamos').rows;
+    expect(loans.find((row) => row[lender] === 'Prestamista de rebaja borrada')![capitalPending]).toBe(400_000);
+  });
+
+  it('un plan de solo intereses: el capital queda intacto y lo que falta incluye el capital al final', async () => {
+    const id = await loan(owner, {
+      lender: 'Prestamista solo intereses',
+      principal: 10_000_000,
+      loanDate: day(-21),
+      plan: { kind: 'INTEREST_ONLY', frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: day(-20), finalDate: day(140) },
+    });
+    expect((await send('post', `${LOANS}/${id}/payments`, owner, { amount: 300_000, interest: 300_000, paymentDate: day(-1), paymentMethodId: cash })).status).toBe(201);
+    const screen = (await request(app).get(LOANS).set({ cookie: owner })).body.data.find((item: { id: string }) => item.id === id);
+
+    const workbook = await open((await download()).body);
+    const row = workbook.read('Préstamos').rows.find((item) => item[lender] === 'Prestamista solo intereses')!;
+    const movement = workbook.read('Movimientos').rows.find((item) => item[mLender] === 'Prestamista solo intereses')!;
+
+    expect(row).toMatchObject({
+      [principal]: 10_000_000,
+      [capitalPending]: 10_000_000,
+      [owedWithInterest]: 11_800_000,
+      [overdue]: 0,
+      [status]: 'Al día',
+    });
+    expect(row[owedWithInterest]).toBe(screen.plan.remaining);
+    expect(row[nextDate]).toEqual(utc(screen.plan.nextDue.dueDate));
+    expect(row[nextAmount]).toBe(300_000);
+    expect(movement).toMatchObject({ [mAmount]: 300_000, [mCapital]: 0, [mInterest]: 300_000 });
   });
 
   it('el contrato describe la ruta', () => {

@@ -498,13 +498,29 @@ const loanState = (loan: LoanView): string => {
 export async function loansList({ tx, actor }: SheetContext, now: Date = new Date()) {
   const { summary, loans, movements } = await getLoanExportData(tx, actor, now);
   const open = (loan: LoanView) => (loan.status === 'OPEN' ? loan.plan : null);
+  const paid = movements.filter((movement) => movement.kind !== 'DISCOUNT');
+  const discounts = movements.filter((movement) => movement.kind === 'DISCOUNT');
+  const total = (label: string, rows: typeof movements) => ({
+    prestamista: label,
+    fecha_prestamo: null,
+    capital_prestamo: null,
+    fecha: null,
+    tipo: null,
+    medio_pago: null,
+    monto: sumOf(rows.map((movement) => movement.amount)),
+    capital: sumOf(rows.map((movement) => movement.capital)),
+    intereses: sumOf(rows.map((movement) => movement.interest)),
+    notas: null,
+  });
   const movementSheet = sheet('loans.list', 'loanMovements', {
     sheetName: 'Movimientos',
     fileSlug: 'prestamos',
-    formats: { fecha: 'date', monto: 'cop', capital: 'cop', intereses: 'cop' },
+    formats: { fecha_prestamo: 'date', capital_prestamo: 'cop', fecha: 'date', monto: 'cop', capital: 'cop', intereses: 'cop' },
     rows: [
       ...movements.map((movement) => ({
         prestamista: movement.lender,
+        fecha_prestamo: calendarDay(movement.loanDate),
+        capital_prestamo: movement.principal,
         fecha: calendarDay(movement.date),
         tipo: LOAN_MOVEMENT_LABELS[movement.kind],
         medio_pago: movement.paymentMethod,
@@ -513,16 +529,8 @@ export async function loansList({ tx, actor }: SheetContext, now: Date = new Dat
         intereses: movement.interest,
         notas: movement.notes,
       })),
-      {
-        prestamista: 'Total',
-        fecha: null,
-        tipo: null,
-        medio_pago: null,
-        monto: sumOf(movements.map((movement) => movement.amount)),
-        capital: sumOf(movements.map((movement) => movement.capital)),
-        intereses: sumOf(movements.map((movement) => movement.interest)),
-        notas: null,
-      },
+      total('Total pagado', paid),
+      total('Total rebajas', discounts),
     ],
   });
   return {

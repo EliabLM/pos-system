@@ -153,6 +153,8 @@ export const REPORT_COLUMNS = {
   },
   loanMovements: {
     prestamista: 'Prestamista',
+    fecha_prestamo: 'Fecha del préstamo',
+    capital_prestamo: 'Capital del préstamo',
     fecha: 'Fecha',
     tipo: 'Tipo',
     medio_pago: 'Medio de pago',

@@ -255,7 +255,7 @@ La parte de un pago de préstamo que no baja el capital: intereses, seguros, mor
 _Evitar_: gasto, costo financiero
 
 **Excel de préstamos**:
-Archivo que el propietario descarga con dos hojas: «Préstamos» (capital, capital pendiente, lo que falta con intereses, vencido, próxima cuota y estado, con una fila Total) y «Movimientos» (pagos, abonos a capital y rebajas, con capital e intereses). Trae las mismas cifras de la pantalla y queda en la Bitácora.
+Archivo que el propietario descarga con dos hojas: «Préstamos» (capital, capital pendiente, lo que falta con intereses, vencido, próxima cuota y estado, con una fila Total) y «Movimientos» (pagos, abonos a capital y rebajas, con el préstamo al que van, capital e intereses; las rebajas no suman al total pagado). Trae las mismas cifras de la pantalla y queda en la Bitácora.
 
 **Pago de préstamo**:
 Plata que el propietario entrega al prestamista por una o varias cuotas, o por una parte. Cubre primero la cuota más vieja y dice cuánto fue de capital y cuánto de intereses y otros cobros.

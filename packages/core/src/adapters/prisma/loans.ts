@@ -803,6 +803,8 @@ export type LoanMovementKind = LoanPaymentKind | 'DISCOUNT';
 export interface LoanMovementRow {
   loanId: string;
   lender: string;
+  loanDate: string;
+  principal: number;
   kind: LoanMovementKind;
   date: string;
   paymentMethod: string | null;
@@ -824,8 +826,8 @@ export async function getLoanExportData(
   now: Date = new Date(),
 ): Promise<LoanExportData> {
   const { summary, data } = await listLoans(db, actor, now);
-  const lenders = new Map(data.map((loan) => [loan.id, loan.lender]));
-  const where = { organizationId: actor.organizationId, isDeleted: false, loanId: { in: [...lenders.keys()] } };
+  const byId = new Map(data.map((loan) => [loan.id, loan]));
+  const where = { organizationId: actor.organizationId, isDeleted: false, loanId: { in: [...byId.keys()] } };
   const [payments, discounts] = await Promise.all([
     db.loanPayment.findMany({ where, select: loanPaymentSelect }),
     db.loanDiscount.findMany({ where, select: { ...loanDiscountSelect, loanId: true } }),
@@ -835,7 +837,9 @@ export async function getLoanExportData(
       createdAt: payment.createdAt,
       movement: {
         loanId: payment.loanId,
-        lender: lenders.get(payment.loanId)!,
+        lender: byId.get(payment.loanId)!.lender,
+        loanDate: byId.get(payment.loanId)!.loanDate,
+        principal: byId.get(payment.loanId)!.principal,
         kind: payment.kind,
         date: dayOf(payment.paymentDate),
         paymentMethod: payment.paymentMethod.name,
@@ -849,7 +853,9 @@ export async function getLoanExportData(
       createdAt: discount.createdAt,
       movement: {
         loanId: discount.loanId,
-        lender: lenders.get(discount.loanId)!,
+        lender: byId.get(discount.loanId)!.lender,
+        loanDate: byId.get(discount.loanId)!.loanDate,
+        principal: byId.get(discount.loanId)!.principal,
         kind: 'DISCOUNT',
         date: dayOf(discount.discountDate),
         paymentMethod: null,
