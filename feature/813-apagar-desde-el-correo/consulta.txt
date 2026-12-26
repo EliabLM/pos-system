@@ -1,0 +1,7 @@
+Consulta: SELECT m.due_notice_enabled, a.metadata->>'event' AS evento, a.old_values, a.new_values, a.action FROM memberships m JOIN users x ON x.id=m.user_id LEFT JOIN audit_logs a ON a.actor_user_id=m.user_id AND a.metadata->>'event'='notice_preference.updated' WHERE x.email='propietario@pos.test'
+
+ due_notice_enabled |          evento           |         old_values         |         new_values          | action 
+--------------------+---------------------------+----------------------------+-----------------------------+--------
+ f                  | notice_preference.updated | {"dueNoticeEnabled": true} | {"dueNoticeEnabled": false} | UPDATE
+(1 row)
+
