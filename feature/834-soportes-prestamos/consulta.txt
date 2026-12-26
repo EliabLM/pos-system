@@ -1,0 +1,14 @@
+SELECT l.target_type, count(*) AS soportes FROM payment_receipt_links l JOIN organizations o ON o.id=l.organization_id WHERE o.name='Pos Demo Org' GROUP BY 1 ORDER BY 1
+ target_type  | soportes 
+--------------+----------
+ LOAN         |        2
+ LOAN_PAYMENT |        2
+(2 rows)
+
+SELECT metadata->>'event' AS evento, count(*) FROM audit_logs WHERE metadata->>'event' LIKE '%receipt%' GROUP BY 1 ORDER BY 1
+           evento           | count 
+----------------------------+-------
+ loan.receipt_added         |     2
+ loan_payment.receipt_added |     2
+(2 rows)
+
