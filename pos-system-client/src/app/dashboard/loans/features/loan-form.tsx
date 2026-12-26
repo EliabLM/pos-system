@@ -406,20 +406,16 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
 
                 {draft.lessDelivered ? (
                   <div className="space-y-3">
-                    <div className="flex items-end gap-2">
-                      <div className="flex-1">
-                        <MoneyField
-                          id="loan-disbursed-amount"
-                          label="Plata que te entregaron"
-                          value={draft.disbursedAmount}
-                          onChange={(value) => set("disbursedAmount", value)}
-                          error={shown("disbursedAmount")}
-                          hint="Si te descontaron algo al desembolsar."
-                        />
-                      </div>
-                    </div>
+                    <MoneyField
+                      id="loan-disbursed-amount"
+                      label="Plata que te entregaron"
+                      value={draft.disbursedAmount}
+                      onChange={(value) => set("disbursedAmount", value)}
+                      error={shown("disbursedAmount")}
+                      hint="Si te descontaron algo al desembolsar."
+                    />
                     {validPrincipal && validDelivered && (
-                      <Alert data-testid="loan-deducted">
+                      <Alert data-testid="loan-deducted" className="bg-muted/50">
                         <IconInfoCircle className="size-4" aria-hidden="true" />
                         <AlertDescription>{deductedText(draft.principal, draft.disbursedAmount, draft.loanDate)}</AlertDescription>
                       </Alert>
@@ -449,7 +445,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
                 )}
               </>
             ) : (
-              <Alert>
+              <Alert className="bg-muted/50">
                 <IconInfoCircle className="size-4" aria-hidden="true" />
                 <AlertDescription>
                   No se crea una entrada de dinero. Escribe arriba el capital que debes hoy.
