@@ -254,6 +254,9 @@ _Evitar_: saldo por pagar (es de una compra), deuda
 La parte de un pago de préstamo que no baja el capital: intereses, seguros, mora o lo descontado al desembolsar. Es lo único de un préstamo que resta en Pérdidas y ganancias.
 _Evitar_: gasto, costo financiero
 
+**Excel de préstamos**:
+Archivo que el propietario descarga con dos hojas: «Préstamos» (capital, capital pendiente, lo que falta con intereses, vencido, próxima cuota y estado, con una fila Total) y «Movimientos» (pagos, abonos a capital y rebajas, con capital e intereses). Trae las mismas cifras de la pantalla y queda en la Bitácora.
+
 **Pago de préstamo**:
 Plata que el propietario entrega al prestamista por una o varias cuotas, o por una parte. Cubre primero la cuota más vieja y dice cuánto fue de capital y cuánto de intereses y otros cobros.
 _Evitar_: abono (a secas, que es de un cliente), pago a proveedor
