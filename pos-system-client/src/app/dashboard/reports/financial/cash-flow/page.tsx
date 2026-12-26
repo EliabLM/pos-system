@@ -37,7 +37,7 @@ import { useExport } from '@/hooks/useExport';
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatCashFlowMoney } from './cash-flow-money';
 
-const STORE_NOTE = 'No incluye los gastos generales del negocio ni los pagos a proveedores';
+const STORE_NOTE = 'No incluye los gastos generales del negocio, los pagos a proveedores ni los préstamos';
 const NOT_COUNTED =
   'Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan como salidas.';
 
@@ -91,7 +91,7 @@ export default function CashFlowReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Entradas y salidas de dinero"
-        description="Lo que cobraste, los gastos y los pagos a proveedores, por medio de pago, con el neto"
+        description="Lo que cobraste, los préstamos que recibiste, los gastos, los pagos a proveedores y los pagos de préstamos, por medio de pago, con el neto"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
         exportDisabled={!reportData || isPlaceholderData}
@@ -357,7 +357,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                 <CardTitle>Salidas por medio de pago</CardTitle>
               </div>
               <CardDescription>
-                {storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos y pagos a proveedores de todo el negocio'}
+                {storeId ? `Gastos de esta tienda. ${STORE_NOTE}` : 'Gastos, pagos a proveedores y pagos de préstamos de todo el negocio'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -382,7 +382,7 @@ export default function CashFlowReportPage(): React.ReactElement {
                   ))}
                 </ul>
               ) : (
-                <p className="text-center text-sm text-muted-foreground">No registraste gastos ni pagos a proveedores en este período.</p>
+                <p className="text-center text-sm text-muted-foreground">No registraste gastos, pagos a proveedores ni pagos de préstamos en este período.</p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <Link href={expensesHref} className="font-medium text-primary underline-offset-4 hover:underline">
@@ -416,6 +416,21 @@ export default function CashFlowReportPage(): React.ReactElement {
                   </span>
                 </div>
 
+                {reportData.summary.loanInflows > 0 && (
+                  <div className="flex items-center justify-between py-2 border-b pl-6">
+                    <div className="flex items-center gap-2">
+                      <IconArrowUp className="size-4 text-green-600" />
+                      <span className="font-medium text-green-900 dark:text-green-100">
+                        Préstamos recibidos
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">Ya están en las entradas</span>
+                      </span>
+                    </div>
+                    <span className="text-lg font-bold text-green-600" data-testid="cash-flow-loan-inflows">
+                      {formatCurrency(reportData.summary.loanInflows)}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between py-2 border-b">
                   <div className="flex items-center gap-2">
                     <IconArrowDown className="size-4 text-red-600" />
@@ -435,6 +450,18 @@ export default function CashFlowReportPage(): React.ReactElement {
                     {formatCurrency(reportData.summary.supplierPaymentOutflows)}
                   </span>
                 </div>
+
+                {reportData.summary.loanPaymentOutflows > 0 && (
+                  <div className="flex items-center justify-between py-2 border-b">
+                    <div className="flex items-center gap-2">
+                      <IconArrowDown className="size-4 text-red-600" />
+                      <span className="font-medium text-red-900 dark:text-red-100">Pagos de préstamos</span>
+                    </div>
+                    <span className="text-lg font-bold text-red-600" data-testid="cash-flow-loan-payments">
+                      {formatCurrency(reportData.summary.loanPaymentOutflows)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between py-2 border-b">
                   <div className="flex items-center gap-2">

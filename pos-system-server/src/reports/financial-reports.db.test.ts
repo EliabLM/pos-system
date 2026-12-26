@@ -254,8 +254,10 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       expect(res.body).toEqual({
         summary: {
           cashInflows: 9_000,
+          loanInflows: 0,
           expenseOutflows: 2_300,
           supplierPaymentOutflows: 2_000,
+          loanPaymentOutflows: 0,
           cashOutflows: 4_300,
           netCashFlow: 4_700,
           cashByMethod: [
@@ -268,9 +270,9 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           ],
         },
         data: [
-          { period: '2026-10-26', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 1_000 },
-          { period: '2026-11-02', inflows: 7_500, outflows: 2_700, expenseOutflows: 1_500, supplierPaymentOutflows: 1_200, net: 4_800 },
-          { period: '2026-11-09', inflows: 500, outflows: 1_600, expenseOutflows: 800, supplierPaymentOutflows: 800, net: -1_100 },
+          { period: '2026-10-26', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, net: 1_000 },
+          { period: '2026-11-02', inflows: 7_500, outflows: 2_700, expenseOutflows: 1_500, supplierPaymentOutflows: 1_200, loanInflows: 0, loanPaymentOutflows: 0, net: 4_800 },
+          { period: '2026-11-09', inflows: 500, outflows: 1_600, expenseOutflows: 800, supplierPaymentOutflows: 800, loanInflows: 0, loanPaymentOutflows: 0, net: -1_100 },
         ],
       });
     });
@@ -279,9 +281,9 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('cash-flow', { from: '2026-11-01', to: '2026-11-08' });
 
       expect(res.body.data).toEqual([
-        { period: '2026-11-01', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 1_000 },
-        { period: '2026-11-02', inflows: 7_500, outflows: 1_500, expenseOutflows: 1_500, supplierPaymentOutflows: 0, net: 6_000 },
-        { period: '2026-11-03', inflows: 0, outflows: 1_200, expenseOutflows: 0, supplierPaymentOutflows: 1_200, net: -1_200 },
+        { period: '2026-11-01', inflows: 1_000, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, net: 1_000 },
+        { period: '2026-11-02', inflows: 7_500, outflows: 1_500, expenseOutflows: 1_500, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, net: 6_000 },
+        { period: '2026-11-03', inflows: 0, outflows: 1_200, expenseOutflows: 0, supplierPaymentOutflows: 1_200, loanInflows: 0, loanPaymentOutflows: 0, net: -1_200 },
       ]);
     });
 
@@ -297,9 +299,9 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       const res = await get('cash-flow', { from: '2026-11-09', to: '2026-11-15' });
 
       expect(res.body.data).toEqual([
-        { period: '2026-11-10', inflows: 0, outflows: 1_100, expenseOutflows: 300, supplierPaymentOutflows: 800, net: -1_100 },
-        { period: '2026-11-12', inflows: 500, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, net: 500 },
-        { period: '2026-11-14', inflows: 0, outflows: 500, expenseOutflows: 500, supplierPaymentOutflows: 0, net: -500 },
+        { period: '2026-11-10', inflows: 0, outflows: 1_100, expenseOutflows: 300, supplierPaymentOutflows: 800, loanInflows: 0, loanPaymentOutflows: 0, net: -1_100 },
+        { period: '2026-11-12', inflows: 500, outflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, net: 500 },
+        { period: '2026-11-14', inflows: 0, outflows: 500, expenseOutflows: 500, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, net: -500 },
       ]);
     });
 
@@ -309,8 +311,10 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
       expect(res.body).toEqual({
         summary: {
           cashInflows: 0,
+          loanInflows: 0,
           expenseOutflows: 0,
           supplierPaymentOutflows: 0,
+          loanPaymentOutflows: 0,
           cashOutflows: 0,
           netCashFlow: 0,
           cashByMethod: [],
@@ -325,8 +329,10 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
 
       expect(res.body.summary).toEqual({
         cashInflows: 5_000,
+        loanInflows: 0,
         expenseOutflows: 300,
         supplierPaymentOutflows: 0,
+        loanPaymentOutflows: 0,
         cashOutflows: 300,
         netCashFlow: 4_700,
         cashByMethod: [{ method: 'Tarjeta', amount: 5_000 }],
@@ -362,13 +368,14 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
             { categoryId: ids.rent, categoryName: 'Arriendo del local', amount: 2_000 },
             { categoryId: ids.utilities, categoryName: 'Luz y agua', amount: 300 },
           ],
+          loanInterest: 0,
           netProfit: 2_500,
           netMargin: 23.81,
         },
         data: [
-          { period: '2026-10-26', revenue: 1_000, cogs: 400, grossProfit: 600, operatingExpenses: 0, netProfit: 600 },
-          { period: '2026-11-02', revenue: 7_500, cogs: 4_900, grossProfit: 2_600, operatingExpenses: 1_500, netProfit: 1_100 },
-          { period: '2026-11-09', revenue: 2_000, cogs: 400, grossProfit: 1_600, operatingExpenses: 800, netProfit: 800 },
+          { period: '2026-10-26', revenue: 1_000, cogs: 400, grossProfit: 600, operatingExpenses: 0, loanInterest: 0, netProfit: 600 },
+          { period: '2026-11-02', revenue: 7_500, cogs: 4_900, grossProfit: 2_600, operatingExpenses: 1_500, loanInterest: 0, netProfit: 1_100 },
+          { period: '2026-11-09', revenue: 2_000, cogs: 400, grossProfit: 1_600, operatingExpenses: 800, loanInterest: 0, netProfit: 800 },
         ],
       });
     });
@@ -419,6 +426,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           grossMargin: 0,
           operatingExpenses: 0,
           expensesByCategory: [],
+          loanInterest: 0,
           netProfit: 0,
           netMargin: 0,
         },
@@ -437,10 +445,11 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
           grossMargin: 0,
           operatingExpenses: 7_000,
           expensesByCategory: [{ categoryId: ids.rent, categoryName: 'Arriendo del local', amount: 7_000 }],
+          loanInterest: 0,
           netProfit: -7_000,
           netMargin: 0,
         },
-        data: [{ period: '2026-11-16', revenue: 0, cogs: 0, grossProfit: 0, operatingExpenses: 7_000, netProfit: -7_000 }],
+        data: [{ period: '2026-11-16', revenue: 0, cogs: 0, grossProfit: 0, operatingExpenses: 7_000, loanInterest: 0, netProfit: -7_000 }],
       });
     });
 
@@ -465,6 +474,7 @@ describe('reportes financieros por HTTP (#360)', { timeout: 30_000 }, () => {
         grossMargin: 20,
         operatingExpenses: 300,
         expensesByCategory: [{ categoryId: ids.utilities, categoryName: 'Luz y agua', amount: 300 }],
+        loanInterest: 0,
         netProfit: 700,
         netMargin: 14,
       });

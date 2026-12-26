@@ -14,7 +14,7 @@ const rows = [];
 const report = { data: [] };
 const cashFlow = {
   data: [],
-  summary: { cashInflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
+  summary: { cashInflows: 0, expenseOutflows: 0, supplierPaymentOutflows: 0, loanInflows: 0, loanPaymentOutflows: 0, cashOutflows: 0, netCashFlow: 0, cashByMethod: [], outflowsByMethod: [] },
 };
 const profitLoss = {
   data: [],
@@ -25,6 +25,7 @@ const profitLoss = {
     grossMargin: 0,
     operatingExpenses: 0,
     expensesByCategory: [],
+    loanInterest: 0,
     netProfit: 0,
     netMargin: 0,
   },

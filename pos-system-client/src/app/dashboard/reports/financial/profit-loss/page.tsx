@@ -33,7 +33,7 @@ import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatProfitLossMoney } from './profit-loss-money';
 import { ProfitLossTrendChart } from './profit-loss-trend';
 
-const STORE_NOTE = 'No incluye los gastos generales del negocio';
+const STORE_NOTE = 'No incluye los gastos generales del negocio ni los préstamos';
 
 export default function ProfitLossReportPage(): React.ReactElement {
   const [dateRange, setDateRange] = useState({
@@ -273,6 +273,23 @@ export default function ProfitLossReportPage(): React.ReactElement {
                   )}
                   {storeId && <p className="mt-2 pl-10 text-xs text-muted-foreground">{STORE_NOTE}</p>}
                 </div>
+
+                {reportData.summary.loanInterest > 0 && (
+                  <div className="border-b py-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2 pl-4">
+                        <IconArrowDown className="size-4 shrink-0 text-red-600" />
+                        <span className="text-muted-foreground">(-) Intereses y otros cobros</span>
+                      </div>
+                      <span className="shrink-0 text-red-600 font-medium" data-testid="profit-loss-loan-interest">
+                        {formatCurrency(reportData.summary.loanInterest)}
+                      </span>
+                    </div>
+                    <p className="mt-2 pl-10 text-xs text-muted-foreground">
+                      Solo restan los intereses y otros cobros de tus préstamos. Recibir un préstamo no sube la ganancia y devolver el capital no la baja.
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between py-3 bg-blue-50 dark:bg-blue-950 px-3 rounded-md">
                   <span className="font-semibold text-blue-900 dark:text-blue-100">

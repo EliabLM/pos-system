@@ -77,6 +77,16 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
               value: price.format(category.amount),
               indent: true,
             })),
+            ...(summary.loanInterest > 0
+              ? [
+                  {
+                    key: 'loan-interest',
+                    label: '(-) Intereses y otros cobros',
+                    value: outgoing(summary.loanInterest),
+                    tone: 'negative' as const,
+                  },
+                ]
+              : []),
             {
               key: 'net',
               label: 'Ganancia neta',
