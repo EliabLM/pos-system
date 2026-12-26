@@ -1,4 +1,6 @@
+import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
 import type {
   Loan,
@@ -16,6 +18,7 @@ import type {
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
+import { fetchReportExcel, saveFile } from '@/lib/api/report-download';
 import { useStore } from '@/store';
 
 export type LoanView = Loan;
@@ -34,6 +37,25 @@ export const useLoans = () => {
     enabled: !!organizationId,
     staleTime: 0,
   });
+};
+
+export const useLoansExcel = () => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const download = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      const file = await fetchReportExcel({ report: 'loans.list' });
+      saveFile(file);
+      toast.success(`Se descargó ${file.fileName}: tus préstamos y sus pagos, abonos y rebajas.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo preparar el Excel. Inténtalo de nuevo.');
+    } finally {
+      setIsDownloading(false);
+    }
+  }, []);
+
+  return { download, isDownloading };
 };
 
 export const useLoansSummary = (enabled = true) => {

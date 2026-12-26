@@ -1,11 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { IconBuildingBank, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { IconBuildingBank, IconChevronRight, IconFileTypeXls, IconLoader2, IconPlus } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useLoans, type LoanView } from "@/hooks/useLoans"
+import { useLoans, useLoansExcel, type LoanView } from "@/hooks/useLoans"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, loanSubtitle, nextInstallmentText, openCountText } from "./loan-format"
 import { overdueHint, upcomingHint } from "./loan-due-text"
@@ -99,6 +99,7 @@ function LoanRows({ loans, today }: { loans: LoanView[]; today: string }) {
 
 export default function LoansScreen() {
   const loans = useLoans()
+  const excel = useLoansExcel()
   const data = loans.data
   const open = data?.data.filter((loan) => loan.status === "OPEN") ?? []
   const paid = data?.data.filter((loan) => loan.status === "PAID") ?? []
@@ -114,12 +115,28 @@ export default function LoansScreen() {
           </p>
         </div>
         {hasLoans && (
-          <Button asChild className="self-start">
-            <Link href="/dashboard/loans/new">
-              <IconPlus className="h-4 w-4" />
-              Registrar préstamo
-            </Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2 self-start">
+            <Button
+              variant="outline"
+              data-testid="loans-excel"
+              disabled={excel.isDownloading}
+              aria-busy={excel.isDownloading}
+              onClick={() => void excel.download()}
+            >
+              {excel.isDownloading ? (
+                <IconLoader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconFileTypeXls className="h-4 w-4" aria-hidden="true" />
+              )}
+              {excel.isDownloading ? "Preparando Excel…" : "Descargar Excel"}
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/loans/new">
+                <IconPlus className="h-4 w-4" />
+                Registrar préstamo
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
 

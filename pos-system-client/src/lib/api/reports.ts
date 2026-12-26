@@ -65,6 +65,7 @@ export const REPORT_EXPORT_PATHS = {
   'customers.segments': '/api/v1/reports/customers/segments/export',
   'customers.retention': '/api/v1/reports/customers/retention/export',
   'payables.debts': '/api/v1/accounts-payable/export',
+  'loans.list': '/api/v1/loans/export',
 } as const satisfies Record<ExcelReport, string>;
 
 export type ReportExportPath = (typeof REPORT_EXPORT_PATHS)[ExcelReport];
