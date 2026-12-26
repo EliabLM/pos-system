@@ -117,6 +117,8 @@ describe('pagos de un préstamo por HTTP', () => {
       expect(res.status).toBe(201);
       expect(res.body.payment).toEqual({
         id: expect.any(String),
+        kind: 'PAYMENT',
+        deleteNeedsPlan: false,
         paymentDate: yesterday,
         amount: 20_000,
         interest: 3_333,

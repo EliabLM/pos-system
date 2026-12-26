@@ -6,8 +6,19 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { audit, auditChanges } from './audit.js';
 import { receiptsOfPayments } from './payment-receipts.js';
 import {
+  planAfter,
+  PREPAYMENT_WORDING,
+  reloadLoan as reloadLoanAt,
+  replacePlan,
+  snapshotOf,
+  undoPlanEvent,
+  type PlanAfterUndo,
+} from './loan-adjustments.js';
+import {
   lockLoan,
   loanPaymentSelect,
+  planOfRow,
+  type LoanPlanInput,
   loanSelect,
   pastDay,
   toLoanPaymentView,
@@ -26,6 +37,9 @@ export const PAYMENT_NOT_FOUND_MESSAGE = 'El pago no existe';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const NEGATIVE_INTEREST_MESSAGE = 'Los intereses no pueden ser negativos';
 export const INTEREST_DECIMALS_MESSAGE = 'Los intereses admiten como mucho dos decimales';
+export const FUTURE_PREPAYMENT_MESSAGE = 'La fecha del abono no puede ser futura';
+export const INVALID_PREPAYMENT_DATE_MESSAGE = 'La fecha del abono no es válida';
+export const PREPAYMENT_AMOUNT_MESSAGE = 'El monto de un abono no se corrige: bórralo y anótalo otra vez';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,6 +64,14 @@ export interface NewLoanPayment {
   payOff?: boolean | undefined;
 }
 
+export interface NewLoanPrepayment {
+  amount: number;
+  paymentDate?: string | undefined;
+  paymentMethodId: string;
+  notes?: string | null | undefined;
+  plan?: LoanPlanInput | null | undefined;
+}
+
 export interface LoanPaymentChanges {
   amount?: number | undefined;
   interest?: number | undefined;
@@ -67,7 +89,7 @@ const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const paymentDay = (value: string | undefined, now: Date) => pastDay(value, now, INVALID_DATE_MESSAGE, FUTURE_DATE_MESSAGE);
 const centsOf = (value: { toString(): string }) => Math.round(Number(value.toString()) * 100);
 
-async function assertPayableMethod(tx: Prisma.TransactionClient, organizationId: string, id: string): Promise<void> {
+export async function assertPayableMethod(tx: Prisma.TransactionClient, organizationId: string, id: string): Promise<void> {
   const method = await tx.paymentMethod.findFirst({
     where: { id, organizationId, isDeleted: false, isActive: true },
     select: { type: true },
@@ -138,6 +160,7 @@ export async function recordLoanPayment(
       interest: values.interest,
       paymentMethodId: values.paymentMethodId,
       notes: values.notes,
+      planVersion: loan.planVersion,
       createdById: actor.userId,
     },
     select: loanPaymentSelect,
@@ -148,6 +171,53 @@ export async function recordLoanPayment(
     newValues: { loanId: loan.id, lender: loan.lender, ...values, ...(input.payOff ? { payOff: true } : {}) },
   });
   return { payment: toLoanPaymentView(row), loan: await reloadLoan(tx, actor, loan.id) };
+}
+
+export async function recordLoanPrepayment(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  loanId: string,
+  input: NewLoanPrepayment,
+  now: Date = new Date(),
+): Promise<LoanPaymentResult> {
+  assertOwner(actor);
+  const { organizationId } = actor;
+  const paymentDate = pastDay(input.paymentDate, now, INVALID_PREPAYMENT_DATE_MESSAGE, FUTURE_PREPAYMENT_MESSAGE);
+  const amountCents = amountInCents(input.amount);
+  await assertPayableMethod(tx, organizationId, input.paymentMethodId);
+
+  const loan = await lockLoan(tx, actor, loanId);
+  const outstanding = outstandingCentsOf(loan);
+  if (amountCents > outstanding) throw new RuleError('INVALID', `El abono supera el capital que debes: ${pesos(outstanding)}`);
+  const plan = planAfter(loan, outstanding - amountCents, input.plan, PREPAYMENT_WORDING);
+
+  const values = {
+    loanId: loan.id,
+    lender: loan.lender,
+    paymentDate,
+    amount: amountCents / 100,
+    paymentMethodId: input.paymentMethodId,
+    notes: input.notes?.trim() || null,
+  };
+  const row = await tx.loanPayment.create({
+    data: {
+      organizationId,
+      loanId: loan.id,
+      kind: 'PREPAYMENT',
+      planVersion: loan.planVersion,
+      replacedPlan: snapshotOf(planOfRow(loan)),
+      paymentDate: dateOf(paymentDate),
+      amount: values.amount,
+      interest: 0,
+      paymentMethodId: values.paymentMethodId,
+      notes: values.notes,
+      createdById: actor.userId,
+    },
+    select: loanPaymentSelect,
+  });
+  await audit(tx, actor, 'loan_prepayment.created', { targetType: 'loan_payment', targetId: row.id, newValues: values });
+  await replacePlan(tx, actor, loan, plan);
+  return { payment: toLoanPaymentView(row), loan: await reloadLoanAt(tx, actor, loan.id, now) };
 }
 
 async function lockPayment(tx: Prisma.TransactionClient, actor: Actor, loanId: string, paymentId: string) {
@@ -185,6 +255,9 @@ export async function updateLoanPayment(
   const currentInterest = centsOf(payment.interest);
   const amountCents = changes.amount === undefined ? currentAmount : amountInCents(changes.amount);
   const interestCents = changedInterest ?? currentInterest;
+  if (payment.kind === 'PREPAYMENT' && (amountCents !== currentAmount || interestCents !== currentInterest)) {
+    throw new RuleError('INVALID', PREPAYMENT_AMOUNT_MESSAGE);
+  }
   const currentCapital = currentAmount - currentInterest;
   let capitalCents = currentCapital;
   if (amountCents !== currentAmount || interestCents !== currentInterest) {
@@ -208,6 +281,7 @@ export async function updateLoanPayment(
     { paymentDate, amount: amountCents / 100, interest: interestCents / 100, paymentMethodId, notes },
   );
   if (!diff) return { payment: current, loan: toLoanView(loan) };
+  const event = payment.kind === 'PREPAYMENT' ? 'loan_prepayment.updated' : 'loan_payment.updated';
 
   const row = await tx.loanPayment.update({
     where: { id: payment.id },
@@ -220,7 +294,7 @@ export async function updateLoanPayment(
     },
     select: loanPaymentSelect,
   });
-  await audit(tx, actor, 'loan_payment.updated', { targetType: 'loan_payment', targetId: payment.id, ...diff });
+  await audit(tx, actor, event, { targetType: 'loan_payment', targetId: payment.id, ...diff });
   return { payment: toLoanPaymentView(row, onPayment), loan: await reloadLoan(tx, actor, loan.id) };
 }
 
@@ -229,12 +303,17 @@ export async function deleteLoanPayment(
   actor: Actor,
   loanId: string,
   paymentId: string,
+  input: PlanAfterUndo = {},
 ): Promise<LoanView> {
   assertOwner(actor);
   const { loan, payment } = await lockPayment(tx, actor, loanId, paymentId);
+  if (payment.kind === 'PREPAYMENT') {
+    const { replacedPlan } = await tx.loanPayment.findUniqueOrThrow({ where: { id: payment.id }, select: { replacedPlan: true } });
+    await undoPlanEvent(tx, actor, loan, { planVersion: payment.planVersion, replacedPlan, capitalCents: centsOf(payment.amount) }, input);
+  }
   await tx.loanPayment.update({ where: { id: payment.id }, data: { isDeleted: true, deletedAt: new Date() } });
   const view = toLoanPaymentView(payment);
-  await audit(tx, actor, 'loan_payment.deleted', {
+  await audit(tx, actor, payment.kind === 'PREPAYMENT' ? 'loan_prepayment.deleted' : 'loan_payment.deleted', {
     targetType: 'loan_payment',
     targetId: payment.id,
     oldValues: {

@@ -9,6 +9,7 @@ import {
   loanSelect,
   planAuditValues,
   planData,
+  planCapitalCents,
   planOfRow,
   toLoanView,
   type LoanPlanInput,
@@ -34,7 +35,7 @@ export async function setLoanPlan(
 ): Promise<LoanView> {
   assertOwner(actor);
   const loan = await lockLoan(tx, actor, loanId);
-  const plan = checkedPlan(input, loan.principal.toNumber(), loan.loanDate.toISOString().slice(0, 10));
+  const plan = checkedPlan(input, planCapitalCents(loan) / 100, loan.loanDate.toISOString().slice(0, 10));
   const previous = planOfRow(loan);
   if (previous && samePlan(previous, plan)) return toLoanView(loan, now);
 

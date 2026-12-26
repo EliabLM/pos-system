@@ -100,7 +100,8 @@ export const ModelName = {
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink',
   Loan: 'Loan',
-  LoanPayment: 'LoanPayment'
+  LoanPayment: 'LoanPayment',
+  LoanDiscount: 'LoanDiscount'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1011,6 +1012,7 @@ export const LoanScalarFieldEnum = {
   planFirstDate: 'planFirstDate',
   planFinalDate: 'planFinalDate',
   planMonthlyRate: 'planMonthlyRate',
+  planVersion: 'planVersion',
   createdById: 'createdById',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
@@ -1028,6 +1030,9 @@ export const LoanPaymentScalarFieldEnum = {
   paymentDate: 'paymentDate',
   amount: 'amount',
   interest: 'interest',
+  kind: 'kind',
+  planVersion: 'planVersion',
+  replacedPlan: 'replacedPlan',
   paymentMethodId: 'paymentMethodId',
   notes: 'notes',
   createdById: 'createdById',
@@ -1038,6 +1043,25 @@ export const LoanPaymentScalarFieldEnum = {
 } as const
 
 export type LoanPaymentScalarFieldEnum = (typeof LoanPaymentScalarFieldEnum)[keyof typeof LoanPaymentScalarFieldEnum]
+
+
+export const LoanDiscountScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  loanId: 'loanId',
+  discountDate: 'discountDate',
+  amount: 'amount',
+  reason: 'reason',
+  planVersion: 'planVersion',
+  replacedPlan: 'replacedPlan',
+  createdById: 'createdById',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type LoanDiscountScalarFieldEnum = (typeof LoanDiscountScalarFieldEnum)[keyof typeof LoanDiscountScalarFieldEnum]
 
 
 export const SortOrder = {

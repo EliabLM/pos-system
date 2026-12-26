@@ -287,7 +287,7 @@ describe('préstamos por HTTP', () => {
       const theirs = await detail(created.body.id, betaOwner);
 
       expect(mine.status).toBe(200);
-      expect(mine.body).toEqual({ ...created.body, receipts: [], payments: [], installments: [] });
+      expect(mine.body).toEqual({ ...created.body, receipts: [], payments: [], discounts: [], installments: [] });
       expect(theirs.status).toBe(404);
     });
   });
