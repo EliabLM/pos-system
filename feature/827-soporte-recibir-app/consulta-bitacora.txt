@@ -1,0 +1,8 @@
+Consulta: select metadata->>'event' as event, count(*) as veces from audit_logs where metadata->>'event' like 'supplier_payment.receipt%' group by 1 order by 1
+
+              event               | veces 
+----------------------------------+-------
+ supplier_payment.receipt_added   |     3
+ supplier_payment.receipt_removed |     2
+(2 rows)
+
