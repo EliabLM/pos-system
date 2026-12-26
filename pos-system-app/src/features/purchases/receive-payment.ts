@@ -119,3 +119,11 @@ export function receivedMessage(
   if (count === 0 || !received.nextInstallment) return `Quedas debiendo ${owed}.`;
   return `Quedas debiendo ${owed} en ${count} ${count === 1 ? 'cuota' : 'cuotas'}; la primera el ${day(received.nextInstallment.dueDate)}.`;
 }
+
+export const receivesPayment = (draft: ReceiveDraft, remaining: number): boolean =>
+  receiveBody(draft, remaining)?.payment !== undefined;
+
+export const newPaymentIds = (before: readonly { id: string }[], after: readonly { id: string }[]): string[] => {
+  const known = new Set(before.map((payment) => payment.id));
+  return after.filter((payment) => !known.has(payment.id)).map((payment) => payment.id);
+};

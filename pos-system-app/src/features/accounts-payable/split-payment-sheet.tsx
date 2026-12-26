@@ -1,5 +1,5 @@
 import { ApiClientError } from '@pos/api-client';
-import type { PaymentAllocation } from '@pos/dto-types';
+import type { PaymentAllocation, SplitSupplierPayment } from '@pos/dto-types';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,9 @@ import { dayKey } from '@/features/audit/format';
 import { announce } from '@/features/expenses/notice';
 import { typedAmount, typedDay } from '@/features/expenses/format';
 import { Aside, FormSheet, TextField } from '@/features/purchases/form-sheet';
+import { ReceiptField, ReceiptTile } from '@/features/purchases/receipt-field';
+import { failedUploadText } from '@/features/purchases/receipt-photos';
+import { useReceiptPhotos, useReceiptsEnabled } from '@/features/purchases/use-receipt-photos';
 import { paymentErrors, purchaseMoney } from '@/features/purchases/purchase-payments';
 import { usePaymentMethods } from '@/features/sell/use-sell';
 import { InDoubt } from '@/features/session/in-doubt';
@@ -34,7 +37,10 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
   const today = dayKey(new Date());
   const methods = usePaymentMethods();
   const record = useRecordSplitPayment(supplier.id);
-  const locked = record.locked;
+  const photos = useReceiptPhotos();
+  const withReceipts = useReceiptsEnabled();
+  const [saved, setSaved] = useState<{ text: string; amount: number; targets: { purchaseId: string; paymentId: string }[] } | null>(null);
+  const locked = record.locked || photos.uploading;
   useLeaveWarning(locked);
 
   const [balance, setBalance] = useState(initialBalance);
@@ -70,9 +76,26 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
       set(value);
     };
 
-  function onSaved(result: Parameters<typeof splitSavedText>[0]) {
-    announce(splitSavedText(result));
+  async function uploadPhotos(done: NonNullable<typeof saved>) {
+    if ((await photos.send(done.targets, photos.unsent)) > 0) return;
+    announce(done.text);
     onClose();
+  }
+
+  async function onSaved(result: SplitSupplierPayment) {
+    const text = splitSavedText(result);
+    if (!withReceipts || photos.count === 0) {
+      announce(text);
+      onClose();
+      return;
+    }
+    const done = {
+      text,
+      amount: result.amount,
+      targets: result.payments.map((payment) => ({ purchaseId: payment.purchaseId, paymentId: payment.id })),
+    };
+    setSaved(done);
+    await uploadPhotos(done);
   }
 
   function retry() {
@@ -121,6 +144,42 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
   }, [overBalance]);
 
   const failure = record.isError && !changed ? failureOf(record.error) : null;
+
+  const tiles = photos.photos.map((photo, position) => (
+    <ReceiptTile
+      key={photo.id}
+      id={photo.id}
+      source={{ uri: photo.uri }}
+      imageLabel={`Foto ${position + 1}`}
+      state={photo.state}
+      onRemove={locked ? undefined : { label: `Quitar foto ${position + 1}`, press: () => photos.remove(photo.id) }}
+    />
+  ));
+
+  if (saved && !photos.uploading && photos.failed > 0) {
+    return (
+      <FormSheet title="Pago registrado" locked={false} onClose={() => {
+        announce(saved.text);
+        onClose();
+      }}>
+        <View style={[styles.banner, { backgroundColor: colors.destructiveWash, borderColor: colors.destructive }]}>
+          <Text accessibilityRole="alert" style={{ color: colors.down }}>
+            <Text style={styles.bold}>{failedUploadText(photos.failed)}</Text> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+          </Text>
+        </View>
+        <ReceiptField count={photos.count} tiles={tiles} disabled canAdd={false} onAdd={() => undefined} />
+        <Button title="Reintentar la foto" onPress={() => void uploadPhotos(saved)} />
+        <Button
+          title="Ahora no"
+          variant="outline"
+          onPress={() => {
+            announce(saved.text);
+            onClose();
+          }}
+        />
+      </FormSheet>
+    );
+  }
 
   return (
     <FormSheet title={`Pago a ${supplier.name}`} locked={locked} onClose={onClose}>
@@ -176,6 +235,15 @@ export function SplitPaymentSheet({ supplier, balance: initialBalance, refreshBa
         onChangeText={edit(setNotes)}
         error={null}
       />
+      {withReceipts && (
+        <ReceiptField
+          count={photos.count}
+          tiles={tiles}
+          disabled={locked}
+          onAdd={(uri) => photos.add(uri)}
+          hint="Se ve en el pago de cada compra del reparto."
+        />
+      )}
       <View
         accessibilityLabel="Así se reparte"
         style={[styles.allocation, { backgroundColor: colors.page, borderColor: colors.border }]}>

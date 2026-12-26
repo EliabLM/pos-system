@@ -86,7 +86,7 @@ export function PaymentSheet({ purchase, payment, onDelete, onClose }: PaymentSh
             );
             if (!withReceipts || photos.count === 0) return onClose();
             setCreated(registered);
-            if ((await photos.send({ purchaseId: purchase.id, paymentId: registered.id }, photos.unsent)) === 0) onClose();
+            if ((await photos.send([{ purchaseId: purchase.id, paymentId: registered.id }], photos.unsent)) === 0) onClose();
           },
         },
       );
@@ -126,7 +126,7 @@ export function PaymentSheet({ purchase, payment, onDelete, onClose }: PaymentSh
 
   if (created && photos.failed > 0) {
     const retry = async () => {
-      if ((await photos.send({ purchaseId: purchase.id, paymentId: created.id }, photos.unsent)) === 0) onClose();
+      if ((await photos.send([{ purchaseId: purchase.id, paymentId: created.id }], photos.unsent)) === 0) onClose();
     };
     return (
       <FormSheet title="Pago registrado" locked={photos.uploading} onClose={onClose}>

@@ -45,14 +45,14 @@ export function useReceiptPhotos() {
   const patch = (id: string, change: Partial<LocalReceipt>) =>
     setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, ...change } : photo)));
 
-  async function send(target: ReceiptTarget, waiting: readonly LocalReceipt[]): Promise<number> {
+  async function send(targets: readonly ReceiptTarget[], waiting: readonly LocalReceipt[]): Promise<number> {
     setUploading(true);
     setError(null);
     let failed = 0;
     for (const photo of waiting) {
       patch(photo.id, { state: 'uploading' });
       try {
-        await sendReceipt(photo, target, steps, (key) => patch(photo.id, { key }));
+        await sendReceipt(photo, targets, steps, (key) => patch(photo.id, { key }));
         patch(photo.id, { state: 'sent' });
       } catch (failure) {
         failed += 1;
@@ -79,6 +79,7 @@ export function useReceiptPhotos() {
       return photo;
     },
     remove: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
+    clear: () => setPhotos([]),
     clearSent: () => setPhotos((current) => current.filter((photo) => photo.state !== 'sent')),
     send,
   };
