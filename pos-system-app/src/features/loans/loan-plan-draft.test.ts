@@ -87,7 +87,7 @@ describe('Plan al registrar: tasa, cuota y total, con las cifras de la web', () 
     draft = typedInstallment({ ...draft, firstDate: '05/01/2027', finalDate: '05/06/2027' }, '300.000');
     expect(planPreview(draft, 10000000)).toMatchObject({ total: 11800000, interest: 1800000, lastInstallment: 10300000 });
     expect(plain(planSummary(draft, 10000000, TODAY))).toBe(
-      '6 cuotas de $ 300.000. La del 5 jun 2027 trae también el capital: $ 10.300.000.',
+      '$ 1.800.000 de intereses en 6 cuotas de $ 300.000. La del 5 jun 2027 trae también el capital: $ 10.300.000.',
     );
     expect(checkPlan(draft, 10000000, LOAN_DAY).request).toEqual({
       kind: 'INTEREST_ONLY',

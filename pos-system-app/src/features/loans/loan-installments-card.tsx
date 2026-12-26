@@ -23,6 +23,15 @@ interface RowProps {
   isLast: boolean;
 }
 
+const statusText = (installment: Installment, today: string) =>
+  installment.status === 'PAID'
+    ? 'Pagada'
+    : installment.status === 'OVERDUE'
+      ? 'Vencida'
+      : installment.dueDate === today
+        ? 'Hoy'
+        : 'Por venir';
+
 function Badge({ installment, today }: { installment: Installment; today: string }) {
   const colors = useColors();
   const [text, background, color] =
@@ -55,7 +64,7 @@ export function InstallmentRow({ installment, today, interestOnly, isLast }: Row
         : partial
           ? `Falta de ${loanMoney.format(installment.amount)}`
           : null;
-  const label = `${stamp(installment.dueDate, today)}, ${loanMoney.format(partial ? installment.pending : installment.amount)}`;
+  const label = `${stamp(installment.dueDate, today)}, ${loanMoney.format(partial ? installment.pending : installment.amount)}, ${statusText(installment, today)}`;
   return (
     <View accessible accessibilityLabel={label} style={[styles.row, { borderTopColor: colors.border }]}>
       <View style={[styles.mark, dot]} />

@@ -21,7 +21,7 @@ import { LenderField } from './lender-field';
 import { MissingLoan } from './loan-detail-screen';
 import { changesOf, checkLoan, deductedText, draftOf, emptyDraft, type LoanDraft } from './loan-draft';
 import { Choice, PlanFields } from './loan-plan-fields';
-import { checkPlan, emptyPlanDraft, NO_PLAN_ERRORS, withLoanDate, type PlanDraft } from './loan-plan-draft';
+import { checkPlan, emptyPlanDraft, NO_PLAN_ERRORS, withLoanDate, withSuggestion, type PlanDraft } from './loan-plan-draft';
 import { rereadLoans, useLoan, useRecordLoan, useUpdateLoan } from './use-loans';
 
 export function NewLoanScreen() {
@@ -88,6 +88,10 @@ function useLoanFields(loan: Loan | null, today: string) {
       setDraft((current) => ({ ...current, [key]: value }));
     },
     setPlan,
+    setPrincipal(value: string) {
+      setPlan((current) => withSuggestion(current, parseAmount(value)));
+      setDraft((current) => ({ ...current, principal: value }));
+    },
     setLoanDate(value: string) {
       setPlan((current) => withLoanDate(current, parseDay(draft.loanDate), parseDay(value)));
       setDraft((current) => ({
@@ -271,7 +275,7 @@ function Form({
               placeholderTextColor={colors.textMuted}
               editable={!locked}
               value={draft.principal}
-              onChangeText={edit((value: string) => fields.set('principal', value))}
+              onChangeText={edit(fields.setPrincipal)}
               style={inputStyle(errors.principal)}
             />
             {problem(errors.principal) ??

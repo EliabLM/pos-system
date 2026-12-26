@@ -89,14 +89,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
       )
     : '';
   const filled: PaymentDraft = { ...draft, paymentMethodId: draft.paymentMethodId || proposedMethod };
-  const checked = checkPayment(filled, { room, today, payOff });
-  const typed = parseAmount(draft.amount);
-  const overPlan =
-    plan && typed !== null && Math.round(typed * 100) > Math.round(plan.remaining * 100)
-      ? `No puede pasar de lo que falta: ${loanMoney.format(plan.remaining)}.`
-      : null;
-  const errors = overPlan && !checked.errors.amount ? { ...checked.errors, amount: overPlan } : checked.errors;
-  const request = overPlan ? null : checked.request;
+  const { errors, request } = checkPayment(filled, { room, today, payOff });
   const proposal = proposalOf(draft.amount);
   const paysOff = request !== null && Math.round((request.amount - (request.interest ?? 0)) * 100) >= Math.round(loan.outstanding * 100);
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null);

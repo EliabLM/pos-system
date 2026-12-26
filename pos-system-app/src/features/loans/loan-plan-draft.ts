@@ -229,7 +229,7 @@ export function planSummary(draft: PlanDraft, principal: number | null, today: s
   if (!preview || !plan || !first) return null;
   const when = (day: string) => stamp(day, today);
   if (isInterestOnly(draft)) {
-    return `${plan.installments} ${plan.installments === 1 ? 'cuota' : 'cuotas'} de ${loanMoney.format(plan.installmentAmount)}. La del ${when(preview.lastDate)} trae también el capital: ${loanMoney.format(preview.lastInstallment)}.`;
+    return `${loanMoney.format(preview.interest)} de intereses en ${plan.installments} ${plan.installments === 1 ? 'cuota' : 'cuotas'} de ${loanMoney.format(plan.installmentAmount)}. La del ${when(preview.lastDate)} trae también el capital: ${loanMoney.format(preview.lastInstallment)}.`;
   }
   const last =
     cents(preview.lastInstallment) === cents(plan.installmentAmount) ? '' : ` La última, ${loanMoney.format(preview.lastInstallment)}.`;

@@ -198,7 +198,7 @@ describe('registrar con plan de cuotas', () => {
     await type('Fecha final', '05/06/2027');
 
     expect(await text('Devuelves $ 11.800.000')).toBeTruthy();
-    expect(screen.getByText(/^6 cuotas de \$\s300\.000\. La del 5 jun 2027 trae también el capital: \$\s10\.300\.000\./)).toBeTruthy();
+    expect(screen.getByText(/^\$\s1\.800\.000 de intereses en 6 cuotas de \$\s300\.000\. La del 5 jun 2027 trae también el capital: \$\s10\.300\.000\./)).toBeTruthy();
     await submitNew();
 
     await waitFor(() => expect(api.loanRequests).toHaveLength(1));
@@ -262,7 +262,7 @@ describe('detalle con plan', () => {
     expect(screen.getByText(/^Vencido \$\s40\.000$/)).toBeTruthy();
     expect(screen.getByText(/^Hoy · \$\s20\.000$/)).toBeTruthy();
     expect(screen.getByText(/^Diarias de \$\s20\.000 hasta el 30 ene 2027\. Cada una: \$\s16\.667 \+ \$\s3\.333\.$/)).toBeTruthy();
-    expect(screen.getByLabelText(/^21 dic, \$\s20\.000$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^21 dic, \$\s20\.000, Pagada$/)).toBeTruthy();
     expect(screen.getByText('Venció hace 2 días')).toBeTruthy();
     expect(screen.getByText('Venció ayer')).toBeTruthy();
     expect(screen.getAllByText('Pagada')).toHaveLength(1);
@@ -289,7 +289,7 @@ describe('detalle con plan', () => {
     await openLoan('ln-3', 'Inversiones Altamar');
 
     expect(await text('Última: capital completo + intereses')).toBeTruthy();
-    expect(screen.getByLabelText(/^5 jun 2027, \$\s10\.300\.000$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^5 jun 2027, \$\s10\.300\.000, Por venir$/)).toBeTruthy();
     expect(screen.getByText('… 3 cuotas más')).toBeTruthy();
   });
 
@@ -306,7 +306,7 @@ describe('detalle con plan', () => {
     await press('Ver las 400 cuotas');
 
     expect(await screen.findByRole('header', { name: 'Las 400 cuotas' })).toBeTruthy();
-    expect(screen.getAllByLabelText(/^25 dic, \$\s2\.500$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/^25 dic, \$\s2\.500, Por venir$/).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/^28 ene 2028, /)).toBeNull();
     await press('Cerrar');
     expect(screen.queryByRole('header', { name: 'Las 400 cuotas' })).toBeNull();
@@ -476,18 +476,55 @@ describe('Pagar cuota', () => {
     expect(api.loanPaymentRequests.find((request) => request.method === 'POST')?.body).toMatchObject({ amount: 20000, interest: 5000 });
   });
 
-  it('un monto mayor que lo que falta no se guarda', async () => {
+  it('un monto mayor que lo que falta no pasa del capital: lo de más son intereses y otros cobros', async () => {
     lender();
     await openLoan();
     await press('Pagar cuota');
     await screen.findByRole('header', { name: 'Pagar cuota' });
 
     await type('Monto', '900.000');
+
+    expect(valueOf('Capital')).toBe('666.660');
+    expect(valueOf('Intereses y otros cobros')).toBe('233.340');
+    expect(screen.queryByText(/^No puede pasar/)).toBeNull();
+    await type('Intereses y otros cobros', '100.000');
     await press(/^Pagar \$\s900\.000$/);
 
-    expect(await text(/^No puede pasar de lo que falta: \$\s800\.000\.$/)).toBeTruthy();
-    expect(screen.queryByLabelText('Cubre')).toBeNull();
+    expect(await text(/^La parte de capital no puede pasar del capital que debes: \$\s666\.660$/)).toBeTruthy();
     expect(api.loanPaymentRequests).toEqual([]);
+  });
+
+  it('en la última cuota se puede pagar lo que falta más la mora', async () => {
+    api.loans = [
+      loan('ln-1', {
+        lender: 'Don Efraín Rojas',
+        principal: 18000,
+        outstanding: 9000,
+        capitalPaid: 9000,
+        interestPaid: 1000,
+        canDelete: false,
+        plan: planFor({ frequency: 'DAILY', installments: 2, installmentAmount: 10000, firstDate: '2026-12-23', monthlyRate: null }, 18000, {
+          paid: 10000,
+          interestPaid: 1000,
+          outstanding: 9000,
+        }),
+      }),
+    ];
+    api.loanPayments.set('ln-1', [paymentOf('lp-1', { paymentDate: '2026-12-23', amount: 10000, interest: 1000, capital: 9000 })]);
+    await openLoan();
+    await press('Pagar cuota');
+    await screen.findByRole('header', { name: 'Pagar cuota' });
+
+    expect(valueOf('Monto')).toBe('10.000');
+    await type('Monto', '10.500');
+
+    expect(valueOf('Capital')).toBe('9.000');
+    expect(valueOf('Intereses y otros cobros')).toBe('1.500');
+    expect(screen.getByText('El préstamo queda pagado.')).toBeTruthy();
+    await press(/^Pagar \$\s10\.500$/);
+
+    expect(await text(/^Pago de \$\s10\.500 guardado\. El préstamo quedó pagado\.$/)).toBeTruthy();
+    expect(api.loanPaymentRequests.find((request) => request.method === 'POST')?.body).toMatchObject({ amount: 10500, interest: 1500 });
   });
 
   it('solo intereses: propone solo intereses y, en la última, todo el capital', async () => {
@@ -521,5 +558,88 @@ describe('Pagar cuota', () => {
 
     expect(await screen.findByRole('button', { name: 'Registrar pago' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pagar cuota' })).toBeNull();
+  });
+});
+
+describe('después de un abono a capital', () => {
+  function withPrepayment() {
+    api.loans = [
+      loan('ln-1', {
+        lender: 'Don Efraín Rojas',
+        principal: 1000000,
+        outstanding: 600000,
+        capitalPaid: 400000,
+        planCapital: 600000,
+        canDelete: false,
+        plan: planFor({ frequency: 'DAILY', installments: 30, installmentAmount: 22000, firstDate: '2026-12-30', monthlyRate: null }, 600000),
+      }),
+    ];
+    api.loanPayments.set('ln-1', [
+      paymentOf('lp-1', { kind: 'PREPAYMENT', paymentDate: '2026-12-20', amount: 400000, interest: 0, capital: 400000 }),
+    ]);
+  }
+
+  it('el encabezado y Pagar cuota usan el capital del plan, no lo prestado', async () => {
+    withPrepayment();
+    await openLoan();
+
+    expect(await text(/^\$\s600\.000 · desde el 1 dic$/)).toBeTruthy();
+    expect(screen.getByText(/^Falta con intereses: \$\s660\.000$/)).toBeTruthy();
+    expect(screen.getByText(/^Diarias de \$\s22\.000 hasta el 28 ene 2027\. Cada una: \$\s20\.000 \+ \$\s2\.000\.$/)).toBeTruthy();
+    await press('Pagar cuota');
+    await screen.findByRole('header', { name: 'Pagar cuota' });
+
+    expect(valueOf('Monto')).toBe('22.000');
+    expect(valueOf('Capital')).toBe('20.000');
+    expect(valueOf('Intereses y otros cobros')).toBe('2.000');
+  });
+
+  it('corregir el plan lo arma sobre el capital del plan', async () => {
+    withPrepayment();
+    await openLoan();
+
+    await press('Corregir plan');
+    await screen.findByRole('header', { name: 'Corregir plan' });
+
+    expect(valueOf('Cuotas')).toBe('30');
+    expect(await text('Devuelves $ 660.000'.replace(/ /g, '\u00a0'))).toBeTruthy();
+    await type('Valor de la cuota', '19.000');
+    expect(await text(/^Es menos que el capital de \$\s600\.000/)).toBeTruthy();
+  });
+});
+
+describe('el capital cambia el plan propuesto', () => {
+  it('al cambiar el capital se recalcula la cuota de la tasa, con cuotas iguales y con solo intereses', async () => {
+    await openNew();
+    await type('Capital', '1.000.000');
+    await radio('Cuotas iguales');
+    await radio('Diaria');
+    await type('Cuotas', '60');
+    await type('Tasa mensual', '10');
+    expect(valueOf('Valor de la cuota')).toBe('20.000');
+
+    await type('Capital', '500.000');
+
+    expect(valueOf('Valor de la cuota')).toBe('10.000');
+    expect(await text('Devuelves $ 600.000'.replace(/ /g, '\u00a0'))).toBeTruthy();
+
+    await radio('Solo intereses');
+    await radio('Mensual');
+    await type('Tasa mensual (opcional)', '3');
+    expect(valueOf('Intereses por cuota')).toBe('15.000');
+    await type('Capital', '1.000.000');
+    expect(valueOf('Intereses por cuota')).toBe('30.000');
+  });
+
+  it('una cuota escrita a mano no se toca al cambiar el capital', async () => {
+    await openNew();
+    await type('Capital', '1.000.000');
+    await radio('Cuotas iguales');
+    await type('Cuotas', '12');
+    await type('Valor de la cuota', '90.000');
+
+    await type('Capital', '800.000');
+
+    expect(valueOf('Valor de la cuota')).toBe('90.000');
   });
 });

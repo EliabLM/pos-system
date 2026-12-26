@@ -2228,8 +2228,9 @@ export function fakeApi() {
   }
   function loanDetail(found: Loan) {
     const payments = api.loanPayments.get(found.id) ?? [];
-    const paid = payments.reduce((sum, item) => sum + item.amount, 0);
-    const interestPaid = payments.reduce((sum, item) => sum + item.interest, 0);
+    const planPayments = payments.filter((item) => item.kind === 'PAYMENT');
+    const paid = planPayments.reduce((sum, item) => sum + item.amount, 0);
+    const interestPaid = planPayments.reduce((sum, item) => sum + item.interest, 0);
     const installments = found.plan
       ? loanInstallments(corePlanOf(found.plan), found.plan.capital, { paid, interestPaid, status: found.status }, dayKey(new Date()))
       : [];
