@@ -236,7 +236,7 @@ test('P0 — el propietario registra un plan de solo intereses y paga la primera
   const pay = page.getByRole('dialog', { name: 'Pagar cuota' });
   await expect(pay.getByLabel('Monto')).toHaveValue('$ 300.000');
   await expect(pay.getByLabel('Intereses y otros cobros')).toHaveValue('$ 300.000');
-  await expect(pay.getByLabel('Capital')).toHaveValue('$ 0');
+  await expect(pay.getByLabel('Capital')).toHaveValue('');
   await pay.getByRole('combobox', { name: 'Medio de pago' }).click();
   await page.getByRole('option', { name: 'Efectivo' }).click();
   await pay.getByRole('button', { name: `Pagar ${shown(300_000)}` }).click();
