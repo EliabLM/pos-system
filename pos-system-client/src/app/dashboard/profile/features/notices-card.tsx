@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import { EmailConfirmationNotice } from '@/components/email-confirmation-notice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -48,6 +49,7 @@ export default function NoticesCard() {
               className="mt-0.5 h-6 w-11 [&_[data-slot=switch-thumb]]:size-5"
             />
           </div>
+          {shown && <EmailConfirmationNotice variant="profile" />}
           {save.isError && (
             <Alert
               variant="destructive"
