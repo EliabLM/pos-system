@@ -305,6 +305,8 @@ export function fakeApi() {
     allocationOf: ((_supplierId: string, _amount: number) => []) as (supplierId: string, amount: number) => PaymentAllocation['lines'],
     failPayables: false,
     payablesExports: 0,
+    loansExports: 0,
+    failLoansSummary: false,
     splitConflict: null as (() => void) | null,
     splitRequests: [] as { supplierId: string; key: string | null; body: RecordSplitSupplierPaymentRequest }[],
     allocationQueries: [] as { supplierId: string; amount: number; paymentDate: string | null }[],
@@ -1303,9 +1305,23 @@ export function fakeApi() {
         }
         return Response.json({ movements }, { status: 201 });
       }
-      if (pathname === '/api/v1/loans' && request.method === 'GET') {
+      if (pathname === '/api/v1/loans/export' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        api.loansExports += 1;
+        await api.holdExports;
+        if (api.failExports) return problem(500, 'Error interno');
+        return new Response(new Uint8Array([80, 75, 3, 4]), {
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'content-disposition': 'attachment; filename="prestamos-26-dic-2026.xlsx"',
+          },
+        });
+      }
+      if ((pathname === '/api/v1/loans' || pathname === '/api/v1/loans/summary') && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        if (api.failLoansSummary && pathname.endsWith('/summary')) return problem(500, 'Error interno');
         const open = api.loans.filter((item) => item.status === 'OPEN');
         const paid = api.loans.filter((item) => item.status === 'PAID');
         const planned = open.filter((item) => item.plan);
@@ -1321,6 +1337,7 @@ export function fakeApi() {
           upcoming: { from: today, to: today, amount: 0, count: 0, lines: [] },
           ...api.loansSummary,
         };
+        if (pathname.endsWith('/summary')) return Response.json(summary);
         const byOverdue = [...open].sort((a, b) => owed(b) - owed(a));
         return Response.json({ summary, data: [...byOverdue, ...paid] });
       }

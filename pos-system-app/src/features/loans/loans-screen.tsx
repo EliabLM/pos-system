@@ -1,11 +1,13 @@
 import type { Loan, LoansSummary } from '@pos/dto-types';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OwnerOnly } from '@/features/audit/owner-only';
 import { Notice } from '@/features/expenses/notice';
+import { useExcelExport } from '@/features/reports/use-excel-export';
+import { api } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
@@ -20,18 +22,52 @@ export function LoansScreen() {
   );
 }
 
+const excelSource = {
+  slug: 'prestamos',
+  excel: (_query: unknown, signal: AbortSignal) => api.GET('/api/v1/loans/export', { parseAs: 'arrayBuffer', signal }),
+};
+
 function LoanList() {
   const colors = useColors();
   const loans = useLoans();
+  const excel = useExcelExport(excelSource, { from: '', to: '' });
   const data = loans.data;
   const open = data?.data.filter((loan) => loan.status === 'OPEN') ?? [];
   const paid = data?.data.filter((loan) => loan.status === 'PAID') ?? [];
 
   return (
     <SafeAreaView edges={['bottom']} style={[styles.fill, { backgroundColor: colors.page }]}>
+      <Stack.Screen
+        options={{
+          headerRight:
+            data && data.data.length > 0
+              ? () => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Compartir Excel"
+                    accessibilityState={{ busy: excel.exporting, disabled: excel.exporting }}
+                    disabled={excel.exporting}
+                    hitSlop={8}
+                    onPress={excel.start}
+                    style={styles.share}>
+                    {excel.exporting ? (
+                      <ActivityIndicator size="small" color={colors.successText} />
+                    ) : (
+                      <SymbolView name={{ ios: 'square.and.arrow.up', android: 'ios_share' }} tintColor={colors.successText} size={20} />
+                    )}
+                  </Pressable>
+                )
+              : undefined,
+        }}
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loans.isRefetching} onRefresh={() => void loans.refetch()} />}>
+        {excel.failure && (
+          <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+            {excel.failure}
+          </Text>
+        )}
         {loans.isPending ? (
           <ActivityIndicator color={colors.primary} style={styles.loading} />
         ) : !data ? (
@@ -173,6 +209,7 @@ function LoanRow({ loan, first, today }: { loan: Loan; first: boolean; today: st
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  share: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center', flexGrow: 1 },
   loading: { padding: 24 },
   message: { gap: 12, paddingVertical: 8 },

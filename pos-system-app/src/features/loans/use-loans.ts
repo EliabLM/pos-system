@@ -17,6 +17,7 @@ import { isOutcomeUnknown, useIdempotentMutation } from '@/features/session/idem
 import { useReceiptUploads } from '@/features/purchases/use-receipt-photos';
 
 const LIST = ['loans', 'list'];
+const SUMMARY = ['loans', 'summary'];
 const detailKey = (id: string) => ['loans', 'detail', id];
 
 const useOwner = () => useKnownRole() === 'OWNER';
@@ -27,6 +28,18 @@ export const useLoans = () => {
     queryKey: LIST,
     queryFn: () => unwrap(api.GET('/api/v1/loans')),
     enabled: owner,
+  });
+};
+
+export const refreshLoansSummary = () =>
+  void queryClient.refetchQueries({ queryKey: SUMMARY, type: 'active' }, { cancelRefetch: false });
+
+export const useLoansSummary = (enabled: boolean) => {
+  const owner = useOwner();
+  return useQuery({
+    queryKey: SUMMARY,
+    queryFn: () => unwrap(api.GET('/api/v1/loans/summary')),
+    enabled: enabled && owner,
   });
 };
 
