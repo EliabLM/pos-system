@@ -13,7 +13,7 @@ POS no tenía dónde anotar la plata que le prestan al negocio. Un pago hecho co
 - **Un préstamo puede no tener entrada**, si es anterior a POS o si la plata no pasó por el negocio.
 - **La tasa solo ayuda a calcular la cuota.** Es mensual y simple, sobre el capital inicial. Lo que vale es la cuota guardada.
 - **Un abono a capital no cubre cuotas y pide el plan nuevo.** Cuántas cuotas quedan y de qué valor lo decide quien prestó. Una **rebaja del prestamista** baja el capital igual, pero no es un pago ni una ganancia.
-- **Cada abono o rebaja empieza una versión del plan** (#832). Guarda el plan que reemplazó, y los pagos anteriores se quedan con ese plan: no cubren cuotas del nuevo. Borrar el abono o la rebaja devuelve el plan anterior si el nuevo no tiene pagos; si los tiene, pide el plan que queda.
+- **Cada abono o rebaja empieza una versión del plan** (#832). Guarda el plan que reemplazó, y los pagos anteriores se quedan con ese plan: no cubren cuotas del nuevo. Borrar el abono o la rebaja devuelve el plan anterior si el nuevo no tiene pagos y el anterior alcanza para el capital que vuelve a deberse; si no, pide el plan que queda.
 - **La cuota diaria cuenta todos los días**, con domingos y festivos.
 - **Solo lo maneja el propietario, y no toca la caja, el turno ni el arqueo**, igual que un gasto ([0063](./0063-un-gasto-es-del-propietario-y-no-pasa-por-la-caja.md)).
 
