@@ -9,11 +9,15 @@ import { cn } from "@/lib/utils"
 import { formatLoanMoney } from "./loan-format"
 import {
   FREQUENCY_HINTS,
+  differsFromRate,
   PLAN_FREQUENCIES,
   planPreview,
   planSummaryText,
   rateHint,
+  RATE_INPUT_PROPS,
   withFrequency,
+  withMonthlyRate,
+  withRateInstallment,
   withSuggestedInstallment,
   type PlanDraft,
   type PlanDraftErrors,
@@ -78,6 +82,7 @@ interface LoanPlanFieldsProps {
 export default function LoanPlanFields({ draft, onChange, principal, loanDate, errors, withChoice }: LoanPlanFieldsProps) {
   const update = (changes: Partial<PlanDraft>) => onChange(withSuggestedInstallment({ ...draft, ...changes }, principal))
   const preview = planPreview(draft, principal)
+  const manualAmount = differsFromRate(draft, principal)
   const summary = planSummaryText(draft, principal)
   const below = errors.installments?.startsWith("Con estas cuotas devuelves menos")
   const validPrincipal = !Number.isNaN(principal) && principal > 0
@@ -147,8 +152,7 @@ export default function LoanPlanFields({ draft, onChange, principal, loanDate, e
               </Label>
               <NumericFormat
                 id="loan-plan-installments"
-                {...moneyInputProps}
-                value={moneyInputValue(draft.installments)}
+                value={Number.isNaN(draft.installments) ? "" : draft.installments}
                 onValueChange={(values: NumberFormatValues) => update({ installments: values.floatValue ?? NaN })}
                 customInput={Input}
                 decimalScale={0}
@@ -165,15 +169,12 @@ export default function LoanPlanFields({ draft, onChange, principal, loanDate, e
               </Label>
               <NumericFormat
                 id="loan-plan-rate"
-                {...moneyInputProps}
-                value={moneyInputValue(draft.monthlyRate)}
+                {...RATE_INPUT_PROPS}
+                value={Number.isNaN(draft.monthlyRate) ? "" : draft.monthlyRate}
                 onValueChange={(values: NumberFormatValues) =>
-                  update({ monthlyRate: values.floatValue ?? NaN, amountTouched: false })
+                  onChange(withMonthlyRate(draft, values.floatValue ?? NaN, principal))
                 }
                 customInput={Input}
-                suffix=" %"
-                decimalScale={2}
-                allowNegative={false}
                 placeholder="—"
                 aria-invalid={!!errors.monthlyRate}
               />
@@ -197,7 +198,22 @@ export default function LoanPlanFields({ draft, onChange, principal, loanDate, e
                 placeholder="$ 0"
                 aria-invalid={!!errors.installmentAmount}
               />
-              <Hint error={errors.installmentAmount}>{rateHint(draft, principal)}</Hint>
+              <Hint error={errors.installmentAmount}>
+                {rateHint(draft, principal)}
+                {manualAmount && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="font-medium text-foreground underline underline-offset-2"
+                      data-testid="loan-plan-use-rate"
+                      onClick={() => onChange(withRateInstallment(draft, principal))}
+                    >
+                      Usarla
+                    </button>
+                  </>
+                )}
+              </Hint>
             </div>
           </div>
 

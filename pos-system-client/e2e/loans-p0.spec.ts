@@ -164,7 +164,10 @@ test('P0 — el propietario registra un préstamo diario con tasa y paga una cuo
   await page.getByTestId('loan-plan-equal').click();
   await page.getByTestId('loan-plan-frequency-DAILY').click();
   await page.getByLabel('Número de cuotas').fill('60');
-  await page.getByLabel('Tasa mensual').fill('10');
+  const rate = page.getByLabel('Tasa mensual');
+  await rate.pressSequentially('2.5');
+  await expect(rate).toHaveValue('2,5 %');
+  await rate.fill('10');
   await expect(page.getByLabel('Valor de la cuota')).toHaveValue('$ 20.000');
   await expect.poll(() => textOf(page, 'loan-plan-preview')).toContain(`Devuelves ${shown(1_200_000)}`);
   await expect.poll(() => textOf(page, 'loan-plan-preview')).toContain(`Cada una: ${shown(16_667)} de capital y ${shown(3_333)} de intereses.`);

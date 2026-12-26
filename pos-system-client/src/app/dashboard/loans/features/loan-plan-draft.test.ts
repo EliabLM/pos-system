@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { numericFormatter, removeNumericFormat, type NumericFormatProps } from 'react-number-format';
+import { moneyInputProps } from '@/lib/money-input';
 import {
   emptyPlanDraft,
   installmentProposal,
+  nextInstallmentProposal,
   planDraftErrors,
   planPreview,
   planRequest,
   planSummaryText,
+  RATE_INPUT_PROPS,
+  rateHint,
   withFrequency,
+  withMonthlyRate,
   withLoanDate,
   withSuggestedInstallment,
   type PlanDraft,
@@ -118,4 +124,76 @@ test('si cambia la fecha del préstamo, la primera fecha propuesta la sigue; la 
   const proposed = emptyPlanDraft('2026-12-26');
   assert.equal(withLoanDate(proposed, '2026-12-26', '2026-12-01').firstDate, '2027-01-01');
   assert.equal(withLoanDate({ ...proposed, firstDate: '2027-02-15' }, '2026-12-26', '2026-12-01').firstDate, '2027-02-15');
+});
+
+test('sin tasa, $1.000.000 en 3 cuotas de $333.333 se puede guardar: la última es $333.334 y no hay intereses', () => {
+  const draft: PlanDraft = { ...daily, installments: 3, installmentAmount: 333_333, monthlyRate: NaN };
+  assert.deepEqual(planDraftErrors(draft, 1_000_000, '2026-12-01'), {
+    installments: null,
+    installmentAmount: null,
+    firstDate: null,
+    monthlyRate: null,
+  });
+  assert.equal(planPreview(draft, 1_000_000)?.interest, 0);
+  assert.equal(planPreview(draft, 1_000_000)?.lastInstallment, 333_334);
+  assert.equal(planRequest(draft)?.total, undefined);
+  assert.equal(planPreview({ ...draft, installmentAmount: 333_334 }, 1_000_000)?.total, 1_000_000);
+});
+
+test('con tasa, el total es capital más intereses: $1.000.000 en 12 mensuales al 2 % devuelven $1.240.000', () => {
+  const draft = withSuggestedInstallment(
+    { ...daily, frequency: 'MONTHLY', installments: 12, monthlyRate: 2, installmentAmount: NaN },
+    1_000_000,
+  );
+  assert.equal(draft.installmentAmount, 103_333);
+  assert.deepEqual(
+    [planPreview(draft, 1_000_000)?.total, planPreview(draft, 1_000_000)?.interest],
+    [1_240_000, 240_000],
+  );
+});
+
+const typed = (props: NumericFormatProps, keys: string): string => {
+  let shown = '';
+  for (const key of keys) {
+    const caret = shown === '' ? 0 : shown.length - (props.suffix?.length ?? 0);
+    const value = shown.slice(0, caret) + key + shown.slice(caret);
+    const raw = removeNumericFormat(
+      value,
+      { from: { start: caret, end: caret }, to: { start: caret, end: caret + 1 }, lastValue: shown },
+      props,
+    );
+    shown = numericFormatter(raw, props);
+  }
+  const end = shown.length;
+  return removeNumericFormat(shown, { from: { start: 0, end }, to: { start: 0, end }, lastValue: shown }, props).replace(',', '.');
+};
+
+test('la tasa acepta coma o punto: 2,5 y 2.5 son 2,5 %, no 25 %', () => {
+  assert.equal(typed(RATE_INPUT_PROPS, '2,5'), '2.5');
+  assert.equal(typed(RATE_INPUT_PROPS, '2.5'), '2.5');
+  assert.equal(typed({ ...moneyInputProps, suffix: ' %' }, '2.5'), '25');
+  const allowed = RATE_INPUT_PROPS.isAllowed;
+  assert.equal(allowed?.({ floatValue: 100, formattedValue: '100', value: '100' }), true);
+  assert.equal(allowed?.({ floatValue: 100.5, formattedValue: '100,5', value: '100.5' }), false);
+});
+
+test('cambiar la tasa no pisa la cuota escrita a mano, y la ayuda lo dice', () => {
+  const manual: PlanDraft = { ...daily, installmentAmount: 21_000, amountTouched: true };
+  assert.equal(withMonthlyRate(manual, 12, 1_000_000).installmentAmount, 21_000);
+  assert.equal(withMonthlyRate({ ...daily, installmentAmount: NaN }, 12, 1_000_000).installmentAmount, 20_667);
+  assert.equal(
+    plain(rateHint(manual, 1_000_000) ?? ''),
+    'La escribiste a mano. Con la tasa sería $ 20.000.',
+  );
+  assert.match(plain(rateHint(daily, 1_000_000) ?? ''), /^Calculada:/);
+});
+
+test('Pagar cuota en la última cuota propone todo el capital pendiente más sus intereses', () => {
+  const bank = { frequency: 'MONTHLY' as const, installments: 12, installmentAmount: 1_000_000, total: 12_000_000, firstDate: '2027-01-01', monthlyRate: null };
+  const loan = { principal: 10_000_000, outstanding: 2_300_000, plan: { ...bank, paid: 11_000_000 } };
+  assert.equal(nextInstallmentProposal(loan, '2027-12-01'), 2_466_663);
+  assert.deepEqual(
+    [installmentProposal(loan, 2_466_663, '2027-12-01').capital, installmentProposal(loan, 2_466_663, '2027-12-01').interest],
+    [2_300_000, 166_663],
+  );
 });

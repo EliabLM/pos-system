@@ -62,11 +62,6 @@ export function coverFooter(covers: readonly CoverLine[], overdue: number): stri
   return overdue > 0 && coveredOverdue >= cents(overdue) ? 'Quedas al día.' : null;
 }
 
-export function installmentAmountError(amount: number, remaining: number): string | null {
-  if (Number.isNaN(amount) || remaining <= 0 || cents(amount) <= cents(remaining)) return null;
-  return `No puede pasar del capital que debes más los intereses: ${formatLoanMoney(remaining)}.`;
-}
-
 interface MethodRef {
   id: string;
 }

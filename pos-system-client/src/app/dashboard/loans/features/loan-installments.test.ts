@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coverFooter, coverLabel, installmentAmountError, overdueAgo, preferredMethod, shownCovers, hiddenCoversText, visibleInstallments } from './loan-installments';
+import { coverFooter, coverLabel, overdueAgo, preferredMethod, shownCovers, hiddenCoversText, visibleInstallments } from './loan-installments';
 import { formatLoanMoney } from './loan-format';
+import { paymentErrors } from './loan-payments';
 
 const installment = (number: number, status: 'PAID' | 'OVERDUE' | 'UPCOMING') => ({ number, status });
 
@@ -58,13 +59,10 @@ test('el pie dice lo que queda de la cuota o que quedas al día', () => {
   assert.equal(coverFooter([cover('2026-12-22', 20_000, 0, 'OVERDUE')], 40_000), null);
 });
 
-test('Pagar cuota no pasa de lo que falta con intereses', () => {
-  assert.equal(
-    installmentAmountError(900_000, 800_000)?.replace(/\s/g, ' '),
-    'No puede pasar del capital que debes más los intereses: $ 800.000.',
-  );
-  assert.equal(installmentAmountError(800_000, 800_000), null);
-  assert.equal(installmentAmountError(NaN, 800_000), null);
+test('la mora de la última cuota pasa si va en intereses; el capital nunca pasa del que debes', () => {
+  const draft = { amount: 25_000, interest: 8_333, paymentDate: '2026-12-26', paymentMethodId: 'cash', notes: '' };
+  assert.equal(paymentErrors(draft, 16_667, '2026-12-26').amount, null);
+  assert.match(paymentErrors({ ...draft, interest: 3_333 }, 16_667, '2026-12-26').amount ?? '', /capital/);
 });
 
 test('Pagar cuota propone el medio del último pago, o el de la entrada, si sigue activo', () => {

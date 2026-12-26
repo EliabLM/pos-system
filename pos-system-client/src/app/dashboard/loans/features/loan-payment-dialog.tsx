@@ -43,8 +43,8 @@ import {
   savedPaymentText,
   type PaymentDraft,
 } from "./loan-payments"
-import { installmentProposal } from "./loan-plan-draft"
-import { coverFooter, coverLabel, hiddenCoversText, installmentAmountError, preferredMethod, shownCovers } from "./loan-installments"
+import { installmentProposal, nextInstallmentProposal } from "./loan-plan-draft"
+import { coverFooter, coverLabel, hiddenCoversText, preferredMethod, shownCovers } from "./loan-installments"
 
 export type PaymentDialogMode =
   | { kind: "new" }
@@ -160,8 +160,8 @@ function PaymentForm({
 
   const [draft, setDraft] = useState<PaymentDraft>(() => {
     if (editing) return paymentDraftOf(editing)
-    const amount = plan?.nextInstallment?.pending
-    if (plan && amount !== undefined) {
+    const amount = plan ? nextInstallmentProposal({ ...loan, plan }, today) : null
+    if (plan && amount !== null) {
       return { ...emptyPaymentDraft(today), amount, interest: proposalOf(amount)?.interest ?? 0 }
     }
     return { ...emptyPaymentDraft(today), interest: payOff ? NaN : 0 }
@@ -177,10 +177,7 @@ function PaymentForm({
   const effective: PaymentDraft = payOff
     ? { ...filled, amount: payOffTotal(loan.outstanding, draft.interest) }
     : filled
-  const baseErrors = paymentErrors(effective, capitalRoom, today)
-  const errors = plan
-    ? { ...baseErrors, amount: installmentAmountError(effective.amount, plan.remaining) ?? baseErrors.amount }
-    : baseErrors
+  const errors = paymentErrors(effective, capitalRoom, today)
   const proposal = proposalOf(draft.amount)
   const interestMissing = payOff && Number.isNaN(draft.interest)
   const valid = Object.values(errors).every((error) => error === null) && !interestMissing
