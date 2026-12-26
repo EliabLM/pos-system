@@ -50,6 +50,15 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'loans',
+    title: 'Préstamos',
+    description: 'La plata que te prestaron y cómo la devuelves',
+    icon: { ios: 'building.columns', android: 'account_balance' },
+    tone: 'accent',
+    href: '/loans',
+    roles: ['OWNER'],
+  },
+  {
     key: 'expenses',
     title: 'Gastos',
     description: 'Lo que pagas por operar el negocio',

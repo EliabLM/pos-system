@@ -32,8 +32,8 @@ describe('pestaña Más', () => {
     expect(screen.getByText(ME.user.name)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Tu negocio' })).toBeTruthy();
-    const rows = screen.getAllByRole('button', { name: /^(Reportes|Compras|Cuentas por pagar|Gastos|Equipo|Bitácora del negocio),/ });
-    expect(rows.map((row) => row.props.accessibilityLabel.split(',')[0])).toEqual(['Reportes', 'Compras', 'Cuentas por pagar', 'Gastos', 'Equipo', 'Bitácora del negocio']);
+    const rows = screen.getAllByRole('button', { name: /^(Reportes|Compras|Cuentas por pagar|Préstamos|Gastos|Equipo|Bitácora del negocio),/ });
+    expect(rows.map((row) => row.props.accessibilityLabel.split(',')[0])).toEqual(['Reportes', 'Compras', 'Cuentas por pagar', 'Préstamos', 'Gastos', 'Equipo', 'Bitácora del negocio']);
     expect(screen.getByText('Ventas, inventario, financieros y clientes')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Asistentes conectados/ })).toBeNull();
   });

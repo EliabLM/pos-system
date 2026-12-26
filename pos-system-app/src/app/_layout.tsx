@@ -282,6 +282,50 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="loans/index"
+          options={{
+            headerShown: true,
+            title: 'Préstamos',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="loans/new"
+          options={{
+            headerShown: true,
+            title: 'Registrar préstamo',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="loans/[id]"
+          options={{
+            headerShown: true,
+            title: 'Préstamo',
+            headerBackTitle: 'Préstamos',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="loans/edit/[id]"
+          options={{
+            headerShown: true,
+            title: 'Editar préstamo',
+            headerBackTitle: 'Cancelar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="inventory/index"
           options={{
             headerShown: true,

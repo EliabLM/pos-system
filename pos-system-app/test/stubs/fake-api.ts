@@ -21,6 +21,9 @@ import type {
   DashboardStockAlerts,
   DashboardTopProducts,
   Expense,
+  Loan,
+  RecordLoanRequest,
+  UpdateLoanRequest,
   PaymentAllocation,
   PaymentMethod,
   PendingSale,
@@ -108,6 +111,7 @@ export function fakeApi() {
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
+  const loanReplies = new Map<string, { body: string; loan: Loan }>();
   const customerReplies = new Map<string, CustomerDetail>();
   let next = 0;
   const api = {
@@ -219,6 +223,11 @@ export function fakeApi() {
     expenseRequests: [] as { key: string | null; body: RecordExpenseRequest }[],
     expenseChanges: [] as { id: string; body: UpdateExpenseRequest }[],
     expenseRefusal: null as { status: number; detail: string } | null,
+    loans: [] as Loan[],
+    loanRequests: [] as { key: string | null; body: RecordLoanRequest }[],
+    loanChanges: [] as { id: string; body: UpdateLoanRequest }[],
+    lenderQueries: [] as string[],
+    loanRefusal: null as { status: number; detail: string } | null,
     categoryRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
     dropNextStockAnswer: false,
@@ -1266,6 +1275,66 @@ export function fakeApi() {
         }
         return Response.json({ movements }, { status: 201 });
       }
+      if (pathname === '/api/v1/loans' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const open = api.loans.filter((item) => item.status === 'OPEN');
+        const paid = api.loans.filter((item) => item.status === 'PAID');
+        return Response.json({
+          summary: { outstanding: open.reduce((sum, item) => sum + item.outstanding, 0), open: open.length, paid: paid.length },
+          data: [...open, ...paid],
+        });
+      }
+      if (pathname === '/api/v1/loans/lenders' && request.method === 'GET') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
+        api.lenderQueries.push(q);
+        const counts = new Map<string, number>();
+        for (const item of api.loans) counts.set(item.lender, (counts.get(item.lender) ?? 0) + 1);
+        const data = [...counts]
+          .filter(([name]) => name.toLowerCase().includes(q))
+          .map(([name, loans]) => ({ name, loans }));
+        return Response.json({ data });
+      }
+      if (pathname === '/api/v1/loans' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const key = request.headers.get('idempotency-key');
+        const body = (await request.json()) as RecordLoanRequest;
+        api.loanRequests.push({ key, body });
+        if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+        const replay = loanReplies.get(key);
+        if (replay) {
+          if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+          return Response.json(replay.loan, { status: 201 });
+        }
+        if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
+        const saved = loan(`ln-${api.loans.length + 1}`, loanFields(body));
+        api.loans.push(saved);
+        loanReplies.set(key, { body: JSON.stringify(body), loan: saved });
+        if (api.failNextWriteAnswer) return failWrite();
+        return Response.json(saved, { status: 201 });
+      }
+      const loanId = /^\/api\/v1\/loans\/([^/]+)$/.exec(pathname)?.[1];
+      if (loanId) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const found = api.loans.find((item) => item.id === loanId);
+        if (!found) return problem(404, 'Préstamo no encontrado');
+        if (request.method === 'GET') return Response.json(found);
+        if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
+        if (request.method === 'DELETE') {
+          if (!found.canDelete) return problem(409, 'Un préstamo con pagos o rebajas no se puede borrar');
+          api.loans = api.loans.filter((item) => item.id !== loanId);
+          return Response.json({ id: loanId });
+        }
+        const body = (await request.json()) as UpdateLoanRequest;
+        api.loanChanges.push({ id: loanId, body });
+        const saved: Loan = { ...found, ...loanFields(body) };
+        api.loans = api.loans.map((item) => (item.id === loanId ? saved : item));
+        return Response.json(saved);
+      }
       if (pathname === '/api/v1/expense-categories' && request.method === 'GET') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
@@ -2107,6 +2176,30 @@ export function fakeApi() {
     api.expenseCategories = api.expenseCategories.map((item) => (item.id === id ? saved : item));
     return Response.json(saved);
   }
+  function loanFields(body: UpdateLoanRequest): Partial<Loan> {
+    const { lender, principal, loanDate, notes, disbursement } = body;
+    const method = api.paymentMethods.find((item) => item.id === disbursement?.paymentMethodId);
+    const amount = disbursement ? (disbursement.amount ?? principal ?? 0) : 0;
+    return {
+      ...(lender !== undefined ? { lender } : {}),
+      ...(principal !== undefined ? { principal, outstanding: principal } : {}),
+      ...(loanDate !== undefined ? { loanDate } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+      ...(disbursement !== undefined
+        ? {
+            disbursement:
+              disbursement && method
+                ? {
+                    date: disbursement.date,
+                    paymentMethod: { id: method.id, name: method.name, type: method.type },
+                    amount,
+                    deducted: (principal ?? 0) - amount,
+                  }
+                : null,
+          }
+        : {}),
+    };
+  }
   function expenseFields(body: UpdateExpenseRequest): Partial<Expense> {
     const { expenseDate, amount, categoryId, paymentMethodId, storeId, notes } = body;
     const category = api.expenseCategories.find((item) => item.id === categoryId);
@@ -2307,6 +2400,28 @@ export const expense = (id: string, fields: Partial<Expense> = {}): Expense => (
   notes: null,
   createdBy: { id: 'u1', name: 'Ana Propietaria' },
   createdAt: '2026-12-10T15:00:00.000Z',
+  ...fields,
+});
+
+export const loan = (id: string, fields: Partial<Loan> = {}): Loan => ({
+  id,
+  lender: 'Don Efraín Rojas',
+  principal: 1000000,
+  loanDate: '2026-12-01',
+  notes: null,
+  disbursement: {
+    date: '2026-12-01',
+    paymentMethod: { id: 'pm-Efectivo', name: 'Efectivo', type: 'CASH' },
+    amount: 1000000,
+    deducted: 0,
+  },
+  capitalPaid: 0,
+  discounted: 0,
+  outstanding: 1000000,
+  status: 'OPEN',
+  canDelete: true,
+  createdBy: { id: 'u1', name: 'Ana Propietaria' },
+  createdAt: '2026-12-01T15:00:00.000Z',
   ...fields,
 });
 
