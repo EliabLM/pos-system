@@ -1,0 +1,8 @@
+Consulta: SELECT l.lender, l.principal, l.plan_frequency, l.plan_installments, l.plan_installment, l.plan_total, l.plan_first_date, l.plan_monthly_rate, (SELECT string_agg(p.payment_date || ' ' || p.amount || ' (int ' || p.interest || ')', '; ' ORDER BY p.payment_date) FROM loan_payments p WHERE p.loan_id = l.id AND NOT p.is_deleted) AS pagos FROM loans l JOIN organizations o ON o.id = l.organization_id WHERE NOT l.is_deleted AND o.name = 'Pos Demo Org' ORDER BY l.principal
+
+        lender         |  principal  | plan_frequency | plan_installments | plan_installment | plan_total  | plan_first_date | plan_monthly_rate |                                  pagos                                  
+-----------------------+-------------+----------------+-------------------+------------------+-------------+-----------------+-------------------+-------------------------------------------------------------------------
+ Don Efraín Rojas      |  1000000.00 | DAILY          |                60 |         20000.00 |  1200000.00 | 2026-12-02      |             10.00 | 2026-12-21 400000.00 (int 66660.00); 2026-12-26 80000.00 (int 13332.00)
+ Financiera Monteverde | 10000000.00 | MONTHLY        |                12 |       1000000.00 | 12000000.00 | 2027-01-01      |                   | 
+(2 rows)
+
