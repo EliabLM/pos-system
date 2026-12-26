@@ -1,0 +1,20 @@
+Asunto: Comercializadora Andrés: 3 cuotas vencidas y 2 por vencer
+
+POS Ágil · Aviso de vencimientos · Comercializadora Andrés
+
+Buenos días. Esto es lo que Comercializadora Andrés tiene por pagar a sus proveedores hoy, martes 12 de enero.
+
+VENCIDO: $ 1.480.000 (3 cuotas, primero la más vieja)
+- Distribuidora La Sabana · Compra C-0214 · venció el 4 ene · $ 600.000
+- Lácteos Pradera Verde · Saldo inicial S-0003 · venció el 9 ene · $ 280.000
+- Distribuidora La Sabana · Compra C-0214 · venció el 11 ene · $ 600.000
+
+PRÓXIMOS 7 DÍAS: $ 1.100.000 (2 cuotas, del 12 al 19 de enero)
+- Granja Alta S.A.S. · Compra C-0230 · vence el vie 15 ene · $ 500.000
+- Distribuidora La Sabana · Compra C-0214 · vence el lun 18 ene · $ 600.000
+
+Ver cuentas por pagar: https://pos.ejemplo.test/dashboard/accounts-payable
+
+--
+Le llega este aviso porque es propietario de Comercializadora Andrés en POS Ágil. Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.
+Dejar de recibir este aviso: https://pos.ejemplo.test/avisos/apagar?token=***
