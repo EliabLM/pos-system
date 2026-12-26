@@ -206,6 +206,10 @@ _Evitar_: límite de envíos, cuota
 Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que POS le envió («Confirme su correo»). El enlace dura 7 días y solo sirve el último. No hace falta para entrar; sí para recibir el Aviso de vencimientos, que llega desde la mañana siguiente a confirmar.
 _Evitar_: correo verificado, correo válido
 
+**Correo frenado**:
+Correo al que POS dejó de escribir porque Resend avisó que rebotó de forma permanente o que alguien marcó un aviso como spam. Un rebote temporal no lo frena. No salen avisos ni confirmaciones de la tarea y no gasta el Tope de correos al día. El propietario lo ve junto al interruptor de «Mi perfil», en la web y en la app, con «Intentar otra vez», que envía una confirmación nueva: al confirmarla vuelven los avisos. Es de la dirección, no del negocio.
+_Evitar_: correo bloqueado, lista negra, correo inválido
+
 ### Gastos
 
 **Gasto**:

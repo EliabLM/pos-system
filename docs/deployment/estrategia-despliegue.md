@@ -189,6 +189,7 @@ Se definen en cada recurso de Coolify. Ninguna se guarda en el repo; el
 | `RESEND_API_KEY` | Llave de Resend propia de POS, solo de envío (#810, valor solo en Coolify; no es la de Alfolí). Sin ella la tarea del Aviso de vencimientos no corre y no sale ningún correo |
 | `RESEND_API_URL` | Solo para pruebas (#812): dirección a la que va el envío en vez de la de Resend. El CI de las E2E y `pnpm verificar` la apuntan a un puerto cerrado con una llave de mentira, para que la sección Avisos de «Mi perfil» aparezca sin enviar ningún correo. No se define en producción |
 | `EMAIL_DAILY_LIMIT` | Tope de correos de POS al día (#817), 80 por defecto: la cuenta de Resend permite 100 y se comparte con Alfolí. Ops lo busca en el chequeo diario en el registro de la API: `event` `email_daily_limit_reached` o `notice_retries_exhausted`, nivel `error` |
+| `RESEND_WEBHOOK_SECRET` | Clave de firma (`whsec_…`) del webhook de Resend que avisa rebotes y quejas a `https://api.posagil.com/api/v1/email-events` (#816, valor solo en Coolify). Eventos: `email.bounced` y `email.complained`. Sin ella la ruta responde 503 y ningún rebote frena una dirección; los correos siguen saliendo |
 | `EMAIL_FROM` | Remitente de los correos; por defecto `POS Ágil <no-responder@posagil.com>` |
 | `HTTPS_ENABLED` | Sin definir en producción |
 | `PORT` / `LOG_LEVEL` | `3001` / `info` |
