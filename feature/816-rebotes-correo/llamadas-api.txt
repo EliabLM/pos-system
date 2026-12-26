@@ -1,0 +1,29 @@
+### GET /api/v1/me/email-confirmation (antes)
+200 {"email":"propietario@pos.test","verified":true,"sent":false,"stoppedBy":null,"available":true,"needsConfirmation":false}
+
+### POST /api/v1/email-events firmado con otra clave
+401 {"type":"urn:pos-agil:problem:unauthenticated","title":"No autenticado","status":401,"detail":"La firma del aviso no es válida"}
+
+### POST /api/v1/email-events rebote temporal
+204 
+
+### POST /api/v1/email-events rebote de un correo de Alfolí (etiqueta app: alfoli)
+204 
+
+### GET /api/v1/me/email-confirmation (sigue sin frenar)
+200 {"email":"propietario@pos.test","verified":true,"sent":false,"stoppedBy":null,"available":true,"needsConfirmation":false}
+
+### POST /api/v1/email-events rebote permanente de POS
+204 
+
+### POST /api/v1/email-events el mismo rebote otra vez
+204 
+
+### GET /api/v1/me/email-confirmation (frenado)
+200 {"email":"propietario@pos.test","verified":true,"sent":false,"stoppedBy":"BOUNCE","available":true,"needsConfirmation":false}
+
+### POST /api/v1/me/email-confirmation (Intentar otra vez; en verificar Resend es un puerto cerrado, así que no sale y sigue frenado)
+503 {"type":"urn:pos-agil:problem:unavailable","title":"Servicio no disponible","status":503,"detail":"No pudimos enviar el correo. Intenta de nuevo en unos minutos"}
+
+### GET /api/v1/me/email-confirmation (después del intento fallido)
+200 {"email":"propietario@pos.test","verified":true,"sent":false,"stoppedBy":"BOUNCE","available":true,"needsConfirmation":false}
