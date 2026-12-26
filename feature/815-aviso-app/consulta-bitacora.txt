@@ -1,0 +1,8 @@
+Consulta: select metadata->>'event' as event, old_values, new_values from audit_logs where metadata->>'event' = 'notice_preference.updated' order by sequence
+
+           event           |         old_values          |         new_values          
+---------------------------+-----------------------------+-----------------------------
+ notice_preference.updated | {"dueNoticeEnabled": true}  | {"dueNoticeEnabled": false}
+ notice_preference.updated | {"dueNoticeEnabled": false} | {"dueNoticeEnabled": true}
+(2 rows)
+
