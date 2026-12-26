@@ -119,6 +119,7 @@ export const FIELD_LABELS: Record<string, string> = {
   firstDate: 'Primera fecha',
   items: 'Productos',
   payments: 'Pagos',
+  receipts: 'Soportes',
   shortages: 'Faltantes de stock',
   entries: 'Entradas automáticas',
   costChanges: 'Costo promedio',
