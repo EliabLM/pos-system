@@ -254,7 +254,15 @@ describe('préstamos por HTTP', () => {
       const res = await list(betaOwner);
 
       expect(res.status).toBe(200);
-      expect(res.body.summary).toEqual({ outstanding: 10_666_660, open: 2, paid: 0 });
+      expect(res.body.summary).toEqual({
+        outstanding: 10_666_660,
+        open: 2,
+        paid: 0,
+        withPlan: 0,
+        overdue: { amount: 0, count: 0, lines: [] },
+        today: { amount: 0, count: 0 },
+        upcoming: { from: today, to: addDaysToBusinessDay(today, 7), amount: 0, count: 0, lines: [] },
+      });
       expect(res.body.data.map((loan: LoanBody) => loan.lender)).toEqual(['Don Efraín Rojas', 'Inversiones Altamar']);
       expect(res.body.data.map((loan: LoanBody) => loan.status)).toEqual(['OPEN', 'OPEN']);
       expect(res.body.data.at(-1).id).toBe(first.body.id);

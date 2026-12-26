@@ -234,6 +234,10 @@ _Evitar_: categoría (a secas, que es de productos), rubro, concepto
 Plata que un banco, un familiar u otra persona le presta al negocio y que hay que devolver. Es de todo el negocio, lo maneja solo el propietario y no pasa por la caja ni por un turno. Está pagado cuando su capital pendiente llega a cero. No tiene entrada de dinero si el negocio ya lo debía antes de usar POS o si la plata no pasó por él.
 _Evitar_: deuda, crédito (es una venta), aporte (no se devuelve)
 
+**Cuota de préstamo vencida**:
+Cuota del plan de un préstamo cuyo día ya terminó en Colombia y no se cubrió completa. Sin plan, un préstamo nunca está vencido. «Próximos 7 días» va de hoy a siete días después, ambos incluidos, igual que en Cuentas por pagar; la cuota de hoy cuenta ahí y no como vencida.
+_Evitar_: mora (es un cobro aparte, en «Intereses y otros cobros»)
+
 **Prestamista**:
 Quien le presta la plata al negocio.
 _Evitar_: acreedor, proveedor

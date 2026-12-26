@@ -4,6 +4,7 @@ import type { Actor } from '../../domain/actor.js';
 import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
+import { loansDue, nextDueOf, type DueLoan, type LoansDue, type NextDue } from '../../domain/loan-due.js';
 import {
   BELOW_PRINCIPAL_MESSAGE,
   interestOnlyPlan,
@@ -74,6 +75,7 @@ export interface NewLoan {
 }
 
 export interface LoanPlanView extends Omit<LoanPlan, 'kind' | 'finalDate'>, LoanPlanFigures, LoanPlanStanding {
+  nextDue: NextDue | null;
   kind: LoanPlanKind;
   finalDate: string | null;
   capital: number;
@@ -149,8 +151,10 @@ export interface LoanDetail extends LoanView {
   installments: LoanInstallment[];
 }
 
+export type LoanListSummary = LoansSummary & LoansDue;
+
 export interface LoanList {
-  summary: LoansSummary;
+  summary: LoanListSummary;
   data: LoanView[];
 }
 
@@ -387,6 +391,7 @@ function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: 
   const plan = planOfRow(row);
   if (!plan) return null;
   const kind = plan.kind ?? 'EQUAL';
+  const installments = installmentsOf(row, status, now);
   return {
     ...plan,
     kind,
@@ -395,7 +400,8 @@ function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: 
     capital: planCapitalCents(row) / 100,
     paid: paidOf(row),
     interestPaid: interestPaidOf(row),
-    ...loanPlanStanding(installmentsOf(row, status, now), outstanding, kind),
+    ...loanPlanStanding(installments, outstanding, kind),
+    nextDue: nextDueOf(installments),
   };
 }
 
@@ -708,17 +714,34 @@ type LoanDb = Pick<PrismaClient, 'loan'>;
 
 const NEWEST_FIRST: Prisma.LoanOrderByWithRelationInput[] = [{ loanDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }];
 
-export async function listLoans(db: LoanDb, actor: Actor): Promise<LoanList> {
+async function loadLoans(db: LoanDb, actor: Actor, now: Date) {
   assertOwner(actor);
   const rows = await db.loan.findMany({
     where: { organizationId: actor.organizationId, isDeleted: false },
     select: loanSelect,
     orderBy: NEWEST_FIRST,
   });
-  const views = rows.map((row) => toLoanView(row));
+  const views = rows.map((row) => toLoanView(row, now));
+  const due: DueLoan[] = rows.flatMap((row, index): DueLoan[] => {
+    const view = views[index]!;
+    const plan = planOfRow(row);
+    if (view.status !== 'OPEN' || !plan) return [];
+    return [{ id: view.id, lender: view.lender, frequency: plan.frequency, installments: installmentsOf(row, view.status, now) }];
+  });
+  return { views, summary: { ...loansSummary(views), ...loansDue(due, now) } };
+}
+
+export async function getLoansSummary(db: LoanDb, actor: Actor, now: Date = new Date()): Promise<LoanListSummary> {
+  return (await loadLoans(db, actor, now)).summary;
+}
+
+export async function listLoans(db: LoanDb, actor: Actor, now: Date = new Date()): Promise<LoanList> {
+  const { views, summary } = await loadLoans(db, actor, now);
+  const open = views.filter((loan) => loan.status === 'OPEN');
+  const overdue = open.filter((loan) => (loan.plan?.overdue ?? 0) > 0).sort((a, b) => b.plan!.overdue - a.plan!.overdue);
   return {
-    summary: loansSummary(views),
-    data: [...views.filter((loan) => loan.status === 'OPEN'), ...views.filter((loan) => loan.status === 'PAID')],
+    summary,
+    data: [...overdue, ...open.filter((loan) => !((loan.plan?.overdue ?? 0) > 0)), ...views.filter((loan) => loan.status === 'PAID')],
   };
 }
 

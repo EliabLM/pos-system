@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useLoans, type LoanView } from "@/hooks/useLoans"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, loanSubtitle, nextInstallmentText, openCountText } from "./loan-format"
+import { overdueHint, upcomingHint } from "./loan-due-text"
+import { cn } from "@/lib/utils"
 
 const ROW_GRID = "md:grid-cols-[minmax(0,2fr)_9rem_10rem_minmax(0,1fr)_7rem_1.5rem]"
 
@@ -47,7 +49,7 @@ function Empty() {
   )
 }
 
-function LoanRows({ loans }: { loans: LoanView[] }) {
+function LoanRows({ loans, today }: { loans: LoanView[]; today: string }) {
   return (
     <div className="text-sm">
       <div className={`hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid ${ROW_GRID}`}>
@@ -74,12 +76,20 @@ function LoanRows({ loans }: { loans: LoanView[] }) {
             {formatLoanMoney(loan.outstanding)}
           </p>
           <span className="hidden text-muted-foreground md:block" data-testid="loan-next-installment">
-            {nextInstallmentText(loan)}
+            {nextInstallmentText(loan, today)}
           </span>
           <span className="col-span-2 flex items-center gap-2 md:col-span-1">
             <LoanStatusBadge loan={loan} />
             <span className="text-xs text-muted-foreground md:hidden">Prestado {formatLoanMoney(loan.principal)}</span>
           </span>
+          {loan.status === "OPEN" && loan.plan?.nextDue && (
+            <span
+              className="col-span-2 text-xs text-muted-foreground md:hidden"
+              data-testid="loan-next-installment-mobile"
+            >
+              Próxima cuota: {nextInstallmentText(loan, today)}
+            </span>
+          )}
           <IconChevronRight className="hidden size-4 text-muted-foreground md:block" aria-hidden="true" />
         </Link>
       ))}
@@ -140,6 +150,46 @@ export default function LoansScreen() {
                 <p className="text-xs text-muted-foreground sm:text-sm">{openCountText(data.summary.open)}</p>
               </CardContent>
             </Card>
+            {data.summary.withPlan > 0 && (
+              <>
+                <Card
+                  data-testid="loans-overdue-card"
+                  className={cn("gap-0 py-0", data.summary.overdue.amount > 0 && "border-red-500/40 bg-red-500/5")}
+                >
+                  <CardContent className="space-y-1 p-4 sm:p-6">
+                    <p
+                      className={cn(
+                        "text-sm text-muted-foreground",
+                        data.summary.overdue.amount > 0 && "text-red-600 dark:text-red-400"
+                      )}
+                    >
+                      Vencido
+                    </p>
+                    <p
+                      data-testid="loans-overdue"
+                      className={cn(
+                        "text-2xl font-bold tabular-nums sm:text-3xl",
+                        data.summary.overdue.amount > 0 && "text-red-600 dark:text-red-400"
+                      )}
+                    >
+                      {formatLoanMoney(data.summary.overdue.amount)}
+                    </p>
+                    <p className="text-xs text-muted-foreground sm:text-sm">{overdueHint(data.summary.overdue)}</p>
+                  </CardContent>
+                </Card>
+                <Card data-testid="loans-upcoming-card" className="gap-0 py-0">
+                  <CardContent className="space-y-1 p-4 sm:p-6">
+                    <p className="text-sm text-muted-foreground">Próximos 7 días</p>
+                    <p data-testid="loans-upcoming" className="text-2xl font-bold tabular-nums sm:text-3xl">
+                      {formatLoanMoney(data.summary.upcoming.amount)}
+                    </p>
+                    <p className="text-xs text-muted-foreground sm:text-sm">
+                      {upcomingHint(data.summary.upcoming, data.summary.today.count)}
+                    </p>
+                  </CardContent>
+                </Card>
+              </>
+            )}
           </div>
 
           {open.length > 0 && (
@@ -149,7 +199,7 @@ export default function LoansScreen() {
                 <CardDescription>El capital que falta devolver de cada préstamo, sin intereses.</CardDescription>
               </CardHeader>
               <CardContent>
-                <LoanRows loans={open} />
+                <LoanRows loans={open} today={data.summary.upcoming.from} />
               </CardContent>
             </Card>
           )}
@@ -161,7 +211,7 @@ export default function LoansScreen() {
                 <CardDescription>Ya no debes nada. Quedan para consultar.</CardDescription>
               </CardHeader>
               <CardContent>
-                <LoanRows loans={paid} />
+                <LoanRows loans={paid} today={data.summary.upcoming.from} />
               </CardContent>
             </Card>
           )}

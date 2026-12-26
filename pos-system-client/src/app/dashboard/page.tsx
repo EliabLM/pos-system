@@ -8,6 +8,7 @@ import { DashboardStockAlerts } from './features/dashboard-stock-alerts';
 import { DashboardTopProducts } from './features/dashboard-top-products';
 import { DashboardCashStatus } from './features/dashboard-cash-status';
 import { DashboardAccountsPayable } from './features/dashboard-accounts-payable';
+import { DashboardLoans } from './features/dashboard-loans';
 import { DashboardBelowCost } from './features/dashboard-below-cost';
 import { EmailConfirmationNotice } from '@/components/email-confirmation-notice';
 import { useInvalidateDashboard } from '@/hooks/useDashboard';
@@ -34,6 +35,7 @@ export default function DashboardPage() {
         </div>
         <div className="lg:col-span-1 flex flex-col gap-4 sm:gap-6">
           <DashboardAccountsPayable />
+          <DashboardLoans />
           <DashboardStockAlerts selectedStoreId={selectedStoreId} />
           <DashboardBelowCost />
         </div>
