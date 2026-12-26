@@ -214,6 +214,20 @@ describe('la pantalla Bitácora por HTTP (#602)', { timeout: 30_000 }, () => {
       expect(change('name')).toMatchObject({ label: 'Nombre', before: 'Ron', after: 'Ron añejo' });
     });
 
+    it('el aviso por correo modificado sale como «Aviso por correo», no con su clave interna (#863)', async () => {
+      const id = await record('notice_preference.updated', {
+        targetType: 'membership',
+        oldValues: { dueNoticeEnabled: true },
+        newValues: { dueNoticeEnabled: false },
+      });
+
+      const { body } = await detail(id);
+
+      expect((body as Detail).changes).toEqual([
+        { field: 'dueNoticeEnabled', label: 'Aviso por correo', before: 'Sí', after: 'No' },
+      ]);
+    });
+
     it('de un alta muestra todos sus datos y de un borrado lo que había', async () => {
       const created = await record('category.created', { targetType: 'category', newValues: { name: 'Licores' } });
       const deleted = await record('category.deleted', {
