@@ -46,7 +46,7 @@ export interface ReceiptSteps {
 
 export async function sendReceipt(
   photo: Pick<LocalReceipt, 'uri' | 'key'>,
-  target: ReceiptTarget,
+  targets: readonly ReceiptTarget[],
   steps: ReceiptSteps,
   remember: (key: string) => void,
 ): Promise<void> {
@@ -55,7 +55,7 @@ export async function sendReceipt(
     key = await steps.upload(photo.uri);
     remember(key);
   }
-  await steps.link(key, target);
+  for (const target of targets) await steps.link(key, target);
 }
 
 export type PaymentReceipt = SupplierPayment['receipts'][number];

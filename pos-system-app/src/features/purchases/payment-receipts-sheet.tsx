@@ -61,12 +61,12 @@ export function PaymentReceiptsSheet({ purchase, paymentId, onClose }: { purchas
 
   async function attach(uri: string) {
     const photo = photos.add(uri);
-    await photos.send(target, [photo]);
+    await photos.send([target], [photo]);
     photos.clearSent();
   }
 
   const retry = async (failed: LocalReceipt[]) => {
-    await photos.send(target, failed);
+    await photos.send([target], failed);
     photos.clearSent();
   };
 

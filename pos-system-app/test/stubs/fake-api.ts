@@ -2193,6 +2193,12 @@ export function fakeApi() {
       createdAt: '2026-12-24T15:00:00.000Z',
       receipts: [],
     }));
+    api.purchases = api.purchases.map((item) => {
+      const created = payments.filter((payment) => payment.purchaseId === item.id);
+      if (created.length === 0) return item;
+      const added = created.map(({ purchaseId: _purchase, purchaseNumber: _number, kind: _kind, balanceDate: _date, ...payment }) => payment);
+      return { ...item, payments: [...item.payments, ...added] };
+    });
     const balance = (Math.round(account.balance * 100) - Math.round(body.amount * 100)) / 100;
     api.supplierAccounts.set(supplierId, {
       ...account,

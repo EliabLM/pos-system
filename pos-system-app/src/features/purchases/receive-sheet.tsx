@@ -1,5 +1,5 @@
 import type { Purchase, PurchaseBelowCostProduct } from '@pos/dto-types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,15 +17,20 @@ import { radius, useColors } from '@/ui/theme';
 import { TextField } from './form-sheet';
 import { FREQUENCIES, type PaymentPlanFrequency } from './payment-plan';
 import { payableNow, purchaseMoney } from './purchase-payments';
+import { ReceiptField, ReceiptTile } from './receipt-field';
+import { RECEIPT_HINT } from './receipt-photos';
 import {
+  newPaymentIds,
   owingSummary,
   receiveBody,
   receiveDay,
   receiveErrors,
+  receivesPayment,
   type ReceiveDraft,
   type ReceiveMode,
 } from './receive-payment';
 import { rereadPurchases } from './use-change-purchases';
+import { useReceiptPhotos, useReceiptsEnabled } from './use-receipt-photos';
 import type { useReceivePurchase } from './use-receive-purchase';
 
 const MODES: { value: ReceiveMode; title: string; hint: string }[] = [
@@ -35,16 +40,21 @@ const MODES: { value: ReceiveMode; title: string; hint: string }[] = [
 
 export type Received = Purchase & { belowCost: PurchaseBelowCostProduct[] };
 
+const receivedFailedText = (failed: number) =>
+  `La compra quedó recibida y pagada, pero ${failed === 1 ? '1 foto no subió' : `${failed} fotos no subieron`}.`;
+
 const NO_ANSWER = 'No hubo respuesta del servidor. Lo que escribiste sigue aquí. Vuelve a intentarlo: la compra no se recibirá dos veces.';
 
 interface ReceiveSheetProps {
   purchase: Purchase;
   receive: ReturnType<typeof useReceivePurchase>;
   onReceived: (received: Received) => void;
+  onSendingPhotos: (sending: boolean) => void;
   onClose: () => void;
 }
 
-export function ReceiveSheet({ purchase, receive, onReceived, onClose }: ReceiveSheetProps) {
+export function ReceiveSheet({ purchase: current, receive, onReceived, onSendingPhotos, onClose }: ReceiveSheetProps) {
+  const [purchase] = useState(current);
   const colors = useColors();
   const today = dayKey(new Date());
   const methods = usePaymentMethods();
@@ -52,7 +62,9 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
   const fallback = (methods.data ?? []).find((method) => method.type === 'CASH')?.id ?? options[0]?.value ?? '';
   const remaining = payableNow(purchase) ?? 0;
   const covered = remaining <= 0;
-  useLeaveWarning(receive.locked);
+  const photos = useReceiptPhotos();
+  const receiptsEnabled = useReceiptsEnabled();
+  const [done, setDone] = useState<Received | null>(null);
 
   const [mode, setMode] = useState<ReceiveMode>('full');
   const [fullMethod, setFullMethod] = useState('');
@@ -76,7 +88,13 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
   if (planOn && !firstDate && dateText.trim()) errors.firstDate = 'Escribe la fecha como DD/MM/AAAA.';
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null);
   const summary = owingSummary(draft, remaining, (value) => receiveDay(value, today));
-  const locked = receive.locked;
+  const locked = receive.locked || photos.uploading;
+  useLeaveWarning(locked);
+  const showReceipts = receiptsEnabled && !covered && receivesPayment(draft, remaining);
+  const { count: photoCount, clear: clearPhotos } = photos;
+  useEffect(() => {
+    if (!showReceipts && photoCount > 0 && !done) clearPhotos();
+  }, [showReceipts, photoCount, done, clearPhotos]);
 
   const edit =
     <Value,>(set: (value: Value) => void) =>
@@ -90,14 +108,75 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
     setSubmitted(true);
     if (locked || (!covered && Object.values(errors).some(Boolean))) return;
     const terms = receiveBody(draft, remaining);
-    receive.mutate({ id: purchase.id, ...(terms ? { terms } : {}) }, { onSuccess: onReceived });
+    receive.mutate({ id: purchase.id, ...(terms ? { terms } : {}) }, { onSuccess: afterReceive });
   }
 
   function retry() {
-    receive.retry({ onSuccess: onReceived });
+    receive.retry({ onSuccess: afterReceive });
+  }
+
+  const targetsOf = (received: Received) =>
+    newPaymentIds(purchase.payments, received.payments).map((paymentId) => ({ purchaseId: purchase.id, paymentId }));
+
+  async function uploadPhotos(received: Received) {
+    if ((await photos.send(targetsOf(received), photos.unsent)) === 0) onReceived(received);
+  }
+
+  async function afterReceive(received: Received) {
+    if (!showReceipts || photos.count === 0) return onReceived(received);
+    setDone(received);
+    onSendingPhotos(true);
+    await uploadPhotos(received);
   }
 
   const failure = receive.isError ? (receive.inDoubt ? NO_ANSWER : failureOf(receive.error)) : null;
+
+  const tiles = photos.photos.map((photo, position) => (
+    <ReceiptTile
+      key={photo.id}
+      id={photo.id}
+      source={{ uri: photo.uri }}
+      imageLabel={`Foto ${position + 1}`}
+      state={photo.state}
+      onRemove={locked ? undefined : { label: `Quitar foto ${position + 1}`, press: () => photos.remove(photo.id) }}
+    />
+  ));
+  const receipts = showReceipts && (
+    <ReceiptField
+      count={photos.count}
+      tiles={tiles}
+      disabled={locked}
+      onAdd={(uri) => photos.add(uri)}
+      hint={mode === 'full' ? 'Va con el pago de hoy. Sin pago, no aparece.' : 'Va con el pago inicial. Sin pago, no aparece.'}
+    />
+  );
+
+  if (done && !photos.uploading && photos.failed > 0) {
+    return (
+      <Modal animationType="slide" onRequestClose={() => undefined}>
+        <SafeAreaView style={[styles.fill, { backgroundColor: colors.page }]}>
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+              Compra recibida
+            </Text>
+            <Text style={{ color: colors.textMuted }}>
+              {purchase.purchaseNumber} · {purchase.supplier.name}
+            </Text>
+            <View style={[styles.banner, { backgroundColor: colors.destructiveWash, borderColor: colors.destructive }]}>
+              <Text accessibilityRole="alert" style={{ color: colors.down, fontSize: 15 }}>
+                <Text style={styles.strong}>{receivedFailedText(photos.failed)}</Text> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+              </Text>
+            </View>
+            <ReceiptField count={photos.count} tiles={tiles} disabled canAdd={false} onAdd={() => undefined} hint={RECEIPT_HINT} />
+          </ScrollView>
+          <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+            <Button title="Reintentar la foto" onPress={() => void uploadPhotos(done)} />
+            <Button title="Cerrar sin la foto" variant="outline" onPress={() => onReceived(done)} />
+          </View>
+        </SafeAreaView>
+      </Modal>
+    );
+  }
 
   return (
     <Modal animationType="slide" onRequestClose={() => {
@@ -207,6 +286,7 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
                   <Text style={{ color: shown('method') ? colors.destructive : colors.textMuted, fontSize: 13 }}>
                     {shown('method') ?? `Registra un pago de ${purchaseMoney(remaining)} con fecha de hoy.`}
                   </Text>
+                  {receipts}
                 </View>
               ) : (
                 <View style={styles.group}>
@@ -250,6 +330,7 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
                           {shown('initialMethod')}
                         </Text>
                       )}
+                      {receipts}
                     </>
                   ) : (
                     <Pressable
@@ -369,7 +450,7 @@ export function ReceiveSheet({ purchase, receive, onReceived, onClose }: Receive
           {receive.inDoubt ? (
             <InDoubt write={receive} review="las compras" reread={rereadPurchases} onRetry={retry} onDiscarded={onClose} />
           ) : (
-            <Button title={receive.isPending ? 'Recibiendo...' : 'Recibir compra'} loading={receive.isPending} onPress={submit} />
+            <Button title={locked ? 'Recibiendo...' : 'Recibir compra'} loading={locked} onPress={submit} />
           )}
         </View>
       </SafeAreaView>

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { owingSummary, receiveBody, receiveErrors, receivedMessage, receiveDay, type ReceiveDraft } from './receive-payment';
+import {
+  newPaymentIds,
+  owingSummary,
+  receiveBody,
+  receiveErrors,
+  receivedMessage,
+  receiveDay,
+  receivesPayment,
+  type ReceiveDraft,
+} from './receive-payment';
 
 const plain = (value: string) => value.replace(/\s/g, ' ');
 const day = (value: string) => value;
@@ -119,5 +128,33 @@ describe('lo que dice el resumen', () => {
   it('el día omite el año cuando es el de hoy', () => {
     expect(receiveDay('2026-12-31', '2026-12-24')).toBe('31 dic');
     expect(receiveDay('2027-01-07', '2026-12-24')).toBe('7 ene 2027');
+  });
+});
+
+describe('cuándo la recepción crea un pago', () => {
+  it('pagada completa crea el pago de hoy', () => {
+    expect(receivesPayment({ mode: 'full', methodId: 'cash', initial: null, plan: null }, 311_200)).toBe(true);
+  });
+
+  it('queda debiendo con pago inicial lo crea; solo con plan o sin nada, no', () => {
+    expect(receivesPayment(owing({ initial: { amount: 111_200, methodId: 'transfer' } }), 311_200)).toBe(true);
+    expect(receivesPayment(owing({ plan }), 311_200)).toBe(false);
+    expect(receivesPayment(owing(), 311_200)).toBe(false);
+  });
+
+  it('si los anticipos ya cubren el total no hay pago nuevo', () => {
+    expect(receivesPayment({ mode: 'full', methodId: 'cash', initial: null, plan: null }, 0)).toBe(false);
+  });
+});
+
+describe('qué pagos creó la recepción', () => {
+  it('son los que no estaban antes, con los anticipos intactos', () => {
+    const before = [{ id: 'sp-9' }];
+    const after = [{ id: 'sp-9' }, { id: 'sp-r1' }];
+    expect(newPaymentIds(before, after)).toEqual(['sp-r1']);
+  });
+
+  it('sin pago nuevo no hay ninguno', () => {
+    expect(newPaymentIds([{ id: 'sp-9' }], [{ id: 'sp-9' }])).toEqual([]);
   });
 });

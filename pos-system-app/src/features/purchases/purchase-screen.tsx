@@ -90,6 +90,7 @@ function Detail({ purchase, notice, startReceiving }: DetailProps) {
   const mark = useMarkStillOwed(purchase.id);
   const undo = useUndoStillOwed(purchase.id);
   const [asking, setAsking] = useState(startReceiving && purchase.status === 'PENDING');
+  const [sendingPhotos, setSendingPhotos] = useState(false);
   const [received, setReceived] = useState<Received | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -226,12 +227,14 @@ function Detail({ purchase, notice, startReceiving }: DetailProps) {
           )}
         </View>
       )}
-      {asking && pending && (
+      {asking && (pending || sendingPhotos) && (
         <ReceiveSheet
           purchase={purchase}
           receive={receive}
           onClose={() => setAsking(false)}
+          onSendingPhotos={setSendingPhotos}
           onReceived={(done) => {
+            setSendingPhotos(false);
             setAsking(false);
             setReceived(done);
           }}
