@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -28,12 +28,11 @@ import { useStore } from '@/store';
 import { signOut } from '@/lib/auth/session';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { toast } from 'sonner';
-import { UserProfileModal } from '@/components/user-profile-modal';
 
 export function NavUser() {
   const { isMobile } = useSidebar();
   const queryClient = useQueryClient();
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const router = useRouter();
 
   const user = useStore((state) => state.user);
 
@@ -112,7 +111,7 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setIsProfileModalOpen(true)}>
+              <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
                 <IconUserCircle />
                 Mi Perfil
               </DropdownMenuItem>
@@ -125,10 +124,6 @@ export function NavUser() {
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
-      <UserProfileModal
-        open={isProfileModalOpen}
-        onOpenChange={setIsProfileModalOpen}
-      />
     </SidebarMenu>
   );
 }

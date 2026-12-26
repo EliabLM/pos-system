@@ -10,6 +10,7 @@ export const ROLE_ROUTES = {
     '/dashboard/payment-methods',
     '/dashboard/pending-sales',
     '/dashboard/products',
+    '/dashboard/profile',
     '/dashboard/reports',
     '/dashboard/sales',
     '/dashboard/sellers',
@@ -22,6 +23,7 @@ export const ROLE_ROUTES = {
     '/dashboard/sales',
     '/dashboard/shifts',
     '/dashboard/cash-registers',
+    '/dashboard/profile',
   ],
 } as const;
 
