@@ -55,16 +55,25 @@ Correo que recibe el propietario a las 7:00 a. m. de Colombia cuando una cuota p
 - **La página** (`pos-system-client/src/app/avisos/apagar/`, pública, `Referrer-Policy: no-referrer`; solo web): «¿Dejar de recibir el aviso de vencimientos?» con el negocio y el botón «Apagar el aviso» (abrirla no cambia nada: así un antivirus que abre los enlaces no lo apaga). Mientras guarda dice «Apagando…» y el botón queda deshabilitado; al terminar, «Apagaste el aviso» con «Ir a Mi perfil», donde se vuelve a encender. Un enlace alterado, incompleto o que ya no sirve dice «Este enlace no sirve» con «Entrar a POS» y no nombra el negocio. Si falla la conexión, lo dice y deja volver a intentarlo. Textos de tú, claro y oscuro, sin desbordar a 390 px.
 - **La app** no lleva esta página: es solo web. Un propietario que apaga desde el correo ve el interruptor apagado en «Mi perfil» de la app (#815) porque es la misma preferencia.
 
+## El recordatorio de confirmar el correo en la web (#814)
+
+- **Dónde:** una franja ámbar arriba del Panel (`/dashboard`) y otra dentro de la tarjeta «Avisos» de «Mi perfil», con el correo al que se envió y el botón «Reenviar». Solo el propietario; el administrador no pide ni ve nada.
+- **Cuándo:** `GET /api/v1/me/email-confirmation` dice `needsConfirmation` (hay llave de Resend, ya salió una confirmación y no se abrió el enlace) y el interruptor del propietario está encendido. Se quita al confirmar o al apagar el interruptor; sin llave de Resend no aparece.
+- **«Reenviar»** llama a `POST /api/v1/me/email-confirmation`: si sale, avisa «Enlace enviado.» y la franja dice «Te enviamos un enlace nuevo a … Dura 7 días.»; si pasó el límite de 3 por hora (429), lee `Retry-After` y dice «Podrás pedir otro a las 4:40 p. m.» en hora de Colombia; si falla otra cosa, muestra el mensaje de la API y deja el botón.
+- **Sin fecha del primer envío:** el Design decía «el 8 ene», pero la API no entrega cuándo salió; la franja no lleva fecha.
+- Código: `src/components/email-confirmation-notice.tsx` (conectado) y `email-confirmation-reminder.tsx` (presentación), `src/hooks/useEmailConfirmation.ts` y `src/lib/api/email-confirmation.ts`. La app lo lleva en #815.
+
 ## Hoy en producción
 
 Ningún correo está confirmado. Con la llave en Coolify, el primer día con aviso cada propietario recibe «Confirme su correo» y el aviso le llega desde la mañana siguiente a confirmar. Sin la llave la tarea ni siquiera corre.
 
 ## Pendiente en otros tickets del spec #808
 
-El interruptor de «Mi perfil» en la app (#815), el recordatorio del Panel (#814) y los rebotes (#816). Cuando un rebote o una queja frenen una dirección, esos correos tampoco gastarán el tope.
+El interruptor y el recordatorio en la app (#815) y los rebotes (#816). Cuando un rebote o una queja frenen una dirección, esos correos tampoco gastarán el tope.
 
 ## Pruebas
 
+- `pos-system-client/src/lib/api/email-confirmation.test.ts`, `src/components/email-confirmation-reminder.test.ts` y `e2e/email-confirmation-reminder-p0.spec.ts`: el texto del Panel y de «Mi perfil», reenviar, el límite con la hora de Colombia, el fallo, que se quite al apagar el interruptor o confirmar, que el administrador no lo vea y que quepa en 390.
 - `pos-system-server/src/notices/due-notice.test.ts`: el ejemplo de referencia de #808 día por día, las cifras del resumen, el límite de 10, compra sin plan, cuota pagada y la hora.
 - `pos-system-server/src/notices/due-notices.db.test.ts` (contra Postgres, hora fijada y un proveedor de correo simulado): el ejemplo de referencia completo con su texto, a quién le llega, aislamiento entre negocios y RLS de la fila, cifras iguales al resumen, 10 por bloque, reintento con la misma clave, parar a las 12:00 m., dos tareas a la vez, la caída en pleno envío, la fila sin contenido y los registros sin datos personales.
 - `pos-system-server/src/me/notice-preferences.db.test.ts` (contra Postgres): viene encendido, sin llave `available` es falso, 403 al administrador y 401 sin sesión, cuerpo inválido, el cambio es solo del propio propietario (otro del negocio y otro negocio no cambian), Bitácora con quien, el valor anterior y el nuevo y sin registro al guardar lo mismo, apagado no sale ni el aviso ni «Confirme su correo» y al encenderlo vuelven la siguiente mañana, y el otro propietario sigue recibiendo el suyo. Web: `pos-system-client/e2e/notice-preferences-p0.spec.ts` (apagar y volver a encender, el error al guardar, el celular de 390 y el administrador sin la sección).
