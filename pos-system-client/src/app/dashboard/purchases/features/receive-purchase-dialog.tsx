@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { NumericFormat, type NumberFormatValues } from "react-number-format"
 import { toast } from "sonner"
-import { IconAlertCircle, IconCheck, IconPlus } from "@tabler/icons-react"
+import { IconAlertCircle, IconAlertTriangle, IconCheck, IconPlus, IconRefresh } from "@tabler/icons-react"
 import {
   Dialog,
   DialogContent,
@@ -21,17 +21,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ReceivedBelowCostProduct } from "@pos/core/purchases"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { useReceiptPhotos } from "@/hooks/useReceiptPhotos"
 import { usePurchaseById, useReceivePurchase, type PurchaseDetail } from "@/hooks/usePurchases"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { cn } from "@/lib/utils"
 import { FREQUENCIES, type PaymentPlanFrequency } from "./payment-plan"
+import { RECEIPT_HINT, guardOpenChange, newPaymentIds } from "./payment-receipts"
 import { day } from "./purchase-days"
 import { formatPurchaseMoney, payableNow } from "./purchase-payments"
+import ReceiptField from "./receipt-field"
 import {
   owingSummary,
   receiveBody,
   receiveErrors,
   receivedMessage,
+  receivesPayment,
   type ReceiveDraft,
   type ReceiveMode,
 } from "./receive-payment"
@@ -61,9 +66,10 @@ export default function ReceivePurchaseDialog({
   onReceived,
 }: ReceivePurchaseDialogProps) {
   const { data: purchase, isLoading } = usePurchaseById(open ? purchaseId : null)
+  const [busy, setBusy] = useState(false)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={guardOpenChange(busy, onOpenChange)}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         {isLoading ? (
           <>
@@ -77,7 +83,7 @@ export default function ReceivePurchaseDialog({
             </div>
           </>
         ) : purchase ? (
-          <ReceiveForm purchase={purchase} onOpenChange={onOpenChange} onReceived={onReceived} />
+          <ReceiveForm purchase={purchase} onOpenChange={onOpenChange} onReceived={onReceived} onBusyChange={setBusy} />
         ) : (
           <>
             <DialogHeader>
@@ -101,12 +107,26 @@ function ReceiveForm({
   purchase,
   onOpenChange,
   onReceived,
+  onBusyChange,
 }: {
   purchase: PurchaseDetail
   onOpenChange: (open: boolean) => void
   onReceived: ReceivePurchaseDialogProps["onReceived"]
+  onBusyChange: (busy: boolean) => void
 }) {
   const receive = useReceivePurchase()
+  const receiptsEnabled = usePaymentReceiptsEnabled()
+  const receipts = useReceiptPhotos()
+  const [received, setReceived] = useState<{
+    belowCost: ReceivedBelowCostProduct[]
+    message: string
+    targets: { purchaseId: string; paymentId: string }[]
+  } | null>(null)
+  const working = receive.isPending || receipts.uploading
+  useEffect(() => {
+    onBusyChange(working)
+    return () => onBusyChange(false)
+  }, [working, onBusyChange])
   const methods = useActivePaymentMethods()
   const selectable = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
   const defaultMethod = (selectable.find((method) => method.type === "CASH") ?? selectable[0])?.id ?? ""
@@ -138,24 +158,85 @@ function ReceiveForm({
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
   const summary = owingSummary(draft, remaining, day)
   const once = frequency === "ONCE"
+  const showReceipts = receiptsEnabled && !covered && receivesPayment(draft, remaining)
+
+  const { count: photoCount, clear: clearPhotos } = receipts
+  useEffect(() => {
+    if (!showReceipts && photoCount > 0 && !received) clearPhotos()
+  }, [showReceipts, photoCount, received, clearPhotos])
+
+  const finish = (belowCost: ReceivedBelowCostProduct[], message: string) => {
+    if (belowCost.length === 0) {
+      toast.success(`Compra recibida. El inventario ha sido actualizado. ${message}`.trim())
+    }
+    onOpenChange(false)
+    onReceived(belowCost, message)
+  }
+
+  const uploadPhotos = async (done: NonNullable<typeof received>): Promise<void> => {
+    const failed = await receipts.send(done.targets)
+    if (failed === 0) finish(done.belowCost, done.message)
+  }
 
   const handleReceive = async () => {
     setSubmitted(true)
-    if (!valid || receive.isPending) return
+    if (!valid || working) return
     setServerError(null)
     try {
       const terms = receiveBody(draft, remaining)
-      const received = await receive.mutateAsync({ purchaseId: purchase.id, ...(terms ? { terms } : {}) })
-      const belowCost = received?.belowCost ?? []
-      const message = received ? receivedMessage(received, day) : ""
-      if (belowCost.length === 0) {
-        toast.success(`Compra recibida. El inventario ha sido actualizado. ${message}`.trim())
+      const result = await receive.mutateAsync({ purchaseId: purchase.id, ...(terms ? { terms } : {}) })
+      const belowCost = result?.belowCost ?? []
+      const message = result ? receivedMessage(result, day) : ""
+      if (!showReceipts || receipts.count === 0 || !result) {
+        finish(belowCost, message)
+        return
       }
-      onOpenChange(false)
-      onReceived(belowCost, message)
+      const targets = newPaymentIds(purchase.payments, result.payments).map((paymentId) => ({
+        purchaseId: purchase.id,
+        paymentId,
+      }))
+      const done = { belowCost, message, targets }
+      setReceived(done)
+      await uploadPhotos(done)
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Error al recibir la compra")
     }
+  }
+
+  if (received && !receipts.uploading && receipts.failed > 0) {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Compra recibida</DialogTitle>
+          <DialogDescription>
+            {purchase.purchaseNumber} · {purchase.supplier.name}
+          </DialogDescription>
+        </DialogHeader>
+        <Alert variant="destructive" role="alert">
+          <IconAlertTriangle className="size-4" />
+          <AlertDescription>
+            <p>
+              <strong>
+                {receipts.failed === 1
+                  ? "La compra quedó recibida y pagada, pero 1 foto no subió."
+                  : `La compra quedó recibida y pagada, pero ${receipts.failed} fotos no subieron.`}
+              </strong>{" "}
+              Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+            </p>
+          </AlertDescription>
+        </Alert>
+        <ReceiptField tiles={receipts.tiles} hint={RECEIPT_HINT} locked />
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" onClick={() => finish(received.belowCost, received.message)}>
+            Cerrar sin la foto
+          </Button>
+          <Button type="button" onClick={() => void uploadPhotos(received)}>
+            <IconRefresh className="size-4" />
+            Reintentar la foto
+          </Button>
+        </DialogFooter>
+      </>
+    )
   }
 
   return (
@@ -412,6 +493,17 @@ function ReceiveForm({
           </>
         )}
 
+        {showReceipts && (
+          <ReceiptField
+            tiles={working ? receipts.tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state })) : receipts.tiles}
+            hint={mode === "full" ? "Va con el pago de hoy. Sin pago, este campo no aparece." : "Va con el pago inicial. Sin pago, este campo no aparece."}
+            error={receipts.error}
+            locked={working}
+            onAdd={receipts.add}
+            onRemove={(tile) => receipts.remove(tile.id)}
+          />
+        )}
+
         <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
           <IconAlertCircle className="size-4" />
           <AlertDescription className="text-inherit">
@@ -423,11 +515,11 @@ function ReceiveForm({
       </div>
 
       <DialogFooter className="gap-2">
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={receive.isPending}>
+        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={working}>
           Cancelar
         </Button>
-        <Button onClick={handleReceive} disabled={receive.isPending}>
-          {receive.isPending ? "Procesando..." : "Confirmar Recepción"}
+        <Button onClick={handleReceive} disabled={working}>
+          {working ? "Procesando..." : "Confirmar Recepción"}
         </Button>
       </DialogFooter>
     </>

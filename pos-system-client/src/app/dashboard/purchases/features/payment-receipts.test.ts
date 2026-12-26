@@ -8,7 +8,10 @@ import {
   receiptFileProblem,
   guardOpenChange,
   receiptSrc,
+  newPaymentIds,
   sendReceiptPhoto,
+  sendReceiptPhotoToPayments,
+  type ReceiptTarget,
   uploadingOf,
   withUploading,
   withoutUploading,
@@ -128,4 +131,71 @@ test('las fotos que suben son de su pago: otro pago no las ve ni queda bloqueado
   assert.deepEqual(uploadingOf(state, 'pago-a'), [tile]);
   assert.deepEqual(uploadingOf(state, 'pago-b'), []);
   assert.deepEqual(uploadingOf(withoutUploading(state, 'pago-a', 't1'), 'pago-a'), []);
+});
+
+test('un reparto sube la foto una sola vez y la enlaza a cada pago creado', async () => {
+  const uploads: string[] = [];
+  const links: string[] = [];
+  const steps = {
+    upload: async (file: string) => {
+      uploads.push(file);
+      return 'clave-reparto';
+    },
+    link: async (key: string, target: ReceiptTarget) => {
+      links.push(`${key}:${target.purchaseId}:${target.paymentId}`);
+    },
+  };
+  const targets = [
+    { purchaseId: 'c-0214', paymentId: 'p-1' },
+    { purchaseId: 'saldo', paymentId: 'p-2' },
+  ];
+  const photo: { file: string; key: string | null } = { file: 'recibo.jpg', key: null };
+
+  await sendReceiptPhotoToPayments(photo, targets, steps, (key) => {
+    photo.key = key;
+  });
+
+  assert.deepEqual(uploads, ['recibo.jpg']);
+  assert.deepEqual(links, ['clave-reparto:c-0214:p-1', 'clave-reparto:saldo:p-2']);
+});
+
+test('si falla el enlace de la segunda compra, el reintento no vuelve a subir el archivo', async () => {
+  let uploads = 0;
+  let failSecond = true;
+  const links: string[] = [];
+  const steps = {
+    upload: async () => {
+      uploads += 1;
+      return 'clave-1';
+    },
+    link: async (_key: string, target: ReceiptTarget) => {
+      if (target.paymentId === 'p-2' && failSecond) {
+        failSecond = false;
+        throw new Error('Sin conexión');
+      }
+      links.push(target.paymentId);
+    },
+  };
+  const targets = [
+    { purchaseId: 'a', paymentId: 'p-1' },
+    { purchaseId: 'b', paymentId: 'p-2' },
+  ];
+  const photo: { file: string; key: string | null } = { file: 'recibo.jpg', key: null };
+  const remember = (key: string) => {
+    photo.key = key;
+  };
+
+  await assert.rejects(sendReceiptPhotoToPayments(photo, targets, steps, remember), /Sin conexión/);
+  await sendReceiptPhotoToPayments(photo, targets, steps, remember);
+
+  assert.equal(uploads, 1);
+  assert.deepEqual(links, ['p-1', 'p-1', 'p-2']);
+});
+
+test('al recibir, el pago nuevo es el que no estaba antes; los anticipos no llevan la foto', () => {
+  const before = [{ id: 'anticipo-1' }, { id: 'anticipo-2' }];
+  const after = [{ id: 'anticipo-1' }, { id: 'anticipo-2' }, { id: 'pago-inicial' }];
+
+  assert.deepEqual(newPaymentIds(before, after), ['pago-inicial']);
+  assert.deepEqual(newPaymentIds(before, before), []);
 });
