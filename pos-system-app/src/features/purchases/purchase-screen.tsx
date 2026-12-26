@@ -18,6 +18,7 @@ import { DiscountSheet } from './discount-sheet';
 import { NewStock } from './new-stock';
 import { canDeleteOpeningBalance, canUndoStillOwed, openingBalanceTitle } from './opening-balance';
 import { OpeningBalanceSheet } from './opening-balance-sheet';
+import { PaymentReceiptsSheet } from './payment-receipts-sheet';
 import { PaymentSheet } from './payment-sheet';
 import { PlanSheet } from './plan-sheet';
 import { ItemsCard, DiscountsCard, PaymentsCard, PlanCard, StateCard } from './purchase-cards';
@@ -72,6 +73,7 @@ interface DetailProps {
 
 type Sheet =
   | { kind: 'payment'; payment?: SupplierPayment }
+  | { kind: 'receipts'; paymentId: string }
   | { kind: 'deletePayment'; payment: SupplierPayment }
   | { kind: 'discount'; discount?: SupplierDiscount }
   | { kind: 'deleteDiscount'; discount: SupplierDiscount }
@@ -151,6 +153,7 @@ function Detail({ purchase, notice, startReceiving }: DetailProps) {
         {purchase.status !== 'CANCELLED' && !(untracked && purchase.payments.length === 0) && (
           <PaymentsCard
             purchase={purchase}
+            onReceipts={(payment) => setSheet({ kind: 'receipts', paymentId: payment.id })}
             onEdit={(payment) => setSheet({ kind: 'payment', payment })}
             onDelete={(payment) => setSheet({ kind: 'deletePayment', payment })}
           />
@@ -243,6 +246,7 @@ function Detail({ purchase, notice, startReceiving }: DetailProps) {
           onClose={close}
         />
       )}
+      {sheet?.kind === 'receipts' && <PaymentReceiptsSheet purchase={purchase} paymentId={sheet.paymentId} onClose={close} />}
       {sheet?.kind === 'deletePayment' && <DeletePaymentSheet purchase={purchase} payment={sheet.payment} onClose={close} />}
       {sheet?.kind === 'discount' && (
         <DiscountSheet

@@ -38,6 +38,7 @@ export function createSession({ apiUrl, storage, onExpired }: SessionOptions) {
   return {
     api,
     signOut,
+    getCookie: () => auth.getCookie(),
 
     async signIn(email: string, password: string): Promise<string | null> {
       try {

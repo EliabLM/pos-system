@@ -9,7 +9,9 @@ import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { installmentNote, planDescription, type Installment } from './payment-plan';
 import { payableNow, purchaseMoney, purchaseStateOf } from './purchase-payments';
+import { photosOf } from './receipt-photos';
 import { purchaseDayOf, StatusBadge } from './status';
+import { useReceiptsEnabled } from './use-receipt-photos';
 
 function Panel({ children }: { children: React.ReactNode }) {
   const colors = useColors();
@@ -61,14 +63,39 @@ export function StateCard({ purchase }: { purchase: Purchase }) {
   );
 }
 
+function ReceiptMark({ payment, noun, onPress }: { payment: SupplierPayment; noun: string; onPress: () => void }) {
+  const colors = useColors();
+  const total = payment.receipts.length;
+  const day = purchaseDayOf(payment.paymentDate);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={total > 0 ? `Soporte del ${noun} del ${day}: ${photosOf(total)}` : `Agregar soporte al ${noun} del ${day}`}
+      hitSlop={{ top: 6, bottom: 6 }}
+      onPress={onPress}
+      style={styles.mark}>
+      {total > 0 ? (
+        <>
+          <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} tintColor={colors.textMuted} size={20} />
+          <Text style={{ color: colors.textMuted, fontSize: 14 }}>{total}</Text>
+        </>
+      ) : (
+        <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.textMuted} size={20} />
+      )}
+    </Pressable>
+  );
+}
+
 interface PaymentsCardProps {
   purchase: Purchase;
+  onReceipts: (payment: SupplierPayment) => void;
   onEdit: (payment: SupplierPayment) => void;
   onDelete: (payment: SupplierPayment) => void;
 }
 
-export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) {
+export function PaymentsCard({ purchase, onReceipts, onEdit, onDelete }: PaymentsCardProps) {
   const colors = useColors();
+  const receiptsEnabled = useReceiptsEnabled();
   const advance = purchase.status === 'PENDING';
   const noun = advance ? 'anticipo' : 'pago';
   const untracked = purchase.paymentStatus === 'NO_PAYMENT_DATA';
@@ -86,7 +113,13 @@ export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) 
     <Panel>
       <Heading
         title={advance ? 'Anticipos' : 'Pagos'}
-        aside={purchase.payments.length > 0 ? count(purchase.payments.length, 'pago', 'pagos') : undefined}
+        aside={
+          receiptsEnabled
+            ? '= tiene soporte'
+            : purchase.payments.length > 0
+              ? count(purchase.payments.length, 'pago', 'pagos')
+              : undefined
+        }
       />
       {advance && (
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>Pagos antes de recibirla. Al recibirla, el saldo ya los descuenta.</Text>
@@ -101,6 +134,9 @@ export function PaymentsCard({ purchase, onEdit, onDelete }: PaymentsCardProps) 
             </Text>
           </View>
           <Text style={[styles.name, { color: colors.text }]}>{purchaseMoney(payment.amount)}</Text>
+          {(receiptsEnabled || payment.receipts.length > 0) && (
+            <ReceiptMark payment={payment} noun={noun} onPress={() => onReceipts(payment)} />
+          )}
           <IconAction
             label={`Editar ${noun} del ${purchaseDayOf(payment.paymentDate)}`}
             icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
@@ -273,6 +309,7 @@ const styles = StyleSheet.create({
   lineText: { flex: 1, gap: 2 },
   name: { fontSize: 15, fontWeight: '600' },
   action: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  mark: { minWidth: 36, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   totals: { gap: 4, borderTopWidth: 1, paddingTop: 10 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   badge: { fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.control, overflow: 'hidden' },
