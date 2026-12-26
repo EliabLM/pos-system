@@ -71,7 +71,7 @@ function UndoForm({ loan, target, onOpenChange }: { loan: LoanView; target: Undo
   }
 
   const description = needsPlan
-    ? `El plan que empezó con este ${what} ya tiene pagos. Escribe el plan que queda con ${formatLoanMoney(capital)} de capital; esos pagos se conservan.`
+    ? `Después de este ${what} hubo pagos u otro cambio al plan, así que el plan anterior ya no sirve. Escribe el plan que queda con ${formatLoanMoney(capital)} de capital; los pagos se conservan.`
     : `Sus ${formatLoanMoney(amount)} vuelven a deberse. Si cambió el plan, vuelve el anterior.`
 
   return (
