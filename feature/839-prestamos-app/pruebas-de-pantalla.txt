@@ -1,0 +1,6 @@
+Test Suites: 2 passed, 2 total
+Tests:       42 passed, 42 total
+Test Suites: 1 passed, 1 total
+Tests:       34 passed, 34 total
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
