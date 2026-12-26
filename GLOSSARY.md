@@ -254,6 +254,10 @@ _Evitar_: gasto, costo financiero
 Plata que el propietario entrega al prestamista por una o varias cuotas, o por una parte. Cubre primero la cuota más vieja y dice cuánto fue de capital y cuánto de intereses y otros cobros.
 _Evitar_: abono (a secas, que es de un cliente), pago a proveedor
 
+**Pagar todo**:
+El pago de préstamo que lo cierra: el capital pendiente completo más los intereses y otros cobros que diga el prestamista. Deja el préstamo pagado. Es un pago como los demás: se corrige o se borra igual, y entonces vuelve a quedar pendiente.
+_Evitar_: liquidar, saldar
+
 **Abono a capital**:
 Pago extra que baja el capital pendiente sin cubrir ninguna cuota. Si el préstamo tiene plan, se define uno nuevo.
 _Evitar_: adelanto, pago de cuota
