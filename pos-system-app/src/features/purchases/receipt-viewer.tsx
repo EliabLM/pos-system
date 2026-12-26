@@ -1,4 +1,3 @@
-import type { Purchase, SupplierPayment } from '@pos/dto-types';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,28 +9,34 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { useColors } from '@/ui/theme';
 import type { PaymentReceipt } from './receipt-photos';
-import { useReceiptImage, useRemoveReceipt } from './use-receipt-photos';
+import { useReceiptImage } from './use-receipt-photos';
 import { ZoomableImage } from './zoomable-image';
 
+export interface RemoveReceipt {
+  mutate: (receiptId: string, options: { onSuccess: () => void }) => void;
+  isPending: boolean;
+  error: Error | null;
+}
+
+export const PAYMENT_REMOVE_NOTE =
+  'Deja de verse en este pago. El pago no cambia. Si el pago está repartido entre varias compras, deja de verse en todas. Queda en la Bitácora.';
+
 export function RemoveReceiptSheet({
-  purchase,
-  payment,
   receipt,
+  remove,
+  note,
   onClose,
 }: {
-  purchase: Purchase;
-  payment: SupplierPayment;
   receipt: PaymentReceipt;
+  remove: RemoveReceipt;
+  note: string;
   onClose: () => void;
 }) {
   const colors = useColors();
-  const remove = useRemoveReceipt(purchase.id, payment.id);
   return (
     <Sheet title="¿Quitar esta foto?" onClose={onClose}>
-      <Text style={{ color: colors.textMuted, fontSize: 14 }}>
-        Deja de verse en este pago. El pago no cambia. Si el pago está repartido entre varias compras, deja de verse en todas. Queda en la Bitácora.
-      </Text>
-      {remove.isError && (
+      <Text style={{ color: colors.textMuted, fontSize: 14 }}>{note}</Text>
+      {remove.error && (
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
           {failureOf(remove.error)}
         </Text>
@@ -43,18 +48,18 @@ export function RemoveReceiptSheet({
 }
 
 interface ReceiptViewerProps {
-  purchase: Purchase;
-  payment: SupplierPayment;
+  receipts: PaymentReceipt[];
+  remove: RemoveReceipt;
+  note?: string;
   subtitle: string;
   start: number;
   onClose: () => void;
 }
 
-export function ReceiptViewer({ purchase, payment, subtitle, start, onClose }: ReceiptViewerProps) {
+export function ReceiptViewer({ receipts, remove, note = PAYMENT_REMOVE_NOTE, subtitle, start, onClose }: ReceiptViewerProps) {
   const colors = useColors();
   const [position, setPosition] = useState(start);
   const [removing, setRemoving] = useState(false);
-  const receipts = payment.receipts;
   const index = Math.min(position, receipts.length - 1);
   const current = receipts[index];
   const image = useReceiptImage(current?.url ?? '');
@@ -101,7 +106,7 @@ export function ReceiptViewer({ purchase, payment, subtitle, start, onClose }: R
             </View>
             <Text style={styles.hint}>Pellizca o toca dos veces para acercar. Desliza para ver la otra.</Text>
           </View>
-          {removing && <RemoveReceiptSheet purchase={purchase} payment={payment} receipt={current} onClose={() => setRemoving(false)} />}
+          {removing && <RemoveReceiptSheet receipt={current} remove={remove} note={note} onClose={() => setRemoving(false)} />}
         </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>

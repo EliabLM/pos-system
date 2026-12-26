@@ -22,6 +22,10 @@ import type {
   DashboardTopProducts,
   Expense,
   Loan,
+  LoanPayment,
+  PaymentReceipt,
+  RecordLoanPaymentRequest,
+  UpdateLoanPaymentRequest,
   RecordLoanRequest,
   UpdateLoanRequest,
   PaymentAllocation,
@@ -112,6 +116,7 @@ export function fakeApi() {
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
   const loanReplies = new Map<string, { body: string; loan: Loan }>();
+  const loanPaymentReplies = new Map<string, { body: string; result: { payment: LoanPayment; loan: Loan } }>();
   const customerReplies = new Map<string, CustomerDetail>();
   let next = 0;
   const api = {
@@ -227,6 +232,12 @@ export function fakeApi() {
     loanRequests: [] as { key: string | null; body: RecordLoanRequest }[],
     loanChanges: [] as { id: string; body: UpdateLoanRequest }[],
     lenderQueries: [] as string[],
+    loanPayments: new Map<string, LoanPayment[]>(),
+    loanReceipts: new Map<string, PaymentReceipt[]>(),
+    loanPaymentRequests: [] as { method: string; id: string; paymentId: string | null; key: string | null; body: unknown }[],
+    loanReceiptRequests: [] as { method: string; path: string; body: unknown }[],
+    failLoanReceiptLinks: 0,
+    failNextLoanPaymentAnswer: false,
     loanRefusal: null as { status: number; detail: string } | null,
     categoryRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     stockRequests: [] as { type: string; key: string | null; body: StockEntryRequest }[],
@@ -1316,13 +1327,25 @@ export function fakeApi() {
         if (api.failNextWriteAnswer) return failWrite();
         return Response.json(saved, { status: 201 });
       }
+      const loanPaymentPath = /^\/api\/v1\/loans\/([^/]+)\/payments(?:\/([^/]+))?$/.exec(pathname);
+      if (loanPaymentPath) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeLoanPayment(request, loanPaymentPath[1] ?? '', loanPaymentPath[2] ?? null);
+      }
+      const loanReceiptPath = /^\/api\/v1\/loans\/([^/]+)(?:\/payments\/([^/]+))?\/receipts(?:\/([^/]+))?$/.exec(pathname);
+      if (loanReceiptPath) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeLoanReceipt(request, loanReceiptPath[1] ?? '', loanReceiptPath[2] ?? null, loanReceiptPath[3] ?? null);
+      }
       const loanId = /^\/api\/v1\/loans\/([^/]+)$/.exec(pathname)?.[1];
       if (loanId) {
         if (!valid) return problem(401, 'No autenticado');
         if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
         const found = api.loans.find((item) => item.id === loanId);
         if (!found) return problem(404, 'Préstamo no encontrado');
-        if (request.method === 'GET') return Response.json(found);
+        if (request.method === 'GET') return Response.json(loanDetail(found));
         if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
         if (request.method === 'DELETE') {
           if (!found.canDelete) return problem(409, 'Un préstamo con pagos o rebajas no se puede borrar');
@@ -2176,6 +2199,140 @@ export function fakeApi() {
     api.expenseCategories = api.expenseCategories.map((item) => (item.id === id ? saved : item));
     return Response.json(saved);
   }
+  function loanDetail(found: Loan) {
+    return { ...found, receipts: api.loanReceipts.get(found.id) ?? [], payments: api.loanPayments.get(found.id) ?? [] };
+  }
+  function refigureLoan(id: string): Loan {
+    const found = api.loans.find((item) => item.id === id);
+    if (!found) throw new Error(`Préstamo ${id} desconocido`);
+    const payments = api.loanPayments.get(id) ?? [];
+    const capitalPaid = payments.reduce((sum, item) => sum + item.capital, 0);
+    const outstanding = found.principal - capitalPaid - found.discounted;
+    const saved: Loan = {
+      ...found,
+      capitalPaid,
+      interestPaid: payments.reduce((sum, item) => sum + item.interest, 0),
+      outstanding,
+      status: outstanding <= 0 ? 'PAID' : 'OPEN',
+      canDelete: payments.length === 0 && found.discounted === 0,
+    };
+    api.loans = api.loans.map((item) => (item.id === id ? saved : item));
+    return saved;
+  }
+  async function writeLoanPayment(request: Request, id: string, paymentId: string | null) {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as RecordLoanPaymentRequest & UpdateLoanPaymentRequest);
+    api.loanPaymentRequests.push({ method: request.method, id, paymentId, key, body });
+    const found = api.loans.find((item) => item.id === id);
+    if (!found) return problem(404, 'Préstamo no encontrado');
+    if (api.loanRefusal) return problem(api.loanRefusal.status, api.loanRefusal.detail);
+    const payments = api.loanPayments.get(id) ?? [];
+    if (request.method === 'POST') {
+      if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+      const replay = loanPaymentReplies.get(key);
+      if (replay) {
+        if (replay.body !== JSON.stringify(body)) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+        return Response.json(replay.result, { status: 201 });
+      }
+      const request201 = body as RecordLoanPaymentRequest;
+      const interest = request201.interest ?? 0;
+      const capital = Math.round((request201.amount - interest) * 100) / 100;
+      if (request201.payOff && capital !== found.outstanding) {
+        return problem(409, `El capital que debes cambió: ahora es $ ${found.outstanding}`);
+      }
+      if (capital > found.outstanding) {
+        return problem(422, `La parte de capital supera el capital que debes: $ ${found.outstanding}`);
+      }
+      const method = api.paymentMethods.find((item) => item.id === request201.paymentMethodId);
+      const payment: LoanPayment = {
+        id: `lp-${payments.length + 1}`,
+        paymentDate: request201.paymentDate ?? '2026-12-24',
+        amount: request201.amount,
+        interest,
+        capital,
+        paymentMethod: { id: method?.id ?? request201.paymentMethodId, name: method?.name ?? '', type: method?.type ?? 'CASH' },
+        notes: request201.notes ?? null,
+        receipts: [],
+        createdBy: { id: 'u1', name: 'Ana Propietaria' },
+        createdAt: '2026-12-24T15:00:00.000Z',
+      };
+      api.loanPayments.set(id, [payment, ...payments]);
+      const result = { payment, loan: refigureLoan(id) };
+      loanPaymentReplies.set(key, { body: JSON.stringify(body), result });
+      if (api.failNextLoanPaymentAnswer) {
+        api.failNextLoanPaymentAnswer = false;
+        throw new TypeError('Network request failed');
+      }
+      return Response.json(result, { status: 201 });
+    }
+    const current = payments.find((item) => item.id === paymentId);
+    if (!current) return problem(404, 'Pago no encontrado');
+    if (request.method === 'DELETE') {
+      api.loanPayments.set(id, payments.filter((item) => item.id !== paymentId));
+      return Response.json({ loan: refigureLoan(id) });
+    }
+    const changes = body as UpdateLoanPaymentRequest;
+    const amount = changes.amount ?? current.amount;
+    const interest = changes.interest ?? current.interest;
+    const capital = Math.round((amount - interest) * 100) / 100;
+    if (capital > found.outstanding + current.capital) {
+      return problem(422, `La parte de capital supera el capital que debes: $ ${found.outstanding + current.capital}`);
+    }
+    const method = api.paymentMethods.find((item) => item.id === changes.paymentMethodId);
+    const payment: LoanPayment = {
+      ...current,
+      amount,
+      interest,
+      capital,
+      ...(changes.paymentDate ? { paymentDate: changes.paymentDate } : {}),
+      ...(changes.notes !== undefined ? { notes: changes.notes } : {}),
+      ...(method ? { paymentMethod: { id: method.id, name: method.name, type: method.type } } : {}),
+    };
+    api.loanPayments.set(id, payments.map((item) => (item.id === paymentId ? payment : item)));
+    return Response.json({ payment, loan: refigureLoan(id) });
+  }
+  async function writeLoanReceipt(request: Request, id: string, paymentId: string | null, receiptId: string | null) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as { key: string });
+    api.loanReceiptRequests.push({
+      method: request.method,
+      path: `${paymentId ? `payments/${paymentId}/` : ''}${receiptId ? `receipts/${receiptId}` : 'receipts'}`,
+      body,
+    });
+    const found = api.loans.find((item) => item.id === id);
+    const payment = paymentId ? (api.loanPayments.get(id) ?? []).find((item) => item.id === paymentId) : null;
+    if (!found || (paymentId && !payment)) return problem(404, 'No encontrado');
+    const current = payment ? payment.receipts : (api.loanReceipts.get(id) ?? []);
+    const save = (receipts: PaymentReceipt[]) => {
+      if (paymentId) {
+        api.loanPayments.set(id, (api.loanPayments.get(id) ?? []).map((item) => (item.id === paymentId ? { ...item, receipts } : item)));
+      } else {
+        api.loanReceipts.set(id, receipts);
+      }
+      return Response.json({ receipts }, { status: request.method === 'DELETE' ? 200 : 201 });
+    };
+    if (request.method === 'DELETE') {
+      if (!current.some((item) => item.id === receiptId)) return problem(404, 'Soporte no encontrado');
+      return save(current.filter((item) => item.id !== receiptId));
+    }
+    if (api.failLoanReceiptLinks > 0) {
+      api.failLoanReceiptLinks -= 1;
+      return problem(503, 'Servicio no disponible');
+    }
+    const key = body?.key ?? '';
+    const name = key.split('/').pop() ?? '';
+    if (current.some((item) => item.url.endsWith(name))) return Response.json({ receipts: current }, { status: 200 });
+    if (current.length >= 3) {
+      return problem(409, paymentId ? 'Un pago lleva como máximo 3 soportes' : 'Un préstamo lleva como máximo 3 soportes');
+    }
+    return save([
+      ...current,
+      {
+        id: `lr-${paymentId ?? id}-${current.length + 1}`,
+        url: `https://api.pos.test/api/v1/payment-receipts/${name}`,
+        createdAt: '2026-12-24T15:00:00.000Z',
+      },
+    ]);
+  }
   function loanFields(body: UpdateLoanRequest): Partial<Loan> {
     const { lender, principal, loanDate, notes, disbursement } = body;
     const method = api.paymentMethods.find((item) => item.id === disbursement?.paymentMethodId);
@@ -2424,6 +2581,20 @@ export const loan = (id: string, fields: Partial<Loan> = {}): Loan => ({
   plan: null,
   createdBy: { id: 'u1', name: 'Ana Propietaria' },
   createdAt: '2026-12-01T15:00:00.000Z',
+  ...fields,
+});
+
+export const paymentOf = (id: string, fields: Partial<LoanPayment> = {}): LoanPayment => ({
+  id,
+  paymentDate: '2026-12-21',
+  amount: 20000,
+  interest: 3333,
+  capital: 16667,
+  paymentMethod: { id: 'pm-Efectivo', name: 'Efectivo', type: 'CASH' },
+  notes: null,
+  receipts: [],
+  createdBy: { id: 'u1', name: 'Ana Propietaria' },
+  createdAt: '2026-12-21T15:00:00.000Z',
   ...fields,
 });
 

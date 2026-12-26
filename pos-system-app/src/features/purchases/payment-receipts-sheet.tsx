@@ -6,13 +6,13 @@ import { Button } from '@/ui/button';
 import { useColors } from '@/ui/theme';
 import { FormSheet } from './form-sheet';
 import { purchaseMoney } from './purchase-payments';
-import { notUploadedText, type LocalReceipt } from './receipt-photos';
+import { notUploadedText, type LocalReceipt, type PaymentReceipt } from './receipt-photos';
 import { ReceiptField, ReceiptTile } from './receipt-field';
-import { RemoveReceiptSheet, ReceiptViewer } from './receipt-viewer';
+import { PAYMENT_REMOVE_NOTE, RemoveReceiptSheet, ReceiptViewer, type RemoveReceipt } from './receipt-viewer';
 import { purchaseDayOf } from './status';
-import { useReceiptImage, useReceiptPhotos, useReceiptsEnabled } from './use-receipt-photos';
+import { useReceiptImage, useReceiptPhotos, useReceiptsEnabled, useRemoveReceipt, type useReceiptUploads } from './use-receipt-photos';
 
-const shortDay = (day: string) => {
+export const shortDay = (day: string) => {
   const text = purchaseDayOf(day);
   return text.endsWith(` ${new Date().getFullYear()}`) ? text.slice(0, -5) : text;
 };
@@ -44,19 +44,38 @@ function SavedTile({
   );
 }
 
-export function PaymentReceiptsSheet({ purchase, paymentId, onClose }: { purchase: Purchase; paymentId: string; onClose: () => void }) {
+export type ReceiptUploads<Target> = ReturnType<typeof useReceiptUploads<Target>>;
+
+interface ReceiptsSheetProps<Target> {
+  title: string;
+  subtitle: string;
+  saved: PaymentReceipt[];
+  target: Target;
+  photos: ReceiptUploads<Target>;
+  remove: RemoveReceipt;
+  removeNote: string;
+  fieldTitle?: string;
+  hint?: string;
+  onClose: () => void;
+}
+
+export function ReceiptsSheet<Target>({
+  title,
+  subtitle,
+  saved,
+  target,
+  photos,
+  remove,
+  removeNote,
+  fieldTitle,
+  hint,
+  onClose,
+}: ReceiptsSheetProps<Target>) {
   const colors = useColors();
   const enabled = useReceiptsEnabled();
-  const photos = useReceiptPhotos();
   const [viewing, setViewing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const payment = purchase.payments.find((item) => item.id === paymentId);
-  if (!payment) return null;
-
-  const target = { purchaseId: purchase.id, paymentId };
-  const saved = payment.receipts;
   const pending = photos.photos;
-  const subtitle = `${payment.paymentMethod.name} · ${shortDay(payment.paymentDate)} · ${purchaseMoney(payment.amount)}`;
   const toRemove = saved.find((receipt) => receipt.id === removing);
 
   async function attach(uri: string) {
@@ -71,9 +90,11 @@ export function PaymentReceiptsSheet({ purchase, paymentId, onClose }: { purchas
   };
 
   return (
-    <FormSheet title="Soporte del pago" locked={photos.uploading} onClose={onClose}>
+    <FormSheet title={title} locked={photos.uploading} onClose={onClose}>
       <Text style={{ color: colors.textMuted, fontSize: 15 }}>{subtitle}</Text>
       <ReceiptField
+        title={fieldTitle}
+        hint={hint}
         count={saved.length + pending.length}
         disabled={photos.uploading}
         canAdd={enabled}
@@ -121,9 +142,28 @@ export function PaymentReceiptsSheet({ purchase, paymentId, onClose }: { purchas
         }
       />
       {viewing !== null && saved.length > 0 && (
-        <ReceiptViewer purchase={purchase} payment={payment} subtitle={subtitle} start={viewing} onClose={() => setViewing(null)} />
+        <ReceiptViewer receipts={saved} remove={remove} note={removeNote} subtitle={subtitle} start={viewing} onClose={() => setViewing(null)} />
       )}
-      {toRemove && <RemoveReceiptSheet purchase={purchase} payment={payment} receipt={toRemove} onClose={() => setRemoving(null)} />}
+      {toRemove && <RemoveReceiptSheet receipt={toRemove} remove={remove} note={removeNote} onClose={() => setRemoving(null)} />}
     </FormSheet>
+  );
+}
+
+export function PaymentReceiptsSheet({ purchase, paymentId, onClose }: { purchase: Purchase; paymentId: string; onClose: () => void }) {
+  const photos = useReceiptPhotos();
+  const remove = useRemoveReceipt(purchase.id, paymentId);
+  const payment = purchase.payments.find((item) => item.id === paymentId);
+  if (!payment) return null;
+  return (
+    <ReceiptsSheet
+      title="Soporte del pago"
+      subtitle={`${payment.paymentMethod.name} · ${shortDay(payment.paymentDate)} · ${purchaseMoney(payment.amount)}`}
+      saved={payment.receipts}
+      target={{ purchaseId: purchase.id, paymentId }}
+      photos={photos}
+      remove={remove}
+      removeNote={PAYMENT_REMOVE_NOTE}
+      onClose={onClose}
+    />
   );
 }
