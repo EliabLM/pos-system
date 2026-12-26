@@ -45,6 +45,7 @@
     "./due-notices": "./dist/adapters/prisma/due-notices.js",
     "./notice-preferences": "./dist/adapters/prisma/notice-preferences.js",
     "./email-quota": "./dist/adapters/prisma/email-quota.js",
+    "./notice-unsubscribe": "./dist/adapters/auth/notice-unsubscribe.js",
     "./db": "./dist/adapters/prisma/db.js",
     "./errors": "./dist/domain/errors.js",
     "./expense-categories": "./dist/adapters/prisma/expense-categories.js",

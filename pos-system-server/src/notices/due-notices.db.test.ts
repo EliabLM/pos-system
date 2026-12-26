@@ -5,6 +5,7 @@ import { getAccountsPayableSummary } from '@pos/core/accounts-payable';
 import { runAsTenant } from '@pos/core/tenant';
 import { prisma } from '@pos/core/db';
 import { claimNoticeDelivery } from '@pos/core/due-notices';
+import { noticeUnsubscribeLinks, noticeUnsubscribeToken } from '@pos/core/notice-unsubscribe';
 import { createApp } from '../app.js';
 import { createTenantFixtures, type Member, type Tenant } from '../test/fixtures.js';
 import type { EmailSender } from './email-sender.js';
@@ -140,40 +141,44 @@ describe('Aviso de vencimientos por correo', () => {
       ]);
       const organization = reference808.organization.name;
       expect(sent.map((message) => message.subject)).toEqual([
-        `${organization}: 1 cuota por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
-        `${organization}: 2 cuotas por pagar a proveedores`,
+        `${organization}: 1 cuota por vencer`,
+        `${organization}: 2 cuotas por vencer`,
+        `${organization}: 1 cuota vencida y 1 por vencer`,
+        `${organization}: 1 cuota vencida y 1 por vencer`,
+        `${organization}: 1 cuota vencida y 1 por vencer`,
+        `${organization}: 2 cuotas vencidas`,
+        `${organization}: 2 cuotas vencidas`,
       ]);
       expect(sent.every((message) => !message.subject.includes('$'))).toBe(true);
       expect(sent.map((message) => message.idempotencyKey)).toEqual(deliveries.map((row) => `notice-delivery/${row.id}`));
 
+      const unsubscribe = noticeUnsubscribeLinks(WEB_URL, noticeUnsubscribeToken(reference808.owner.id, reference808.organization.id));
       expect(sent[0]!.text).toBe(
         [
-          `Aviso de vencimientos de ${organization}`,
+          `POS Ágil · Aviso de vencimientos · ${organization}`,
           '',
-          `Buenos días, ${reference808.owner.name}. Estas son las cuotas que su negocio debe a sus proveedores.`,
+          `Buenos días. Esto es lo que ${organization} tiene por pagar a sus proveedores hoy, viernes 1 de enero.`,
           '',
-          'Vencido: $0',
-          'No tiene cuotas vencidas.',
+          'VENCIDO: $ 0 (sin cuotas vencidas)',
           '',
-          'Próximos 7 días, hasta el 8 de enero de 2027: $600.000 (1 cuota)',
-          `- Distribuidora La Sabana, compra ${referenceNumber}: falta $600.000, vence el 4 de enero de 2027`,
+          'PRÓXIMOS 7 DÍAS: $ 600.000 (1 cuota, del 1 al 8 de enero)',
+          `- Distribuidora La Sabana · Compra ${referenceNumber} · vence el lun 4 ene · $ 600.000`,
           '',
-          `Ver Cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
+          `Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
           '',
-          `Recibe este correo porque es propietario de ${organization} en POS Ágil.`,
+          '--',
+          `Le llega este aviso porque es propietario de ${organization} en POS Ágil. Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.`,
+          `Dejar de recibir este aviso: ${unsubscribe.page}`,
         ].join('\n'),
       );
-      expect(sent[2]!.text).toContain('Vencido: $600.000 (1 cuota)');
-      expect(sent[2]!.text).toContain(`- Distribuidora La Sabana, compra ${referenceNumber}: falta $600.000, venció el 4 de enero de 2027`);
-      expect(sent[5]!.text).toContain('Vencido: $1.200.000 (2 cuotas)');
-      expect(sent[6]!.text).toContain('Vencido: $1.200.000 (2 cuotas)');
+      expect(sent[2]!.text).toContain('VENCIDO: $ 600.000 (1 cuota, primero la más vieja)');
+      expect(sent[2]!.text).toContain(`- Distribuidora La Sabana · Compra ${referenceNumber} · venció el 4 ene · $ 600.000`);
+      expect(sent[5]!.text).toContain('VENCIDO: $ 1.200.000 (2 cuotas, primero la más vieja)');
+      expect(sent[6]!.text).toContain('VENCIDO: $ 1.200.000 (2 cuotas, primero la más vieja)');
       expect(sent[0]!.html).toContain(`href="${WEB_URL}/dashboard/accounts-payable"`);
-      expect(sent[0]!.html).toContain('Ver Cuentas por pagar');
+      expect(sent[0]!.html).toContain('Ver cuentas por pagar');
+      expect(sent[0]!.html).toContain(`href="${unsubscribe.page}"`);
+      expect(sent.every((message) => message.headers?.['List-Unsubscribe'] === `<${unsubscribe.oneClick}>`)).toBe(true);
     });
   });
 
@@ -260,10 +265,10 @@ describe('Aviso de vencimientos por correo', () => {
       expect(summary.overdue).toBe(750_000);
       expect(summary.upcoming.amount).toBe(1_150_500.5);
       const [message] = sender.to(tenant.owner.email);
-      expect(message!.subject).toBe(`${tenant.organization.name}: 6 cuotas por pagar a proveedores`);
-      expect(message!.text).toContain('Vencido: $750.000 (3 cuotas)');
-      expect(message!.text).toContain('Próximos 7 días, hasta el 18 de enero de 2027: $1.150.500,50 (3 cuotas)');
-      expect(message!.text).toContain(`- Lácteos Pradera Verde, saldo inicial ${balance}: falta $450.500,50, vence el 15 de enero de 2027`);
+      expect(message!.subject).toBe(`${tenant.organization.name}: 3 cuotas vencidas y 3 por vencer`);
+      expect(message!.text).toContain('VENCIDO: $ 750.000 (3 cuotas, primero la más vieja)');
+      expect(message!.text).toContain('PRÓXIMOS 7 DÍAS: $ 1.150.500,50 (3 cuotas, del 11 al 18 de enero)');
+      expect(message!.text).toContain(`- Lácteos Pradera Verde · Saldo inicial ${balance} · vence el vie 15 ene · $ 450.500,50`);
       expect(message!.text).not.toContain('999.000');
     });
 
@@ -279,10 +284,11 @@ describe('Aviso de vencimientos por correo', () => {
       const [message] = sender.to(tenant.owner.email);
       const lines = message!.text.split('\n').filter((line) => line.startsWith('- Granja Alta'));
       expect(lines).toHaveLength(10);
-      expect(lines[0]).toContain('venció el 26 de octubre de 2026');
-      expect(lines[9]).toContain('venció el 28 de diciembre de 2026');
-      expect(message!.text).toContain('Y 2 cuotas más.');
-      expect(message!.text).toContain('Vencido: $1.200.000 (12 cuotas)');
+      expect(lines[0]).toContain('venció el 26 oct');
+      expect(lines[9]).toContain('venció el 28 dic');
+      expect(message!.text).toContain('Y 2 cuotas más vencidas. Véalas todas en Cuentas por pagar.');
+      expect(message!.text).toContain('VENCIDO: $ 1.200.000 (12 cuotas, primero la más vieja)');
+      expect(message!.subject).toBe(`${tenant.organization.name}: 12 cuotas vencidas`);
     });
 
     it('una compra sin plan no avisa, y una cuota pagada antes de las 7:00 a. m. tampoco', async () => {

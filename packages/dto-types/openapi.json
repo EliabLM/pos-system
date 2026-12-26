@@ -692,6 +692,160 @@
         }
       }
     },
+    "/api/v1/notice-unsubscribe": {
+      "get": {
+        "operationId": "previewNoticeUnsubscribe",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Ver de qué negocio es el aviso del enlace para dejar de recibir el correo, sin iniciar sesión: el token firmado es la credencial. No cambia nada. 404, sin decir de quién era, si el token está alterado o ya no sirve",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "description": "El token firmado del enlace del correo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El negocio del aviso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeUnsubscribe"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "applyNoticeUnsubscribe",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Apagar el aviso de vencimientos de quien firma el token, solo en ese negocio, sin iniciar sesión. El token va en el cuerpo o en la dirección (baja con un clic del correo, RFC 8058: el cuerpo del formulario se ignora). Deja su registro en la Bitácora a nombre del propietario. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si el token está alterado o ya no sirve",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "description": "El token firmado del enlace del correo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyNoticeUnsubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El aviso quedó apagado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeUnsubscribe"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations": {
       "post": {
         "operationId": "createOrganization",
@@ -23548,6 +23702,27 @@
         },
         "required": [
           "dueNoticeEnabled"
+        ]
+      },
+      "ApplyNoticeUnsubscribeRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "description": "El token firmado del enlace del correo",
+            "type": "string"
+          }
+        }
+      },
+      "NoticeUnsubscribe": {
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string",
+            "description": "El negocio al que pertenece el aviso del enlace"
+          }
+        },
+        "required": [
+          "organizationName"
         ]
       },
       "CreateOrganizationRequest": {

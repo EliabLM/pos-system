@@ -4,7 +4,7 @@ import { createResendSender, emailSenderFromEnv, RESEND_URL } from './resend.js'
 
 const message = {
   to: 'propietaria@ejemplo.test',
-  subject: 'Tienda La Esquina: 1 cuota por pagar a proveedores',
+  subject: 'Tienda La Esquina: 1 cuota por vencer',
   html: '<p>Hola</p>',
   text: 'Hola',
   idempotencyKey: 'notice-delivery/0193f0a1-0000-7000-8000-000000000001',
@@ -45,6 +45,13 @@ describe('envío por Resend', () => {
       html: message.html,
       text: message.text,
     });
+  });
+
+  it('con cabeceras las manda tal cual, para la baja con un clic', async () => {
+    const { calls, fetch } = recording(200, { id: 'resend-3' });
+    const headers = { 'List-Unsubscribe': '<https://pos.ejemplo.test/api/v1/notice-unsubscribe?token=a.b.c>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+    await createResendSender({ apiKey: 're_prueba', fetch }).send({ ...message, headers });
+    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ headers });
   });
 
   it('con RESEND_API_URL el envío va a esa dirección y no a Resend', async () => {

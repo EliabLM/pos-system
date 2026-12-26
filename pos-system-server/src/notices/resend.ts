@@ -23,7 +23,14 @@ export function createResendSender({ apiKey, from = DEFAULT_EMAIL_FROM, url = RE
             'content-type': 'application/json',
             'idempotency-key': message.idempotencyKey,
           },
-          body: JSON.stringify({ from, to: [message.to], subject: message.subject, html: message.html, text: message.text }),
+          body: JSON.stringify({
+            from,
+            to: [message.to],
+            subject: message.subject,
+            html: message.html,
+            text: message.text,
+            ...(message.headers ? { headers: message.headers } : {}),
+          }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch {
