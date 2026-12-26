@@ -281,3 +281,8 @@ export type PaymentReceipt = Prisma.PaymentReceiptModel
  * 
  */
 export type PaymentReceiptLink = Prisma.PaymentReceiptLinkModel
+/**
+ * Model Loan
+ * 
+ */
+export type Loan = Prisma.LoanModel

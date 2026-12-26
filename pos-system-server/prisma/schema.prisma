@@ -72,6 +72,7 @@ model Organization {
   noticeDeliveries  NoticeDelivery[]
   paymentReceipts   PaymentReceipt[]
   paymentReceiptLinks PaymentReceiptLink[]
+  loans             Loan[]
 }
 
 model Store {
@@ -213,6 +214,7 @@ model User {
   createdExpenses       Expense[]     @relation("expenses_created_by")
   createdSupplierPayments SupplierPayment[] @relation("supplier_payments_created_by")
   createdSupplierDiscounts SupplierDiscount[] @relation("supplier_discounts_created_by")
+  createdLoans          Loan[]        @relation("loans_created_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -540,6 +542,7 @@ model PaymentMethod {
   pendingSalePayments PendingSalePayment[] @relation("pending_sale_payments_org_payment_method_fkey")
   expenses            Expense[]            @relation("expenses_org_payment_method_fkey")
   supplierPayments    SupplierPayment[]    @relation("supplier_payments_org_payment_method_fkey")
+  loans               Loan[]               @relation("loans_org_payment_method_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -1572,4 +1575,30 @@ model PaymentReceiptLink {
   @@index([organizationId, targetType, targetId])
   @@index([createdById])
   @@map("payment_receipt_links")
+}
+
+model Loan {
+  id              String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  lender          String
+  principal       Decimal        @db.Decimal(12, 2)
+  loanDate        DateTime       @map("loan_date") @db.Date
+  notes           String?
+  disbursedOn     DateTime?      @map("disbursed_on") @db.Date
+  paymentMethodId String?        @map("payment_method_id") @db.Uuid
+  disbursedAmount Decimal?       @map("disbursed_amount") @db.Decimal(12, 2)
+  createdById     String         @map("created_by_id") @db.Uuid
+  isDeleted       Boolean        @default(false) @map("is_deleted")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?      @map("deleted_at") @db.Timestamptz
+  organization    Organization   @relation(fields: [organizationId], references: [id])
+  createdBy       User           @relation("loans_created_by", fields: [createdById], references: [id])
+  paymentMethod   PaymentMethod? @relation("loans_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loans_org_payment_method_fkey")
+
+  @@unique([organizationId, id], map: "loans_organization_id_id_key")
+  @@index([organizationId, isDeleted, loanDate])
+  @@index([paymentMethodId])
+  @@index([createdById])
+  @@map("loans")
 }

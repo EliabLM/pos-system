@@ -1126,6 +1126,60 @@ export interface paths {
         patch: operations["updateExpenseCategory"];
         trace?: never;
     };
+    "/api/v1/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Préstamos del negocio con el capital que se debe: primero los abiertos y después los pagados. Solo el propietario */
+        get: operations["listLoans"];
+        put?: never;
+        /** Registrar un préstamo, con o sin entrada de dinero. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital o medio de pago inactivo o de tipo crédito. Solo el propietario */
+        post: operations["recordLoan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/lenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prestamistas que ya usó el negocio, para no escribir el mismo nombre de dos formas. Solo el propietario */
+        get: operations["suggestLenders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un préstamo con su capital pendiente. 404 si fue borrado o es de otra organización. Solo el propietario */
+        get: operations["getLoan"];
+        put?: never;
+        post?: never;
+        /** Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario */
+        delete: operations["deleteLoan"];
+        options?: never;
+        head?: never;
+        /** Corregir un préstamo en cualquier momento: prestamista, capital, fecha, nota o entrada. Las mismas reglas de registrar, solo sobre lo que cambia. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si fue borrado o es de otra organización. Solo el propietario */
+        patch: operations["updateLoan"];
+        trace?: never;
+    };
     "/api/v1/business-config": {
         parameters: {
             query?: never;
@@ -3343,6 +3397,134 @@ export interface components {
             isActive?: boolean;
         };
         ExpenseCategoryRemoved: {
+            id: string;
+        };
+        Loan: {
+            id: string;
+            /** @description Quién prestó */
+            lender: string;
+            /** @description Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo */
+            principal: number;
+            /**
+             * Format: date
+             * @description Día del préstamo en Colombia (AAAA-MM-DD)
+             */
+            loanDate: string;
+            notes: string | null;
+            /** @description La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS */
+            disbursement: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, Colombia)
+                 */
+                date: string;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                /** @description Plata que entregaron, en COP */
+                amount: number;
+                /** @description Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros */
+                deducted: number;
+            } | null;
+            /** @description Parte de capital de los pagos y abonos */
+            capitalPaid: number;
+            /** @description Suma de las rebajas del prestamista */
+            discounted: number;
+            /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
+            outstanding: number;
+            /**
+             * @description `PAID` cuando el capital pendiente llega a cero
+             * @enum {string}
+             */
+            status: "OPEN" | "PAID";
+            /** @description Solo se borra sin pagos ni rebajas */
+            canDelete: boolean;
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LoanList: {
+            summary: {
+                /** @description Capital que se debe: la suma del capital pendiente de los préstamos abiertos */
+                outstanding: number;
+                /** @description Cuántos préstamos tienen capital pendiente */
+                open: number;
+                /** @description Cuántos ya están pagados */
+                paid: number;
+            };
+            /** @description Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo */
+            data: components["schemas"]["Loan"][];
+        };
+        RecordLoanRequest: {
+            /** @description Quién prestó; usa el mismo nombre que ya sugiere `GET /loans/lenders` */
+            lender: string;
+            /** @description Capital prestado en COP, sin intereses; sin entrada, el capital que se debe hoy */
+            principal: number;
+            /**
+             * Format: date
+             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
+             */
+            loanDate?: string;
+            notes?: string | null;
+            /** @description Si la plata entró al negocio; `null` o sin él, no hay entrada de dinero */
+            disbursement?: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
+                 */
+                date: string;
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
+                 */
+                paymentMethodId: string;
+                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
+                amount?: number;
+            } | null;
+        };
+        UpdateLoanRequest: {
+            /** @description Quién prestó */
+            lender?: string;
+            /** @description Capital en COP; no puede quedar por debajo de la plata entregada ni de lo ya pagado y rebajado */
+            principal?: number;
+            /**
+             * Format: date
+             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); no puede ser futuro
+             */
+            loanDate?: string;
+            notes?: string | null;
+            /** @description La entrada completa, que reemplaza la anterior; `null` la quita. Conserva su medio de pago aunque ya esté inactivo si no lo cambias */
+            disbursement?: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
+                 */
+                date: string;
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
+                 */
+                paymentMethodId: string;
+                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
+                amount?: number;
+            } | null;
+        };
+        LenderSuggestions: {
+            data: {
+                /** @description Nombre como se escribió */
+                name: string;
+                /** @description Cuántos préstamos tiene con ese nombre */
+                loans: number;
+            }[];
+        };
+        LoanRemoved: {
             id: string;
         };
         Health: {
@@ -13505,6 +13687,437 @@ export interface operations {
             };
         };
     };
+    listLoans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los préstamos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanList"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordLoan: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordLoanRequest"];
+            };
+        };
+        responses: {
+            /** @description El préstamo registrado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loan"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggestLenders: {
+        parameters: {
+            query?: {
+                /** @description Parte del nombre, sin importar tildes ni mayúsculas */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las sugerencias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LenderSuggestions"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El préstamo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loan"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El préstamo borrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanRemoved"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateLoan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLoanRequest"];
+            };
+        };
+        responses: {
+            /** @description El préstamo como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Loan"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getBusinessConfig: {
         parameters: {
             query?: never;
@@ -17035,7 +17648,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -20574,6 +21187,10 @@ export type InventoryValuationReport = components['schemas']['InventoryValuation
 export type Invitation = components['schemas']['Invitation'];
 export type InvitationList = components['schemas']['InvitationList'];
 export type InvitationPreview = components['schemas']['InvitationPreview'];
+export type LenderSuggestions = components['schemas']['LenderSuggestions'];
+export type Loan = components['schemas']['Loan'];
+export type LoanList = components['schemas']['LoanList'];
+export type LoanRemoved = components['schemas']['LoanRemoved'];
 export type Me = components['schemas']['Me'];
 export type MeAccess = components['schemas']['MeAccess'];
 export type Member = components['schemas']['Member'];
@@ -20615,6 +21232,7 @@ export type Ready = components['schemas']['Ready'];
 export type ReceivePurchaseRequest = components['schemas']['ReceivePurchaseRequest'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
+export type RecordLoanRequest = components['schemas']['RecordLoanRequest'];
 export type RecordSplitSupplierPaymentRequest = components['schemas']['RecordSplitSupplierPaymentRequest'];
 export type RecordSupplierDiscountRequest = components['schemas']['RecordSupplierDiscountRequest'];
 export type RecordSupplierPaymentRequest = components['schemas']['RecordSupplierPaymentRequest'];
@@ -20693,6 +21311,7 @@ export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest
 export type UpdateCustomerRequest = components['schemas']['UpdateCustomerRequest'];
 export type UpdateExpenseCategoryRequest = components['schemas']['UpdateExpenseCategoryRequest'];
 export type UpdateExpenseRequest = components['schemas']['UpdateExpenseRequest'];
+export type UpdateLoanRequest = components['schemas']['UpdateLoanRequest'];
 export type UpdateMemberRequest = components['schemas']['UpdateMemberRequest'];
 export type UpdateNoticePreferencesRequest = components['schemas']['UpdateNoticePreferencesRequest'];
 export type UpdateOpeningBalanceRequest = components['schemas']['UpdateOpeningBalanceRequest'];

@@ -1,0 +1,235 @@
+import { fromNodeHeaders } from 'better-auth/node';
+import { z } from 'zod';
+import type { ActorResolver } from '@pos/core/actor';
+import { prisma } from '@pos/core/db';
+import { runIdempotent } from '@pos/core/idempotency';
+import {
+  deleteLoan,
+  getLoan,
+  listLoans,
+  MAX_LENDER,
+  recordLoan,
+  suggestLenders,
+  updateLoan,
+  type LoanView,
+} from '@pos/core/loans';
+import { defineRoute } from '../contract/route.js';
+import { component } from '../contract/schemas.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
+import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
+import { validate } from '../shared/infra/http/validate.js';
+import { money, optionalText } from '../sales/sales.route.js';
+
+const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
+
+const amount = money.positive('El monto debe ser mayor a 0').multipleOf(0.01, 'El monto admite como mucho dos decimales');
+
+const lender = z.string().trim().min(1, 'Escribe quién te prestó').max(MAX_LENDER, `No puede superar ${MAX_LENDER} caracteres`);
+
+const disbursementRequest = z
+  .strictObject({
+    date: businessDay.describe('Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo'),
+    paymentMethodId: z.uuid().describe('Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`'),
+    amount: amount
+      .optional()
+      .describe('Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros'),
+  })
+  .describe('La plata entró al negocio: cuenta como entrada de dinero');
+
+const loanSchema = component(
+  'Loan',
+  z.object({
+    id: z.string(),
+    lender: z.string().describe('Quién prestó'),
+    principal: z.number().describe('Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo'),
+    loanDate: z.iso.date().describe('Día del préstamo en Colombia (AAAA-MM-DD)'),
+    notes: z.string().nullable(),
+    disbursement: z
+      .object({
+        date: z.iso.date().describe('Día en que entró la plata (AAAA-MM-DD, Colombia)'),
+        paymentMethod: z.object({
+          id: z.string(),
+          name: z.string(),
+          type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+        }),
+        amount: z.number().describe('Plata que entregaron, en COP'),
+        deducted: z.number().describe('Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros'),
+      })
+      .nullable()
+      .describe('La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS'),
+    capitalPaid: z.number().describe('Parte de capital de los pagos y abonos'),
+    discounted: z.number().describe('Suma de las rebajas del prestamista'),
+    outstanding: z.number().describe('Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda'),
+    status: z.enum(['OPEN', 'PAID']).describe('`PAID` cuando el capital pendiente llega a cero'),
+    canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas'),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Préstamo del negocio: plata que le prestaron y que hay que devolver. No pasa por la caja ni por un turno',
+);
+
+const loanList = component(
+  'LoanList',
+  z.object({
+    summary: z.object({
+      outstanding: z.number().describe('Capital que se debe: la suma del capital pendiente de los préstamos abiertos'),
+      open: z.int().describe('Cuántos préstamos tienen capital pendiente'),
+      paid: z.int().describe('Cuántos ya están pagados'),
+    }),
+    data: z.array(loanSchema).describe('Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo'),
+  }),
+  'Los préstamos de la organización con el capital que se debe',
+);
+
+const recordRequest = component(
+  'RecordLoanRequest',
+  z.strictObject({
+    lender: lender.describe('Quién prestó; usa el mismo nombre que ya sugiere `GET /loans/lenders`'),
+    principal: amount.describe('Capital prestado en COP, sin intereses; sin entrada, el capital que se debe hoy'),
+    loanDate: businessDay.optional().describe('Día del préstamo (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro'),
+    notes: optionalText(500),
+    disbursement: disbursementRequest.nullish().describe('Si la plata entró al negocio; `null` o sin él, no hay entrada de dinero'),
+  }),
+  'Préstamo nuevo. No pide caja ni turno',
+);
+
+const updateRequest = component(
+  'UpdateLoanRequest',
+  z
+    .strictObject({
+      lender: lender.describe('Quién prestó'),
+      principal: amount.describe('Capital en COP; no puede quedar por debajo de la plata entregada ni de lo ya pagado y rebajado'),
+      loanDate: businessDay.describe('Día del préstamo (AAAA-MM-DD, hora de Colombia); no puede ser futuro'),
+      notes: optionalText(500),
+      disbursement: disbursementRequest
+        .nullable()
+        .describe('La entrada completa, que reemplaza la anterior; `null` la quita. Conserva su medio de pago aunque ya esté inactivo si no lo cambias'),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un préstamo; lo que no se envía se queda como está',
+);
+
+const lenderSuggestion = component(
+  'LenderSuggestions',
+  z.object({
+    data: z.array(
+      z.object({
+        name: z.string().describe('Nombre como se escribió'),
+        loans: z.int().describe('Cuántos préstamos tiene con ese nombre'),
+      }),
+    ),
+  }),
+  'Prestamistas ya usados, primero los de más préstamos (como mucho 10)',
+);
+
+const lenderQuery = z.object({
+  q: z.string().trim().max(MAX_LENDER).optional().describe('Parte del nombre, sin importar tildes ni mayúsculas'),
+});
+
+const loanParams = z.object({ id: z.uuid().describe('Identificador del préstamo') });
+
+const loanRemoved = component('LoanRemoved', z.object({ id: z.string() }), 'Préstamo borrado');
+
+const toLoan = (loan: LoanView): z.output<typeof loanSchema> => ({ ...loan, createdAt: loan.createdAt.toISOString() });
+
+const TAG = 'Préstamos';
+const OWNER = { roles: ['OWNER'] } as const;
+
+export const createLoanRoutes = (actors: ActorResolver) => [
+  defineRoute({
+    method: 'get',
+    path: '/loans',
+    operationId: 'listLoans',
+    tag: TAG,
+    summary:
+      'Préstamos del negocio con el capital que se debe: primero los abiertos y después los pagados. Solo el propietario',
+    access: 'session',
+    responses: { 200: { description: 'Los préstamos', schema: loanList } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const loans = await listLoans(prisma, actor);
+    return { status: 200, body: { summary: loans.summary, data: loans.data.map(toLoan) } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/loans/lenders',
+    operationId: 'suggestLenders',
+    tag: TAG,
+    summary: 'Prestamistas que ya usó el negocio, para no escribir el mismo nombre de dos formas. Solo el propietario',
+    access: 'session',
+    query: lenderQuery,
+    responses: { 200: { description: 'Las sugerencias', schema: lenderSuggestion } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { q } = validate(lenderQuery, req.query);
+    return { status: 200, body: { data: await suggestLenders(prisma, actor, q) } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans',
+    operationId: 'recordLoan',
+    tag: TAG,
+    summary:
+      'Registrar un préstamo, con o sin entrada de dinero. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital o medio de pago inactivo o de tipo crédito. Solo el propietario',
+    access: 'session',
+    body: recordRequest,
+    idempotent: true,
+    responses: { 201: { description: 'El préstamo registrado', schema: loanSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const input = validate(recordRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'recordLoan', payload: input }, async (tx) => ({
+      status: 201 as const,
+      body: toLoan(await recordLoan(tx, actor, input)),
+    }));
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/loans/:id',
+    operationId: 'getLoan',
+    tag: TAG,
+    summary: 'Un préstamo con su capital pendiente. 404 si fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    responses: { 200: { description: 'El préstamo', schema: loanSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(loanParams, req.params);
+    return { status: 200, body: toLoan(await getLoan(prisma, actor, id)) };
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/loans/:id',
+    operationId: 'updateLoan',
+    tag: TAG,
+    summary:
+      'Corregir un préstamo en cualquier momento: prestamista, capital, fecha, nota o entrada. Las mismas reglas de registrar, solo sobre lo que cambia. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    body: updateRequest,
+    responses: { 200: { description: 'El préstamo como quedó', schema: loanSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(loanParams, req.params);
+    const changes = validate(updateRequest, req.body);
+    return { status: 200, body: toLoan(await prisma.$transaction((tx) => updateLoan(tx, actor, id, changes))) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id',
+    operationId: 'deleteLoan',
+    tag: TAG,
+    summary:
+      'Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    responses: { 200: { description: 'El préstamo borrado', schema: loanRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(loanParams, req.params);
+    await prisma.$transaction((tx) => deleteLoan(tx, actor, id));
+    return { status: 200, body: { id } };
+  }),
+];
