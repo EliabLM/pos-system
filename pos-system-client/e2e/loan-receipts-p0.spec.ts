@@ -58,7 +58,7 @@ test('P0 — registrar un préstamo con el pagaré, pagar una cuota con la foto 
   await pay.getByRole('button', { name: 'Quitar foto 2' }).click();
   await pay.getByRole('button', { name: /^Pagar / }).click();
 
-  await expect(pay).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
   const payment = await db.loanPayment.findFirstOrThrow({ where: { loanId: loan.id } });
   expect(payment.amount.toNumber()).toBe(20_000);
   expect(await db.paymentReceiptLink.count({ where: { targetId: payment.id, targetType: 'LOAN_PAYMENT' } })).toBe(1);
@@ -81,4 +81,41 @@ test('P0 — registrar un préstamo con el pagaré, pagar una cuota con la foto 
   const stranger = await browser.newContext();
   expect((await stranger.request.get(new URL(src, page.url()).href)).status()).toBe(401);
   await stranger.close();
+});
+
+test('P0 — Pagar todo con foto no muestra errores mientras sube la foto y el aviso de fotos habla del préstamo', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { id: organizationId } = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const { id: createdById } = await db.user.findFirstOrThrow({ where: { email: OWNER.email } });
+  const loan = await db.loan.create({
+    data: { organizationId, createdById, lender: LENDER, principal: 500_000, loanDate: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`) },
+  });
+  await loginUI(page, OWNER);
+
+  await page.goto(`/dashboard/loans/${loan.id}`);
+  await page.getByTestId('receipt-input').setInputFiles([file('a.png'), file('b.png'), file('c.png'), file('d.png')]);
+  await expect(page.getByTestId('receipt-overflow')).toHaveText('1 foto no entró: un préstamo lleva máximo 3 fotos.');
+  await expect.poll(() => db.paymentReceiptLink.count({ where: { targetId: loan.id } }), { timeout: 30_000 }).toBe(3);
+  await page.route('**/api/v1/payment-receipts', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.continue();
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Pagar todo' }).click();
+  const payOff = page.getByRole('dialog', { name: 'Pagar todo' });
+  await payOff.getByRole('combobox', { name: 'Medio de pago' }).click();
+  await page.getByRole('option', { name: 'Efectivo' }).click();
+  await payOff.getByLabel('Intereses y otros cobros').fill('0');
+  await payOff.getByTestId('receipt-input').setInputFiles([file('recibo.png')]);
+  await payOff.getByRole('button', { name: /^Pagar / }).click();
+
+  await expect(page.getByText('Pagaré o contrato').first()).toBeVisible();
+  await expect.poll(() => db.loanPayment.count({ where: { loanId: loan.id, isDeleted: false } })).toBe(1);
+  await page.waitForTimeout(1500);
+  const saved = page.getByRole('dialog', { name: 'Pago registrado' });
+  await expect(saved).toBeVisible();
+  expect(await page.getByText(/no puede pasar del capital|Escribe el monto del pago/).count()).toBe(0);
+  await expect(saved).toBeHidden({ timeout: 30_000 });
 });

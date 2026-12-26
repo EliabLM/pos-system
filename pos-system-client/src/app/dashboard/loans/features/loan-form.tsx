@@ -557,6 +557,7 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
                 }
                 title="Fotos"
                 altPrefix="Pagaré o contrato"
+                limitSubject="un préstamo"
                 hint={LOAN_RECEIPT_HINT}
                 error={receipts.error}
                 locked={saving || savedId !== null}

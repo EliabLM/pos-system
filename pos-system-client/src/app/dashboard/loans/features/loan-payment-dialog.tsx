@@ -276,7 +276,7 @@ function PaymentForm({
     </div>
   )
 
-  if (saved && recovering) {
+  if (saved) {
     return (
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -285,14 +285,16 @@ function PaymentForm({
             {loan.lender} · {formatLoanMoney(saved.amount)}
           </DialogDescription>
         </DialogHeader>
-        <Alert variant="destructive" role="alert">
-          <IconAlertTriangle className="h-4 w-4" aria-hidden="true" />
-          <AlertDescription>
-            <p>
-              <strong>{failedUploadText(receipts.failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
-            </p>
-          </AlertDescription>
-        </Alert>
+        {recovering && !receipts.uploading && (
+          <Alert variant="destructive" role="alert">
+            <IconAlertTriangle className="h-4 w-4" aria-hidden="true" />
+            <AlertDescription>
+              <p>
+                <strong>{failedUploadText(receipts.failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
         <ReceiptField tiles={receipts.tiles} title="Foto del recibo" hint={LOAN_PAYMENT_RECEIPT_HINT} locked />
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={receipts.uploading} onClick={() => onOpenChange(false)}>
@@ -300,7 +302,7 @@ function PaymentForm({
           </Button>
           <Button type="button" disabled={receipts.uploading} onClick={() => void uploadPhotos(saved)}>
             <IconRefresh className="h-4 w-4" aria-hidden="true" />
-            {receipts.uploading ? "Reintentando..." : "Reintentar la foto"}
+            {receipts.uploading ? "Subiendo la foto..." : "Reintentar la foto"}
           </Button>
         </DialogFooter>
       </DialogContent>

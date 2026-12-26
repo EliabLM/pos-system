@@ -20,6 +20,7 @@ interface ReceiptFieldProps {
   title?: string | null
   altPrefix?: string
   addLabel?: string
+  limitSubject?: string
   error?: string | null
   locked?: boolean
   onAdd?: (files: File[]) => void
@@ -35,6 +36,7 @@ export default function ReceiptField({
   title = "Soporte de pago",
   altPrefix = "Soporte de pago",
   addLabel,
+  limitSubject,
   error,
   locked,
   onAdd,
@@ -121,7 +123,7 @@ export default function ReceiptField({
           onChange={(event) => {
             const { accepted, left } = splitByRoom(Array.from(event.target.files ?? []), tiles.length)
             event.target.value = ""
-            setOverflow(left > 0 ? receiptOverflowText(left) : null)
+            setOverflow(left > 0 ? receiptOverflowText(left, limitSubject) : null)
             if (accepted.length > 0) onAdd?.(accepted)
           }}
         />

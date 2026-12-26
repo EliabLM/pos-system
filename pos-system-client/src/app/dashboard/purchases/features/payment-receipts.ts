@@ -110,5 +110,5 @@ export function splitByRoom<T>(files: readonly T[], count: number): { accepted: 
   return { accepted: files.slice(0, room), left: Math.max(0, files.length - room) }
 }
 
-export const receiptOverflowText = (left: number): string =>
-  `${left === 1 ? "1 foto no entró" : `${left} fotos no entraron`}: un pago lleva máximo ${MAX_RECEIPTS} fotos.`
+export const receiptOverflowText = (left: number, subject = "un pago"): string =>
+  `${left === 1 ? "1 foto no entró" : `${left} fotos no entraron`}: ${subject} lleva máximo ${MAX_RECEIPTS} fotos.`

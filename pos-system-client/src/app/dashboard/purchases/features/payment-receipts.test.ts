@@ -211,4 +211,6 @@ test('al elegir más fotos de las que caben, entran las primeras y se avisa cuá
   assert.deepEqual(splitByRoom(['a'], 3), { accepted: [], left: 1 });
   assert.equal(receiptOverflowText(1), '1 foto no entró: un pago lleva máximo 3 fotos.');
   assert.equal(receiptOverflowText(2), '2 fotos no entraron: un pago lleva máximo 3 fotos.');
+  assert.equal(receiptOverflowText(1, 'un préstamo'), '1 foto no entró: un préstamo lleva máximo 3 fotos.');
+  assert.equal(receiptOverflowText(2, 'un préstamo'), '2 fotos no entraron: un préstamo lleva máximo 3 fotos.');
 });

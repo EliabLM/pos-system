@@ -22,6 +22,7 @@ interface LoanReceiptsPanelProps {
   removedText: string
   removeNote: string
   compact?: boolean
+  limitSubject?: string
 }
 
 export default function LoanReceiptsPanel({
@@ -35,6 +36,7 @@ export default function LoanReceiptsPanel({
   removedText,
   removeNote,
   compact,
+  limitSubject,
 }: LoanReceiptsPanelProps) {
   const add = useAddLoanReceipt(scope)
   const [uploading, setUploading] = useState<ReceiptTile[]>([])
@@ -74,6 +76,7 @@ export default function LoanReceiptsPanel({
         title={title}
         altPrefix={altPrefix}
         addLabel={compact ? "Agregar" : undefined}
+        limitSubject={limitSubject}
         hint={hint}
         error={error}
         locked={uploading.length > 0}
