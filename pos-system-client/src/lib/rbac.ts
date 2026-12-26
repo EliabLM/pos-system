@@ -6,6 +6,7 @@ export const ROLE_ROUTES = {
     '/dashboard/categories',
     '/dashboard/customers',
     '/dashboard/expenses',
+    '/dashboard/loans',
     '/dashboard/movements',
     '/dashboard/payment-methods',
     '/dashboard/pending-sales',
