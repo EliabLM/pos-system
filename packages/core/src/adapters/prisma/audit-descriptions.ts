@@ -99,9 +99,13 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'loan.created': 'Préstamo registrado',
   'loan.updated': 'Préstamo modificado',
   'loan.deleted': 'Préstamo borrado',
+  'loan.receipt_added': 'Soporte de préstamo agregado',
+  'loan.receipt_removed': 'Soporte de préstamo quitado',
   'loan_payment.created': 'Pago de préstamo registrado',
   'loan_payment.updated': 'Pago de préstamo modificado',
   'loan_payment.deleted': 'Pago de préstamo borrado',
+  'loan_payment.receipt_added': 'Soporte de pago de préstamo agregado',
+  'loan_payment.receipt_removed': 'Soporte de pago de préstamo quitado',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -496,6 +500,16 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           : 'sin entrada de dinero',
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
+    }
+    case 'loan.receipt_added':
+    case 'loan.receipt_removed': {
+      const values = entry.event === 'loan.receipt_removed' ? before : after;
+      return `${text(values.lender)} · ${amount(values.principal)} · ${text(values.loanDate)}`;
+    }
+    case 'loan_payment.receipt_added':
+    case 'loan_payment.receipt_removed': {
+      const values = entry.event === 'loan_payment.receipt_removed' ? before : after;
+      return `${text(values.lender)} · pago por ${amount(values.amount)} del ${text(values.paymentDate)}`;
     }
     case 'loan.updated': {
       const changes = [

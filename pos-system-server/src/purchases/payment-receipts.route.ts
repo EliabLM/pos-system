@@ -79,7 +79,7 @@ export const createPaymentReceiptRoutes = (actors: ActorResolver, options: Payme
       operationId: 'uploadPaymentReceipt',
       tag: TAG,
       summary:
-        'Subir la foto del soporte de un pago a proveedor (solo el propietario). Queda privada y sin uso hasta asociarla a un pago; si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429)',
+        'Subir la foto de un soporte: el recibo de un pago a proveedor, el pagaré o contrato de un préstamo o el recibo de un pago de préstamo (solo el propietario). Queda privada y sin uso hasta asociarla; con la misma subida se asocia a un pago (`POST /purchases/{id}/payments/{paymentId}/receipts`), a un préstamo (`POST /loans/{id}/receipts`) o a un pago de préstamo (`POST /loans/{id}/payments/{paymentId}/receipts`); si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429)',
       access: 'session',
       upload: {
         field: 'file',
@@ -101,7 +101,7 @@ export const createPaymentReceiptRoutes = (actors: ActorResolver, options: Payme
       operationId: 'getPaymentReceipt',
       tag: TAG,
       summary:
-        'La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos están borrados',
+        'La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos, préstamos o pagos de préstamo están borrados',
       access: 'session',
       params: z.object({ receiptId: z.uuid().describe('Identificador del soporte') }),
       problems: [404, 503],
@@ -129,7 +129,7 @@ export const createPaymentReceiptRoutes = (actors: ActorResolver, options: Payme
       path: '/purchases/:id/payments/:paymentId/receipts',
       operationId: 'attachPaymentReceipt',
       tag: TAG,
-      summary: `Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_PAYMENT} soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
+      summary: `Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_PAYMENT} soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió, no es de un soporte de esta organización o ya está en otro soporte; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
       access: 'session',
       params: paymentParams,
       body: attachRequest,

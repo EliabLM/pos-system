@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type { PaymentReceiptTarget } from '../../generated/prisma/enums.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { isOrgPaymentReceiptKey } from '../../domain/image-keys.js';
@@ -10,10 +11,11 @@ import { PAYMENT_NOT_FOUND_MESSAGE } from './supplier-payments.js';
 export const MAX_RECEIPTS_PER_PAYMENT = 3;
 export const RECEIPT_LIMIT_MESSAGE = `Un pago lleva como máximo ${MAX_RECEIPTS_PER_PAYMENT} soportes`;
 export const RECEIPT_KEY_MESSAGE = 'No encontramos esa foto. Súbela de nuevo';
+export const RECEIPT_TAKEN_MESSAGE = 'Esa foto ya está en otro soporte. Súbela de nuevo';
 export const RECEIPT_NOT_FOUND_MESSAGE = 'El soporte no existe';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TARGET = 'SUPPLIER_PAYMENT';
+const TARGET = 'SUPPLIER_PAYMENT' as const;
 
 export interface PaymentReceiptRef {
   id: string;
@@ -36,11 +38,12 @@ export async function receiptsOfPayments(
   db: ReceiptReadDb,
   organizationId: string,
   paymentIds: readonly string[],
+  targetType: PaymentReceiptTarget = TARGET,
 ): Promise<Map<string, PaymentReceiptRef[]>> {
   const byPayment = new Map<string, PaymentReceiptRef[]>(paymentIds.map((id) => [id, []]));
   if (paymentIds.length === 0) return byPayment;
   const links = await db.paymentReceiptLink.findMany({
-    where: { organizationId, targetType: TARGET, targetId: { in: [...paymentIds] } },
+    where: { organizationId, targetType, targetId: { in: [...paymentIds] } },
     select: { targetId: true, receiptId: true, createdAt: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
@@ -139,6 +142,15 @@ export async function addPaymentReceipt(
   const { payment, targets } = await lockPaymentParts(tx, organizationId, requested, purchaseId, paymentId);
 
   const existing = await tx.paymentReceipt.findUnique({ where: { storageKey: key }, select: { id: true } });
+  if (existing) {
+    const elsewhere = await tx.paymentReceiptLink.count({
+      where: {
+        receiptId: existing.id,
+        NOT: { targetType: TARGET, targetId: { in: targets.map((target) => target.id) } },
+      },
+    });
+    if (elsewhere > 0) throw new RuleError('INVALID', RECEIPT_TAKEN_MESSAGE);
+  }
   const linked = new Set(
     existing
       ? (
@@ -220,19 +232,25 @@ export async function removePaymentReceipt(
 }
 
 export async function findVisiblePaymentReceiptKey(
-  db: Pick<PrismaClient, 'paymentReceipt' | 'supplierPayment'> | Prisma.TransactionClient,
+  db: Pick<PrismaClient, 'paymentReceipt' | 'supplierPayment' | 'loan' | 'loanPayment'> | Prisma.TransactionClient,
   actor: Actor,
   receiptId: string,
 ): Promise<string | null> {
   assertOwner(actor);
   if (!UUID.test(receiptId)) return null;
+  const { organizationId } = actor;
   const receipt = await db.paymentReceipt.findFirst({
-    where: { id: receiptId, organizationId: actor.organizationId },
-    select: { storageKey: true, links: { where: { targetType: TARGET }, select: { targetId: true } } },
+    where: { id: receiptId, organizationId },
+    select: { storageKey: true, links: { select: { targetType: true, targetId: true } } },
   });
-  if (!receipt || receipt.links.length === 0) return null;
-  const live = await db.supplierPayment.count({
-    where: { organizationId: actor.organizationId, isDeleted: false, id: { in: receipt.links.map((link) => link.targetId) } },
-  });
-  return live > 0 ? receipt.storageKey : null;
+  if (!receipt) return null;
+  const idsOf = (type: PaymentReceiptTarget) =>
+    receipt.links.filter((link) => link.targetType === type).map((link) => link.targetId);
+  const live = { organizationId, isDeleted: false };
+  const [payments, loans, loanPayments] = await Promise.all([
+    db.supplierPayment.count({ where: { ...live, id: { in: idsOf('SUPPLIER_PAYMENT') } } }),
+    db.loan.count({ where: { ...live, id: { in: idsOf('LOAN') } } }),
+    db.loanPayment.count({ where: { ...live, id: { in: idsOf('LOAN_PAYMENT') }, loan: { isDeleted: false } } }),
+  ]);
+  return payments + loans + loanPayments > 0 ? receipt.storageKey : null;
 }

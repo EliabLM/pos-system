@@ -8,6 +8,7 @@ import { amountInCents } from '../../domain/money-amount.js';
 import { foldName } from '../../domain/name-match.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { audit } from './audit.js';
+import { receiptsOfPayments, type PaymentReceiptRef } from './payment-receipts.js';
 
 export const NOT_FOUND_MESSAGE = 'El préstamo no existe';
 export const LENDER_MESSAGE = 'Escribe quién te prestó';
@@ -79,11 +80,13 @@ export interface LoanPaymentView {
   capital: number;
   paymentMethod: { id: string; name: string; type: PaymentType };
   notes: string | null;
+  receipts: PaymentReceiptRef[];
   createdBy: { id: string; name: string };
   createdAt: Date;
 }
 
 export interface LoanDetail extends LoanView {
+  receipts: PaymentReceiptRef[];
   payments: LoanPaymentView[];
 }
 
@@ -127,7 +130,7 @@ export const loanPaymentSelect = {
 
 export type LoanPaymentRow = Prisma.LoanPaymentGetPayload<{ select: typeof loanPaymentSelect }>;
 
-export const toLoanPaymentView = (row: LoanPaymentRow): LoanPaymentView => ({
+export const toLoanPaymentView = (row: LoanPaymentRow, receipts: PaymentReceiptRef[] = []): LoanPaymentView => ({
   id: row.id,
   paymentDate: row.paymentDate.toISOString().slice(0, 10),
   amount: row.amount.toNumber(),
@@ -135,6 +138,7 @@ export const toLoanPaymentView = (row: LoanPaymentRow): LoanPaymentView => ({
   capital: capitalCentsOf(row) / 100,
   paymentMethod: row.paymentMethod,
   notes: row.notes,
+  receipts,
   createdBy: row.createdBy,
   createdAt: row.createdAt,
 });
@@ -377,7 +381,11 @@ export async function listLoans(db: LoanDb, actor: Actor): Promise<LoanList> {
   };
 }
 
-export async function getLoan(db: LoanDb & Pick<PrismaClient, 'loanPayment'>, actor: Actor, id: string): Promise<LoanDetail> {
+export async function getLoan(
+  db: LoanDb & Pick<PrismaClient, 'loanPayment' | 'paymentReceiptLink'>,
+  actor: Actor,
+  id: string,
+): Promise<LoanDetail> {
   assertOwner(actor);
   if (!UUID.test(id)) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
   const row = await db.loan.findFirst({
@@ -390,7 +398,15 @@ export async function getLoan(db: LoanDb & Pick<PrismaClient, 'loanPayment'>, ac
     select: loanPaymentSelect,
     orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
   });
-  return { ...toLoanView(row), payments: payments.map(toLoanPaymentView) };
+  const [onLoan, onPayments] = await Promise.all([
+    receiptsOfPayments(db, actor.organizationId, [id], 'LOAN'),
+    receiptsOfPayments(db, actor.organizationId, payments.map((payment) => payment.id), 'LOAN_PAYMENT'),
+  ]);
+  return {
+    ...toLoanView(row),
+    receipts: onLoan.get(id) ?? [],
+    payments: payments.map((payment) => toLoanPaymentView(payment, onPayments.get(payment.id) ?? [])),
+  };
 }
 
 export async function suggestLenders(db: LoanDb, actor: Actor, query: string | undefined): Promise<LenderSuggestion[]> {

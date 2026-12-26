@@ -100,6 +100,7 @@ test('editar manda solo lo que cambió', () => {
     capital: 16_667,
     paymentMethod: { id: 'cash', name: 'Efectivo', type: 'CASH' as const },
     notes: null,
+    receipts: [],
     createdBy: { id: 'u', name: 'Ana' },
     createdAt: '2026-12-22T10:00:00.000Z',
   };

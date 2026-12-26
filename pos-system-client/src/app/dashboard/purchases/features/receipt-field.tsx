@@ -17,6 +17,10 @@ export interface ReceiptTile {
 interface ReceiptFieldProps {
   tiles: ReceiptTile[]
   hint: string
+  title?: string | null
+  altPrefix?: string
+  addLabel?: string
+  limitSubject?: string
   error?: string | null
   locked?: boolean
   onAdd?: (files: File[]) => void
@@ -26,16 +30,30 @@ interface ReceiptFieldProps {
 
 export const RECEIPT_TILE = "relative h-[7.5rem] w-24 shrink-0 overflow-hidden rounded-md border"
 
-export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen, onRemove }: ReceiptFieldProps) {
+export default function ReceiptField({
+  tiles,
+  hint,
+  title = "Soporte de pago",
+  altPrefix = "Soporte de pago",
+  addLabel,
+  limitSubject,
+  error,
+  locked,
+  onAdd,
+  onOpen,
+  onRemove,
+}: ReceiptFieldProps) {
   const input = useRef<HTMLInputElement>(null)
   const [overflow, setOverflow] = useState<string | null>(null)
   const adding = !!onAdd && !locked && canAddReceipt(tiles.length)
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">
-        Soporte de pago <span className="font-normal text-muted-foreground">(opcional)</span>
-      </p>
+      {title !== null && (
+        <p className="text-sm font-medium">
+          {title} <span className="font-normal text-muted-foreground">(opcional)</span>
+        </p>
+      )}
       <div className="flex flex-wrap gap-3" data-testid="receipt-tiles">
         {tiles.map((tile, index) => (
           <div key={tile.id} className={cn(RECEIPT_TILE, tile.state === "failed" && "border-destructive")}>
@@ -48,7 +66,7 @@ export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen
             >
               <Image
                 src={tile.src}
-                alt={`Soporte de pago, foto ${index + 1}`}
+                alt={`${altPrefix}, foto ${index + 1}`}
                 fill
                 unoptimized
                 sizes="6rem"
@@ -91,8 +109,8 @@ export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen
             onClick={() => input.current?.click()}
           >
             <IconPlus className="h-4 w-4" />
-            <span className="text-sm">Subir imagen</span>
-            <span>{receiptCountLabel(tiles.length)}</span>
+            <span className="text-sm">{addLabel ?? "Subir imagen"}</span>
+            {!addLabel && <span>{receiptCountLabel(tiles.length)}</span>}
           </button>
         )}
         <input
@@ -105,7 +123,7 @@ export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen
           onChange={(event) => {
             const { accepted, left } = splitByRoom(Array.from(event.target.files ?? []), tiles.length)
             event.target.value = ""
-            setOverflow(left > 0 ? receiptOverflowText(left) : null)
+            setOverflow(left > 0 ? receiptOverflowText(left, limitSubject) : null)
             if (accepted.length > 0) onAdd?.(accepted)
           }}
         />

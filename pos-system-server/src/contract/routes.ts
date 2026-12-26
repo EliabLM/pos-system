@@ -104,7 +104,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   }),
   ...createAccountsPayableRoutes(deps.actors),
   ...createExpenseRoutes(deps.actors),
-  ...createLoanRoutes(deps.actors),
+  ...createLoanRoutes(deps.actors, { storage: deps.imageStorage, receiptUrl }),
   ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),

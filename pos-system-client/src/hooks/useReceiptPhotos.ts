@@ -4,7 +4,7 @@ import { ApiClientError, unwrap, uploadPaymentReceipt } from '@pos/api-client';
 import { api } from '@/lib/api/client';
 import {
   receiptFileProblem,
-  sendReceiptPhotoToPayments,
+  sendReceiptPhotoToTargets,
   type ReceiptTarget,
 } from '@/app/dashboard/purchases/features/payment-receipts';
 import type { ReceiptTile, ReceiptTileState } from '@/app/dashboard/purchases/features/receipt-field';
@@ -23,9 +23,56 @@ const UPLOAD_FAILED = 'No se pudo subir la foto';
 const messageOf = (error: unknown): string =>
   error instanceof ApiClientError && error.problem.detail ? error.problem.detail : UPLOAD_FAILED;
 
+interface ReceiptPhotosConfig<T> {
+  link: (key: string, target: T) => Promise<unknown>;
+  refresh: () => void;
+}
+
+const purchaseLink = (key: string, target: ReceiptTarget) =>
+  unwrap(
+    api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
+      params: { path: { id: target.purchaseId, paymentId: target.paymentId } },
+      body: { key },
+    }),
+  );
+
 export function useReceiptPhotos() {
   const queryClient = useQueryClient();
   const organizationId = useStore((state) => state.user?.organizationId);
+  return useReceiptPhotosWith<ReceiptTarget>({
+    link: purchaseLink,
+    refresh: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchase'] });
+      queryClient.invalidateQueries({ queryKey: ['purchases', organizationId] });
+    },
+  });
+}
+
+export interface LoanReceiptTarget {
+  loanId: string;
+  paymentId: string | null;
+}
+
+const loanLink = (key: string, target: LoanReceiptTarget) =>
+  target.paymentId === null
+    ? unwrap(api.POST('/api/v1/loans/{id}/receipts', { params: { path: { id: target.loanId } }, body: { key } }))
+    : unwrap(
+        api.POST('/api/v1/loans/{id}/payments/{paymentId}/receipts', {
+          params: { path: { id: target.loanId, paymentId: target.paymentId } },
+          body: { key },
+        }),
+      );
+
+export function useLoanReceiptPhotos() {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useReceiptPhotosWith<LoanReceiptTarget>({
+    link: loanLink,
+    refresh: () => queryClient.invalidateQueries({ queryKey: ['loans', organizationId] }),
+  });
+}
+
+function useReceiptPhotosWith<T>(config: ReceiptPhotosConfig<T>) {
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -62,25 +109,16 @@ export function useReceiptPhotos() {
     setError(null);
   };
 
-  const send = async (targets: readonly ReceiptTarget[]): Promise<number> => {
+  const send = async (targets: readonly T[]): Promise<number> => {
     setUploading(true);
     let failed = 0;
     for (const photo of shown.current.filter((item) => item.state !== 'done')) {
       patch(photo.id, { state: 'uploading' });
       try {
-        await sendReceiptPhotoToPayments(
+        await sendReceiptPhotoToTargets(
           photo,
           targets,
-          {
-            upload: async (file) => (await uploadPaymentReceipt(api, file, file.name)).key,
-            link: (key, target) =>
-              unwrap(
-                api.POST('/api/v1/purchases/{id}/payments/{paymentId}/receipts', {
-                  params: { path: { id: target.purchaseId, paymentId: target.paymentId } },
-                  body: { key },
-                }),
-              ),
-          },
+          { upload: async (file) => (await uploadPaymentReceipt(api, file, file.name)).key, link: config.link },
           (key) => patch(photo.id, { key }),
         );
         patch(photo.id, { state: 'done' });
@@ -91,8 +129,7 @@ export function useReceiptPhotos() {
       }
     }
     setUploading(false);
-    queryClient.invalidateQueries({ queryKey: ['purchase'] });
-    queryClient.invalidateQueries({ queryKey: ['purchases', organizationId] });
+    config.refresh();
     return failed;
   };
 

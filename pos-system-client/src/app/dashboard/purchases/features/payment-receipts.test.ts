@@ -12,7 +12,7 @@ import {
   receiptSrc,
   newPaymentIds,
   sendReceiptPhoto,
-  sendReceiptPhotoToPayments,
+  sendReceiptPhotoToTargets,
   type ReceiptTarget,
   uploadingOf,
   withUploading,
@@ -153,7 +153,7 @@ test('un reparto sube la foto una sola vez y la enlaza a cada pago creado', asyn
   ];
   const photo: { file: string; key: string | null } = { file: 'recibo.jpg', key: null };
 
-  await sendReceiptPhotoToPayments(photo, targets, steps, (key) => {
+  await sendReceiptPhotoToTargets(photo, targets, steps, (key) => {
     photo.key = key;
   });
 
@@ -187,8 +187,8 @@ test('si falla el enlace de la segunda compra, el reintento no vuelve a subir el
     photo.key = key;
   };
 
-  await assert.rejects(sendReceiptPhotoToPayments(photo, targets, steps, remember), /Sin conexión/);
-  await sendReceiptPhotoToPayments(photo, targets, steps, remember);
+  await assert.rejects(sendReceiptPhotoToTargets(photo, targets, steps, remember), /Sin conexión/);
+  await sendReceiptPhotoToTargets(photo, targets, steps, remember);
 
   assert.equal(uploads, 1);
   assert.deepEqual(links, ['p-1', 'p-1', 'p-2']);
@@ -211,4 +211,6 @@ test('al elegir más fotos de las que caben, entran las primeras y se avisa cuá
   assert.deepEqual(splitByRoom(['a'], 3), { accepted: [], left: 1 });
   assert.equal(receiptOverflowText(1), '1 foto no entró: un pago lleva máximo 3 fotos.');
   assert.equal(receiptOverflowText(2), '2 fotos no entraron: un pago lleva máximo 3 fotos.');
+  assert.equal(receiptOverflowText(1, 'un préstamo'), '1 foto no entró: un préstamo lleva máximo 3 fotos.');
+  assert.equal(receiptOverflowText(2, 'un préstamo'), '2 fotos no entraron: un préstamo lleva máximo 3 fotos.');
 });

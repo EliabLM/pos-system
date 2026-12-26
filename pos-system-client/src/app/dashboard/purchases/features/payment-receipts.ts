@@ -81,15 +81,15 @@ export interface ReceiptTarget {
   paymentId: string
 }
 
-export interface ReceiptTargetSteps<F> {
+export interface ReceiptTargetSteps<F, T> {
   upload: (file: F) => Promise<string>
-  link: (key: string, target: ReceiptTarget) => Promise<unknown>
+  link: (key: string, target: T) => Promise<unknown>
 }
 
-export async function sendReceiptPhotoToPayments<F>(
+export async function sendReceiptPhotoToTargets<F, T>(
   photo: ReceiptPhotoAttempt<F>,
-  targets: readonly ReceiptTarget[],
-  steps: ReceiptTargetSteps<F>,
+  targets: readonly T[],
+  steps: ReceiptTargetSteps<F, T>,
   remember: (key: string) => void,
 ): Promise<void> {
   let key = photo.key
@@ -110,5 +110,5 @@ export function splitByRoom<T>(files: readonly T[], count: number): { accepted: 
   return { accepted: files.slice(0, room), left: Math.max(0, files.length - room) }
 }
 
-export const receiptOverflowText = (left: number): string =>
-  `${left === 1 ? "1 foto no entró" : `${left} fotos no entraron`}: un pago lleva máximo ${MAX_RECEIPTS} fotos.`
+export const receiptOverflowText = (left: number, subject = "un pago"): string =>
+  `${left === 1 ? "1 foto no entró" : `${left} fotos no entraron`}: ${subject} lleva máximo ${MAX_RECEIPTS} fotos.`
