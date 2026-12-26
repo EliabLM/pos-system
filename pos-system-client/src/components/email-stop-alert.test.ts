@@ -31,6 +31,10 @@ test('con un rebote dice que el correo no llega, que dejamos de escribir y ofrec
   );
 });
 
+test('si Resend suprimió la dirección dice lo mismo que con un rebote', () => {
+  assert.equal(text({ ...base, reason: 'SUPPRESSED' }), text(base));
+});
+
 test('con una queja dice que marcó un aviso como spam', () => {
   assert.equal(
     text({ ...base, reason: 'COMPLAINT' }),

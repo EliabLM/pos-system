@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export interface EmailStopAlertProps {
-  reason: 'BOUNCE' | 'COMPLAINT';
+  reason: 'BOUNCE' | 'COMPLAINT' | 'SUPPRESSED';
   email: string;
   pending: boolean;
   error: string | null;
@@ -13,7 +13,7 @@ export interface EmailStopAlertProps {
 }
 
 const copy = ({ reason, email }: Pick<EmailStopAlertProps, 'reason' | 'email'>) =>
-  reason === 'BOUNCE'
+  reason !== 'COMPLAINT'
     ? {
         title: 'Tu correo rebota',
         body: `Los correos a ${email} no llegan, así que dejamos de enviarte avisos. Revisa que la dirección exista y tenga espacio.`,
