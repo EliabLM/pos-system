@@ -7,6 +7,7 @@ import { Card } from '@/ui/screen';
 import { radius, useColors } from '@/ui/theme';
 import { failureOf } from '@/features/shift/failure';
 import { EmailReminder } from './email-reminder';
+import { EmailStopBox } from './email-stop-box';
 import { useEmailConfirmation, useNoticePreferences, useSetDueNotice } from './use-notices';
 
 const LABEL = 'Avisarme por correo de las cuentas por pagar';
@@ -17,6 +18,7 @@ export function NoticesCard() {
   const confirmation = useEmailConfirmation(true);
   const save = useSetDueNotice();
   const [failed, setFailed] = useState(false);
+  const [reopened, setReopened] = useState(false);
 
   const saved = preferences.data;
   if (!saved && !preferences.error) return null;
@@ -27,7 +29,9 @@ export function NoticesCard() {
     setFailed(false);
     save.mutate(value, { onError: () => setFailed(true) });
   };
-  const needsConfirmation = Boolean(saved?.dueNoticeEnabled && confirmation.data?.needsConfirmation && !save.isPending);
+  const showNotices = Boolean(saved?.dueNoticeEnabled && !save.isPending);
+  const needsConfirmation = showNotices && Boolean(confirmation.data?.needsConfirmation);
+  const stoppedBy = showNotices ? (confirmation.data?.stoppedBy ?? null) : null;
 
   return (
     <View style={styles.section}>
@@ -75,7 +79,12 @@ export function NoticesCard() {
                 </Text>
               </View>
             )}
-            {needsConfirmation && confirmation.data && <EmailReminder place="profile" email={confirmation.data.email} />}
+            {stoppedBy && confirmation.data && (
+              <EmailStopBox reason={stoppedBy} email={confirmation.data.email} onReopened={() => setReopened(true)} />
+            )}
+            {needsConfirmation && confirmation.data && (
+              <EmailReminder place="profile" email={confirmation.data.email} reopened={reopened} />
+            )}
           </>
         )}
       </Card>

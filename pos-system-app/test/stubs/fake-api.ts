@@ -2,6 +2,7 @@ import { expenseMoney } from '../../src/features/expenses/format';
 import { coverInstallments, scheduleInstallments } from '../../src/features/purchases/payment-plan';
 import type {
   AccountsPayableSummary,
+  EmailConfirmation,
   AssistantConnection,
   AuditLogDetail,
   CancelSaleRequest,
@@ -278,7 +279,8 @@ export function fakeApi() {
     failInvitationReads: false,
     disconnectRequests: [] as { id: string; key: string | null }[],
     notices: { dueNoticeEnabled: true, email: ME.user.email, available: false },
-    confirmation: { email: ME.user.email, verified: false, sent: false, available: false, needsConfirmation: false },
+    confirmation: { email: ME.user.email, verified: false, sent: false, available: false, needsConfirmation: false, stoppedBy: null } as EmailConfirmation,
+    confirmationAfterResend: null as EmailConfirmation | null,
     noticeWrites: [] as { body: unknown; key: string | null }[],
     failNoticeWrite: false,
     resendRequests: [] as { key: string | null }[],
@@ -380,6 +382,7 @@ export function fakeApi() {
             if (refusal.retryAfter !== undefined) answer.headers.set('retry-after', String(refusal.retryAfter));
             return answer;
           }
+          if (api.confirmationAfterResend) api.confirmation = api.confirmationAfterResend;
         }
         return Response.json(api.confirmation);
       }
