@@ -24,12 +24,14 @@ const cuotas = (count: number, frequency?: Frequency): string => {
   return `${count} ${noun} ${count === 1 ? CADENCE[frequency] : plural(frequency)}`;
 };
 
+const sameMonth = (a: string, b: string): boolean => a.slice(0, 7) === b.slice(0, 7);
+
 export function dueLineText(line: DueLineView): string {
   const each = line.installmentAmount === null ? '' : ` de ${formatPurchaseMoney(line.installmentAmount)}`;
   const days =
     line.firstDate === line.lastDate
       ? `el ${shortDay(line.firstDate)}`
-      : `del ${shortDay(line.firstDate).split(' ')[0]} al ${shortDay(line.lastDate)}`;
+      : `del ${sameMonth(line.firstDate, line.lastDate) ? shortDay(line.firstDate).split(' ')[0] : shortDay(line.firstDate)} al ${shortDay(line.lastDate)}`;
   return `${line.lender} · ${cuotas(line.count, line.frequency)}${each}, ${days}`;
 }
 

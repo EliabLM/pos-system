@@ -26,6 +26,11 @@ test('el préstamo diario de $20.000 se dice en una línea: cuántas cuotas, de 
   assert.equal(plain(dueLineText(efrain)), 'Don Efraín Rojas · 8 cuotas diarias de $ 20.000, del 24 al 31 dic');
 });
 
+test('al cruzar de mes el rango dice el mes en las dos fechas', () => {
+  const line = { ...efrain, firstDate: '2026-12-26', lastDate: '2027-01-02' };
+  assert.equal(plain(dueLineText(line)), 'Don Efraín Rojas · 8 cuotas diarias de $ 20.000, del 26 dic al 2 ene');
+});
+
 test('una sola cuota se dice con su día, en singular', () => {
   const monthly: DueLineView = {
     ...efrain,

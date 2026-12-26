@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loansDue, type DueLoan } from '@pos/core/loan-due';
-import { loanInstallments, type LoanPlan } from '@pos/core/loan-plan';
+import { interestOnlyPlan, loanInstallments, type LoanPlan } from '@pos/core/loan-plan';
 import { accountsPayableOf, upcomingWindow } from '@pos/core/payable-figures';
 
 const NOW = new Date('2026-12-24T15:00:00.000Z');
@@ -130,5 +130,43 @@ describe('vencido, hoy y próximos 7 días de los préstamos', () => {
       today: { amount: 0, count: 0 },
       upcoming: { from: '2026-12-24', to: '2026-12-31', amount: 0, count: 0, lines: [] },
     });
+  });
+
+  it('en solo intereses la última cuota, con el capital, entra a los 7 días con todo su valor', () => {
+    const plan = interestOnlyPlan(
+      { frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2026-12-24', finalDate: '2026-12-28', monthlyRate: null },
+      10_000_000,
+    );
+    const due = loansDue([dueLoan('c', 'Inversiones Altamar', plan, 10_000_000)], NOW);
+
+    expect(due.overdue.amount).toBe(0);
+    expect(due.today).toEqual({ amount: 300_000, count: 1 });
+    expect(due.upcoming.amount).toBe(10_600_000);
+    expect(due.upcoming.lines[0]).toMatchObject({
+      count: 2,
+      amount: 10_600_000,
+      installmentAmount: null,
+      firstDate: '2026-12-24',
+      lastDate: '2026-12-28',
+    });
+  });
+
+  it('varios vencidos salen del que más debe vencido al que menos, y a igual monto por nombre', () => {
+    const due = loansDue(
+      [
+        dueLoan('a', 'Marta Cárdenas', daily('2026-12-23'), 1_000_000),
+        dueLoan('b', 'Don Efraín Rojas', daily('2026-12-21'), 1_000_000),
+        dueLoan('c', 'Ana Prestamista', daily('2026-12-23'), 1_000_000),
+      ],
+      NOW,
+    );
+
+    expect(due.overdue.amount).toBe(100_000);
+    expect(due.overdue.count).toBe(5);
+    expect(due.overdue.lines.map((line) => [line.lender, line.amount])).toEqual([
+      ['Don Efraín Rojas', 60_000],
+      ['Ana Prestamista', 20_000],
+      ['Marta Cárdenas', 20_000],
+    ]);
   });
 });

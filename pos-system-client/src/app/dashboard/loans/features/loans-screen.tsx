@@ -82,6 +82,14 @@ function LoanRows({ loans, today }: { loans: LoanView[]; today: string }) {
             <LoanStatusBadge loan={loan} />
             <span className="text-xs text-muted-foreground md:hidden">Prestado {formatLoanMoney(loan.principal)}</span>
           </span>
+          {loan.status === "OPEN" && loan.plan?.nextDue && (
+            <span
+              className="col-span-2 text-xs text-muted-foreground md:hidden"
+              data-testid="loan-next-installment-mobile"
+            >
+              Próxima cuota: {nextInstallmentText(loan, today)}
+            </span>
+          )}
           <IconChevronRight className="hidden size-4 text-muted-foreground md:block" aria-hidden="true" />
         </Link>
       ))}
