@@ -8,11 +8,17 @@ export type PhotoSource = 'camera' | 'library';
 
 export class PhotoProblem extends Error {}
 
-export async function pickPhoto(source: PhotoSource, onPicked: () => void): Promise<string | null> {
+export class CameraDenied extends PhotoProblem {}
+
+export async function pickPhoto(
+  source: PhotoSource,
+  onPicked: () => void,
+  accept?: (uri: string) => void,
+): Promise<string | null> {
   let photo: ImagePicker.ImagePickerAsset | undefined;
   try {
     if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-      throw new PhotoProblem('POS Ágil no tiene permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+      throw new CameraDenied('POS Ágil no tiene permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
     }
     const launch = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
     photo = (await launch(OPTIONS)).assets?.[0];
@@ -21,9 +27,12 @@ export async function pickPhoto(source: PhotoSource, onPicked: () => void): Prom
   }
   if (!photo) return null;
   onPicked();
+  let uri: string;
   try {
-    return await shrinkPhoto(photo);
+    uri = await shrinkPhoto(photo);
   } catch {
     throw new PhotoProblem('No se pudo preparar la foto. Intenta con otra');
   }
+  accept?.(uri);
+  return uri;
 }

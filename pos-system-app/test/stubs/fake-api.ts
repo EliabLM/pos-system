@@ -231,6 +231,11 @@ export function fakeApi() {
     dropNextReceiveAnswer: false,
     payableRequests: [] as { method: string; path: string; key: string | null; body: unknown }[],
     dropNextPayableAnswer: false,
+    paymentReceipts: true,
+    receiptUploads: [] as string[],
+    receiptRequests: [] as { method: string; path: string; body: unknown }[],
+    failReceiptUploads: 0,
+    failReceiptLinks: 0,
     delayMs: 0,
     receiveBelowCost: [] as PurchaseBelowCostProduct[],
     suppliers: [] as Supplier[],
@@ -338,7 +343,12 @@ export function fakeApi() {
       if (pathname === '/api/v1/me') {
         if (!valid) return problem(401, 'No autenticado');
         if (api.meStatus !== 200) return problem(api.meStatus, 'No tienes acceso a ninguna organización');
-        return Response.json({ ...ME, role: api.role, store: api.store });
+        return Response.json({
+          ...ME,
+          role: api.role,
+          store: api.store,
+          features: { paymentReceipts: api.role === 'OWNER' && api.paymentReceipts },
+        });
       }
       if (pathname.startsWith('/api/v1/dashboard/')) {
         if (!valid) return problem(401, 'No autenticado');
@@ -1154,6 +1164,26 @@ export function fakeApi() {
         const key = `o1/products/foto-${api.uploads.length}.webp`;
         return Response.json({ key, url: `https://api.pos.test/api/v1/images/${key}` }, { status: 201 });
       }
+      if (pathname === '/api/v1/payment-receipts' && request.method === 'POST') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        const form = (await request.formData()) as unknown as { get(name: string): Blob | null };
+        const file = form.get('file');
+        if (!file) return problem(400, 'Falta el archivo');
+        api.receiptRequests.push({ method: 'POST', path: 'payment-receipts', body: null });
+        if (api.failReceiptUploads > 0) {
+          api.failReceiptUploads -= 1;
+          return problem(503, 'Servicio no disponible');
+        }
+        api.receiptUploads.push(await file.text());
+        return Response.json({ key: `o1/payment-receipts/soporte-${api.receiptUploads.length}.webp` }, { status: 201 });
+      }
+      const receiptPath = /^\/api\/v1\/purchases\/([^/]+)\/payments\/([^/]+)\/receipts(?:\/([^/]+))?$/.exec(pathname);
+      if (receiptPath) {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+        return writeReceipt(request, receiptPath[1] ?? '', receiptPath[2] ?? '', receiptPath[3]);
+      }
       const movementPath = /^\/api\/v1\/stock-movements(?:\/([0-9a-z-]+))?$/.exec(pathname);
       if (movementPath && (request.method === 'GET' || request.method === 'DELETE')) {
         if (!valid) return problem(401, 'No autenticado');
@@ -1606,6 +1636,42 @@ export function fakeApi() {
       throw new TypeError('Network request failed');
     }
     return Response.json(saved, { status: 201 });
+  }
+  async function writeReceipt(request: Request, id: string, paymentId: string, receiptId: string | undefined) {
+    const body = request.method === 'DELETE' ? null : ((await request.json()) as { key: string });
+    api.receiptRequests.push({ method: request.method, path: receiptId ? `receipts/${receiptId}` : 'receipts', body });
+    const found = api.purchases.find((item) => item.id === id);
+    const payment = found?.payments.find((item) => item.id === paymentId);
+    if (!found || !payment) return problem(404, 'Pago no encontrado');
+    const save = (receipts: SupplierPayment['receipts']) => {
+      api.purchases = api.purchases.map((item) =>
+        item.id === id
+          ? { ...item, payments: item.payments.map((one) => (one.id === paymentId ? { ...one, receipts } : one)) }
+          : item,
+      );
+      return Response.json({ receipts }, { status: request.method === 'DELETE' ? 200 : 201 });
+    };
+    if (request.method === 'DELETE') {
+      if (!payment.receipts.some((item) => item.id === receiptId)) return problem(404, 'Soporte no encontrado');
+      return save(payment.receipts.filter((item) => item.id !== receiptId));
+    }
+    if (api.failReceiptLinks > 0) {
+      api.failReceiptLinks -= 1;
+      return problem(503, 'Servicio no disponible');
+    }
+    const key = body?.key ?? '';
+    const known = payment.receipts.find((item) => item.url.endsWith(key.split('/').pop() ?? ''));
+    if (known) return Response.json({ receipts: payment.receipts }, { status: 200 });
+    if (payment.receipts.length >= 3) return problem(409, 'Un pago admite 3 soportes como máximo');
+    const number = payment.receipts.length + 1;
+    return save([
+      ...payment.receipts,
+      {
+        id: `r-${paymentId}-${number}`,
+        url: `https://api.pos.test/api/v1/payment-receipts/${key.split('/').pop() ?? ''}`,
+        createdAt: '2026-12-24T15:00:00.000Z',
+      },
+    ]);
   }
   async function writePayable(request: Request, id: string, kind: string, childId: string | undefined) {
     const key = request.headers.get('idempotency-key');
@@ -2125,6 +2191,7 @@ export function fakeApi() {
       notes: body.notes ?? null,
       createdBy: { id: 'u-owner', name: 'Eliab' },
       createdAt: '2026-12-24T15:00:00.000Z',
+      receipts: [],
     }));
     const balance = (Math.round(account.balance * 100) - Math.round(body.amount * 100)) / 100;
     api.supplierAccounts.set(supplierId, {
@@ -2244,6 +2311,7 @@ export const ME = {
   organization: { id: 'o1', name: 'Tienda Ana' },
   role: 'OWNER' as const,
   store: null,
+  features: { paymentReceipts: true },
 };
 
 export type StockAlert = DashboardStockAlerts['data'][number];
@@ -2630,7 +2698,8 @@ const sumCents = (rows: { amount: number }[]) => rows.reduce((total, row) => tot
 export function derivePayables(item: Purchase): Purchase {
   const paidCents = sumCents(item.payments);
   const discountedCents = sumCents(item.discounts);
-  const base = { ...item, paid: paidCents / 100, discounted: discountedCents / 100 };
+  const payments = item.payments.map((payment) => ({ ...payment, receipts: payment.receipts ?? [] }));
+  const base = { ...item, payments, paid: paidCents / 100, discounted: discountedCents / 100 };
   if (item.status !== 'RECEIVED' || (item.paymentStatus !== 'OWING' && item.paymentStatus !== 'PAID')) return base;
   const balanceCents = Math.max(Math.round(item.total * 100) - paidCents - discountedCents, 0);
   const paymentStatus = balanceCents === 0 ? 'PAID' : 'OWING';
