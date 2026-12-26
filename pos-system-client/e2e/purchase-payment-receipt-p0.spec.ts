@@ -65,7 +65,8 @@ test('P0 — registrar un pago con la foto del recibo y volver a abrirlo para ve
   await dialog
     .getByTestId('receipt-input')
     .setInputFiles([file('recibo-1.png'), file('recibo-2.png'), file('recibo-3.png'), file('recibo-4.png')]);
-  await expect(dialog.getByText('3 de 3')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Quitar foto 3' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Quitar foto 4' })).toHaveCount(0);
   await expect(dialog.getByTestId('receipt-overflow')).toHaveText('1 foto no entró: un pago lleva máximo 3 fotos.');
   await dialog.getByRole('button', { name: 'Quitar foto 3' }).click();
   await dialog.getByRole('button', { name: 'Quitar foto 2' }).click();
