@@ -11,6 +11,7 @@ import {
   prepareSaleTool,
   prepareWithdrawalTool,
 } from './operations.js';
+import { loansTool } from './loans.js';
 import { pendingPurchasesTool } from './pending-purchases.js';
 import { pendingSalesTool } from './pending-sales.js';
 import { lowStockTool, searchProductsTool } from './products.js';
@@ -30,6 +31,7 @@ export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
   stockAlertsTool as unknown as AnyAssistantTool,
   pendingPurchasesTool as unknown as AnyAssistantTool,
   accountsPayableTool as unknown as AnyAssistantTool,
+  loansTool as unknown as AnyAssistantTool,
   pendingSalesTool as unknown as AnyAssistantTool,
   prepareSaleTool as unknown as AnyAssistantTool,
   preparePaymentTool as unknown as AnyAssistantTool,

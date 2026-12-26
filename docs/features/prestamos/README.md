@@ -159,7 +159,7 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **API:** el `summary` de `GET /api/v1/loans` suma `withPlan`, `overdue`, `today` y `upcoming`; `GET /api/v1/loans/summary` da el mismo resumen sin la lista (es lo que lee el Panel). Cada `plan` suma `nextDue`: la próxima cuota que no está vencida (la de hoy cuenta), distinta de `nextInstallment`, que es la más vieja sin cubrir. La lista pone primero los abiertos con algo vencido (el que más debe vencido primero), luego los demás abiertos y al final los pagados. Solo el propietario; otra organización nunca entra.
 - **Web:** la lista muestra «Capital que debes», «Vencido» (en rojo, con a quién) y «Próximos 7 días» («8 cuotas diarias, hoy incluida»), y la columna «Próxima cuota» dice «Hoy · $ 20.000» o la fecha. El Panel del propietario suma la tarjeta «Préstamos» bajo Cuentas por pagar: «Vencido», «Cuota de hoy» y «Próximos 7 días» con hasta tres líneas («Don Efraín Rojas · 8 cuotas diarias de $ 20.000, del 24 al 31 dic» y «y N préstamos más»), y «Ver préstamos». No cambia con el filtro de tienda, no aparece sin préstamos abiertos con plan y el administrador no la ve.
 - **Aviso por correo (#836):** las cuotas van en el Aviso de vencimientos, en un bloque aparte, con las cifras de `loansDue`. Ver [`aviso-de-vencimientos`](../aviso-de-vencimientos/README.md).
-- **Falta:** el asistente (#838). La tarjeta de Inicio de la app es de #843 (abajo).
+- **Asistente (#838):** ver «El asistente».
 
 ## Excel de préstamos (#837)
 
@@ -177,6 +177,15 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Excel:** en la lista de Préstamos, «Compartir Excel» arriba a la derecha (solo si hay préstamos) pide `GET /api/v1/loans/export`, guarda el archivo que arma el servidor sin tocarlo y abre el menú de compartir del teléfono, con el mismo `useExcelExport()` de Cuentas por pagar y los reportes. Si falla dice «No se pudo generar el Excel» y se puede intentar otra vez.
 - **Pruebas:** `home-loans.test.tsx` y `loans-excel.test.tsx` con la API simulada.
 
+## El asistente (#838)
+
+- **Herramienta `prestamos`** de `/mcp`: solo lectura (`readOnlyHint`), alcance Consultar, solo propietario (el administrador recibe un error legible, sin cifras). Con Operar no aparece ninguna herramienta para registrar préstamos, pagos o soportes.
+- **Qué responde:** capital pendiente (`outstanding`), lo que falta con intereses (`remaining`, la suma de los abiertos con plan), cuántos abiertos y pagados, lo vencido, la cuota de hoy, los próximos 7 días y el detalle de cada préstamo abierto (capital, falta con intereses, vencido, próxima cuota, nota), primero los vencidos y después el más nuevo, como la lista de la pantalla. Los abiertos sin plan van aparte (`withoutPlan`): de ellos solo se conoce el capital.
+- **Con `lender`** (nombre o parte, sin importar mayúsculas) trae solo los préstamos de ese prestamista, también los pagados, y las cifras de arriba son las suyas.
+- **Una sola cuenta (ADR 0015):** sin `lender` usa el `summary` de `listLoans`, el mismo de `GET /api/v1/loans`; con `lender` recalcula con `loansSummary` y `loansDue` sobre los préstamos pedidos. No repite ninguna fórmula; solo suma las cifras por préstamo de la pantalla.
+- **Distinta de `cuentas_por_pagar`:** la descripción dice que son préstamos (plata prestada) y manda lo que se debe a proveedores por mercancía a `cuentas_por_pagar`.
+- **Prueba:** `assistant/loans.db.test.ts`, contra Postgres y con el asistente simulado: cifras exactas con los ejemplos del spec, paridad con `GET /api/v1/loans`, el filtro, aislamiento por organización, administrador rechazado y sin herramientas de escritura.
+
 ## Lo que falta del spec #820
 
-Asistente (#838).
+Nada: el asistente (#838) y la app (#843) cerraron el módulo.
