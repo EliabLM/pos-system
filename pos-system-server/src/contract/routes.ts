@@ -52,6 +52,7 @@ export interface V1Dependencies {
   imageUploadsPerHour: number;
   emailSender: EmailSender | null;
   emailConfirmationsPerHour?: number;
+  emailDailyLimit: number;
 }
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
@@ -69,6 +70,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createEmailConfirmationRoutes(deps.actors, {
     sender: deps.emailSender,
     webUrl: deps.webUrl,
+    dailyLimit: deps.emailDailyLimit,
     ...(deps.emailConfirmationsPerHour ? { resendsPerHour: deps.emailConfirmationsPerHour } : {}),
   }),
   ...createNoticePreferencesRoutes(deps.actors, { available: deps.emailSender !== null }),

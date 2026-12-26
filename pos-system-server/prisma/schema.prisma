@@ -1522,6 +1522,15 @@ model NoticeDelivery {
   @@map("notice_deliveries")
 }
 
+model EmailQuota {
+  day            DateTime  @id @db.Date
+  sent           Int       @default(0)
+  capReachedAt   DateTime? @map("cap_reached_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("email_quotas")
+}
+
 model PaymentReceipt {
   id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
   organizationId String               @map("organization_id") @db.Uuid

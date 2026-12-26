@@ -442,6 +442,7 @@ export const ModelName = {
   SupplierPayment: 'SupplierPayment',
   SupplierDiscount: 'SupplierDiscount',
   NoticeDelivery: 'NoticeDelivery',
+  EmailQuota: 'EmailQuota',
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink'
 } as const
@@ -459,7 +460,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "paymentReceipt" | "paymentReceiptLink"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3793,6 +3794,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    EmailQuota: {
+      payload: Prisma.$EmailQuotaPayload<ExtArgs>
+      fields: Prisma.EmailQuotaFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EmailQuotaFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EmailQuotaFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        findFirst: {
+          args: Prisma.EmailQuotaFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EmailQuotaFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        findMany: {
+          args: Prisma.EmailQuotaFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>[]
+        }
+        create: {
+          args: Prisma.EmailQuotaCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        createMany: {
+          args: Prisma.EmailQuotaCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EmailQuotaCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>[]
+        }
+        delete: {
+          args: Prisma.EmailQuotaDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        update: {
+          args: Prisma.EmailQuotaUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        deleteMany: {
+          args: Prisma.EmailQuotaDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EmailQuotaUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EmailQuotaUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>[]
+        }
+        upsert: {
+          args: Prisma.EmailQuotaUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmailQuotaPayload>
+        }
+        aggregate: {
+          args: Prisma.EmailQuotaAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEmailQuota>
+        }
+        groupBy: {
+          args: Prisma.EmailQuotaGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EmailQuotaGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EmailQuotaCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EmailQuotaCountAggregateOutputType> | number
+        }
+      }
+    }
     PaymentReceipt: {
       payload: Prisma.$PaymentReceiptPayload<ExtArgs>
       fields: Prisma.PaymentReceiptFieldRefs
@@ -4818,6 +4893,16 @@ export const NoticeDeliveryScalarFieldEnum = {
 export type NoticeDeliveryScalarFieldEnum = (typeof NoticeDeliveryScalarFieldEnum)[keyof typeof NoticeDeliveryScalarFieldEnum]
 
 
+export const EmailQuotaScalarFieldEnum = {
+  day: 'day',
+  sent: 'sent',
+  capReachedAt: 'capReachedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmailQuotaScalarFieldEnum = (typeof EmailQuotaScalarFieldEnum)[keyof typeof EmailQuotaScalarFieldEnum]
+
+
 export const PaymentReceiptScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -5427,6 +5512,7 @@ export type GlobalOmitConfig = {
   supplierPayment?: Prisma.SupplierPaymentOmit
   supplierDiscount?: Prisma.SupplierDiscountOmit
   noticeDelivery?: Prisma.NoticeDeliveryOmit
+  emailQuota?: Prisma.EmailQuotaOmit
   paymentReceipt?: Prisma.PaymentReceiptOmit
   paymentReceiptLink?: Prisma.PaymentReceiptLinkOmit
 }

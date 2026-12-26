@@ -96,6 +96,7 @@ export const ModelName = {
   SupplierPayment: 'SupplierPayment',
   SupplierDiscount: 'SupplierDiscount',
   NoticeDelivery: 'NoticeDelivery',
+  EmailQuota: 'EmailQuota',
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink'
 } as const
@@ -952,6 +953,16 @@ export const NoticeDeliveryScalarFieldEnum = {
 } as const
 
 export type NoticeDeliveryScalarFieldEnum = (typeof NoticeDeliveryScalarFieldEnum)[keyof typeof NoticeDeliveryScalarFieldEnum]
+
+
+export const EmailQuotaScalarFieldEnum = {
+  day: 'day',
+  sent: 'sent',
+  capReachedAt: 'capReachedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmailQuotaScalarFieldEnum = (typeof EmailQuotaScalarFieldEnum)[keyof typeof EmailQuotaScalarFieldEnum]
 
 
 export const PaymentReceiptScalarFieldEnum = {

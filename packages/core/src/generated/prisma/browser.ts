@@ -243,6 +243,11 @@ export type SupplierDiscount = Prisma.SupplierDiscountModel
  */
 export type NoticeDelivery = Prisma.NoticeDeliveryModel
 /**
+ * Model EmailQuota
+ * 
+ */
+export type EmailQuota = Prisma.EmailQuotaModel
+/**
  * Model PaymentReceipt
  * 
  */

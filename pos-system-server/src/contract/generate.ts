@@ -19,6 +19,7 @@ export async function generateContractFiles(): Promise<[file: string, content: s
     maxImageUploadBytes: 0,
     imageUploadsPerHour: 0,
     emailSender: null,
+    emailDailyLimit: 0,
   });
   const document = buildOpenApi(routes);
   const contract = `${JSON.stringify(document, null, 2)}\n`;

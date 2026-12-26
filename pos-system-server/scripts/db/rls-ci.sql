@@ -12,7 +12,9 @@ DO $$ DECLARE missing text; BEGIN
  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
    AND c.relname NOT IN ('users', 'sessions', 'accounts', 'verifications', 'legacy_id_map', '_prisma_migrations',
                           -- #332: the OAuth server of the assistant; consents and tokens have RLS.
-                          'jwks', 'oauth_clients', 'oauth_resources', 'oauth_client_resources', 'oauth_client_assertions')
+                          'jwks', 'oauth_clients', 'oauth_resources', 'oauth_client_resources', 'oauth_client_assertions',
+                          -- #817: the daily email counter is shared by every organization and holds no business data.
+                          'email_quotas')
    AND NOT (c.relrowsecurity AND EXISTS (
      SELECT 1 FROM pg_policies p
      WHERE p.schemaname = 'public' AND p.tablename = c.relname AND p.policyname = 'tenant_isolation'));
