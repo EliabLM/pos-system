@@ -1,0 +1,151 @@
+# Soporte al recibir y en un pago repartido: llamadas a la API real (pnpm verificar, datos de la semilla)
+
+## El propietario ve que hay almacenamiento
+GET /api/v1/me
+-> 200 no-store
+{"user":{"id":"01a2b161-c1c1-75c1-99f3-428a08559762","name":"Olga Propietaria","email":"propietario@pos.test"},"organization":{"id":"01a2b161-bacc-78e3-8fe7-454a4fc5e234","name":"Pos Demo Org"},"role":"OWNER","store":{"id":"01a2b161-bb00-7f82-82bf-539e36b74f8a","name":"Store Central"},"features":{"paymentReceipts":true}}
+
+## Medios de pago
+GET /api/v1/payment-methods?limit=20
+-> 200 no-store
+{"data":[{"id":"01a2b161-c200-7f95-b546-75e8f928e1bc","name":"Efectivo","type":"CASH","isActive":true},{"id":"01a2b161-c202-7129-ae9f-07858594cb49","name":"Tarjeta","type":"CARD","isActive":true},{"id":"01a2b161-c204-780d-9fe4-2adf1dc2145a","name":"Transferencia","type":"TRANSFER","isActive":true}],"pageInfo":{"nextCursor":null}}
+
+## Proveedores
+GET /api/v1/suppliers?limit=5
+-> 200 no-store
+{"data":[{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","email":"distrib@pos.test","phone":"3001","address":null,"city":null,"department":null,"taxId":"1111","isActive":true,"createdAt":"2026-12-26T08:05:03.634Z","updatedAt":"2026-12-26T08:05:03.634Z"},{"id":"01a2b161-c216-717f-aac8-9857dbdc1522","name":"Mayorista SA","contactName":"Marta","email":"mayorista@pos.test","phone":"3002","address":null,"city":null,"department":null,"taxId":"2222","isActive":true,"createdAt":"2026-12-26T08:05:03.635Z","updatedAt":"2026-12-26T08:05:03.635Z"}],"pageInfo":{"nextCursor":null}}
+
+## Productos
+GET /api/v1/products?limit=3
+-> 200 no-store
+{"data":[{"id":"01a2b161-c244-7e69-be6a-d8fa911ee629","name":"Producto A","sku":"SKU001","barcode":"BC001","currentStock":98,"minStock":10,"isActive":true,"description":null,"categoryId":"01a2b161-c1ec-7c4c-b2db-348715955536","brandId":"01a2b161-c1f1-7d30-a0e0-b654b4b97597","unitMeasureId":"01a2b161-c1f8-7513-a71d-02bbc4b8fe02","alcoholGrade":null,"volume":null,"size":null,"color":null,"model":null,"category":{"id":"01a2b161-c1ec-7c4c-b2db-348715955536","name":"Bebidas"},"brand":{"id":"01a2b161-c1f1-7d30-a0e0-b654b4b97597","name":"Marca A"},"unitMeasure":{"id":"01a2b161-c1f8-7513-a71d-02bbc4b8fe02","name":"unidad","abbreviation":"u"},"salePrice":7500,"costPrice":5000,"lossPerUnit":null,"imag
+
+# 1. Recibir con pago inicial y la foto del pago nuevo
+## Compra pendiente con un anticipo de 20.000 (total 100.000)
+POST /api/v1/purchases  (Idempotency-Key)  {"supplierId":"01a2b161-c212-7303-98bf-bab0e42014c2","items":[{"productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","quantity":10,"unitCost":10000}]}
+-> 201 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":0,"discounted":0,"balance":0,"paymentStatus":null,"overdue":0,"plan":null,"installments":[],"nextInstallment":null,"paymen
+
+## Anticipo
+POST /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/payments  (Idempotency-Key)  {"amount":20000,"paymentMethodId":"01a2b161-c204-780d-9fe4-2adf1dc2145a"}
+-> 201 no-store
+{"payment":{"id":"01a2b163-8543-72b6-af76-308c6c38e356","paymentDate":"2026-12-26","amount":20000,"paymentMethod":{"id":"01a2b161-c204-780d-9fe4-2adf1dc2145a","name":"Transferencia","type":"TRANSFER"},"notes":null,"createdBy":{"id":"01a2b161-c1c1-75c1-99f3-428a08559762","name":"Olga Propietaria"},"createdAt":"2026-12-26T08:06:59.138Z","receipts":[]},"purchase":{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":
+
+## Recibir con pago inicial de 30.000 (queda debiendo 50.000)
+POST /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/receive  (Idempotency-Key)  {"payment":{"paymentMethodId":"01a2b161-c204-780d-9fe4-2adf1dc2145a","amount":30000}}
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":50000,"discounted":0,"balance":50000,"paymentStatus":"OWING","overdue":0,"plan":null,"installments"
+
+Pagos nuevos de la recepción (el que lleva la foto): 01a2b163-8596-7b03-8375-15b65b45e474 30000; anticipo: 01a2b163-8543-72b6-af76-308c6c38e356
+
+## Subir la foto
+POST /api/v1/payment-receipts
+-> 201 no-store
+{"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/a709f69f-59aa-4b69-b497-dbbe073fa738.webp"}
+
+## Asociar la foto al pago creado por la recepción
+POST /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/payments/01a2b163-8596-7b03-8375-15b65b45e474/receipts  {"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/a709f69f-59aa-4b69-b497-dbbe073fa738.webp"}
+-> 201 no-store
+{"receipts":[{"id":"01a2b163-869e-738e-8a4a-48acb691d6f7","url":"/api/v1/payment-receipts/01a2b163-869e-738e-8a4a-48acb691d6f7","createdAt":"2026-12-26T08:06:59.491Z"}]}
+
+## Repetir la asociación no la duplica
+POST /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/payments/01a2b163-8596-7b03-8375-15b65b45e474/receipts  {"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/a709f69f-59aa-4b69-b497-dbbe073fa738.webp"}
+-> 200 no-store
+{"receipts":[{"id":"01a2b163-869e-738e-8a4a-48acb691d6f7","url":"/api/v1/payment-receipts/01a2b163-869e-738e-8a4a-48acb691d6f7","createdAt":"2026-12-26T08:06:59.491Z"}]}
+
+## La compra: el pago nuevo tiene 1 foto y el anticipo ninguna
+GET /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":50000,"discounted":0,"balance":50000,"paymentStatus":"OWING","overdue":0,"plan":null,"installments"
+
+Fotos por pago: 01a2b163-8543-72b6-af76-308c6c38e356=0, 01a2b163-8596-7b03-8375-15b65b45e474=1
+
+# 2. Pago repartido: una foto, un enlace por compra
+## Segunda compra recibida sin pago (total 40.000)
+POST /api/v1/purchases  (Idempotency-Key)  {"supplierId":"01a2b161-c212-7303-98bf-bab0e42014c2","items":[{"productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","quantity":10,"unitCost":4000}]}
+-> 201 no-store
+{"id":"01a2b163-8751-785c-9513-1ba4e0636c35","purchaseNumber":"COMP-20261226-0002","status":"PENDING","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":40000,"purchaseDate":"2026-12-26T08:06:59.664Z","receivedDate":null,"notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-8752-7274-8994-a58e9672593e","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":4000,"subtotal":40000}],"paid":0,"discounted":0,"balance":0,"paymentStatus":null,"overdue":0,"plan":null,"installments":[],"nextInstallment":null,"payments"
+
+## Recibirla sin pago
+POST /api/v1/purchases/01a2b163-8751-785c-9513-1ba4e0636c35/receive  (Idempotency-Key)
+-> 200 no-store
+{"id":"01a2b163-8751-785c-9513-1ba4e0636c35","purchaseNumber":"COMP-20261226-0002","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":40000,"purchaseDate":"2026-12-26T08:06:59.664Z","receivedDate":"2026-12-26T08:06:59.727Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-8752-7274-8994-a58e9672593e","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":4000,"subtotal":40000}],"paid":0,"discounted":0,"balance":40000,"paymentStatus":"OWING","overdue":0,"plan":null,"installments":[],"ne
+
+## Así se reparte
+GET /api/v1/suppliers/01a2b161-c212-7303-98bf-bab0e42014c2/payment-allocation?amount=60000
+-> 200 no-store
+{"supplierId":"01a2b161-c212-7303-98bf-bab0e42014c2","amount":60000,"paymentDate":"2026-12-26","balance":90000,"lines":[{"purchaseId":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","amount":50000,"remaining":0,"plan":false,"installmentsPending":0,"installmentsPaid":0,"installmentsCovered":0,"installmentsLeft":0,"purchaseNumber":"COMP-20261226-0001","kind":"PURCHASE","balanceDate":null,"purchaseDate":"2026-12-26T08:06:59.063Z"},{"purchaseId":"01a2b163-8751-785c-9513-1ba4e0636c35","amount":10000,"remaining":30000,"plan":false,"installmentsPending":0,"installmentsPaid":0,"installmentsCovered":0,"installmentsLeft":0,"purchaseNumber":"COMP-20261226-0002","kind":"PURCHASE","balanceDate":null,"purchaseDate
+
+## Pago repartido de 60.000 al proveedor
+POST /api/v1/suppliers/01a2b161-c212-7303-98bf-bab0e42014c2/payments  (Idempotency-Key)  {"amount":60000,"paymentMethodId":"01a2b161-c204-780d-9fe4-2adf1dc2145a","allocation":[{"purchaseId":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","amount":50000},{"purchaseId":"01a2b163-8751-785c-9513-1ba4e0636c35","amount":10000}]}
+-> 201 no-store
+{"allocationId":"1cd7ebcf-7bf9-42b4-94d9-43e5c82ae521","supplierId":"01a2b161-c212-7303-98bf-bab0e42014c2","amount":60000,"balance":30000,"payments":[{"id":"01a2b163-87f0-7805-a20f-7010115ccba5","paymentDate":"2026-12-26","amount":50000,"paymentMethod":{"id":"01a2b161-c204-780d-9fe4-2adf1dc2145a","name":"Transferencia","type":"TRANSFER"},"notes":null,"createdBy":{"id":"01a2b161-c1c1-75c1-99f3-428a08559762","name":"Olga Propietaria"},"createdAt":"2026-12-26T08:06:59.824Z","purchaseId":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","kind":"PURCHASE","balanceDate":null},{"id":"01a2b163-87f7-7080-a6e7-164d82ae2f6d","paymentDate":"2026-12-26","amount":10000,"paymentM
+
+Pagos creados: 01a2b163-87f0-7805-a20f-7010115ccba5 en 01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8 por 50000; 01a2b163-87f7-7080-a6e7-164d82ae2f6d en 01a2b163-8751-785c-9513-1ba4e0636c35 por 10000
+
+## Subir la foto una sola vez
+POST /api/v1/payment-receipts
+-> 201 no-store
+{"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/27e24c7d-0a33-46c5-b6ac-ab470f2c39cb.webp"}
+
+## Asociar la misma clave al pago de COMP-20261226-0001
+POST /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/payments/01a2b163-87f0-7805-a20f-7010115ccba5/receipts  {"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/27e24c7d-0a33-46c5-b6ac-ab470f2c39cb.webp"}
+-> 201 no-store
+{"receipts":[{"id":"01a2b163-885e-79bd-8114-3e2d89ceec60","url":"/api/v1/payment-receipts/01a2b163-885e-79bd-8114-3e2d89ceec60","createdAt":"2026-12-26T08:06:59.936Z"}]}
+
+## Asociar la misma clave al pago de COMP-20261226-0002
+POST /api/v1/purchases/01a2b163-8751-785c-9513-1ba4e0636c35/payments/01a2b163-87f7-7080-a6e7-164d82ae2f6d/receipts  {"key":"01a2b161-bacc-78e3-8fe7-454a4fc5e234/payment-receipts/27e24c7d-0a33-46c5-b6ac-ab470f2c39cb.webp"}
+-> 200 no-store
+{"receipts":[{"id":"01a2b163-885e-79bd-8114-3e2d89ceec60","url":"/api/v1/payment-receipts/01a2b163-885e-79bd-8114-3e2d89ceec60","createdAt":"2026-12-26T08:06:59.936Z"}]}
+
+## Compra COMP-20261226-0001
+GET /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":100000,"discounted":0,"balance":0,"paymentStatus":"PAID","overdue":0,"plan":null,"installments":[],
+
+Fotos del pago 01a2b163-87f0-7805-a20f-7010115ccba5: 1
+
+## Compra COMP-20261226-0002
+GET /api/v1/purchases/01a2b163-8751-785c-9513-1ba4e0636c35
+-> 200 no-store
+{"id":"01a2b163-8751-785c-9513-1ba4e0636c35","purchaseNumber":"COMP-20261226-0002","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":40000,"purchaseDate":"2026-12-26T08:06:59.664Z","receivedDate":"2026-12-26T08:06:59.727Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-8752-7274-8994-a58e9672593e","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":4000,"subtotal":40000}],"paid":10000,"discounted":0,"balance":30000,"paymentStatus":"OWING","overdue":0,"plan":null,"installments":[]
+
+Fotos del pago 01a2b163-87f7-7080-a6e7-164d82ae2f6d: 1
+
+## Las dos compras muestran el mismo archivo
+GET /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":100000,"discounted":0,"balance":0,"paymentStatus":"PAID","overdue":0,"plan":null,"installments":[],
+
+## La foto se abre con sesión de propietario
+GET /api/v1/payment-receipts/01a2b163-885e-79bd-8114-3e2d89ceec60
+-> 200 private, no-store
+
+## Sin sesión
+GET /api/v1/payment-receipts/01a2b163-885e-79bd-8114-3e2d89ceec60
+-> 401
+
+## Leer el soporte de la primera parte
+GET /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":100000,"discounted":0,"balance":0,"paymentStatus":"PAID","overdue":0,"plan":null,"installments":[],
+
+## Quitar la foto de una parte
+DELETE /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8/payments/01a2b163-87f0-7805-a20f-7010115ccba5/receipts/01a2b163-885e-79bd-8114-3e2d89ceec60
+-> 200 no-store
+{"receipts":[]}
+
+## Compra COMP-20261226-0001 después de quitar
+GET /api/v1/purchases/01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8
+-> 200 no-store
+{"id":"01a2b163-84f7-7e8e-8fe7-e32b96d9b7b8","purchaseNumber":"COMP-20261226-0001","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":100000,"purchaseDate":"2026-12-26T08:06:59.063Z","receivedDate":"2026-12-26T08:06:59.209Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-84fa-748b-963e-36be17870d83","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":10000,"subtotal":100000}],"paid":100000,"discounted":0,"balance":0,"paymentStatus":"PAID","overdue":0,"plan":null,"installments":[],
+
+Fotos del pago 01a2b163-87f0-7805-a20f-7010115ccba5: 0
+
+## Compra COMP-20261226-0002 después de quitar
+GET /api/v1/purchases/01a2b163-8751-785c-9513-1ba4e0636c35
+-> 200 no-store
+{"id":"01a2b163-8751-785c-9513-1ba4e0636c35","purchaseNumber":"COMP-20261226-0002","status":"RECEIVED","kind":"PURCHASE","stillOwed":false,"balanceDate":null,"total":40000,"purchaseDate":"2026-12-26T08:06:59.664Z","receivedDate":"2026-12-26T08:06:59.727Z","notes":null,"supplier":{"id":"01a2b161-c212-7303-98bf-bab0e42014c2","name":"Distrib SA","contactName":"David","taxId":"1111","email":"distrib@pos.test"},"items":[{"id":"01a2b163-8752-7274-8994-a58e9672593e","productId":"01a2b161-c244-7e69-be6a-d8fa911ee629","productName":"Producto A","quantity":10,"unitCost":4000,"subtotal":40000}],"paid":10000,"discounted":0,"balance":30000,"paymentStatus":"OWING","overdue":0,"plan":null,"installments":[]
+
+Fotos del pago 01a2b163-87f7-7080-a6e7-164d82ae2f6d: 0
+
