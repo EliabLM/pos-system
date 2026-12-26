@@ -4,6 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { audit, auditChanges } from './audit.js';
+import { receiptsOfPayments } from './payment-receipts.js';
 import {
   lockLoan,
   loanPaymentSelect,
@@ -172,7 +173,8 @@ export async function updateLoanPayment(
   if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
   const changedInterest = changes.interest === undefined ? undefined : interestInCents(changes.interest);
   const { loan, payment } = await lockPayment(tx, actor, loanId, paymentId);
-  const current = toLoanPaymentView(payment);
+  const onPayment = (await receiptsOfPayments(tx, actor.organizationId, [payment.id], 'LOAN_PAYMENT')).get(payment.id) ?? [];
+  const current = toLoanPaymentView(payment, onPayment);
 
   const paymentDate =
     changes.paymentDate === undefined || changes.paymentDate === current.paymentDate
@@ -219,7 +221,7 @@ export async function updateLoanPayment(
     select: loanPaymentSelect,
   });
   await audit(tx, actor, 'loan_payment.updated', { targetType: 'loan_payment', targetId: payment.id, ...diff });
-  return { payment: toLoanPaymentView(row), loan: await reloadLoan(tx, actor, loan.id) };
+  return { payment: toLoanPaymentView(row, onPayment), loan: await reloadLoan(tx, actor, loan.id) };
 }
 
 export async function deleteLoanPayment(

@@ -16,12 +16,22 @@ import {
   type LoanView,
 } from '@pos/core/loans';
 import { deleteLoanPayment, recordLoanPayment, updateLoanPayment } from '@pos/core/loan-payments';
+import {
+  MAX_RECEIPTS_PER_LOAN,
+  addLoanPaymentReceipt,
+  addLoanReceipt,
+  removeLoanPaymentReceipt,
+  removeLoanReceipt,
+} from '@pos/core/loan-receipts';
+import type { ImageStorage } from '@pos/core/images';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { hasChanges, NO_CHANGES_MESSAGE } from '../shared/infra/http/fields.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { money, optionalText } from '../sales/sales.route.js';
+import { UnavailableError } from '../shared/domain/errors.js';
+import { paymentReceiptSchema, toPaymentReceipts, type ReceiptUrl } from '../purchases/purchases.route.js';
 
 const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
@@ -84,6 +94,7 @@ const loanPaymentSchema = component(
     capital: z.number().describe('Lo que bajó el capital: el monto menos los intereses'),
     paymentMethod: paymentMethodRef,
     notes: z.string().nullable(),
+    receipts: z.array(paymentReceiptSchema).describe('Sus soportes, hasta 3, del primero que se agregó al último'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
     createdAt: z.iso.datetime(),
   }),
@@ -93,6 +104,7 @@ const loanPaymentSchema = component(
 const loanDetailSchema = component(
   'LoanDetail',
   loanSchema.extend({
+    receipts: z.array(paymentReceiptSchema).describe('Los soportes del préstamo (pagaré o contrato), hasta 3, del primero que se agregó al último'),
     payments: z.array(loanPaymentSchema).describe('Los pagos, del más reciente al más viejo'),
   }),
   'Un préstamo con sus pagos',
@@ -212,19 +224,46 @@ const paymentParams = loanParams.extend({ paymentId: z.uuid().describe('Identifi
 const loanRemoved = component('LoanRemoved', z.object({ id: z.string() }), 'Préstamo borrado');
 
 const toLoan = (loan: LoanView): z.output<typeof loanSchema> => ({ ...loan, createdAt: loan.createdAt.toISOString() });
-const toPayment = (payment: LoanPaymentView): z.output<typeof loanPaymentSchema> => ({
+const toPayment = (payment: LoanPaymentView, receiptUrl: ReceiptUrl): z.output<typeof loanPaymentSchema> => ({
   ...payment,
+  receipts: toPaymentReceipts(payment.receipts, receiptUrl),
   createdAt: payment.createdAt.toISOString(),
 });
-const toDetail = (loan: LoanDetail): z.output<typeof loanDetailSchema> => ({
+const toDetail = (loan: LoanDetail, receiptUrl: ReceiptUrl): z.output<typeof loanDetailSchema> => ({
   ...toLoan(loan),
-  payments: loan.payments.map(toPayment),
+  receipts: toPaymentReceipts(loan.receipts, receiptUrl),
+  payments: loan.payments.map((payment) => toPayment(payment, receiptUrl)),
 });
+
+const loanReceipts = component(
+  'LoanReceipts',
+  z.object({ receipts: z.array(paymentReceiptSchema).describe('Los soportes que quedan, del primero al último') }),
+);
+const attachRequest = component(
+  'AttachLoanReceipt',
+  z.strictObject({ key: z.string().min(1).max(512).describe('La clave que devolvió `POST /payment-receipts`') }),
+);
+const receiptParams = loanParams.extend({ receiptId: z.uuid().describe('Identificador del soporte') });
+const paymentReceiptParams = paymentParams.extend({ receiptId: z.uuid().describe('Identificador del soporte') });
+
+export interface LoanRoutesOptions {
+  storage: ImageStorage | null;
+  receiptUrl: ReceiptUrl;
+}
 
 const TAG = 'Préstamos';
 const OWNER = { roles: ['OWNER'] } as const;
 
-export const createLoanRoutes = (actors: ActorResolver) => [
+export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptions) => {
+  const { receiptUrl } = options;
+  const storageOrFail = () => {
+    if (!options.storage) throw new UnavailableError('El almacenamiento de imágenes no está configurado');
+    return options.storage;
+  };
+  const discard = async (key: string | null) => {
+    if (key && options.storage) await options.storage.delete(key).catch(() => undefined);
+  };
+  return [
   defineRoute({
     method: 'get',
     path: '/loans',
@@ -285,7 +324,7 @@ export const createLoanRoutes = (actors: ActorResolver) => [
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { id } = validate(loanParams, req.params);
-    return { status: 200, body: toDetail(await getLoan(prisma, actor, id)) };
+    return { status: 200, body: toDetail(await getLoan(prisma, actor, id), receiptUrl) };
   }),
   defineRoute({
     method: 'patch',
@@ -341,7 +380,7 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     const input = validate(recordPaymentRequest, req.body);
     return runIdempotent(prisma, actor, { key, operation: 'recordLoanPayment', payload: { id, ...input } }, async (tx) => {
       const result = await recordLoanPayment(tx, actor, id, input);
-      return { status: 201 as const, body: { payment: toPayment(result.payment), loan: toLoan(result.loan) } };
+      return { status: 201 as const, body: { payment: toPayment(result.payment, receiptUrl), loan: toLoan(result.loan) } };
     });
   }),
   defineRoute({
@@ -360,7 +399,7 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     const { id, paymentId } = validate(paymentParams, req.params);
     const changes = validate(updatePaymentRequest, req.body);
     const result = await prisma.$transaction((tx) => updateLoanPayment(tx, actor, id, paymentId, changes));
-    return { status: 200, body: { payment: toPayment(result.payment), loan: toLoan(result.loan) } };
+    return { status: 200, body: { payment: toPayment(result.payment, receiptUrl), loan: toLoan(result.loan) } };
   }),
   defineRoute({
     method: 'delete',
@@ -378,4 +417,85 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     const loan = await prisma.$transaction((tx) => deleteLoanPayment(tx, actor, id, paymentId));
     return { status: 200, body: { loan: toLoan(loan) } };
   }),
-];
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/receipts',
+    operationId: 'attachLoanReceipt',
+    tag: TAG,
+    summary: `Asociar al préstamo la foto del pagaré o contrato ya subida con \`POST /payment-receipts\`. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_LOAN} soportes como máximo (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el préstamo fue borrado o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
+    access: 'session',
+    params: loanParams,
+    body: attachRequest,
+    problems: [409],
+    responses: {
+      201: { description: 'La foto quedó en el préstamo', schema: loanReceipts },
+      200: { description: 'La foto ya estaba en el préstamo', schema: loanReceipts },
+    },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const storage = storageOrFail();
+    const { id } = validate(loanParams, req.params);
+    const { key } = validate(attachRequest, req.body);
+    const change = await prisma.$transaction((tx) => addLoanReceipt(tx, actor, id, key, storage));
+    return { status: change.added ? 201 : 200, body: { receipts: toPaymentReceipts(change.receipts, receiptUrl) } };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id/receipts/:receiptId',
+    operationId: 'removeLoanReceipt',
+    tag: TAG,
+    summary:
+      'Quitar una foto del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El préstamo no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el préstamo o la foto no están. Solo el propietario',
+    access: 'session',
+    params: receiptParams,
+    problems: [404],
+    responses: { 200: { description: 'Los soportes que le quedan al préstamo', schema: loanReceipts } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, receiptId } = validate(receiptParams, req.params);
+    const removal = await prisma.$transaction((tx) => removeLoanReceipt(tx, actor, id, receiptId));
+    await discard(removal.unusedKey);
+    return { status: 200, body: { receipts: toPaymentReceipts(removal.receipts, receiptUrl) } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/payments/:paymentId/receipts',
+    operationId: 'attachLoanPaymentReceipt',
+    tag: TAG,
+    summary: `Asociar a un pago del préstamo la foto del recibo firmado ya subida con \`POST /payment-receipts\`. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_LOAN} soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de ese préstamo o es de otra organización. El pago y el capital no cambian. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
+    access: 'session',
+    params: paymentParams,
+    body: attachRequest,
+    problems: [409],
+    responses: {
+      201: { description: 'La foto quedó en el pago', schema: loanReceipts },
+      200: { description: 'La foto ya estaba en el pago', schema: loanReceipts },
+    },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const storage = storageOrFail();
+    const { id, paymentId } = validate(paymentParams, req.params);
+    const { key } = validate(attachRequest, req.body);
+    const change = await prisma.$transaction((tx) => addLoanPaymentReceipt(tx, actor, id, paymentId, key, storage));
+    return { status: change.added ? 201 : 200, body: { receipts: toPaymentReceipts(change.receipts, receiptUrl) } };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id/payments/:paymentId/receipts/:receiptId',
+    operationId: 'removeLoanPaymentReceipt',
+    tag: TAG,
+    summary:
+      'Quitar una foto de un pago del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El pago no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el pago o la foto no están. Solo el propietario',
+    access: 'session',
+    params: paymentReceiptParams,
+    problems: [404],
+    responses: { 200: { description: 'Los soportes que le quedan al pago', schema: loanReceipts } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, paymentId, receiptId } = validate(paymentReceiptParams, req.params);
+    const removal = await prisma.$transaction((tx) => removeLoanPaymentReceipt(tx, actor, id, paymentId, receiptId));
+    await discard(removal.unusedKey);
+    return { status: 200, body: { receipts: toPaymentReceipts(removal.receipts, receiptUrl) } };
+  }),
+  ];
+};

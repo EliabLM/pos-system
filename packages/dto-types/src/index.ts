@@ -910,7 +910,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Subir la foto del soporte de un pago a proveedor (solo el propietario). Queda privada y sin uso hasta asociarla a un pago; si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429) */
+        /** Subir la foto de un soporte: el recibo de un pago a proveedor, el pagaré o contrato de un préstamo o el recibo de un pago de préstamo (solo el propietario). Queda privada y sin uso hasta asociarla; con la misma subida se asocia a un pago (`POST /purchases/{id}/payments/{paymentId}/receipts`), a un préstamo (`POST /loans/{id}/receipts`) o a un pago de préstamo (`POST /loans/{id}/payments/{paymentId}/receipts`); si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429) */
         post: operations["uploadPaymentReceipt"];
         delete?: never;
         options?: never;
@@ -925,7 +925,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos están borrados */
+        /** La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos, préstamos o pagos de préstamo están borrados */
         get: operations["getPaymentReceipt"];
         put?: never;
         post?: never;
@@ -1213,6 +1213,74 @@ export interface paths {
         head?: never;
         /** Corregir un pago en cualquier momento: monto, intereses, fecha, medio o nota. Las reglas de registrar se aplican solo a lo que cambia; el préstamo vuelve a estar pendiente si el capital deja de estar en cero. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key. 404 si el pago está borrado, es de otro préstamo o de otra organización. Solo el propietario */
         patch: operations["updateLoanPayment"];
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asociar al préstamo la foto del pagaré o contrato ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el préstamo fue borrado o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
+        post: operations["attachLoanReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/receipts/{receiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una foto del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El préstamo no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el préstamo o la foto no están. Solo el propietario */
+        delete: operations["removeLoanReceipt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/payments/{paymentId}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asociar a un pago del préstamo la foto del recibo firmado ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de ese préstamo o es de otra organización. El pago y el capital no cambian. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
+        post: operations["attachLoanPaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/payments/{paymentId}/receipts/{receiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una foto de un pago del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El pago no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el pago o la foto no están. Solo el propietario */
+        delete: operations["removeLoanPaymentReceipt"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/business-config": {
@@ -3434,614 +3502,6 @@ export interface components {
         ExpenseCategoryRemoved: {
             id: string;
         };
-        Loan: {
-            id: string;
-            /** @description Quién prestó */
-            lender: string;
-            /** @description Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo */
-            principal: number;
-            /**
-             * Format: date
-             * @description Día del préstamo en Colombia (AAAA-MM-DD)
-             */
-            loanDate: string;
-            notes: string | null;
-            /** @description La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS */
-            disbursement: {
-                /**
-                 * Format: date
-                 * @description Día en que entró la plata (AAAA-MM-DD, Colombia)
-                 */
-                date: string;
-                paymentMethod: {
-                    id: string;
-                    name: string;
-                    /** @enum {string} */
-                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
-                };
-                /** @description Plata que entregaron, en COP */
-                amount: number;
-                /** @description Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros */
-                deducted: number;
-            } | null;
-            /** @description Parte de capital de los pagos y abonos */
-            capitalPaid: number;
-            /** @description Suma de los intereses y otros cobros de los pagos */
-            interestPaid: number;
-            /** @description Suma de las rebajas del prestamista */
-            discounted: number;
-            /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
-            outstanding: number;
-            /**
-             * @description `PAID` cuando el capital pendiente llega a cero
-             * @enum {string}
-             */
-            status: "OPEN" | "PAID";
-            /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
-            canDelete: boolean;
-            /** @description Quién lo registró */
-            createdBy: {
-                id: string;
-                name: string;
-            };
-            /** Format: date-time */
-            createdAt: string;
-        };
-        LoanPayment: {
-            id: string;
-            /**
-             * Format: date
-             * @description Día del pago en Colombia (AAAA-MM-DD)
-             */
-            paymentDate: string;
-            /** @description Lo que se pagó en total, en COP */
-            amount: number;
-            /** @description Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto */
-            interest: number;
-            /** @description Lo que bajó el capital: el monto menos los intereses */
-            capital: number;
-            paymentMethod: {
-                id: string;
-                name: string;
-                /** @enum {string} */
-                type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
-            };
-            notes: string | null;
-            /** @description Quién lo registró */
-            createdBy: {
-                id: string;
-                name: string;
-            };
-            /** Format: date-time */
-            createdAt: string;
-        };
-        LoanDetail: {
-            id: string;
-            /** @description Quién prestó */
-            lender: string;
-            /** @description Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo */
-            principal: number;
-            /**
-             * Format: date
-             * @description Día del préstamo en Colombia (AAAA-MM-DD)
-             */
-            loanDate: string;
-            notes: string | null;
-            /** @description La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS */
-            disbursement: {
-                /**
-                 * Format: date
-                 * @description Día en que entró la plata (AAAA-MM-DD, Colombia)
-                 */
-                date: string;
-                paymentMethod: {
-                    id: string;
-                    name: string;
-                    /** @enum {string} */
-                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
-                };
-                /** @description Plata que entregaron, en COP */
-                amount: number;
-                /** @description Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros */
-                deducted: number;
-            } | null;
-            /** @description Parte de capital de los pagos y abonos */
-            capitalPaid: number;
-            /** @description Suma de los intereses y otros cobros de los pagos */
-            interestPaid: number;
-            /** @description Suma de las rebajas del prestamista */
-            discounted: number;
-            /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
-            outstanding: number;
-            /**
-             * @description `PAID` cuando el capital pendiente llega a cero
-             * @enum {string}
-             */
-            status: "OPEN" | "PAID";
-            /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
-            canDelete: boolean;
-            /** @description Quién lo registró */
-            createdBy: {
-                id: string;
-                name: string;
-            };
-            /** Format: date-time */
-            createdAt: string;
-            /** @description Los pagos, del más reciente al más viejo */
-            payments: components["schemas"]["LoanPayment"][];
-        };
-        LoanPaymentResult: {
-            payment: components["schemas"]["LoanPayment"];
-            loan: components["schemas"]["Loan"];
-        };
-        LoanPaymentRemoved: {
-            loan: components["schemas"]["Loan"];
-        };
-        RecordLoanPaymentRequest: {
-            /** @description Lo que se paga en total, en COP. La parte de capital (monto menos intereses) no puede superar el capital pendiente */
-            amount: number;
-            /** @description Intereses y otros cobros dentro del pago (mora, seguro); sin él, 0. Puede ser todo el pago, pero no más. Para Pagar todo, el monto es el capital pendiente más estos intereses */
-            interest?: number;
-            /**
-             * Format: date
-             * @description Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. Puede ser pasado, nunca futuro
-             */
-            paymentDate?: string;
-            /**
-             * Format: uuid
-             * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
-             */
-            paymentMethodId: string;
-            notes?: string | null;
-            /** @description Pagar todo: el pago debe dejar el capital en cero. Si el capital pendiente cambió y ya no lo deja en cero, 409 sin guardar nada */
-            payOff?: boolean;
-        };
-        UpdateLoanPaymentRequest: {
-            /** @description Monto en COP */
-            amount?: number;
-            /** @description Intereses y otros cobros; nunca más que el monto */
-            interest?: number;
-            /**
-             * Format: date
-             * @description Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro
-             */
-            paymentDate?: string;
-            /**
-             * Format: uuid
-             * @description Medio de pago; conserva el anterior aunque ya esté inactivo si no lo cambias
-             */
-            paymentMethodId?: string;
-            notes?: string | null;
-        };
-        LoanList: {
-            summary: {
-                /** @description Capital que se debe: la suma del capital pendiente de los préstamos abiertos */
-                outstanding: number;
-                /** @description Cuántos préstamos tienen capital pendiente */
-                open: number;
-                /** @description Cuántos ya están pagados */
-                paid: number;
-            };
-            /** @description Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo */
-            data: components["schemas"]["Loan"][];
-        };
-        RecordLoanRequest: {
-            /** @description Quién prestó; usa el mismo nombre que ya sugiere `GET /loans/lenders` */
-            lender: string;
-            /** @description Capital prestado en COP, sin intereses; sin entrada, el capital que se debe hoy */
-            principal: number;
-            /**
-             * Format: date
-             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
-             */
-            loanDate?: string;
-            notes?: string | null;
-            /** @description Si la plata entró al negocio; `null` o sin él, no hay entrada de dinero */
-            disbursement?: {
-                /**
-                 * Format: date
-                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
-                 */
-                date: string;
-                /**
-                 * Format: uuid
-                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
-                 */
-                paymentMethodId: string;
-                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
-                amount?: number;
-            } | null;
-        };
-        UpdateLoanRequest: {
-            /** @description Quién prestó */
-            lender?: string;
-            /** @description Capital en COP; no puede quedar por debajo de la plata entregada ni de lo ya pagado y rebajado */
-            principal?: number;
-            /**
-             * Format: date
-             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); no puede ser futuro
-             */
-            loanDate?: string;
-            notes?: string | null;
-            /** @description La entrada completa, que reemplaza la anterior; `null` la quita. Conserva su medio de pago aunque ya esté inactivo si no lo cambias */
-            disbursement?: {
-                /**
-                 * Format: date
-                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
-                 */
-                date: string;
-                /**
-                 * Format: uuid
-                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
-                 */
-                paymentMethodId: string;
-                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
-                amount?: number;
-            } | null;
-        };
-        LenderSuggestions: {
-            data: {
-                /** @description Nombre como se escribió */
-                name: string;
-                /** @description Cuántos préstamos tiene con ese nombre */
-                loans: number;
-            }[];
-        };
-        LoanRemoved: {
-            id: string;
-        };
-        Health: {
-            /** @constant */
-            status: "ok";
-        };
-        Ready: {
-            /** @constant */
-            status: "ready";
-        };
-        Unavailable: {
-            /** @constant */
-            status: "unavailable";
-        };
-        ImageUpload: {
-            /** @description Clave de la imagen: `<organización>/products/<uuid>.webp`, generada por el servidor */
-            key: string;
-            /** @description URL absoluta y pública con que la API sirve la imagen */
-            url: string;
-        };
-        Invitation: {
-            /** @description Secreto del enlace de invitación, `/invitacion/{id}` en la web: compártelo solo con la persona invitada */
-            id: string;
-            email: string;
-            /**
-             * @description Siempre administrador
-             * @constant
-             */
-            role: "ADMIN";
-            /** @description Tienda que operará; `null` en invitaciones antiguas */
-            store: {
-                id: string;
-                name: string;
-            } | null;
-            /** @description Hasta cuándo se puede aceptar (ISO 8601) */
-            expiresAt: string;
-            /** @description Enlace de invitación en la web, el que se comparte con la persona invitada */
-            url: string;
-        };
-        InvitationPreview: {
-            id: string;
-            /** @description Correo con el que hay que entrar para aceptar */
-            email: string;
-            organizationName: string;
-            /** @description Tienda que operará; `null` si ya no está disponible */
-            storeName: string | null;
-        };
-        InvitationList: {
-            data: components["schemas"]["Invitation"][];
-        };
-        CreateInvitationRequest: {
-            /** Format: email */
-            email: string;
-            /**
-             * Format: uuid
-             * @description Tienda activa de la organización que operará
-             */
-            storeId: string;
-        };
-        EmailConfirmation: {
-            /** @description El correo de la cuenta, al que va la confirmación */
-            email: string;
-            /** @description El correo está confirmado */
-            verified: boolean;
-            /** @description POS ya envió al menos una confirmación a este correo */
-            sent: boolean;
-            /** @description POS puede enviar correos: sin llave de Resend es `false` y no se muestra nada */
-            available: boolean;
-            /** @description Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada */
-            needsConfirmation: boolean;
-            /** @description POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos */
-            stoppedBy: ("BOUNCE" | "COMPLAINT" | "SUPPRESSED") | null;
-        };
-        Me: {
-            user: {
-                id: string;
-                name: string;
-                email: string;
-            };
-            organization: {
-                id: string;
-                name: string;
-            };
-            /**
-             * @description OWNER: propietario. ADMIN: administrador de una tienda
-             * @enum {string}
-             */
-            role: "OWNER" | "ADMIN";
-            /** @description Tienda asignada; `null` si no tiene */
-            store: {
-                id: string;
-                name: string;
-            } | null;
-            /** @description Lo que la web y la app muestran según el servidor */
-            features: {
-                /** @description Si puede adjuntar soportes a los pagos a proveedor: solo el propietario, y solo con el almacenamiento de imágenes configurado */
-                paymentReceipts: boolean;
-            };
-        };
-        MeAccess: {
-            /** @constant */
-            state: "member";
-            /** @enum {string} */
-            role: "OWNER" | "ADMIN";
-        } | {
-            /** @constant */
-            state: "onboarding";
-        } | {
-            /** @constant */
-            state: "blocked";
-            /** @enum {string} */
-            reason: "organizacion-desactivada" | "membresia-suspendida";
-        };
-        NoticePreferences: {
-            /** @description El propietario quiere el aviso de vencimientos por correo en este negocio. Viene encendido */
-            dueNoticeEnabled: boolean;
-            /** @description El correo de la cuenta, al que llega el aviso */
-            email: string;
-            /** @description POS puede enviar correos: sin llave de Resend es `false` y la web y la app no muestran la sección */
-            available: boolean;
-        };
-        UpdateNoticePreferencesRequest: {
-            dueNoticeEnabled: boolean;
-        };
-        EmailEvent: {
-            /** @description Tipo de evento de Resend: `email.bounced` o `email.complained` frenan la dirección; los demás se ignoran */
-            type: string;
-            /** @description Cuándo ocurrió, ISO 8601 */
-            created_at?: string;
-            data?: {
-                /** @description Las direcciones del correo */
-                to?: string[];
-                /** @description Etiquetas del correo: solo cuentan los de POS (`app: pos`) */
-                tags?: unknown;
-                /** @description Solo un rebote `Permanent` frena la dirección */
-                bounce?: {
-                    type?: string;
-                };
-            };
-        };
-        ApplyNoticeUnsubscribeRequest: {
-            /** @description El token firmado del enlace del correo */
-            token?: string;
-        };
-        NoticeUnsubscribe: {
-            /** @description El negocio al que pertenece el aviso del enlace */
-            organizationName: string;
-        };
-        CreateOrganizationRequest: {
-            name: string;
-            /** @description Se guarda sin puntos ni espacios: `900.123.456-7` queda `900123456-7` */
-            nit: string;
-            /**
-             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Decide los catálogos iniciales y no cambia después
-             * @enum {string}
-             */
-            businessType: "liquor_store" | "shoe_store";
-            /**
-             * Format: email
-             * @description El de la cuenta si no se envía
-             */
-            email?: string;
-            phone?: string | null;
-            address?: string | null;
-            city?: string | null;
-            department?: string | null;
-            taxId?: string | null;
-        };
-        CreatedOrganization: {
-            id: string;
-            name: string;
-            email: string;
-            nit: string | null;
-            /**
-             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería
-             * @enum {string}
-             */
-            businessType: "liquor_store" | "shoe_store";
-            phone: string | null;
-            address: string | null;
-            city: string | null;
-            department: string | null;
-            taxId: string | null;
-        };
-        Product: {
-            id: string;
-            name: string;
-            sku: string | null;
-            barcode: string | null;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Costo, en pesos. Solo lo recibe el propietario */
-            costPrice?: number;
-            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
-            lossPerUnit?: number | null;
-            /** @description Unidades en la organización (no por tienda) */
-            currentStock: number;
-            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
-            minStock: number;
-            isActive: boolean;
-            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
-            imageUrl: string | null;
-            description: string | null;
-            categoryId: string | null;
-            brandId: string | null;
-            unitMeasureId: string | null;
-            category: {
-                id: string;
-                name: string;
-            } | null;
-            brand: {
-                id: string;
-                name: string;
-            } | null;
-            unitMeasure: {
-                id: string;
-                name: string;
-                abbreviation: string;
-            } | null;
-            /** @description Grado de alcohol (licoreras) */
-            alcoholGrade: number | null;
-            /** @description Volumen (licoreras) */
-            volume: number | null;
-            /** @description Talla (calzado) */
-            size: string | null;
-            /** @description Color (calzado) */
-            color: string | null;
-            /** @description Modelo (calzado) */
-            model: string | null;
-            /** @description Fecha de creación (ISO 8601) */
-            createdAt: string;
-            /** @description Última actualización (ISO 8601) */
-            updatedAt: string;
-        };
-        ProductDetail: {
-            id: string;
-            name: string;
-            sku: string | null;
-            barcode: string | null;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Costo, en pesos. Solo lo recibe el propietario */
-            costPrice?: number;
-            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
-            lossPerUnit?: number | null;
-            /** @description Unidades en la organización (no por tienda) */
-            currentStock: number;
-            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
-            minStock: number;
-            isActive: boolean;
-            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
-            imageUrl: string | null;
-            description: string | null;
-            categoryId: string | null;
-            brandId: string | null;
-            unitMeasureId: string | null;
-            category: {
-                id: string;
-                name: string;
-            } | null;
-            brand: {
-                id: string;
-                name: string;
-            } | null;
-            unitMeasure: {
-                id: string;
-                name: string;
-                abbreviation: string;
-            } | null;
-            /** @description Grado de alcohol (licoreras) */
-            alcoholGrade: number | null;
-            /** @description Volumen (licoreras) */
-            volume: number | null;
-            /** @description Talla (calzado) */
-            size: string | null;
-            /** @description Color (calzado) */
-            color: string | null;
-            /** @description Modelo (calzado) */
-            model: string | null;
-            /** @description Fecha de creación (ISO 8601) */
-            createdAt: string;
-            /** @description Última actualización (ISO 8601) */
-            updatedAt: string;
-        };
-        ProductRequest: {
-            name: string;
-            description?: string | null;
-            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
-            imageKey?: string | null;
-            /** @description Único en la organización; vacío es sin SKU */
-            sku?: string | null;
-            /** @description Único en la organización; vacío es sin código de barras */
-            barcode?: string | null;
-            /** @description Identificador de la categoría de la organización */
-            categoryId?: string | null;
-            /** @description Identificador de la marca de la organización */
-            brandId?: string | null;
-            /** @description Identificador de la unidad de medida de la organización */
-            unitMeasureId?: string | null;
-            /** @description Costo, en pesos */
-            costPrice: number;
-            /** @description Precio de venta, en pesos */
-            salePrice: number;
-            /** @description Stock mínimo; 0 si no se envía al crear */
-            minStock?: number;
-            /** @description Grado de alcohol (licoreras) */
-            alcoholGrade?: number | null;
-            /** @description Volumen (licoreras) */
-            volume?: number | null;
-            /** @description Talla (calzado) */
-            size?: string | null;
-            /** @description Color (calzado) */
-            color?: string | null;
-            /** @description Modelo (calzado) */
-            model?: string | null;
-            /** @description `false` lo desactiva y `true` lo reactiva */
-            isActive?: boolean;
-            /** @description Stock con que empieza; 0 si no se envía. Después solo cambia con movimientos de stock */
-            currentStock?: number;
-        };
-        UpdateProductRequest: {
-            name?: string;
-            description?: string | null;
-            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
-            imageKey?: string | null;
-            /** @description Único en la organización; vacío es sin SKU */
-            sku?: string | null;
-            /** @description Único en la organización; vacío es sin código de barras */
-            barcode?: string | null;
-            /** @description Identificador de la categoría de la organización */
-            categoryId?: string | null;
-            /** @description Identificador de la marca de la organización */
-            brandId?: string | null;
-            /** @description Identificador de la unidad de medida de la organización */
-            unitMeasureId?: string | null;
-            /** @description Costo, en pesos */
-            costPrice?: number;
-            /** @description Precio de venta, en pesos */
-            salePrice?: number;
-            /** @description Stock mínimo; 0 si no se envía al crear */
-            minStock?: number;
-            /** @description Grado de alcohol (licoreras) */
-            alcoholGrade?: number | null;
-            /** @description Volumen (licoreras) */
-            volume?: number | null;
-            /** @description Talla (calzado) */
-            size?: string | null;
-            /** @description Color (calzado) */
-            color?: string | null;
-            /** @description Modelo (calzado) */
-            model?: string | null;
-            /** @description `false` lo desactiva y `true` lo reactiva */
-            isActive?: boolean;
-        };
         PaymentPlan: {
             /**
              * @description `ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)
@@ -4449,6 +3909,626 @@ export interface components {
         };
         OpeningBalanceRemoved: {
             id: string;
+        };
+        Loan: {
+            id: string;
+            /** @description Quién prestó */
+            lender: string;
+            /** @description Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo */
+            principal: number;
+            /**
+             * Format: date
+             * @description Día del préstamo en Colombia (AAAA-MM-DD)
+             */
+            loanDate: string;
+            notes: string | null;
+            /** @description La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS */
+            disbursement: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, Colombia)
+                 */
+                date: string;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                /** @description Plata que entregaron, en COP */
+                amount: number;
+                /** @description Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros */
+                deducted: number;
+            } | null;
+            /** @description Parte de capital de los pagos y abonos */
+            capitalPaid: number;
+            /** @description Suma de los intereses y otros cobros de los pagos */
+            interestPaid: number;
+            /** @description Suma de las rebajas del prestamista */
+            discounted: number;
+            /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
+            outstanding: number;
+            /**
+             * @description `PAID` cuando el capital pendiente llega a cero
+             * @enum {string}
+             */
+            status: "OPEN" | "PAID";
+            /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
+            canDelete: boolean;
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LoanPayment: {
+            id: string;
+            /**
+             * Format: date
+             * @description Día del pago en Colombia (AAAA-MM-DD)
+             */
+            paymentDate: string;
+            /** @description Lo que se pagó en total, en COP */
+            amount: number;
+            /** @description Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto */
+            interest: number;
+            /** @description Lo que bajó el capital: el monto menos los intereses */
+            capital: number;
+            paymentMethod: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+            };
+            notes: string | null;
+            /** @description Sus soportes, hasta 3, del primero que se agregó al último */
+            receipts: components["schemas"]["PaymentReceipt"][];
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LoanDetail: {
+            id: string;
+            /** @description Quién prestó */
+            lender: string;
+            /** @description Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo */
+            principal: number;
+            /**
+             * Format: date
+             * @description Día del préstamo en Colombia (AAAA-MM-DD)
+             */
+            loanDate: string;
+            notes: string | null;
+            /** @description La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS */
+            disbursement: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, Colombia)
+                 */
+                date: string;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                /** @description Plata que entregaron, en COP */
+                amount: number;
+                /** @description Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros */
+                deducted: number;
+            } | null;
+            /** @description Parte de capital de los pagos y abonos */
+            capitalPaid: number;
+            /** @description Suma de los intereses y otros cobros de los pagos */
+            interestPaid: number;
+            /** @description Suma de las rebajas del prestamista */
+            discounted: number;
+            /** @description Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda */
+            outstanding: number;
+            /**
+             * @description `PAID` cuando el capital pendiente llega a cero
+             * @enum {string}
+             */
+            status: "OPEN" | "PAID";
+            /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
+            canDelete: boolean;
+            /** @description Quién lo registró */
+            createdBy: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Los soportes del préstamo (pagaré o contrato), hasta 3, del primero que se agregó al último */
+            receipts: components["schemas"]["PaymentReceipt"][];
+            /** @description Los pagos, del más reciente al más viejo */
+            payments: components["schemas"]["LoanPayment"][];
+        };
+        LoanPaymentResult: {
+            payment: components["schemas"]["LoanPayment"];
+            loan: components["schemas"]["Loan"];
+        };
+        LoanPaymentRemoved: {
+            loan: components["schemas"]["Loan"];
+        };
+        RecordLoanPaymentRequest: {
+            /** @description Lo que se paga en total, en COP. La parte de capital (monto menos intereses) no puede superar el capital pendiente */
+            amount: number;
+            /** @description Intereses y otros cobros dentro del pago (mora, seguro); sin él, 0. Puede ser todo el pago, pero no más. Para Pagar todo, el monto es el capital pendiente más estos intereses */
+            interest?: number;
+            /**
+             * Format: date
+             * @description Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. Puede ser pasado, nunca futuro
+             */
+            paymentDate?: string;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo de la organización; nunca uno de tipo `CREDIT`
+             */
+            paymentMethodId: string;
+            notes?: string | null;
+            /** @description Pagar todo: el pago debe dejar el capital en cero. Si el capital pendiente cambió y ya no lo deja en cero, 409 sin guardar nada */
+            payOff?: boolean;
+        };
+        UpdateLoanPaymentRequest: {
+            /** @description Monto en COP */
+            amount?: number;
+            /** @description Intereses y otros cobros; nunca más que el monto */
+            interest?: number;
+            /**
+             * Format: date
+             * @description Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro
+             */
+            paymentDate?: string;
+            /**
+             * Format: uuid
+             * @description Medio de pago; conserva el anterior aunque ya esté inactivo si no lo cambias
+             */
+            paymentMethodId?: string;
+            notes?: string | null;
+        };
+        LoanList: {
+            summary: {
+                /** @description Capital que se debe: la suma del capital pendiente de los préstamos abiertos */
+                outstanding: number;
+                /** @description Cuántos préstamos tienen capital pendiente */
+                open: number;
+                /** @description Cuántos ya están pagados */
+                paid: number;
+            };
+            /** @description Primero los abiertos y después los pagados; en cada grupo, del más reciente al más antiguo */
+            data: components["schemas"]["Loan"][];
+        };
+        RecordLoanRequest: {
+            /** @description Quién prestó; usa el mismo nombre que ya sugiere `GET /loans/lenders` */
+            lender: string;
+            /** @description Capital prestado en COP, sin intereses; sin entrada, el capital que se debe hoy */
+            principal: number;
+            /**
+             * Format: date
+             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro
+             */
+            loanDate?: string;
+            notes?: string | null;
+            /** @description Si la plata entró al negocio; `null` o sin él, no hay entrada de dinero */
+            disbursement?: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
+                 */
+                date: string;
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
+                 */
+                paymentMethodId: string;
+                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
+                amount?: number;
+            } | null;
+        };
+        UpdateLoanRequest: {
+            /** @description Quién prestó */
+            lender?: string;
+            /** @description Capital en COP; no puede quedar por debajo de la plata entregada ni de lo ya pagado y rebajado */
+            principal?: number;
+            /**
+             * Format: date
+             * @description Día del préstamo (AAAA-MM-DD, hora de Colombia); no puede ser futuro
+             */
+            loanDate?: string;
+            notes?: string | null;
+            /** @description La entrada completa, que reemplaza la anterior; `null` la quita. Conserva su medio de pago aunque ya esté inactivo si no lo cambias */
+            disbursement?: {
+                /**
+                 * Format: date
+                 * @description Día en que entró la plata (AAAA-MM-DD, hora de Colombia); no puede ser futuro ni anterior al préstamo
+                 */
+                date: string;
+                /**
+                 * Format: uuid
+                 * @description Medio de pago activo de la organización por donde entró; nunca uno de tipo `CREDIT`
+                 */
+                paymentMethodId: string;
+                /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
+                amount?: number;
+            } | null;
+        };
+        LenderSuggestions: {
+            data: {
+                /** @description Nombre como se escribió */
+                name: string;
+                /** @description Cuántos préstamos tiene con ese nombre */
+                loans: number;
+            }[];
+        };
+        LoanRemoved: {
+            id: string;
+        };
+        LoanReceipts: {
+            /** @description Los soportes que quedan, del primero al último */
+            receipts: components["schemas"]["PaymentReceipt"][];
+        };
+        AttachLoanReceipt: {
+            /** @description La clave que devolvió `POST /payment-receipts` */
+            key: string;
+        };
+        Health: {
+            /** @constant */
+            status: "ok";
+        };
+        Ready: {
+            /** @constant */
+            status: "ready";
+        };
+        Unavailable: {
+            /** @constant */
+            status: "unavailable";
+        };
+        ImageUpload: {
+            /** @description Clave de la imagen: `<organización>/products/<uuid>.webp`, generada por el servidor */
+            key: string;
+            /** @description URL absoluta y pública con que la API sirve la imagen */
+            url: string;
+        };
+        Invitation: {
+            /** @description Secreto del enlace de invitación, `/invitacion/{id}` en la web: compártelo solo con la persona invitada */
+            id: string;
+            email: string;
+            /**
+             * @description Siempre administrador
+             * @constant
+             */
+            role: "ADMIN";
+            /** @description Tienda que operará; `null` en invitaciones antiguas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Hasta cuándo se puede aceptar (ISO 8601) */
+            expiresAt: string;
+            /** @description Enlace de invitación en la web, el que se comparte con la persona invitada */
+            url: string;
+        };
+        InvitationPreview: {
+            id: string;
+            /** @description Correo con el que hay que entrar para aceptar */
+            email: string;
+            organizationName: string;
+            /** @description Tienda que operará; `null` si ya no está disponible */
+            storeName: string | null;
+        };
+        InvitationList: {
+            data: components["schemas"]["Invitation"][];
+        };
+        CreateInvitationRequest: {
+            /** Format: email */
+            email: string;
+            /**
+             * Format: uuid
+             * @description Tienda activa de la organización que operará
+             */
+            storeId: string;
+        };
+        EmailConfirmation: {
+            /** @description El correo de la cuenta, al que va la confirmación */
+            email: string;
+            /** @description El correo está confirmado */
+            verified: boolean;
+            /** @description POS ya envió al menos una confirmación a este correo */
+            sent: boolean;
+            /** @description POS puede enviar correos: sin llave de Resend es `false` y no se muestra nada */
+            available: boolean;
+            /** @description Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada */
+            needsConfirmation: boolean;
+            /** @description POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos */
+            stoppedBy: ("BOUNCE" | "COMPLAINT" | "SUPPRESSED") | null;
+        };
+        Me: {
+            user: {
+                id: string;
+                name: string;
+                email: string;
+            };
+            organization: {
+                id: string;
+                name: string;
+            };
+            /**
+             * @description OWNER: propietario. ADMIN: administrador de una tienda
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN";
+            /** @description Tienda asignada; `null` si no tiene */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Lo que la web y la app muestran según el servidor */
+            features: {
+                /** @description Si puede adjuntar soportes a los pagos a proveedor: solo el propietario, y solo con el almacenamiento de imágenes configurado */
+                paymentReceipts: boolean;
+            };
+        };
+        MeAccess: {
+            /** @constant */
+            state: "member";
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN";
+        } | {
+            /** @constant */
+            state: "onboarding";
+        } | {
+            /** @constant */
+            state: "blocked";
+            /** @enum {string} */
+            reason: "organizacion-desactivada" | "membresia-suspendida";
+        };
+        NoticePreferences: {
+            /** @description El propietario quiere el aviso de vencimientos por correo en este negocio. Viene encendido */
+            dueNoticeEnabled: boolean;
+            /** @description El correo de la cuenta, al que llega el aviso */
+            email: string;
+            /** @description POS puede enviar correos: sin llave de Resend es `false` y la web y la app no muestran la sección */
+            available: boolean;
+        };
+        UpdateNoticePreferencesRequest: {
+            dueNoticeEnabled: boolean;
+        };
+        EmailEvent: {
+            /** @description Tipo de evento de Resend: `email.bounced` o `email.complained` frenan la dirección; los demás se ignoran */
+            type: string;
+            /** @description Cuándo ocurrió, ISO 8601 */
+            created_at?: string;
+            data?: {
+                /** @description Las direcciones del correo */
+                to?: string[];
+                /** @description Etiquetas del correo: solo cuentan los de POS (`app: pos`) */
+                tags?: unknown;
+                /** @description Solo un rebote `Permanent` frena la dirección */
+                bounce?: {
+                    type?: string;
+                };
+            };
+        };
+        ApplyNoticeUnsubscribeRequest: {
+            /** @description El token firmado del enlace del correo */
+            token?: string;
+        };
+        NoticeUnsubscribe: {
+            /** @description El negocio al que pertenece el aviso del enlace */
+            organizationName: string;
+        };
+        CreateOrganizationRequest: {
+            name: string;
+            /** @description Se guarda sin puntos ni espacios: `900.123.456-7` queda `900123456-7` */
+            nit: string;
+            /**
+             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería. Decide los catálogos iniciales y no cambia después
+             * @enum {string}
+             */
+            businessType: "liquor_store" | "shoe_store";
+            /**
+             * Format: email
+             * @description El de la cuenta si no se envía
+             */
+            email?: string;
+            phone?: string | null;
+            address?: string | null;
+            city?: string | null;
+            department?: string | null;
+            taxId?: string | null;
+        };
+        CreatedOrganization: {
+            id: string;
+            name: string;
+            email: string;
+            nit: string | null;
+            /**
+             * @description Giro del negocio: `liquor_store` licorera, `shoe_store` zapatería
+             * @enum {string}
+             */
+            businessType: "liquor_store" | "shoe_store";
+            phone: string | null;
+            address: string | null;
+            city: string | null;
+            department: string | null;
+            taxId: string | null;
+        };
+        Product: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
+            lossPerUnit?: number | null;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+            description: string | null;
+            categoryId: string | null;
+            brandId: string | null;
+            unitMeasureId: string | null;
+            category: {
+                id: string;
+                name: string;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+            } | null;
+            unitMeasure: {
+                id: string;
+                name: string;
+                abbreviation: string;
+            } | null;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade: number | null;
+            /** @description Volumen (licoreras) */
+            volume: number | null;
+            /** @description Talla (calzado) */
+            size: string | null;
+            /** @description Color (calzado) */
+            color: string | null;
+            /** @description Modelo (calzado) */
+            model: string | null;
+            /** @description Fecha de creación (ISO 8601) */
+            createdAt: string;
+            /** @description Última actualización (ISO 8601) */
+            updatedAt: string;
+        };
+        ProductDetail: {
+            id: string;
+            name: string;
+            sku: string | null;
+            barcode: string | null;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Costo, en pesos. Solo lo recibe el propietario */
+            costPrice?: number;
+            /** @description Precio bajo el costo: lo que se pierde por unidad (costo − precio), en pesos; `null` si no está bajo el costo. Solo lo recibe el propietario */
+            lossPerUnit?: number | null;
+            /** @description Unidades en la organización (no por tienda) */
+            currentStock: number;
+            /** @description Stock mínimo: en él o por debajo, el stock está bajo */
+            minStock: number;
+            isActive: boolean;
+            /** @description URL absoluta de la imagen, pública; `null` sin imagen */
+            imageUrl: string | null;
+            description: string | null;
+            categoryId: string | null;
+            brandId: string | null;
+            unitMeasureId: string | null;
+            category: {
+                id: string;
+                name: string;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+            } | null;
+            unitMeasure: {
+                id: string;
+                name: string;
+                abbreviation: string;
+            } | null;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade: number | null;
+            /** @description Volumen (licoreras) */
+            volume: number | null;
+            /** @description Talla (calzado) */
+            size: string | null;
+            /** @description Color (calzado) */
+            color: string | null;
+            /** @description Modelo (calzado) */
+            model: string | null;
+            /** @description Fecha de creación (ISO 8601) */
+            createdAt: string;
+            /** @description Última actualización (ISO 8601) */
+            updatedAt: string;
+        };
+        ProductRequest: {
+            name: string;
+            description?: string | null;
+            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
+            imageKey?: string | null;
+            /** @description Único en la organización; vacío es sin SKU */
+            sku?: string | null;
+            /** @description Único en la organización; vacío es sin código de barras */
+            barcode?: string | null;
+            /** @description Identificador de la categoría de la organización */
+            categoryId?: string | null;
+            /** @description Identificador de la marca de la organización */
+            brandId?: string | null;
+            /** @description Identificador de la unidad de medida de la organización */
+            unitMeasureId?: string | null;
+            /** @description Costo, en pesos */
+            costPrice: number;
+            /** @description Precio de venta, en pesos */
+            salePrice: number;
+            /** @description Stock mínimo; 0 si no se envía al crear */
+            minStock?: number;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade?: number | null;
+            /** @description Volumen (licoreras) */
+            volume?: number | null;
+            /** @description Talla (calzado) */
+            size?: string | null;
+            /** @description Color (calzado) */
+            color?: string | null;
+            /** @description Modelo (calzado) */
+            model?: string | null;
+            /** @description `false` lo desactiva y `true` lo reactiva */
+            isActive?: boolean;
+            /** @description Stock con que empieza; 0 si no se envía. Después solo cambia con movimientos de stock */
+            currentStock?: number;
+        };
+        UpdateProductRequest: {
+            name?: string;
+            description?: string | null;
+            /** @description La `key` que devuelve `POST /images`, de la misma organización; `null` quita la imagen */
+            imageKey?: string | null;
+            /** @description Único en la organización; vacío es sin SKU */
+            sku?: string | null;
+            /** @description Único en la organización; vacío es sin código de barras */
+            barcode?: string | null;
+            /** @description Identificador de la categoría de la organización */
+            categoryId?: string | null;
+            /** @description Identificador de la marca de la organización */
+            brandId?: string | null;
+            /** @description Identificador de la unidad de medida de la organización */
+            unitMeasureId?: string | null;
+            /** @description Costo, en pesos */
+            costPrice?: number;
+            /** @description Precio de venta, en pesos */
+            salePrice?: number;
+            /** @description Stock mínimo; 0 si no se envía al crear */
+            minStock?: number;
+            /** @description Grado de alcohol (licoreras) */
+            alcoholGrade?: number | null;
+            /** @description Volumen (licoreras) */
+            volume?: number | null;
+            /** @description Talla (calzado) */
+            size?: string | null;
+            /** @description Color (calzado) */
+            color?: string | null;
+            /** @description Modelo (calzado) */
+            model?: string | null;
+            /** @description `false` lo desactiva y `true` lo reactiva */
+            isActive?: boolean;
         };
         AccountsPayableNext: {
             /**
@@ -14545,6 +14625,366 @@ export interface operations {
             };
         };
     };
+    attachLoanReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachLoanReceipt"];
+            };
+        };
+        responses: {
+            /** @description La foto ya estaba en el préstamo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description La foto quedó en el préstamo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeLoanReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+                /** @description Identificador del soporte */
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los soportes que le quedan al préstamo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    attachLoanPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+                /** @description Identificador del pago */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachLoanReceipt"];
+            };
+        };
+        responses: {
+            /** @description La foto ya estaba en el pago */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description La foto quedó en el pago */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeLoanPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del préstamo */
+                id: string;
+                /** @description Identificador del pago */
+                paymentId: string;
+                /** @description Identificador del soporte */
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los soportes que le quedan al pago */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanReceipts"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getBusinessConfig: {
         parameters: {
             query?: never;
@@ -18075,7 +18515,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan.receipt_added" | "loan.receipt_removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "loan_payment.receipt_added" | "loan_payment.receipt_removed" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -21537,6 +21977,7 @@ export type ApplyNoticeUnsubscribeRequest = components['schemas']['ApplyNoticeUn
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
 export type AssistantConnectionRemoved = components['schemas']['AssistantConnectionRemoved'];
+export type AttachLoanReceipt = components['schemas']['AttachLoanReceipt'];
 export type AttachPaymentReceipt = components['schemas']['AttachPaymentReceipt'];
 export type AuditLogDetail = components['schemas']['AuditLogDetail'];
 export type AuditLogEntry = components['schemas']['AuditLogEntry'];
@@ -21621,6 +22062,7 @@ export type LoanList = components['schemas']['LoanList'];
 export type LoanPayment = components['schemas']['LoanPayment'];
 export type LoanPaymentRemoved = components['schemas']['LoanPaymentRemoved'];
 export type LoanPaymentResult = components['schemas']['LoanPaymentResult'];
+export type LoanReceipts = components['schemas']['LoanReceipts'];
 export type LoanRemoved = components['schemas']['LoanRemoved'];
 export type Me = components['schemas']['Me'];
 export type MeAccess = components['schemas']['MeAccess'];

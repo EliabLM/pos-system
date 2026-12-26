@@ -123,6 +123,7 @@ describe('pagos de un préstamo por HTTP', () => {
         capital: 16_667,
         paymentMethod: { id: methods.cash, name: 'Efectivo', type: 'CASH' },
         notes: 'Cuota del 22',
+        receipts: [],
         createdBy: { id: alpha.owner.id, name: alpha.owner.name },
         createdAt: expect.any(String),
       });

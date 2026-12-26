@@ -13,12 +13,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
 import { useLoan, type LoanPaymentView, type LoanView } from "@/hooks/useLoans"
 import { cn } from "@/lib/utils"
 import DeleteLoanDialog from "./delete-loan-dialog"
 import DeleteLoanPaymentDialog from "./delete-loan-payment-dialog"
 import LoanPaymentDialog, { type PaymentDialogMode } from "./loan-payment-dialog"
 import LoanPaymentsCard from "./loan-payments-card"
+import { LoanPaymentReceiptsDialog, LoanReceiptsCard } from "./loan-receipts"
 import LoanNotFound from "./loan-not-found"
 import LoanStatusBadge from "./loan-status-badge"
 import { formatLoanMoney, shortDay } from "./loan-format"
@@ -95,6 +97,8 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
   const [deleting, setDeleting] = useState(false)
   const [paying, setPaying] = useState<PaymentDialogMode | null>(null)
   const [removing, setRemoving] = useState<LoanPaymentView | null>(null)
+  const [receiptsOf, setReceiptsOf] = useState<string | null>(null)
+  const receiptsEnabled = usePaymentReceiptsEnabled()
 
   if (loan.isLoading) {
     return (
@@ -180,16 +184,23 @@ export default function LoanDetailScreen({ loanId }: { loanId: string }) {
             refreshing={loan.isFetching}
             onEdit={(payment) => setPaying({ kind: "edit", payment })}
             onDelete={setRemoving}
+            onReceipts={receiptsEnabled ? (payment) => setReceiptsOf(payment.id) : undefined}
           />
         </div>
         <div className="space-y-4">
           <Summary loan={data} />
           <Facts loan={data} />
+          <LoanReceiptsCard loan={data} />
         </div>
       </div>
 
       <DeleteLoanDialog loan={data} open={deleting} onOpenChange={setDeleting} />
       <LoanPaymentDialog loan={data} mode={paying} onOpenChange={(next) => !next && setPaying(null)} />
+      <LoanPaymentReceiptsDialog
+        loan={data}
+        payment={data.payments.find((payment) => payment.id === receiptsOf) ?? null}
+        onOpenChange={(next) => !next && setReceiptsOf(null)}
+      />
       <DeleteLoanPaymentDialog loanId={data.id} payment={removing} onOpenChange={(next) => !next && setRemoving(null)} />
     </div>
   )
