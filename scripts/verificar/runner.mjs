@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import { ROOT, nodeBin, ports, postgresBin, stateDir, stateFile } from './config.mjs';
 import { terminateTree } from './proc.mjs';
 
+export const VERIFICAR_WEBHOOK_SECRET = `whsec_${Buffer.from('verificar-sin-envio-816').toString('base64')}`;
+
 const PASSTHROUGH = ['HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'TMPDIR', 'TERM', 'SHELL', 'PNPM_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME'];
 const DATABASE = 'pos_test';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -161,7 +163,7 @@ export async function ejecutar() {
       'server',
       join(ROOT, 'pos-system-server', 'node_modules', '.bin', 'tsx'),
       [join(ROOT, 'pos-system-server', 'src', 'server.ts')],
-      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000', RESEND_API_KEY: 'verificar-sin-envio', RESEND_API_URL: 'http://127.0.0.1:9/emails' },
+      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000', RESEND_API_KEY: 'verificar-sin-envio', RESEND_API_URL: 'http://127.0.0.1:9/emails', RESEND_WEBHOOK_SECRET: VERIFICAR_WEBHOOK_SECRET },
       join(ROOT, 'pos-system-server'),
     );
     await waitFor('server', async () => (await fetch(`http://127.0.0.1:${api}/api/v1/health`)).ok, {

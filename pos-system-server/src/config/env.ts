@@ -13,6 +13,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   RESEND_API_URL: z.string().url().optional(),
   EMAIL_FROM: z.string().optional(),
+  RESEND_WEBHOOK_SECRET: z.string().optional(),
   EMAIL_DAILY_LIMIT: z.preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(0).default(EMAIL_DAILY_LIMIT)),
 }).transform((value, ctx) => {
   if (value.WEB_URL) return { ...value, WEB_URL: value.WEB_URL };

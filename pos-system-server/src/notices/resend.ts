@@ -1,4 +1,5 @@
 import { EmailSendError, type EmailMessage, type EmailSender } from './email-sender.js';
+import { POS_EMAIL_TAG } from './resend-events.js';
 
 export const RESEND_URL = 'https://api.resend.com/emails';
 export const DEFAULT_EMAIL_FROM = 'POS Ágil <no-responder@posagil.com>';
@@ -30,6 +31,7 @@ export function createResendSender({ apiKey, from = DEFAULT_EMAIL_FROM, url = RE
             html: message.html,
             text: message.text,
             ...(message.headers ? { headers: message.headers } : {}),
+            tags: [POS_EMAIL_TAG],
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });

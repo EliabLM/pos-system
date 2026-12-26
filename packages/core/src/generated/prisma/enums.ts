@@ -188,3 +188,12 @@ export const NoticeDeliveryStatus = {
 } as const
 
 export type NoticeDeliveryStatus = (typeof NoticeDeliveryStatus)[keyof typeof NoticeDeliveryStatus]
+
+
+export const EmailStopReason = {
+  BOUNCE: 'BOUNCE',
+  COMPLAINT: 'COMPLAINT',
+  SUPPRESSED: 'SUPPRESSED'
+} as const
+
+export type EmailStopReason = (typeof EmailStopReason)[keyof typeof EmailStopReason]

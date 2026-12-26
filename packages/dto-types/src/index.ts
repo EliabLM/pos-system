@@ -116,7 +116,7 @@ export interface paths {
         /** Si falta confirmar mi correo para recibir el aviso de vencimientos, para que la web y la app lo recuerden. Solo el propietario */
         get: operations["getEmailConfirmation"];
         put?: never;
-        /** Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace */
+        /** Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Es también «Intentar otra vez» de un correo frenado por un rebote o una queja: si el enlace sale, la dirección deja de estar frenada y queda sin confirmar hasta que lo abra. Solo el propietario. 3 por hora; después 429 con Retry-After. 409 si ya está confirmado y no está frenado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace */
         post: operations["resendEmailConfirmation"];
         delete?: never;
         options?: never;
@@ -154,6 +154,23 @@ export interface paths {
         put?: never;
         /** Apagar el aviso de vencimientos de quien firma el token, solo en ese negocio, sin iniciar sesión. El token va en el cuerpo o en la dirección (baja con un clic del correo, RFC 8058: el cuerpo del formulario se ignora). Deja su registro en la Bitácora a nombre del propietario. Sin Idempotency-Key: repetirlo deja lo mismo. 404 si el token está alterado o ya no sirve */
         post: operations["applyNoticeUnsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recibir los avisos de Resend sobre los correos de POS, sin sesión: la credencial es la firma (svix-id, svix-timestamp y svix-signature, con 5 minutos de margen). Un rebote permanente, una queja por spam o un envío que Resend suprimió (`email.suppressed`) frenan los correos a esa dirección hasta que el propietario la confirme otra vez; un rebote temporal no. Los avisos de correos que no son de POS (la cuenta se comparte con Alfolí), de direcciones que no están en POS o repetidos responden 204 sin cambiar nada. 401 con la firma inválida, 422 si el cuerpo firmado no es JSON, 503 sin la clave de firma configurada o vacía. Sin Idempotency-Key */
+        post: operations["receiveEmailEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3394,8 +3411,10 @@ export interface components {
             sent: boolean;
             /** @description POS puede enviar correos: sin llave de Resend es `false` y no se muestra nada */
             available: boolean;
-            /** @description Falta confirmar el correo: hay envío de correos, ya salió una confirmación y no se ha abierto el enlace */
+            /** @description Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada */
             needsConfirmation: boolean;
+            /** @description POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos */
+            stoppedBy: ("BOUNCE" | "COMPLAINT" | "SUPPRESSED") | null;
         };
         Me: {
             user: {
@@ -3447,6 +3466,22 @@ export interface components {
         };
         UpdateNoticePreferencesRequest: {
             dueNoticeEnabled: boolean;
+        };
+        EmailEvent: {
+            /** @description Tipo de evento de Resend: `email.bounced` o `email.complained` frenan la dirección; los demás se ignoran */
+            type: string;
+            /** @description Cuándo ocurrió, ISO 8601 */
+            created_at?: string;
+            data?: {
+                /** @description Las direcciones del correo */
+                to?: string[];
+                /** @description Etiquetas del correo: solo cuentan los de POS (`app: pos`) */
+                tags?: unknown;
+                /** @description Solo un rebote `Permanent` frena la dirección */
+                bounce?: {
+                    type?: string;
+                };
+            };
         };
         ApplyNoticeUnsubscribeRequest: {
             /** @description El token firmado del enlace del correo */
@@ -6405,6 +6440,73 @@ export interface operations {
             };
             /** @description Error interno */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    receiveEmailEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailEvent"];
+            };
+        };
+        responses: {
+            /** @description El aviso se recibió */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Servicio no disponible */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20455,6 +20557,7 @@ export type DashboardStockAlerts = components['schemas']['DashboardStockAlerts']
 export type DashboardTopProducts = components['schemas']['DashboardTopProducts'];
 export type DeletedStockMovement = components['schemas']['DeletedStockMovement'];
 export type EmailConfirmation = components['schemas']['EmailConfirmation'];
+export type EmailEvent = components['schemas']['EmailEvent'];
 export type Expense = components['schemas']['Expense'];
 export type ExpenseCategory = components['schemas']['ExpenseCategory'];
 export type ExpenseCategoryPage = components['schemas']['ExpenseCategoryPage'];

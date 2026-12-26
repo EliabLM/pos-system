@@ -27,6 +27,7 @@ import { buildOpenApi } from './contract/openapi.js';
 import { createContractRouter } from './contract/route.js';
 import { createV1Routes } from './contract/routes.js';
 import type { EmailSender } from './notices/email-sender.js';
+import { EMAIL_EVENTS_PATH } from './notices/email-events.route.js';
 import { emailSenderFromEnv } from './notices/resend.js';
 
 export interface AppDependencies {
@@ -44,6 +45,7 @@ export interface AppDependencies {
   emailSender?: EmailSender | null;
   emailConfirmationsPerHour?: number;
   emailDailyLimit?: number;
+  emailWebhookSecret?: string | null;
 }
 
 const confirmationSecret = () => env.BETTER_AUTH_SECRET ?? randomBytes(32).toString('hex');
@@ -90,6 +92,7 @@ export function createApp(deps: AppDependencies = {}) {
     emailSender: deps.emailSender === undefined ? emailSenderFromEnv(env) : deps.emailSender,
     ...(deps.emailConfirmationsPerHour ? { emailConfirmationsPerHour: deps.emailConfirmationsPerHour } : {}),
     emailDailyLimit: deps.emailDailyLimit ?? env.EMAIL_DAILY_LIMIT,
+    emailWebhookSecret: deps.emailWebhookSecret === undefined ? env.RESEND_WEBHOOK_SECRET?.trim() || null : deps.emailWebhookSecret,
   });
   const contract = buildOpenApi(routes);
 
@@ -101,7 +104,7 @@ export function createApp(deps: AppDependencies = {}) {
   const pinoOpts: Options = {
     level: deps.log?.level ?? env.LOG_LEVEL,
     autoLogging: true,
-    redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers.referer', 'res.headers["set-cookie"]'],
+    redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers.referer', 'req.headers["svix-signature"]', 'res.headers["set-cookie"]'],
     serializers: { req: hideUrlSecrets },
   };
   const httpLogger = pinoHttp(pinoOpts, deps.log?.stream);
@@ -144,6 +147,7 @@ export function createApp(deps: AppDependencies = {}) {
     toNodeHandler(auth),
   );
   app.use(createConnectPages(auth));
+  app.use(`/api/v1${EMAIL_EVENTS_PATH}`, express.raw({ type: () => true, limit: BODY_LIMIT }));
   app.use(express.json({ limit: BODY_LIMIT }));
 
   app.get('/api/v1/openapi.json', (_req, res) => {

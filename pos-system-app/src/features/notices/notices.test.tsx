@@ -27,7 +27,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 const noticeRequests = () => api.requests.filter((request) => request.includes('/api/v1/me/'));
 
 const needsConfirmation = () => {
-  api.confirmation = { email: ADDRESS, verified: false, sent: true, available: true, needsConfirmation: true };
+  api.confirmation = { email: ADDRESS, verified: false, sent: true, available: true, needsConfirmation: true, stoppedBy: null };
 };
 
 beforeEach(async () => {
@@ -241,7 +241,7 @@ describe('el recordatorio de confirmar el correo en Mi perfil', () => {
     ['ya confirmado', { verified: true, sent: true, needsConfirmation: false }],
     ['sin ninguna confirmación enviada todavía', { verified: false, sent: false, needsConfirmation: false }],
   ])('%s no aparece', async (_name, fields) => {
-    api.confirmation = { email: ADDRESS, available: true, ...fields };
+    api.confirmation = { email: ADDRESS, available: true, stoppedBy: null, ...fields };
 
     await openProfile();
 
@@ -301,7 +301,7 @@ describe('el recordatorio de confirmar el correo en Inicio', () => {
 
   it('sin llave de Resend no aparece', async () => {
     api.notices = { ...api.notices, available: false };
-    api.confirmation = { email: ADDRESS, verified: false, sent: true, available: false, needsConfirmation: false };
+    api.confirmation = { email: ADDRESS, verified: false, sent: true, available: false, needsConfirmation: false, stoppedBy: null };
 
     await openApp();
 
@@ -311,7 +311,7 @@ describe('el recordatorio de confirmar el correo en Inicio', () => {
   });
 
   it('con el correo confirmado no aparece', async () => {
-    api.confirmation = { email: ADDRESS, verified: true, sent: true, available: true, needsConfirmation: false };
+    api.confirmation = { email: ADDRESS, verified: true, sent: true, available: true, needsConfirmation: false, stoppedBy: null };
 
     await openApp();
 
@@ -338,6 +338,103 @@ describe('el recordatorio de confirmar el correo en Inicio', () => {
     await openApp();
 
     expect(await screen.findByText('Alertas de stock')).toBeTruthy();
+    expect(screen.queryByText('Confirma tu correo')).toBeNull();
+  });
+});
+
+describe('el correo que rebota, en Mi perfil', () => {
+  const stopped = (stoppedBy: 'BOUNCE' | 'COMPLAINT' | 'SUPPRESSED') => {
+    api.confirmation = { email: ADDRESS, verified: true, sent: true, available: true, needsConfirmation: false, stoppedBy };
+  };
+
+  it('con un rebote dice que el correo no llega y ofrece Intentar otra vez', async () => {
+    stopped('BOUNCE');
+    await openProfile();
+
+    expect(await screen.findByText('Tu correo rebota')).toBeTruthy();
+    expect(
+      screen.getByText(`Los correos a ${ADDRESS} no llegan, así que dejamos de enviarte avisos. Revisa que la dirección exista.`),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
+    expect(screen.queryByText('Falta confirmar tu correo')).toBeNull();
+  });
+
+  it('si Resend suprimió la dirección dice lo mismo que con un rebote', async () => {
+    stopped('SUPPRESSED');
+    await openProfile();
+
+    expect(await screen.findByText('Tu correo rebota')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
+  });
+
+  it('con una queja dice que marcó un aviso como spam', async () => {
+    stopped('COMPLAINT');
+    await openProfile();
+
+    expect(await screen.findByText('Marcaste un aviso como spam')).toBeTruthy();
+    expect(screen.getByText('Por eso dejamos de escribirte. Si fue sin querer, toca «Intentar otra vez».')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
+  });
+
+  it('Intentar otra vez pide una confirmación nueva sin Idempotency-Key y deja la franja de confirmar', async () => {
+    stopped('BOUNCE');
+    api.confirmationAfterResend = { email: ADDRESS, verified: false, sent: true, available: true, needsConfirmation: true, stoppedBy: null };
+    await openProfile();
+    await screen.findByText('Tu correo rebota');
+
+    await press('Intentar otra vez');
+
+    expect(await screen.findByText(`Te enviamos una confirmación nueva a ${ADDRESS}. Al abrirla vuelven los avisos.`)).toBeTruthy();
+    expect(screen.getByText('Falta confirmar tu correo')).toBeTruthy();
+    expect(screen.getByText('Confirmación enviada.')).toBeTruthy();
+    expect(screen.queryByText('Tu correo rebota')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Intentar otra vez' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reenviar' })).toBeNull();
+    expect(api.resendRequests).toEqual([{ key: null }]);
+  });
+
+  it('pasado el límite de intentos dice a qué hora volver a pedir y sigue la franja', async () => {
+    stopped('BOUNCE');
+    api.resendRefusal = { status: 429, detail: 'Ya pediste varios enlaces', retryAfter: 1800 };
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-25T21:10:00.000Z'));
+    await openProfile();
+    await screen.findByText('Tu correo rebota');
+
+    await press('Intentar otra vez');
+
+    expect(await screen.findByText(/^Ya pediste varios enlaces\. Podrás pedir otro a las 4:40\sp\.\sm\.$/)).toBeTruthy();
+    expect(screen.getByText('Tu correo rebota')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Intentar otra vez' })).toBeNull();
+  });
+
+  it('si la confirmación no sale, dice el motivo y deja volver a intentar', async () => {
+    stopped('COMPLAINT');
+    api.resendRefusal = { status: 503, detail: 'No pudimos enviar el correo. Intenta de nuevo en unos minutos' };
+    await openProfile();
+    await screen.findByText('Marcaste un aviso como spam');
+
+    await press('Intentar otra vez');
+
+    expect(await screen.findByText('No pudimos enviar el correo. Intenta de nuevo en unos minutos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intentar otra vez' })).toBeTruthy();
+  });
+
+  it('con el aviso apagado no aparece', async () => {
+    stopped('BOUNCE');
+    api.notices = { ...api.notices, dueNoticeEnabled: false };
+    await openProfile();
+
+    expect(await screen.findByRole('switch', { name: SWITCH, checked: false })).toBeTruthy();
+    expect(screen.queryByText('Tu correo rebota')).toBeNull();
+  });
+
+  it('Inicio no muestra ni la franja roja ni la de confirmar', async () => {
+    stopped('BOUNCE');
+    await openApp();
+
+    await screen.findByText('Alertas de stock');
+    await waitFor(() => expect(noticeRequests()).toContain('GET /api/v1/me/email-confirmation'));
+    expect(screen.queryByText('Tu correo rebota')).toBeNull();
     expect(screen.queryByText('Confirma tu correo')).toBeNull();
   });
 });

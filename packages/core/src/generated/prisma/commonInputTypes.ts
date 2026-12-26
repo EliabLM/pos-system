@@ -300,6 +300,23 @@ export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
 }
 
+export type EnumEmailStopReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.EmailStopReason | Prisma.EnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel> | $Enums.EmailStopReason | null
+}
+
+export type EnumEmailStopReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.EmailStopReason | Prisma.EnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumEmailStopReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailStopReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel>
+}
+
 export type EnumSessionChannelFilter<$PrismaModel = never> = {
   equals?: $Enums.SessionChannel | Prisma.EnumSessionChannelFieldRefInput<$PrismaModel>
   in?: $Enums.SessionChannel[] | Prisma.ListEnumSessionChannelFieldRefInput<$PrismaModel>
@@ -1010,6 +1027,23 @@ export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumEmailStopReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.EmailStopReason | Prisma.EnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel> | $Enums.EmailStopReason | null
+}
+
+export type NestedEnumEmailStopReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.EmailStopReason | Prisma.EnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.EmailStopReason[] | Prisma.ListEnumEmailStopReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumEmailStopReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailStopReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumEmailStopReasonNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumSessionChannelFilter<$PrismaModel = never> = {

@@ -5,11 +5,13 @@ import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import { auditSafely } from '../prisma/audit.js';
 import { prisma, systemDb } from '../prisma/db.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { clearEmailStop } from './email-stops.js';
+import type { EmailStopReason, Prisma } from '../../generated/prisma/client.js';
 
 export const EMAIL_CONFIRMATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const EMAIL_CONFIRMATION_PATH = '/confirmar-correo';
 export const EMAIL_ALREADY_CONFIRMED_MESSAGE = 'Tu correo ya está confirmado';
+export const REQUESTED_NONCE_PREFIX = 'requested-';
 
 const identifierOf = (userId: string) => `email-confirmation:${userId}`;
 
@@ -37,13 +39,24 @@ export function signEmailConfirmation({ userId, email, nonce }: EmailConfirmatio
   return `${header}.${payload}.${signature}`;
 }
 
-export async function rememberEmailConfirmation(userId: string, nonce: string, issuedAt: Date): Promise<void> {
+export async function rememberEmailConfirmation(
+  userId: string,
+  nonce: string,
+  issuedAt: Date,
+  { reopen = false }: { reopen?: boolean } = {},
+): Promise<void> {
   const identifier = identifierOf(userId);
   await systemDb.$transaction(async (tx) => {
     await tx.verification.deleteMany({ where: { identifier } });
     await tx.verification.create({
-      data: { identifier, value: nonce, expiresAt: new Date(issuedAt.getTime() + EMAIL_CONFIRMATION_TTL_SECONDS * 1000) },
+      data: {
+        identifier,
+        value: nonce,
+        createdAt: issuedAt,
+        expiresAt: new Date(issuedAt.getTime() + EMAIL_CONFIRMATION_TTL_SECONDS * 1000),
+      },
     });
+    if (reopen) await clearEmailStop(tx, userId);
   });
 }
 
@@ -109,7 +122,7 @@ export async function recordEmailConfirmed(
   now: Date = new Date(),
 ): Promise<void> {
   await systemDb.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: userId }, data: { emailVerifiedAt: now } });
+    await tx.user.update({ where: { id: userId }, data: { emailVerifiedAt: now, emailStoppedAt: null, emailStopReason: null } });
     await tx.verification.deleteMany({ where: { identifier: identifierOf(userId) } });
   });
   const organizationId = await organizationOf(userId).catch(() => null);
@@ -120,19 +133,28 @@ export interface EmailConfirmationStatus {
   email: string;
   verified: boolean;
   sent: boolean;
+  stoppedBy: EmailStopReason | null;
 }
 
 export async function getEmailConfirmationStatus(actor: Actor): Promise<EmailConfirmationStatus> {
   assertOwner(actor);
   const [user, delivery, pending] = await Promise.all([
-    systemDb.user.findUniqueOrThrow({ where: { id: actor.userId }, select: { email: true, emailVerified: true } }),
+    systemDb.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { email: true, emailVerified: true, emailStopReason: true },
+    }),
     prisma.noticeDelivery.findFirst({
       where: { organizationId: actor.organizationId, userId: actor.userId, kind: 'EMAIL_CONFIRMATION', status: 'SENT' },
       select: { id: true },
     }),
     systemDb.verification.findFirst({ where: { identifier: identifierOf(actor.userId) }, select: { id: true } }),
   ]);
-  return { email: user.email, verified: user.emailVerified, sent: delivery !== null || pending !== null };
+  return {
+    email: user.email,
+    verified: user.emailVerified,
+    sent: delivery !== null || pending !== null,
+    stoppedBy: user.emailStopReason,
+  };
 }
 
 export interface RequestedEmailConfirmation {
@@ -140,16 +162,18 @@ export interface RequestedEmailConfirmation {
   token: string;
   nonce: string;
   issuedAt: Date;
+  reopen: boolean;
 }
 
 export async function requestEmailConfirmation(actor: Actor, now: Date = new Date()): Promise<RequestedEmailConfirmation> {
   assertOwner(actor);
   const user = await systemDb.user.findUniqueOrThrow({
     where: { id: actor.userId },
-    select: { email: true, emailVerified: true },
+    select: { email: true, emailVerified: true, emailStopReason: true },
   });
-  if (user.emailVerified) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
-  const nonce = randomUUID();
+  const reopen = user.emailStopReason !== null;
+  if (user.emailVerified && !reopen) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
+  const nonce = `${REQUESTED_NONCE_PREFIX}${randomUUID()}`;
   const token = signEmailConfirmation({ userId: actor.userId, email: user.email, nonce }, now);
-  return { email: user.email, token, nonce, issuedAt: now };
+  return { email: user.email, token, nonce, issuedAt: now, reopen };
 }

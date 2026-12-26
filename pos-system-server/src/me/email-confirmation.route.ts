@@ -38,7 +38,13 @@ const emailConfirmation = component(
     available: z.boolean().describe('POS puede enviar correos: sin llave de Resend es `false` y no se muestra nada'),
     needsConfirmation: z
       .boolean()
-      .describe('Falta confirmar el correo: hay envío de correos, ya salió una confirmación y no se ha abierto el enlace'),
+      .describe('Falta confirmar el correo: hay envío de correos, ya salió una confirmación, no se ha abierto el enlace y la dirección no está frenada'),
+    stoppedBy: z
+      .enum(['BOUNCE', 'COMPLAINT', 'SUPPRESSED'])
+      .nullable()
+      .describe(
+        'POS dejó de escribir a este correo: `BOUNCE` si rebotó de forma permanente, `COMPLAINT` si se marcó un aviso como spam, `SUPPRESSED` si Resend no lo envió porque la dirección está en su lista de supresión. Se quita al pedir una confirmación nueva (POST) y, al confirmarla, vuelven los avisos',
+      ),
   }),
 );
 
@@ -63,7 +69,7 @@ export const createEmailConfirmationRoutes = (
   const resends = createWindowLimiter(resendsPerHour, 60 * 60 * 1000);
   const view = (status: EmailConfirmationStatus) => {
     const available = sender !== null;
-    return { ...status, available, needsConfirmation: available && status.sent && !status.verified };
+    return { ...status, available, needsConfirmation: available && status.sent && !status.verified && status.stoppedBy === null };
   };
 
   return [
@@ -85,7 +91,7 @@ export const createEmailConfirmationRoutes = (
       path: '/me/email-confirmation',
       operationId: 'resendEmailConfirmation',
       tag: TAG,
-      summary: `Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Solo el propietario. ${resendsPerHour} por hora; después 429 con Retry-After. 409 si ya está confirmado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace`,
+      summary: `Reenviar a mi correo el enlace para confirmarlo, que dura 7 días; solo sirve el último. Es también «Intentar otra vez» de un correo frenado por un rebote o una queja: si el enlace sale, la dirección deja de estar frenada y queda sin confirmar hasta que lo abra. Solo el propietario. ${resendsPerHour} por hora; después 429 con Retry-After. 409 si ya está confirmado y no está frenado y 503 si POS no envía correos o ya envió los del día (tope de 80, se intenta al día siguiente). Sin Idempotency-Key: repetirlo envía otro enlace`,
       access: 'session',
       problems: [409, 429, 503],
       responses: { 200: { description: 'El enlace salió', schema: emailConfirmation } },
@@ -93,7 +99,7 @@ export const createEmailConfirmationRoutes = (
       const actor = await requireOwner(req);
       if (!sender) throw new UnavailableError(EMAILS_OFF_MESSAGE);
       const status = await getEmailConfirmationStatus(actor);
-      if (status.verified) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
+      if (status.verified && status.stoppedBy === null) throw new RuleError('CONFLICT', EMAIL_ALREADY_CONFIRMED_MESSAGE);
       const over = resends.hit(actor.userId);
       if (over) throw new TooManyRequestsError(TOO_MANY_MESSAGE, over.retryAfterSeconds);
       const slot = await takeEmailSlot(systemDb, new Date(), dailyLimit);
@@ -124,9 +130,9 @@ export const createEmailConfirmationRoutes = (
         await releaseEmailSlot(systemDb, slot.day);
         throw error;
       }
-      const { email, nonce, issuedAt } = sent;
-      await rememberEmailConfirmation(actor.userId, nonce, issuedAt);
-      return { status: 200, body: view({ email, verified: false, sent: true }) };
+      const { email, nonce, issuedAt, reopen } = sent;
+      await rememberEmailConfirmation(actor.userId, nonce, issuedAt, { reopen });
+      return { status: 200, body: view({ email, verified: false, sent: true, stoppedBy: null }) };
     }),
   ];
 };

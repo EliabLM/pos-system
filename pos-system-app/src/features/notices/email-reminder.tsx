@@ -20,7 +20,7 @@ const SENT_NOTICE: Record<Place, string> = {
   profile: 'Enlace enviado. Revisa también spam.',
 };
 
-export function EmailReminder({ place, email }: { place: Place; email: string }) {
+export function EmailReminder({ place, email, reopened = false }: { place: Place; email: string; reopened?: boolean }) {
   const colors = useColors();
   const resend = useResendConfirmation();
   const refused = resend.error instanceof ResendRefused && resend.error.status === 429 ? resend.error : null;
@@ -29,7 +29,10 @@ export function EmailReminder({ place, email }: { place: Place; email: string })
   let title = TITLES[place];
   let body = WAITING[place](email);
   let canResend = true;
-  if (resend.isSuccess) {
+  if (reopened) {
+    body = `Te enviamos una confirmación nueva a ${email}. Al abrirla vuelven los avisos.`;
+    canResend = false;
+  } else if (resend.isSuccess) {
     body = `Te enviamos un enlace nuevo a ${email}. Dura 7 días.`;
     canResend = false;
   } else if (refused && retryAt !== null) {

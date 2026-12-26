@@ -15,6 +15,7 @@ import { createInvitationRoutes } from '../invitations/invitations.route.js';
 import { createEmailConfirmationRoutes } from '../me/email-confirmation.route.js';
 import { createMeAccessRoute, createMeRoute } from '../me/me.route.js';
 import { createNoticePreferencesRoutes } from '../me/notice-preferences.route.js';
+import { createEmailEventRoutes } from '../notices/email-events.route.js';
 import { createNoticeUnsubscribeRoutes } from '../notices/notice-unsubscribe.route.js';
 import type { EmailSender } from '../notices/email-sender.js';
 import { createOrganizationRoute } from '../organizations/organizations.route.js';
@@ -54,6 +55,7 @@ export interface V1Dependencies {
   emailSender: EmailSender | null;
   emailConfirmationsPerHour?: number;
   emailDailyLimit: number;
+  emailWebhookSecret: string | null;
 }
 
 export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
@@ -76,6 +78,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   }),
   ...createNoticePreferencesRoutes(deps.actors, { available: deps.emailSender !== null }),
   ...createNoticeUnsubscribeRoutes(),
+  ...createEmailEventRoutes({ secret: deps.emailWebhookSecret }),
   createOrganizationRoute(deps.actors),
   ...createProductRoutes(deps.actors, productImageUrl),
   ...createProductWriteRoutes(deps.actors, { storage: deps.imageStorage, imageUrl: productImageUrl }),

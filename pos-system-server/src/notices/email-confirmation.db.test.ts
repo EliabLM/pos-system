@@ -181,7 +181,7 @@ describe('Confirmar el correo antes de recibir avisos', () => {
         .send({ email: newEmail });
       expect(changed.status).toBe(200);
       const moved = { ...tenant.owner, email: newEmail };
-      expect((await status(moved)).body).toEqual({ email: newEmail, verified: false, sent: false, available: true, needsConfirmation: false });
+      expect((await status(moved)).body).toEqual({ email: newEmail, verified: false, sent: false, available: true, needsConfirmation: false, stoppedBy: null });
 
       await run(sender, at('2027-01-04'));
       const sent = sender.to(newEmail);
@@ -311,16 +311,16 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       await debt(other, reference.plan, reference.total);
       const before = await status(tenant.owner);
       expect(before.status).toBe(200);
-      expect(before.body).toEqual({ email: tenant.owner.email, verified: false, sent: false, available: true, needsConfirmation: false });
+      expect(before.body).toEqual({ email: tenant.owner.email, verified: false, sent: false, available: true, needsConfirmation: false, stoppedBy: null });
 
       const sender = new FakeSender();
       await run(sender, at('2027-01-01'));
       expect(sender.to(other.owner.email)).toHaveLength(1);
       expect((await status(tenant.owner)).body).toMatchObject({ sent: false, needsConfirmation: false });
-      expect((await status(other.owner)).body).toEqual({ email: other.owner.email, verified: false, sent: true, available: true, needsConfirmation: true });
+      expect((await status(other.owner)).body).toEqual({ email: other.owner.email, verified: false, sent: true, available: true, needsConfirmation: true, stoppedBy: null });
 
       await verifyEmail(tokenIn(sender.to(other.owner.email)[0]!.text));
-      expect((await status(other.owner)).body).toEqual({ email: other.owner.email, verified: true, sent: true, available: true, needsConfirmation: false });
+      expect((await status(other.owner)).body).toEqual({ email: other.owner.email, verified: true, sent: true, available: true, needsConfirmation: false, stoppedBy: null });
     });
 
     it('reenvía la confirmación al propio correo; solo sirve el último enlace y hay límite de intentos', async () => {
@@ -331,7 +331,7 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       const first = await resend();
       expect(first.status).toBe(200);
       assertMatchesContract(contract, first, 'post', '/api/v1/me/email-confirmation');
-      expect(first.body).toEqual({ email: tenant.owner.email, verified: false, sent: true, available: true, needsConfirmation: true });
+      expect(first.body).toEqual({ email: tenant.owner.email, verified: false, sent: true, available: true, needsConfirmation: true, stoppedBy: null });
       expect((await resend()).status).toBe(200);
       expect((await resend()).status).toBe(200);
       const limited = await resend();
@@ -363,7 +363,7 @@ describe('Confirmar el correo antes de recibir avisos', () => {
 
       expect((await verifyEmail(tokenIn(sender.to(mine.owner.email)[0]!.text))).status).toBe(200);
       expect((await status(mine.owner)).body).toMatchObject({ email: mine.owner.email, verified: true });
-      expect((await status(theirs.owner)).body).toEqual({ email: theirs.owner.email, verified: false, sent: true, available: true, needsConfirmation: true });
+      expect((await status(theirs.owner)).body).toEqual({ email: theirs.owner.email, verified: false, sent: true, available: true, needsConfirmation: true, stoppedBy: null });
       expect(await db.auditLog.count({ where: { organizationId: theirs.organization.id, action: 'EMAIL_VERIFIED' } })).toBe(0);
 
       await run(sender, at('2027-01-04'));
@@ -405,7 +405,7 @@ describe('Confirmar el correo antes de recibir avisos', () => {
       await run(new FakeSender(), at('2027-01-01'));
       const cookie = await signIn(quiet, tenant.owner.email);
       const read = await request(quiet).get('/api/v1/me/email-confirmation').set('cookie', cookie);
-      expect(read.body).toEqual({ email: tenant.owner.email, verified: false, sent: true, available: false, needsConfirmation: false });
+      expect(read.body).toEqual({ email: tenant.owner.email, verified: false, sent: true, available: false, needsConfirmation: false, stoppedBy: null });
       const write = await request(quiet).post('/api/v1/me/email-confirmation').set('cookie', cookie);
       expect(write.status).toBe(503);
       expect(write.body.detail).toBe('Los correos de POS no están activos todavía');
