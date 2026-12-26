@@ -25,6 +25,7 @@ export function LoanReceiptsCard({ loan }: { loan: LoanDetailView }) {
           scope={{ loanId: loan.id, paymentId: null }}
           receipts={loan.receipts}
           title={null}
+          compact
           altPrefix="Pagaré o contrato"
           hint={loan.receipts.length > 0 ? OPEN_HINT : LOAN_RECEIPT_HINT}
           viewerDescription={`${loan.lender} · pagaré o contrato`}

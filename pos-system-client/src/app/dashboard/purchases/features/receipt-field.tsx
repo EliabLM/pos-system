@@ -19,6 +19,7 @@ interface ReceiptFieldProps {
   hint: string
   title?: string | null
   altPrefix?: string
+  addLabel?: string
   error?: string | null
   locked?: boolean
   onAdd?: (files: File[]) => void
@@ -33,6 +34,7 @@ export default function ReceiptField({
   hint,
   title = "Soporte de pago",
   altPrefix = "Soporte de pago",
+  addLabel,
   error,
   locked,
   onAdd,
@@ -105,8 +107,8 @@ export default function ReceiptField({
             onClick={() => input.current?.click()}
           >
             <IconPlus className="h-4 w-4" />
-            <span className="text-sm">Subir imagen</span>
-            <span>{receiptCountLabel(tiles.length)}</span>
+            <span className="text-sm">{addLabel ?? "Subir imagen"}</span>
+            {!addLabel && <span>{receiptCountLabel(tiles.length)}</span>}
           </button>
         )}
         <input

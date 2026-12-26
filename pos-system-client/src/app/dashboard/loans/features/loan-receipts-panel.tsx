@@ -21,6 +21,7 @@ interface LoanReceiptsPanelProps {
   addedText: string
   removedText: string
   removeNote: string
+  compact?: boolean
 }
 
 export default function LoanReceiptsPanel({
@@ -33,6 +34,7 @@ export default function LoanReceiptsPanel({
   addedText,
   removedText,
   removeNote,
+  compact,
 }: LoanReceiptsPanelProps) {
   const add = useAddLoanReceipt(scope)
   const [uploading, setUploading] = useState<ReceiptTile[]>([])
@@ -71,12 +73,13 @@ export default function LoanReceiptsPanel({
         tiles={tiles}
         title={title}
         altPrefix={altPrefix}
+        addLabel={compact ? "Agregar" : undefined}
         hint={hint}
         error={error}
         locked={uploading.length > 0}
         onAdd={handleAdd}
         onOpen={(_, index) => setViewing(index)}
-        onRemove={(tile) => setRemoving({ id: tile.id, src: tile.src })}
+        onRemove={compact ? undefined : (tile) => setRemoving({ id: tile.id, src: tile.src })}
       />
       <ReceiptViewer
         photos={photos}

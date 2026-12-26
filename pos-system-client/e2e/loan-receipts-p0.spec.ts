@@ -69,7 +69,7 @@ test('P0 — registrar un préstamo con el pagaré, pagar una cuota con la foto 
   await expect(receipts.getByText('Toca una foto para verla en grande. Agregar o quitar queda en la Bitácora.')).toBeVisible();
   await receipts.getByRole('button', { name: 'Ver foto 1 del soporte' }).click();
   const viewer = page.getByRole('dialog', { name: /· 1 de 1$/ });
-  const photo = viewer.getByRole('img', { name: 'Recibo del pago, foto 1' });
+  const photo = viewer.getByRole('img', { name: 'Soporte de pago, foto 1' });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBe(1);
   const src = (await photo.getAttribute('src')) ?? '';

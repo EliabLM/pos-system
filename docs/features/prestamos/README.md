@@ -60,6 +60,17 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Bloqueo:** editar y borrar bloquean el préstamo (`FOR UPDATE`) antes de leerlo ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
 - **Bitácora:** `loan.created` («Préstamo registrado»), `loan.updated` (solo lo que cambió) y `loan.deleted`, en la misma transacción, en el tema Negocio.
 
+## Soportes (#834)
+
+- **Qué es:** hasta 3 fotos del pagaré o contrato en el préstamo y hasta 3 del recibo firmado en cada pago, opcionales y privadas, con las mismas reglas de los soportes de pago a proveedor ([ADR 0072](../../adr/0072-los-soportes-de-pago-son-privados.md)). Usan la misma tabla de enlaces (`LOAN` y `LOAN_PAYMENT`) y la misma subida `POST /payment-receipts`; no hay otra tabla.
+- **API:** `POST /loans/{id}/receipts` y `DELETE /loans/{id}/receipts/{receiptId}` (el préstamo) y `POST /loans/{id}/payments/{paymentId}/receipts` y `DELETE …/{receiptId}` (un pago), todas responden `{ receipts }`, sin `Idempotency-Key` y solo para el propietario. Enlazar dos veces la misma foto responde 200 sin duplicarla; la cuarta, 409 «Un préstamo lleva como máximo 3 soportes» o «Un pago lleva como máximo 3 soportes». Clave que no existe o de otra organización: 422. `GET /loans/{id}` trae `receipts` y cada pago trae los suyos.
+- **El préstamo y el pago primero:** la foto se sube y se asocia después de guardar. Si falla, el préstamo o el pago quedan guardados y se reintenta solo la foto.
+- **Bloqueo:** asociar o quitar una foto bloquea el préstamo (`FOR UPDATE`) antes de contar sus soportes ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
+- **Bitácora:** `loan.receipt_added` y `loan.receipt_removed` («Soporte de préstamo agregado» y «quitado»), `loan_payment.receipt_added` y `loan_payment.receipt_removed` («Soporte de pago de préstamo agregado» y «quitado»), con el prestamista, el monto y cuántas fotos quedan; nunca la imagen ni su dirección.
+- **Borrar:** borrar un pago o un préstamo sin pagos conserva sus fotos, que dejan de verse. La limpieza de imágenes huérfanas no las borra.
+- **Web:** «Registrar préstamo» lleva la tarjeta «Pagaré o contrato»; «Registrar pago» y «Pagar todo» llevan «Foto del recibo». El detalle muestra la tarjeta «Pagaré o contrato» (ver, agregar y quitar desde el visor) y la columna «Soporte» de los pagos abre «Soporte del pago».
+- **Falta:** la app (#840).
+
 ## Lo que falta del spec #820
 
-Plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
