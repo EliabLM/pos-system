@@ -1,0 +1,7 @@
+Consulta: SELECT l.lender, l.principal, l.disbursed_amount, l.disbursed_on, lp.amount AS pago, lp.interest FROM loans l LEFT JOIN loan_payments lp ON lp.loan_id = l.id WHERE l.is_deleted = false
+
+      lender      |  principal  | disbursed_amount | disbursed_on |    pago    | interest  
+------------------+-------------+------------------+--------------+------------+-----------
+ Banco de ejemplo | 10000000.00 |       9800000.00 | 2026-12-26   | 1000000.00 | 200000.00
+(1 row)
+
