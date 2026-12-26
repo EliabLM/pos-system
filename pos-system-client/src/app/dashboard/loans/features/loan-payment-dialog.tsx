@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { NumericFormat, type NumberFormatValues } from "react-number-format"
 import { toast } from "sonner"
-import { IconInfoCircle } from "@tabler/icons-react"
+import { IconAlertTriangle, IconInfoCircle, IconRefresh } from "@tabler/icons-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,6 +24,11 @@ import {
   type LoanView,
 } from "@/hooks/useLoans"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { useLoanReceiptPhotos } from "@/hooks/useReceiptPhotos"
+import { failedUploadText, guardOpenChange } from "../../purchases/features/payment-receipts"
+import ReceiptField from "../../purchases/features/receipt-field"
+import { LOAN_PAYMENT_RECEIPT_HINT } from "./loan-receipts"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { businessDayKey } from "@/lib/time"
 import { formatLoanMoney } from "./loan-format"
@@ -48,9 +53,18 @@ interface LoanPaymentDialogProps {
 }
 
 export default function LoanPaymentDialog({ loan, mode, onOpenChange }: LoanPaymentDialogProps) {
+  const [busy, setBusy] = useState(false)
   return (
-    <Dialog open={mode !== null} onOpenChange={onOpenChange}>
-      {mode && <PaymentForm key={mode.kind === "edit" ? mode.payment.id : mode.kind} loan={loan} mode={mode} onOpenChange={onOpenChange} />}
+    <Dialog open={mode !== null} onOpenChange={guardOpenChange(busy, onOpenChange)}>
+      {mode && (
+        <PaymentForm
+          key={mode.kind === "edit" ? mode.payment.id : mode.kind}
+          loan={loan}
+          mode={mode}
+          onOpenChange={onOpenChange}
+          onBusyChange={setBusy}
+        />
+      )}
     </Dialog>
   )
 }
@@ -102,14 +116,38 @@ function MoneyInput({
   )
 }
 
-function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: PaymentDialogMode; onOpenChange: (open: boolean) => void }) {
+interface SavedPayment {
+  id: string
+  amount: number
+  done: string
+}
+
+function PaymentForm({
+  loan,
+  mode,
+  onOpenChange,
+  onBusyChange,
+}: {
+  loan: LoanView
+  mode: PaymentDialogMode
+  onOpenChange: (open: boolean) => void
+  onBusyChange: (busy: boolean) => void
+}) {
   const today = businessDayKey(new Date())
   const editing = mode.kind === "edit" ? mode.payment : null
   const payOff = mode.kind === "payOff"
   const methods = useActivePaymentMethods()
   const record = useRecordLoanPayment(loan.id)
   const update = useUpdateLoanPayment(loan.id)
-  const pending = record.isPending || update.isPending
+  const receiptsEnabled = usePaymentReceiptsEnabled()
+  const receipts = useLoanReceiptPhotos()
+  const [saved, setSaved] = useState<SavedPayment | null>(null)
+  const [recovering, setRecovering] = useState(false)
+  const pending = record.isPending || update.isPending || receipts.uploading
+  useEffect(() => {
+    onBusyChange(pending)
+    return () => onBusyChange(false)
+  }, [pending, onBusyChange])
 
   const [draft, setDraft] = useState<PaymentDraft>(() =>
     editing ? paymentDraftOf(editing) : { ...emptyPaymentDraft(today), interest: payOff ? NaN : 0 },
@@ -133,6 +171,16 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
       ? [...options, editing.paymentMethod]
       : options
 
+  const uploadPhotos = async (payment: SavedPayment): Promise<void> => {
+    const failed = await receipts.send([{ loanId: loan.id, paymentId: payment.id }])
+    if (failed > 0) {
+      setRecovering(true)
+      return
+    }
+    toast.success(payment.done)
+    onOpenChange(false)
+  }
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
@@ -149,7 +197,14 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
         toast.success(savedPaymentText(result.payment.amount, result.loan, "corregido"))
       } else {
         const result = await record.mutateAsync(paymentRequest(effective, payOff))
-        toast.success(savedPaymentText(result.payment.amount, result.loan))
+        const done = savedPaymentText(result.payment.amount, result.loan)
+        if (receipts.count > 0) {
+          const payment: SavedPayment = { id: result.payment.id, amount: result.payment.amount, done }
+          setSaved(payment)
+          await uploadPhotos(payment)
+          return
+        }
+        toast.success(done)
       }
       onOpenChange(false)
     } catch (error) {
@@ -220,6 +275,37 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
       />
     </div>
   )
+
+  if (saved && recovering) {
+    return (
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Pago registrado</DialogTitle>
+          <DialogDescription>
+            {loan.lender} · {formatLoanMoney(saved.amount)}
+          </DialogDescription>
+        </DialogHeader>
+        <Alert variant="destructive" role="alert">
+          <IconAlertTriangle className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription>
+            <p>
+              <strong>{failedUploadText(receipts.failed)}</strong> Revisa tu conexión y reintenta solo la foto; el pago no se repite.
+            </p>
+          </AlertDescription>
+        </Alert>
+        <ReceiptField tiles={receipts.tiles} title="Foto del recibo" hint={LOAN_PAYMENT_RECEIPT_HINT} locked />
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" disabled={receipts.uploading} onClick={() => onOpenChange(false)}>
+            Cerrar sin la foto
+          </Button>
+          <Button type="button" disabled={receipts.uploading} onClick={() => void uploadPhotos(saved)}>
+            <IconRefresh className="h-4 w-4" aria-hidden="true" />
+            {receipts.uploading ? "Reintentando..." : "Reintentar la foto"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    )
+  }
 
   return (
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
@@ -337,6 +423,23 @@ function PaymentForm({ loan, mode, onOpenChange }: { loan: LoanView; mode: Payme
             </div>
             {notesField}
           </>
+        )}
+
+        {receiptsEnabled && !editing && (
+          <ReceiptField
+            tiles={
+              pending
+                ? receipts.tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state }))
+                : receipts.tiles
+            }
+            title="Foto del recibo"
+            altPrefix="Recibo del pago"
+            hint={LOAN_PAYMENT_RECEIPT_HINT}
+            error={receipts.error}
+            locked={pending}
+            onAdd={receipts.add}
+            onRemove={(tile) => receipts.remove(tile.id)}
+          />
         )}
 
         <div className="flex gap-2 rounded-md bg-muted p-3 text-sm">

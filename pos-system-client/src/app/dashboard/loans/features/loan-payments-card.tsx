@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconPencil, IconPhoto, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -12,6 +12,33 @@ interface LoanPaymentsCardProps {
   refreshing: boolean
   onEdit: (payment: LoanPaymentView) => void
   onDelete: (payment: LoanPaymentView) => void
+  onReceipts?: (payment: LoanPaymentView) => void
+}
+
+function ReceiptCount({ payment, onReceipts }: { payment: LoanPaymentView } & Pick<LoanPaymentsCardProps, "onReceipts">) {
+  const count = payment.receipts.length
+  const day = shortDay(payment.paymentDate, true)
+  if (!onReceipts) return count > 0 ? <span className="text-sm tabular-nums">{count}</span> : <span className="text-muted-foreground">—</span>
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-8 gap-1 px-2 text-sm tabular-nums"
+      aria-label={count > 0 ? `Ver los ${count} soportes del pago del ${day}` : `Agregar soporte al pago del ${day}`}
+      data-testid="loan-payment-receipts"
+      onClick={() => onReceipts(payment)}
+    >
+      {count > 0 ? (
+        <>
+          <IconPhoto className="size-4" aria-hidden="true" />
+          {count}
+        </>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )}
+    </Button>
+  )
 }
 
 function RowActions({ payment, onEdit, onDelete }: { payment: LoanPaymentView } & Pick<LoanPaymentsCardProps, "onEdit" | "onDelete">) {
@@ -35,7 +62,7 @@ function RowActions({ payment, onEdit, onDelete }: { payment: LoanPaymentView } 
   )
 }
 
-export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelete }: LoanPaymentsCardProps) {
+export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelete, onReceipts }: LoanPaymentsCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -55,12 +82,13 @@ export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelet
                   <TableHead className="text-right">Capital</TableHead>
                   <TableHead className="text-right">Intereses y otros</TableHead>
                   <TableHead className="text-right">Monto</TableHead>
+                  <TableHead>Soporte</TableHead>
                   <TableHead className="w-24">
                     <span className="sr-only">Acciones</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody columns={6}>
+              <TableBody columns={7}>
                 {payments.map((payment) => (
                   <TableRow key={payment.id} data-testid="loan-payment-row">
                     <TableCell className="whitespace-nowrap">
@@ -71,6 +99,9 @@ export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelet
                     <TableCell className="text-right tabular-nums text-muted-foreground">{formatLoanMoney(payment.capital)}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{formatLoanMoney(payment.interest)}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{formatLoanMoney(payment.amount)}</TableCell>
+                    <TableCell>
+                      <ReceiptCount payment={payment} onReceipts={onReceipts} />
+                    </TableCell>
                     <TableCell>
                       <RowActions payment={payment} onEdit={onEdit} onDelete={onDelete} />
                     </TableCell>
@@ -93,6 +124,7 @@ export default function LoanPaymentsCard({ payments, refreshing, onEdit, onDelet
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="font-semibold tabular-nums">{formatLoanMoney(payment.amount)}</span>
+                  <ReceiptCount payment={payment} onReceipts={onReceipts} />
                   <RowActions payment={payment} onEdit={onEdit} onDelete={onDelete} />
                 </div>
               </li>

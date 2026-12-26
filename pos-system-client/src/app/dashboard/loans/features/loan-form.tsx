@@ -12,6 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { usePaymentReceiptsEnabled } from "@/hooks/usePaymentReceipts"
+import { useLoanReceiptPhotos } from "@/hooks/useReceiptPhotos"
+import { failedUploadText } from "../../purchases/features/payment-receipts"
+import ReceiptField from "../../purchases/features/receipt-field"
+import { LOAN_RECEIPT_HINT } from "./loan-receipts"
 import { useLenderSuggestions, useRecordLoan, useUpdateLoan, type LoanView } from "@/hooks/useLoans"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
@@ -256,7 +261,10 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
   const methods = useActivePaymentMethods()
   const record = useRecordLoan()
   const update = useUpdateLoan()
-  const saving = record.isPending || update.isPending
+  const receiptsEnabled = usePaymentReceiptsEnabled() && !loan
+  const receipts = useLoanReceiptPhotos()
+  const [savedId, setSavedId] = useState<string | null>(null)
+  const saving = record.isPending || update.isPending || receipts.uploading
   const [edit] = useState(() => (loan ? openLoanEdit(loan, today) : null))
   const [draft, setDraft] = useState<LoanDraft>(() => edit?.draft ?? emptyLoanDraft(today))
   const [submitted, setSubmitted] = useState(false)
@@ -278,6 +286,13 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
     !Number.isNaN(draft.disbursedAmount) && draft.disbursedAmount > 0 && draft.disbursedAmount < draft.principal
   const backHref = loan ? `/dashboard/loans/${loan.id}` : "/dashboard/loans"
 
+  const uploadPhotos = async (loanId: string): Promise<void> => {
+    const failed = await receipts.send([{ loanId, paymentId: null }])
+    if (failed > 0) return
+    toast.success("Préstamo registrado")
+    router.push(`/dashboard/loans/${loanId}`)
+  }
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
@@ -294,6 +309,11 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
         return
       }
       const created = await record.mutateAsync(loanRequest(draft))
+      if (receipts.count > 0) {
+        setSavedId(created.id)
+        await uploadPhotos(created.id)
+        return
+      }
       toast.success("Préstamo registrado")
       router.push(`/dashboard/loans/${created.id}`)
     } catch (error) {
@@ -515,13 +535,56 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
           </CardContent>
         </Card>
 
+        {receiptsEnabled && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Pagaré o contrato</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {savedId && receipts.failed > 0 && (
+                <Alert variant="destructive" role="alert">
+                  <AlertDescription>
+                    <strong>El préstamo quedó guardado, pero {failedUploadText(receipts.failed).replace("El pago quedó guardado, pero ", "")}</strong>{" "}
+                    Revisa tu conexión y reintenta solo la foto; el préstamo no se repite.
+                  </AlertDescription>
+                </Alert>
+              )}
+              <ReceiptField
+                tiles={
+                  saving
+                    ? receipts.tiles.map((tile) => ({ ...tile, state: tile.state === "ready" ? "uploading" : tile.state }))
+                    : receipts.tiles
+                }
+                title="Fotos"
+                altPrefix="Pagaré o contrato"
+                hint={LOAN_RECEIPT_HINT}
+                error={receipts.error}
+                locked={saving || savedId !== null}
+                onAdd={receipts.add}
+                onRemove={(tile) => receipts.remove(tile.id)}
+              />
+            </CardContent>
+          </Card>
+        )}
+
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" asChild>
             <Link href={backHref}>Cancelar</Link>
           </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? "Guardando..." : loan ? "Guardar cambios" : "Registrar préstamo"}
-          </Button>
+          {savedId && receipts.failed > 0 && !saving ? (
+            <>
+              <Button type="button" variant="outline" onClick={() => router.push(`/dashboard/loans/${savedId}`)}>
+                Ir al préstamo sin la foto
+              </Button>
+              <Button type="button" onClick={() => void uploadPhotos(savedId)} data-testid="loan-photo-retry">
+                Reintentar la foto
+              </Button>
+            </>
+          ) : (
+            <Button type="submit" disabled={saving}>
+              {saving ? "Guardando..." : loan ? "Guardar cambios" : "Registrar préstamo"}
+            </Button>
+          )}
         </div>
       </form>
     </div>
