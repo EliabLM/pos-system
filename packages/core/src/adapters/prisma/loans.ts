@@ -722,13 +722,26 @@ async function loadLoans(db: LoanDb, actor: Actor, now: Date) {
     orderBy: NEWEST_FIRST,
   });
   const views = rows.map((row) => toLoanView(row, now));
-  const due: DueLoan[] = rows.flatMap((row, index): DueLoan[] => {
+  const due = dueLoansOf(rows, views, now);
+  return { views, summary: { ...loansSummary(views), ...loansDue(due, now) } };
+}
+
+function dueLoansOf(rows: LoanRow[], views: LoanView[], now: Date): DueLoan[] {
+  return rows.flatMap((row, index): DueLoan[] => {
     const view = views[index]!;
     const plan = planOfRow(row);
     if (view.status !== 'OPEN' || !plan) return [];
     return [{ id: view.id, lender: view.lender, frequency: plan.frequency, installments: installmentsOf(row, view.status, now) }];
   });
-  return { views, summary: { ...loansSummary(views), ...loansDue(due, now) } };
+}
+
+export async function loadDueLoans(db: LoanDb, organizationId: string, now: Date): Promise<DueLoan[]> {
+  const rows = await db.loan.findMany({
+    where: { organizationId, isDeleted: false },
+    select: loanSelect,
+    orderBy: NEWEST_FIRST,
+  });
+  return dueLoansOf(rows, rows.map((row) => toLoanView(row, now)), now);
 }
 
 export async function getLoansSummary(db: LoanDb, actor: Actor, now: Date = new Date()): Promise<LoanListSummary> {

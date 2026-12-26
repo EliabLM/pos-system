@@ -12,6 +12,7 @@ POS no tenía dónde anotar la plata que le prestan al negocio. Un pago hecho co
 - **En Pérdidas y ganancias solo restan los intereses y otros cobros**, en la fecha en que se pagan. En Entradas y salidas de dinero, el préstamo recibido es una entrada y cada pago completo es una salida.
 - **Un préstamo puede no tener entrada**, si es anterior a POS o si la plata no pasó por el negocio.
 - **La tasa solo ayuda a calcular la cuota.** Es mensual y simple, sobre el capital inicial. Lo que vale es la cuota guardada.
+- **El Aviso de vencimientos lleva las cuotas de préstamos en el mismo correo, en un bloque aparte** (#836). Las semanales, quincenales y mensuales siguen sus reglas; una diaria solo lo hace salir si ayer venció la cuota sin cubrir más vieja y los lunes con algo vencido, y si sale por otra razón trae las diarias en una línea por préstamo. Las cifras son las del Panel.
 - **Un abono a capital no cubre cuotas y pide el plan nuevo.** Cuántas cuotas quedan y de qué valor lo decide quien prestó. Una **rebaja del prestamista** baja el capital igual, pero no es un pago ni una ganancia.
 - **Cada abono o rebaja empieza una versión del plan** (#832). Guarda el plan que reemplazó, y los pagos anteriores se quedan con ese plan: no cubren cuotas del nuevo. Borrar el abono o la rebaja devuelve el plan anterior si el nuevo no tiene pagos y el anterior alcanza para el capital que vuelve a deberse; si no, pide el plan que queda.
 - **La cuota diaria cuenta todos los días**, con domingos y festivos.

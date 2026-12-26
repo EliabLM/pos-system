@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DueNotice, DueNoticeItem } from '@pos/core/due-notice';
+import type { DueLine, LoansDue } from '@pos/core/loan-due';
 import { renderDueNoticeEmail } from './due-notice-email.js';
 
 const WEB_URL = 'https://pos.ejemplo.test';
@@ -141,5 +142,178 @@ describe('correo del Aviso de vencimientos', () => {
     expect(html).toContain('&lt;b&gt;Sabana&lt;/b&gt; &amp; &quot;Cía&quot;');
     expect(html).toContain('COMP-&#39;1&#39;');
     expect(text).toContain('- <b>Sabana</b> & "Cía" · Compra COMP-\'1\' · venció el 4 ene · $ 600.000');
+  });
+});
+
+const line = (overrides: Partial<DueLine> & Pick<DueLine, 'loanId' | 'lender' | 'count' | 'amount' | 'firstDate' | 'lastDate'>): DueLine => ({
+  frequency: 'DAILY',
+  installmentAmount: null,
+  ...overrides,
+});
+
+const efrain = (overrides: Partial<DueLine> = {}) =>
+  line({
+    loanId: 'l1',
+    lender: 'Don Efraín Rojas',
+    count: 8,
+    amount: 160_000,
+    installmentAmount: 20_000,
+    firstDate: '2027-01-13',
+    lastDate: '2027-01-20',
+    ...overrides,
+  });
+
+const loans: LoansDue = {
+  withPlan: 2,
+  overdue: {
+    amount: 1_020_000,
+    count: 2,
+    lines: [
+      line({ loanId: 'b', lender: 'Banco del Valle', frequency: 'MONTHLY', count: 1, amount: 1_000_000, installmentAmount: 1_000_000, firstDate: '2027-01-10', lastDate: '2027-01-10' }),
+      efrain({ count: 1, amount: 20_000, firstDate: '2027-01-11', lastDate: '2027-01-11' }),
+    ],
+  },
+  today: { amount: 20_000, count: 1 },
+  upcoming: { from: '2027-01-13', to: '2027-01-19', amount: 140_000, count: 7, lines: [efrain({ count: 7, amount: 140_000, lastDate: '2027-01-19' })] },
+};
+
+const withLoans = (notice: DueNotice = example, block: LoansDue = loans): DueNotice => ({ ...notice, installments: notice.installments + block.overdue.count + block.upcoming.count, loans: block });
+
+describe('correo del Aviso de vencimientos con préstamos', () => {
+  it('el asunto cuenta las cuotas de proveedores y de préstamos, sin montos', () => {
+    expect(render(withLoans()).subject).toBe('Comercializadora Andrés: 5 cuotas vencidas y 9 por vencer');
+    expect(render(withLoans()).subject).not.toContain('$');
+  });
+
+  it('un bloque de préstamos aparte, con su enlace, en texto plano', () => {
+    expect(render(withLoans()).text).toBe(
+      [
+        'POS Ágil · Aviso de vencimientos · Comercializadora Andrés',
+        '',
+        'Buenos días. Esto es lo que Comercializadora Andrés tiene por pagar a sus proveedores y de sus préstamos hoy, martes 12 de enero.',
+        '',
+        'VENCIDO: $ 1.480.000 (3 cuotas, primero la más vieja)',
+        '- Distribuidora La Sabana · Compra C-0214 · venció el 4 ene · $ 600.000',
+        '- Lácteos Pradera Verde · Saldo inicial S-0003 · venció el 9 ene · $ 280.000',
+        '- Distribuidora La Sabana · Compra C-0214 · venció el 11 ene · $ 600.000',
+        '',
+        'PRÓXIMOS 7 DÍAS: $ 1.100.000 (2 cuotas, del 13 al 19 de enero)',
+        '- Granja Alta S.A.S. · Compra C-0230 · vence el vie 15 ene · $ 500.000',
+        '- Distribuidora La Sabana · Compra C-0214 · vence el lun 18 ene · $ 600.000',
+        '',
+        'PRÉSTAMOS · VENCIDO: $ 1.020.000 (2 cuotas, primero la más vieja)',
+        '- Banco del Valle · Cuota mensual · venció el 10 ene · $ 1.000.000',
+        '- Don Efraín Rojas · Cuota diaria · venció el 11 ene · $ 20.000',
+        '',
+        'PRÉSTAMOS · PRÓXIMOS 7 DÍAS: $ 140.000 (7 cuotas, del 13 al 19 de enero)',
+        '- Don Efraín Rojas · 7 cuotas diarias de $ 20.000 · del 13 al 19 ene · $ 140.000',
+        '',
+        `Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
+        `Ver préstamos: ${WEB_URL}/dashboard/loans`,
+        '',
+        '--',
+        'Le llega este aviso porque es propietario de Comercializadora Andrés en POS Ágil. Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.',
+        `Dejar de recibir este aviso: ${UNSUBSCRIBE}`,
+      ].join('\n'),
+    );
+  });
+
+  it('el HTML trae el bloque de préstamos y los dos enlaces', () => {
+    const { html } = render(withLoans());
+    expect(html).toContain('Préstamos · vencido');
+    expect(html).toContain('Préstamos · próximos 7 días');
+    expect(html).toContain('Don Efraín Rojas');
+    expect(html).toContain('7 cuotas diarias de $ 20.000 · del 13 al 19 ene');
+    expect(html).toContain('$ 1.020.000');
+    expect(html).toContain(`href="${WEB_URL}/dashboard/loans"`);
+    expect(html).toContain(`href="${WEB_URL}/dashboard/accounts-payable"`);
+    expect(html).toContain('Ver préstamos');
+    expect(html).toContain('Ver cuentas por pagar');
+  });
+
+  it('solo con préstamos no habla de proveedores', () => {
+    const only = render({
+      day: '2027-01-12',
+      reasons: ['DUE_YESTERDAY'],
+      installments: 9,
+      overdue: { total: 0, count: 0, items: [], more: 0 },
+      upcoming: { from: '2027-01-13', to: '2027-01-19', total: 0, count: 0, items: [], more: 0 },
+      loans,
+    });
+    expect(only.subject).toBe('Comercializadora Andrés: 2 cuotas vencidas y 7 por vencer');
+    expect(only.text).toContain('tiene por pagar de sus préstamos hoy, martes 12 de enero.');
+    expect(only.text).not.toContain('proveedores');
+    expect(only.text).not.toContain('Ver cuentas por pagar');
+    expect(only.text).not.toContain('\nVENCIDO');
+    expect(only.text).toContain(`Ver préstamos: ${WEB_URL}/dashboard/loans`);
+    expect(only.html).not.toContain('accounts-payable');
+  });
+
+  it('un bloque de préstamos sin cuotas lo dice, con préstamos que se pagan semanal, quincenal o mensual', () => {
+    const { text } = render(
+      withLoans(example, {
+        ...loans,
+        overdue: { amount: 0, count: 0, lines: [] },
+        upcoming: {
+          from: '2027-01-13',
+          to: '2027-01-19',
+          amount: 550_000,
+          count: 2,
+          lines: [
+            line({ loanId: 'w', lender: 'Doña Marta', frequency: 'WEEKLY', count: 1, amount: 250_000, installmentAmount: 250_000, firstDate: '2027-01-15', lastDate: '2027-01-15' }),
+            line({ loanId: 'q', lender: 'Cooperativa', frequency: 'BIWEEKLY', count: 1, amount: 300_000, installmentAmount: 300_000, firstDate: '2027-01-18', lastDate: '2027-01-18' }),
+          ],
+        },
+      }),
+    );
+    expect(text).toContain('PRÉSTAMOS · VENCIDO: $ 0 (sin cuotas vencidas)');
+    expect(text).toContain('- Doña Marta · Cuota semanal · vence el vie 15 ene · $ 250.000');
+    expect(text).toContain('- Cooperativa · Cuota quincenal · vence el lun 18 ene · $ 300.000');
+  });
+
+  it('una línea con cuotas de distinto valor no inventa el valor y el rango cruza de mes', () => {
+    const { text } = render(
+      withLoans(example, {
+        ...loans,
+        overdue: { amount: 55_000, count: 3, lines: [efrain({ count: 3, amount: 55_000, installmentAmount: null, firstDate: '2027-01-28', lastDate: '2027-02-03' })] },
+      }),
+    );
+    expect(text).toContain('- Don Efraín Rojas · 3 cuotas diarias · del 28 ene al 3 feb · $ 55.000');
+  });
+
+  it('con más de 10 préstamos dice cuántos más hay', () => {
+    const many = Array.from({ length: 12 }, (_, index) =>
+      line({ loanId: `p${index}`, lender: `Prestamista ${index + 1}`, frequency: 'MONTHLY', count: 1, amount: 100_000, installmentAmount: 100_000, firstDate: '2027-01-10', lastDate: '2027-01-10' }),
+    );
+    const { text } = render(withLoans(example, { ...loans, overdue: { amount: 1_200_000, count: 12, lines: many } }));
+    expect(text).toContain('PRÉSTAMOS · VENCIDO: $ 1.200.000 (12 cuotas, primero la más vieja)');
+    expect(text).toContain('Prestamista 10');
+    expect(text).not.toContain('Prestamista 11');
+    expect(text).toContain('Y 2 préstamos más con cuotas vencidas. Véalos todos en Préstamos.');
+  });
+
+  it('lo vencido sale con la cuota más vieja primero, no la de más plata', () => {
+    const bankLine = line({ loanId: 'b', lender: 'Banco del Valle', frequency: 'MONTHLY', count: 1, amount: 1_000_000, installmentAmount: 1_000_000, firstDate: '2027-01-11', lastDate: '2027-01-11' });
+    const oldDaily = efrain({ count: 14, amount: 280_000, firstDate: '2026-12-29', lastDate: '2027-01-11' });
+    const { text } = render(withLoans(example, { ...loans, overdue: { amount: 1_280_000, count: 15, lines: [bankLine, oldDaily] } }));
+    expect(text.indexOf('Don Efraín Rojas · 14 cuotas')).toBeGreaterThan(-1);
+    expect(text.indexOf('Don Efraín Rojas · 14 cuotas')).toBeLessThan(text.indexOf('Banco del Valle · Cuota mensual'));
+  });
+
+  it('con más de 10 préstamos vencidos el corte deja fuera los más recientes, no el más viejo', () => {
+    const recent = Array.from({ length: 11 }, (_, index) =>
+      line({ loanId: `r${index}`, lender: `Reciente ${index + 1}`, frequency: 'MONTHLY', count: 1, amount: 5_000_000, installmentAmount: 5_000_000, firstDate: '2027-01-11', lastDate: '2027-01-11' }),
+    );
+    const oldest = efrain({ lender: 'Viejo Chico', count: 5, amount: 100_000, firstDate: '2026-12-20', lastDate: '2026-12-24' });
+    const { text } = render(withLoans(example, { ...loans, overdue: { amount: 55_100_000, count: 16, lines: [...recent, oldest] } }));
+    expect(text).toContain('Viejo Chico · 5 cuotas diarias de $ 20.000 · del 20 al 24 dic');
+    expect(text).not.toContain('Reciente 11');
+    expect(text).toContain('Y 2 préstamos más con cuotas vencidas. Véalos todos en Préstamos.');
+  });
+
+  it('escapa en el HTML el nombre de quien prestó', () => {
+    const { html } = render(withLoans(example, { ...loans, overdue: { amount: 20_000, count: 1, lines: [efrain({ lender: '<i>Efraín</i>', count: 1, amount: 20_000 })] } }));
+    expect(html).not.toContain('<i>Efraín</i>');
+    expect(html).toContain('&lt;i&gt;Efraín&lt;/i&gt;');
   });
 });

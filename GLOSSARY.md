@@ -191,7 +191,7 @@ Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejempl
 _Evitar_: devolución (es de efectivo), descuento
 
 **Aviso de vencimientos**:
-Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días. Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo en «Mi perfil», sección Avisos (viene encendido), o desde «Dejar de recibir este aviso», el enlace firmado del propio correo, que abre una página sin iniciar sesión y lo apaga con un botón.
+Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días, con un bloque aparte para las cuotas de préstamos (una cuota diaria solo lo hace salir si ayer venció la más vieja sin cubrir y los lunes con algo vencido; si sale por otra razón, trae las diarias en una línea por préstamo). Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo en «Mi perfil», sección Avisos (viene encendido), o desde «Dejar de recibir este aviso», el enlace firmado del propio correo, que abre una página sin iniciar sesión y lo apaga con un botón.
 _Evitar_: notificación (será la del celular), recordatorio, alerta
 
 **Recordatorio de confirmar el correo**:

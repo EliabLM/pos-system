@@ -2,6 +2,7 @@ import { Writable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pino } from 'pino';
 import { getAccountsPayableSummary } from '@pos/core/accounts-payable';
+import { getLoansSummary } from '@pos/core/loans';
 import { runAsTenant } from '@pos/core/tenant';
 import { prisma } from '@pos/core/db';
 import { claimNoticeDelivery } from '@pos/core/due-notices';
@@ -302,6 +303,219 @@ describe('Aviso de vencimientos por correo', () => {
       await run(sender, at('2027-01-05'));
       expect(sender.triesFor(tenant.owner.email)).toHaveLength(0);
       expect(await deliveriesOf(tenant)).toHaveLength(0);
+    });
+  });
+
+  describe('préstamos en el aviso (#836)', () => {
+    const efrain = 'Don Efraín Rojas';
+
+    const loan = async (
+      tenant: Tenant,
+      lender: string,
+      plan: { frequency: 'DAILY' | 'MONTHLY'; installments: number; installment: number; total: number; firstDate: string },
+      principal: number,
+      options: { paid?: number; deleted?: boolean } = {},
+    ) => {
+      const created = await db.loan.create({
+        data: {
+          organizationId: tenant.organization.id,
+          lender,
+          principal,
+          loanDate: asDate('2027-03-01'),
+          planKind: 'EQUAL',
+          planFrequency: plan.frequency,
+          planInstallments: plan.installments,
+          planInstallment: plan.installment,
+          planTotal: plan.total,
+          planFirstDate: asDate(plan.firstDate),
+          createdById: tenant.owner.id,
+          isDeleted: options.deleted ?? false,
+        },
+      });
+      if (options.paid) {
+        const method =
+          (await db.paymentMethod.findFirst({ where: { organizationId: tenant.organization.id, name: 'Transferencia' } })) ??
+          (await db.paymentMethod.create({ data: { organizationId: tenant.organization.id, name: 'Transferencia', type: 'TRANSFER' } }));
+        await db.loanPayment.create({
+          data: {
+            organizationId: tenant.organization.id,
+            loanId: created.id,
+            paymentDate: asDate('2027-03-01'),
+            amount: options.paid,
+            paymentMethodId: method.id,
+            createdById: tenant.owner.id,
+          },
+        });
+      }
+    };
+
+    const daily = (firstDate: string) => ({ frequency: 'DAILY' as const, installments: 60, installment: 20_000, total: 1_200_000, firstDate });
+    const bank = { frequency: 'MONTHLY' as const, installments: 12, installment: 1_000_000, total: 12_000_000, firstDate: '2027-03-15' };
+
+    const sentOn = async (tenant: Tenant, from: string, count: number) => {
+      const sender = new FakeSender();
+      const sentDays: string[] = [];
+      for (const day of days(from, count)) {
+        const before = sender.to(tenant.owner.email).length;
+        await run(sender, at(day));
+        if (sender.to(tenant.owner.email).length > before) sentDays.push(day);
+      }
+      return { sender, sentDays, messages: sender.to(tenant.owner.email) };
+    };
+
+    it('un préstamo diario al día no genera correo ni el día que vence la cuota sin cubrir', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-aldia');
+      await verify(tenant.owner);
+      await loan(tenant, efrain, daily('2027-03-03'), 1_000_000, { paid: 260_000 });
+      const { sentDays, messages } = await sentOn(tenant, '2027-03-03', 14);
+      expect(sentDays).toEqual([]);
+      expect(messages).toEqual([]);
+      const late = await sentOn(tenant, '2027-03-17', 1);
+      expect(late.sentDays).toEqual(['2027-03-17']);
+      expect(late.messages[0]!.subject).toBe(`${tenant.organization.name}: 1 cuota vencida y 8 por vencer`);
+    });
+
+    it('recién atrasado avisa al día siguiente, atrasado varios días solo los lunes', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-atraso');
+      await verify(tenant.owner);
+      await loan(tenant, efrain, daily('2027-03-03'), 1_000_000);
+      const { sentDays, messages } = await sentOn(tenant, '2027-03-03', 14);
+      expect(sentDays).toEqual(['2027-03-04', '2027-03-08', '2027-03-15']);
+      const organization = tenant.organization.name;
+      expect(messages.map((message) => message.subject)).toEqual([
+        `${organization}: 1 cuota vencida y 8 por vencer`,
+        `${organization}: 5 cuotas vencidas y 8 por vencer`,
+        `${organization}: 12 cuotas vencidas y 8 por vencer`,
+      ]);
+      expect(messages.every((message) => !message.subject.includes('$'))).toBe(true);
+      expect(messages[0]!.text).toContain('tiene por pagar de sus préstamos hoy, jueves 4 de marzo.');
+      expect(messages[0]!.text).toContain('PRÉSTAMOS · VENCIDO: $ 20.000 (1 cuota, primero la más vieja)');
+      expect(messages[0]!.text).toContain(`- ${efrain} · Cuota diaria · venció el 3 mar · $ 20.000`);
+      expect(messages[0]!.text).toContain('PRÉSTAMOS · PRÓXIMOS 7 DÍAS: $ 160.000 (8 cuotas, del 4 al 11 de marzo)');
+      expect(messages[0]!.text).toContain(`- ${efrain} · 8 cuotas diarias de $ 20.000 · del 4 al 11 mar · $ 160.000`);
+      expect(messages[2]!.text).toContain('PRÉSTAMOS · VENCIDO: $ 240.000 (12 cuotas, primero la más vieja)');
+      expect(messages[2]!.text).toContain(`- ${efrain} · 12 cuotas diarias de $ 20.000 · del 3 al 14 mar · $ 240.000`);
+      expect(messages[2]!.text).toContain(`Ver préstamos: ${WEB_URL}/dashboard/loans`);
+      expect(messages[2]!.text).not.toContain('Ver cuentas por pagar');
+      expect(messages[2]!.html).toContain(`href="${WEB_URL}/dashboard/loans"`);
+      const rows = await deliveriesOf(tenant);
+      expect(rows.map((row) => [row.day.toISOString().slice(0, 10), row.kind, row.status])).toEqual([
+        ['2027-03-04', 'DUE_NOTICE', 'SENT'],
+        ['2027-03-08', 'DUE_NOTICE', 'SENT'],
+        ['2027-03-15', 'DUE_NOTICE', 'SENT'],
+      ]);
+    });
+
+    it('una cuota mensual sigue las reglas: 3 días antes, el día, el día siguiente y el lunes', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-banco');
+      await verify(tenant.owner);
+      await loan(tenant, 'Banco del Valle', bank, 10_000_000);
+      const { sentDays, messages } = await sentOn(tenant, '2027-03-10', 14);
+      expect(sentDays).toEqual(['2027-03-12', '2027-03-15', '2027-03-16', '2027-03-22']);
+      const organization = tenant.organization.name;
+      expect(messages.map((message) => message.subject)).toEqual([
+        `${organization}: 1 cuota por vencer`,
+        `${organization}: 1 cuota por vencer`,
+        `${organization}: 1 cuota vencida`,
+        `${organization}: 1 cuota vencida`,
+      ]);
+      expect(messages[0]!.text).toContain('- Banco del Valle · Cuota mensual · vence el lun 15 mar · $ 1.000.000');
+      expect(messages[2]!.text).toContain('- Banco del Valle · Cuota mensual · venció el 15 mar · $ 1.000.000');
+    });
+
+    it('un día con proveedores y préstamos sale un solo correo con las cuotas de los dos', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-mixto');
+      await verify(tenant.owner);
+      const number = await debt(tenant, await supplier(tenant, 'Distribuidora La Sabana'), {
+        total: 1_200_000,
+        plan: { frequency: 'WEEKLY', installment: 600_000, firstDate: '2027-03-08' },
+      });
+      await loan(tenant, efrain, daily('2027-03-08'), 1_000_000);
+      const sender = new FakeSender();
+      await run(sender, at('2027-03-08'));
+      await run(sender, at('2027-03-08', '09:30'));
+      const messages = sender.to(tenant.owner.email);
+      expect(messages).toHaveLength(1);
+      expect(await deliveriesOf(tenant)).toHaveLength(1);
+      const [message] = messages;
+      expect(message!.subject).toBe(`${tenant.organization.name}: 10 cuotas por vencer`);
+      expect(message!.text).toContain('tiene por pagar a sus proveedores y de sus préstamos hoy, lunes 8 de marzo.');
+      expect(message!.text).toContain('PRÓXIMOS 7 DÍAS: $ 1.200.000 (2 cuotas, del 8 al 15 de marzo)');
+      expect(message!.text).toContain(`- Distribuidora La Sabana · Compra ${number} · vence el lun 8 mar · $ 600.000`);
+      expect(message!.text).toContain('PRÉSTAMOS · PRÓXIMOS 7 DÍAS: $ 160.000 (8 cuotas, del 8 al 15 de marzo)');
+      expect(message!.text).toContain(`Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`);
+      expect(message!.text).toContain(`Ver préstamos: ${WEB_URL}/dashboard/loans`);
+    });
+
+    it('las cifras de préstamos del correo son las del Panel', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-panel');
+      await verify(tenant.owner);
+      await loan(tenant, efrain, daily('2027-03-03'), 1_000_000, { paid: 40_000 });
+      await loan(tenant, 'Banco del Valle', bank, 10_000_000);
+      const now = at('2027-03-15');
+      const summary = await runAsTenant(tenant.organization.id, () =>
+        getLoansSummary(prisma, { userId: tenant.owner.id, organizationId: tenant.organization.id, role: 'OWNER', storeId: null }, now),
+      );
+      expect(summary.overdue.amount).toBe(200_000);
+      expect(summary.upcoming.amount).toBe(1_160_000);
+      const sender = new FakeSender();
+      await run(sender, now);
+      const [message] = sender.to(tenant.owner.email);
+      expect(message!.subject).toBe(`${tenant.organization.name}: 10 cuotas vencidas y 9 por vencer`);
+      expect(message!.text).toContain('PRÉSTAMOS · VENCIDO: $ 200.000 (10 cuotas, primero la más vieja)');
+      expect(message!.text).toContain('PRÉSTAMOS · PRÓXIMOS 7 DÍAS: $ 1.160.000 (9 cuotas, del 15 al 22 de marzo)');
+    });
+
+    it('cada negocio ve solo sus préstamos, y el administrador, un préstamo borrado o uno pagado no generan correo', async () => {
+      const mine = await fixtures.createTenant('aviso-pres-aislado');
+      const other = await fixtures.createTenant('aviso-pres-ajeno');
+      await verify(mine.owner);
+      await verify(other.owner);
+      await verify(other.admin);
+      await loan(other, efrain, daily('2027-03-03'), 1_000_000);
+      await loan(mine, 'Banco del Valle', bank, 10_000_000);
+      await loan(mine, 'Prestamista Borrado', daily('2027-03-03'), 1_000_000, { deleted: true });
+      await loan(mine, 'Prestamista Pagado', daily('2027-03-03'), 1_000_000, { paid: 1_200_000 });
+      const sender = new FakeSender();
+      for (const day of days('2027-03-04', 20)) await run(sender, at(day));
+      expect(sender.to(other.admin.email)).toEqual([]);
+      for (const message of sender.to(mine.owner.email)) {
+        expect(message.text).not.toContain(efrain);
+        expect(message.text).not.toContain('Prestamista Borrado');
+      }
+      expect(sender.to(mine.owner.email).map((message) => message.subject)).toEqual([
+        `${mine.organization.name}: 1 cuota por vencer`,
+        `${mine.organization.name}: 1 cuota por vencer`,
+        `${mine.organization.name}: 1 cuota vencida`,
+        `${mine.organization.name}: 1 cuota vencida`,
+      ]);
+      for (const message of sender.to(other.owner.email)) expect(message.text).not.toContain('Banco del Valle');
+    });
+
+    it('un préstamo sin plan no entra al correo ni lo dispara', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-sinplan');
+      await verify(tenant.owner);
+      await db.loan.create({
+        data: { organizationId: tenant.organization.id, lender: 'Familiar', principal: 5_000_000, loanDate: asDate('2027-03-01'), createdById: tenant.owner.id },
+      });
+      const { sentDays } = await sentOn(tenant, '2027-03-02', 20);
+      expect(sentDays).toEqual([]);
+      await loan(tenant, 'Banco del Valle', bank, 10_000_000);
+      const withPlan = await sentOn(tenant, '2027-03-12', 1);
+      expect(withPlan.messages[0]!.text).not.toContain('Familiar');
+    });
+
+    it('quien no confirmó su correo recibe la confirmación el día en que le tocaría un aviso de préstamos', async () => {
+      const tenant = await fixtures.createTenant('aviso-pres-sinconfirmar');
+      await loan(tenant, 'Banco del Valle', bank, 10_000_000);
+      const sender = new FakeSender();
+      await run(sender, at('2027-03-11'));
+      expect(sender.to(tenant.owner.email)).toEqual([]);
+      await run(sender, at('2027-03-12'));
+      const [message] = sender.to(tenant.owner.email);
+      expect(message!.subject).toBe(`Confirme su correo para el aviso de vencimientos de ${tenant.organization.name}`);
+      expect(message!.text).not.toContain('1.000.000');
+      expect((await deliveriesOf(tenant)).map((row) => row.kind)).toEqual(['EMAIL_CONFIRMATION']);
     });
   });
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dueNoticeOf, isDueNoticeHour, isFirstMorningAfter, type DueNoticeDebt } from '@pos/core/due-notice';
+import { loansDue, type DueLoan } from '@pos/core/loan-due';
+import { interestOnlyPlan, loanInstallments, type LoanPlan } from '@pos/core/loan-plan';
 import { accountsPayableOf } from '@pos/core/payable-figures';
 import { purchasePayable, type PayablePurchase } from '@pos/core/purchase-payable';
 
@@ -219,5 +221,191 @@ describe('hora del aviso', () => {
     expect(isDueNoticeHour(new Date('2027-01-03T07:00:00.000-05:00'))).toBe(true);
     expect(isDueNoticeHour(new Date('2027-01-03T11:59:59.000-05:00'))).toBe(true);
     expect(isDueNoticeHour(new Date('2027-01-03T12:00:00.000-05:00'))).toBe(false);
+  });
+});
+
+const dailyPlan = (firstDate: string): LoanPlan => ({
+  frequency: 'DAILY',
+  installments: 60,
+  installmentAmount: 20_000,
+  total: 1_200_000,
+  firstDate,
+  monthlyRate: 10,
+});
+
+const bankPlan: LoanPlan = {
+  frequency: 'MONTHLY',
+  installments: 12,
+  installmentAmount: 1_000_000,
+  total: 12_000_000,
+  firstDate: '2027-01-15',
+  monthlyRate: null,
+};
+
+const weeklyPlan: LoanPlan = {
+  frequency: 'WEEKLY',
+  installments: 4,
+  installmentAmount: 250_000,
+  total: 1_000_000,
+  firstDate: '2027-01-08',
+  monthlyRate: null,
+};
+
+const loanAt = (id: string, lender: string, plan: LoanPlan, principal: number, paid: number, now: Date): DueLoan => ({
+  id,
+  lender,
+  frequency: plan.frequency,
+  installments: loanInstallments(plan, principal, { paid, status: 'OPEN' }, new Date(now.getTime() - 5 * 3_600_000).toISOString().slice(0, 10)),
+});
+
+describe('cuotas de préstamos en el aviso', () => {
+  const efrain = (value: string, firstDate: string, paid: number) =>
+    loanAt('l1', 'Don Efraín Rojas', dailyPlan(firstDate), 1_000_000, paid, at7(value));
+  const noticeOf = (value: string, loans: DueLoan[], debts: DueNoticeDebt[] = []) =>
+    dueNoticeOf(debts, at7(value), { loans });
+
+  it('un préstamo diario al día no genera correo', () => {
+    expect(noticeOf('2027-01-06', [efrain('2027-01-06', '2027-01-01', 100_000)])).toBeNull();
+  });
+
+  it('un préstamo diario con la de hoy sin pagar tampoco', () => {
+    expect(noticeOf('2027-01-04', [efrain('2027-01-04', '2027-01-04', 0)])).toBeNull();
+  });
+
+  it('un préstamo diario recién atrasado avisa porque ayer venció la cuota sin cubrir más vieja', () => {
+    const notice = noticeOf('2027-01-06', [efrain('2027-01-06', '2027-01-01', 80_000)]);
+    expect(notice?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(notice?.installments).toBe(9);
+    expect(notice?.overdue.count).toBe(0);
+    expect(notice?.loans?.overdue).toEqual({
+      amount: 20_000,
+      count: 1,
+      lines: [
+        {
+          loanId: 'l1',
+          lender: 'Don Efraín Rojas',
+          frequency: 'DAILY',
+          count: 1,
+          amount: 20_000,
+          installmentAmount: 20_000,
+          firstDate: '2027-01-05',
+          lastDate: '2027-01-05',
+        },
+      ],
+    });
+    expect(notice?.loans?.upcoming).toMatchObject({ from: '2027-01-06', to: '2027-01-13', amount: 160_000, count: 8 });
+    expect(notice?.loans?.upcoming.lines).toHaveLength(1);
+  });
+
+  it('un préstamo diario atrasado varios días no avisa entre semana', () => {
+    expect(noticeOf('2027-01-06', [efrain('2027-01-06', '2027-01-01', 60_000)])).toBeNull();
+    expect(noticeOf('2027-01-07', [efrain('2027-01-07', '2027-01-01', 60_000)])).toBeNull();
+  });
+
+  it('un préstamo diario atrasado varios días avisa el lunes con todo lo vencido', () => {
+    const notice = noticeOf('2027-01-11', [efrain('2027-01-11', '2027-01-01', 60_000)]);
+    expect(notice?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(notice?.loans?.overdue).toMatchObject({ amount: 140_000, count: 7 });
+    expect(notice?.loans?.overdue.lines[0]).toMatchObject({ count: 7, firstDate: '2027-01-04', lastDate: '2027-01-10' });
+    expect(notice?.loans?.upcoming).toMatchObject({ amount: 160_000, count: 8 });
+  });
+
+  it('el lunes un préstamo diario al día no avisa', () => {
+    expect(noticeOf('2027-01-11', [efrain('2027-01-11', '2027-01-01', 200_000)])).toBeNull();
+  });
+
+  it('una cuota mensual avisa 3 días antes, el mismo día y al día siguiente', () => {
+    const bank = (value: string) => noticeOf(value, [loanAt('b', 'Banco del Valle', bankPlan, 10_000_000, 0, at7(value))]);
+    expect(bank('2027-01-11')).toBeNull();
+    expect(bank('2027-01-12')?.reasons).toEqual(['DUE_SOON']);
+    expect(bank('2027-01-12')?.loans?.upcoming).toMatchObject({ amount: 1_000_000, count: 1 });
+    expect(bank('2027-01-13')).toBeNull();
+    expect(bank('2027-01-15')?.reasons).toEqual(['DUE_TODAY']);
+    expect(bank('2027-01-16')?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(bank('2027-01-17')).toBeNull();
+    expect(bank('2027-01-18')?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(bank('2027-01-18')?.loans?.overdue).toMatchObject({ amount: 1_000_000, count: 1 });
+  });
+
+  it('una cuota semanal sigue las mismas reglas', () => {
+    const weekly = (value: string) => noticeOf(value, [loanAt('w', 'Doña Marta', weeklyPlan, 1_000_000, 0, at7(value))]);
+    expect(weekly('2027-01-05')?.reasons).toEqual(['DUE_SOON']);
+    expect(weekly('2027-01-08')?.reasons).toEqual(['DUE_TODAY']);
+    expect(weekly('2027-01-09')?.reasons).toEqual(['DUE_YESTERDAY']);
+  });
+
+  it('si el correo sale por otra razón trae también las cuotas diarias en una línea', () => {
+    const now = at7('2027-01-04');
+    const debts = debtsAt([reference], now);
+    const notice = noticeOf('2027-01-04', [efrain('2027-01-04', '2027-01-04', 0)], debts);
+    expect(notice?.reasons).toEqual(['DUE_TODAY']);
+    expect(notice?.installments).toBe(2 + 8);
+    expect(notice?.loans?.upcoming.count).toBe(8);
+    expect(notice?.loans?.upcoming.lines).toEqual([
+      {
+        loanId: 'l1',
+        lender: 'Don Efraín Rojas',
+        frequency: 'DAILY',
+        count: 8,
+        amount: 160_000,
+        installmentAmount: 20_000,
+        firstDate: '2027-01-04',
+        lastDate: '2027-01-11',
+      },
+    ]);
+    expect(notice?.upcoming.total).toBe(1_200_000);
+  });
+
+  it('las cifras de préstamos son las de loansDue, la fuente del Panel', () => {
+    const loans = [efrain('2027-01-11', '2027-01-01', 60_000), loanAt('b', 'Banco del Valle', bankPlan, 10_000_000, 0, at7('2027-01-11'))];
+    const notice = noticeOf('2027-01-11', loans);
+    expect(notice?.loans).toEqual(loansDue(loans, at7('2027-01-11')));
+  });
+
+  it('con proveedores y préstamos el aviso es uno solo y cuenta las cuotas de los dos', () => {
+    const now = at7('2027-01-11');
+    const notice = noticeOf('2027-01-11', [efrain('2027-01-11', '2027-01-01', 60_000)], debtsAt([reference], now));
+    expect(notice?.reasons).toEqual(['DUE_TODAY', 'MONDAY_OVERDUE']);
+    expect(notice?.overdue.count).toBe(1);
+    expect(notice?.loans?.overdue.count).toBe(7);
+    expect(notice?.installments).toBe(1 + 1 + 7 + 8);
+  });
+
+  it('una cuota quincenal avisa 3 días antes, el día y el día siguiente', () => {
+    const plan: LoanPlan = { frequency: 'BIWEEKLY', installments: 6, installmentAmount: 500_000, total: 3_000_000, firstDate: '2027-01-15', monthlyRate: null };
+    const biweekly = (value: string) => noticeOf(value, [loanAt('q', 'Cooperativa', plan, 2_500_000, 0, at7(value))]);
+    expect(biweekly('2027-01-11')).toBeNull();
+    expect(biweekly('2027-01-12')?.reasons).toEqual(['DUE_SOON']);
+    expect(biweekly('2027-01-15')?.reasons).toEqual(['DUE_TODAY']);
+    expect(biweekly('2027-01-16')?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(biweekly('2027-01-17')).toBeNull();
+    expect(biweekly('2027-01-25')?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(biweekly('2027-01-27')?.reasons).toEqual(['DUE_SOON']);
+  });
+
+  it('un plan de solo intereses avisa por cada fecha de intereses y la última trae el capital', () => {
+    const plan = interestOnlyPlan({ frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2027-01-15', finalDate: '2027-03-15', monthlyRate: null }, 10_000_000);
+    const only = (value: string) => noticeOf(value, [loanAt('i', 'Banco del Valle', plan, 10_000_000, 0, at7(value))]);
+    expect(only('2027-01-12')?.reasons).toEqual(['DUE_SOON']);
+    expect(only('2027-01-12')?.loans?.upcoming).toMatchObject({ amount: 300_000, count: 1 });
+    expect(only('2027-01-16')?.reasons).toEqual(['DUE_YESTERDAY']);
+    expect(only('2027-01-18')?.reasons).toEqual(['MONDAY_OVERDUE']);
+    expect(only('2027-03-12')?.loans?.upcoming).toMatchObject({ amount: 10_300_000, count: 1 });
+    expect(only('2027-01-20')).toBeNull();
+  });
+
+  it('un préstamo sin cuotas pendientes no genera aviso', () => {
+    expect(noticeOf('2027-01-12', [{ id: 'n', lender: 'Familiar', frequency: 'MONTHLY', installments: [] }])).toBeNull();
+  });
+
+  it('la primera mañana sale también con solo cuotas de préstamos', () => {
+    const notice = dueNoticeOf([], at7('2027-01-06'), { firstMorning: true, loans: [efrain('2027-01-06', '2027-01-01', 100_000)] });
+    expect(notice?.reasons).toEqual(['FIRST_MORNING']);
+    expect(notice?.loans?.upcoming.count).toBe(8);
+  });
+
+  it('sin préstamos el aviso no trae el bloque', () => {
+    expect(dueNoticeOf(debtsAt([reference], at7('2027-01-04')), at7('2027-01-04'))).not.toHaveProperty('loans');
+    expect(dueNoticeOf(debtsAt([reference], at7('2027-01-04')), at7('2027-01-04'), { loans: [] })).not.toHaveProperty('loans');
   });
 });
