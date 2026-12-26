@@ -542,6 +542,156 @@
         }
       }
     },
+    "/api/v1/me/notice-preferences": {
+      "get": {
+        "operationId": "getNoticePreferences",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Si recibo por correo el aviso de vencimientos en este negocio, y a qué correo. Solo el propietario; el administrador recibe 403",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mis avisos en este negocio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticePreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateNoticePreferences",
+        "tags": [
+          "Cuenta"
+        ],
+        "summary": "Encender o apagar mi aviso de vencimientos por correo. Solo cambia el mío, no el de otro propietario del negocio. Solo el propietario. Deja su registro en la Bitácora; guardar el mismo valor no deja nada. Sin Idempotency-Key: repetirlo deja lo mismo",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoticePreferencesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mis avisos como quedaron",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticePreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations": {
       "post": {
         "operationId": "createOrganization",
@@ -14558,6 +14708,7 @@
                 "business_setting.updated",
                 "organization.created",
                 "user.updated",
+                "notice_preference.updated",
                 "assistant_connection.deleted",
                 "expense.created",
                 "expense.updated",
@@ -23364,6 +23515,39 @@
               "reason"
             ]
           }
+        ]
+      },
+      "NoticePreferences": {
+        "type": "object",
+        "properties": {
+          "dueNoticeEnabled": {
+            "type": "boolean",
+            "description": "El propietario quiere el aviso de vencimientos por correo en este negocio. Viene encendido"
+          },
+          "email": {
+            "type": "string",
+            "description": "El correo de la cuenta, al que llega el aviso"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "POS puede enviar correos: sin llave de Resend es `false` y la web y la app no muestran la sección"
+          }
+        },
+        "required": [
+          "dueNoticeEnabled",
+          "email",
+          "available"
+        ]
+      },
+      "UpdateNoticePreferencesRequest": {
+        "type": "object",
+        "properties": {
+          "dueNoticeEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dueNoticeEnabled"
         ]
       },
       "CreateOrganizationRequest": {

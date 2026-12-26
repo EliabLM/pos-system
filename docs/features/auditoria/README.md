@@ -31,6 +31,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `user.password_changed` | El propietario cambia la contraseña de un usuario (cierra sus sesiones y desconecta sus asistentes) | número de sesiones cerradas y de asistentes desconectados; nunca la contraseña |
 | `user.removed` | El propietario da de baja a una persona (#402) | rol y tienda que tenía, en `old_values` (desde #600; antes en `new_values`) |
 | `user.restored` | El propietario restaura a una persona dada de baja (#402), por la API | rol y tienda con que vuelve |
+| `notice_preference.updated` | El propietario enciende o apaga su Aviso de vencimientos en «Mi perfil» (#812); guardar el mismo valor no deja registro | `dueNoticeEnabled` antes y después |
 | `assistant_connection.deleted` | Se desconecta un asistente (#600) | el `clientId`, el acceso y cuándo se conectó |
 | `sale.created` | Se registra una venta, por la web, la app, la venta rápida, el asistente o al aprobar una sin stock (#599) | todos sus datos: número, estado, quién la vendió (`userId`), tienda, caja, turno, vendedor, cliente, fechas, nota, total, ítems (con su costo) y pagos |
 | `sale.updated` | Ya no se escribe (#665); solo se leen los registros viejos | solo lo que cambió: cliente, estado, vencimiento, fecha de pago o nota |

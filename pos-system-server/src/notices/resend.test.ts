@@ -47,6 +47,14 @@ describe('envío por Resend', () => {
     });
   });
 
+  it('con RESEND_API_URL el envío va a esa dirección y no a Resend', async () => {
+    const { calls, fetch } = recording(200, { id: 'resend-2' });
+    const sender = createResendSender({ apiKey: 'llave-de-prueba', url: 'http://127.0.0.1:9/emails', fetch });
+    await sender.send(message);
+    expect(calls.map((call) => call.url)).toEqual(['http://127.0.0.1:9/emails']);
+    expect(emailSenderFromEnv({ RESEND_API_KEY: 'llave-de-prueba', RESEND_API_URL: 'http://127.0.0.1:9/emails' })).not.toBeNull();
+  });
+
   it('una respuesta de error falla con su estado y sin el correo en el mensaje', async () => {
     const { fetch } = recording(422, { message: `Invalid to: ${message.to}` });
     const failure = await createResendSender({ apiKey: 're_prueba', fetch }).send(message).catch((error: unknown) => error);

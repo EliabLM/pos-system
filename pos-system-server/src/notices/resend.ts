@@ -7,15 +7,16 @@ const TIMEOUT_MS = 15_000;
 export interface ResendOptions {
   apiKey: string;
   from?: string | undefined;
+  url?: string | undefined;
   fetch?: typeof fetch;
 }
 
-export function createResendSender({ apiKey, from = DEFAULT_EMAIL_FROM, fetch: send = fetch }: ResendOptions): EmailSender {
+export function createResendSender({ apiKey, from = DEFAULT_EMAIL_FROM, url = RESEND_URL, fetch: send = fetch }: ResendOptions): EmailSender {
   return {
     async send(message: EmailMessage) {
       let response: Response;
       try {
-        response = await send(RESEND_URL, {
+        response = await send(url, {
           method: 'POST',
           headers: {
             authorization: `Bearer ${apiKey}`,
@@ -36,8 +37,12 @@ export function createResendSender({ apiKey, from = DEFAULT_EMAIL_FROM, fetch: s
   };
 }
 
-export function emailSenderFromEnv(env: { RESEND_API_KEY?: string | undefined; EMAIL_FROM?: string | undefined }): EmailSender | null {
+export function emailSenderFromEnv(env: {
+  RESEND_API_KEY?: string | undefined;
+  RESEND_API_URL?: string | undefined;
+  EMAIL_FROM?: string | undefined;
+}): EmailSender | null {
   const apiKey = env.RESEND_API_KEY?.trim();
   if (!apiKey) return null;
-  return createResendSender({ apiKey, from: env.EMAIL_FROM?.trim() || undefined });
+  return createResendSender({ apiKey, from: env.EMAIL_FROM?.trim() || undefined, url: env.RESEND_API_URL?.trim() || undefined });
 }

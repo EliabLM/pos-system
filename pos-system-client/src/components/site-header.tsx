@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useQueryClient } from '@tanstack/react-query';
@@ -26,12 +26,11 @@ import { useStore } from '@/store';
 import { signOut } from '@/lib/auth/session';
 import { performLogoutCleanup } from '@/lib/logout-cleanup';
 import { toast } from 'sonner';
-import { UserProfileModal } from '@/components/user-profile-modal';
 
 export function SiteHeader() {
   const { setTheme } = useTheme();
   const queryClient = useQueryClient();
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const router = useRouter();
   const dbUser = useStore((state) => state.user);
 
   const handleLogout = async () => {
@@ -105,7 +104,7 @@ export function SiteHeader() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setIsProfileModalOpen(true)}>
+                <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
                   <IconUserCircle />
                   Mi Perfil
                 </DropdownMenuItem>
@@ -119,10 +118,6 @@ export function SiteHeader() {
           )}
         </div>
       </div>
-      <UserProfileModal
-        open={isProfileModalOpen}
-        onOpenChange={setIsProfileModalOpen}
-      />
     </header>
   );
 }

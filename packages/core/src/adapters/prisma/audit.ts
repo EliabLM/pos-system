@@ -94,6 +94,7 @@ const EVENTS = {
   'business_setting.updated': { action: 'UPDATE', theme: 'BUSINESS' },
   'organization.created': { action: 'CREATE', theme: 'BUSINESS' },
   'user.updated': { action: 'UPDATE', theme: 'USERS' },
+  'notice_preference.updated': { action: 'UPDATE', theme: 'USERS' },
   'assistant_connection.deleted': { action: 'DELETE', theme: 'USERS' },
   'expense.created': { action: 'CREATE', theme: 'EXPENSES' },
   'expense.updated': { action: 'UPDATE', theme: 'EXPENSES' },

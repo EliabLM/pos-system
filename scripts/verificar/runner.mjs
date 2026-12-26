@@ -161,7 +161,7 @@ export async function ejecutar() {
       'server',
       join(ROOT, 'pos-system-server', 'node_modules', '.bin', 'tsx'),
       [join(ROOT, 'pos-system-server', 'src', 'server.ts')],
-      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000' },
+      { ...common, NODE_ENV: 'development', PORT: String(api), LOG_LEVEL: 'warn', BETTER_AUTH_URL: `http://127.0.0.1:${api}`, WEB_URL: `http://127.0.0.1:${web}`, AUTH_SIGN_IN_MAX_ATTEMPTS: '1000', RESEND_API_KEY: 'verificar-sin-envio', RESEND_API_URL: 'http://127.0.0.1:9/emails' },
       join(ROOT, 'pos-system-server'),
     );
     await waitFor('server', async () => (await fetch(`http://127.0.0.1:${api}/api/v1/health`)).ok, {
