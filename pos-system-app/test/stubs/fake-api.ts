@@ -2679,6 +2679,9 @@ export function planFor(
     remaining: where.remaining,
     overdue: where.overdue,
     nextInstallment: where.nextInstallment,
+    nextDue: ((row) => (row ? { number: row.number, dueDate: row.dueDate, pending: row.pending } : null))(
+      rows.find((item) => item.status === 'UPCOMING'),
+    ),
   };
 }
 

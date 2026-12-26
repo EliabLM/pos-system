@@ -117,8 +117,7 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
     : [loanMoney.format(loan.principal), entry ? `entró el ${dayOnly(entry.date)}` : 'sin entrada de dinero', 'sin plan de cuotas'].join(
         ' · ',
       );
-  const todayRow = loan.installments.find((installment) => installment.dueDate === today && installment.status !== 'PAID');
-  const next = plan?.nextInstallment ?? null;
+  const next = plan?.nextDue ?? null;
   const chips: { text: string; tone: 'bad' | 'warn' | 'good' | 'plain' }[] = paid
     ? [{ text: 'Pagado', tone: 'good' }]
     : !plan
@@ -127,8 +126,8 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
           plan.overdue > 0
             ? { text: `Vencido ${loanMoney.format(plan.overdue)}`, tone: 'bad' as const }
             : { text: 'Al día', tone: 'good' as const },
-          ...(todayRow
-            ? [{ text: `Hoy · ${loanMoney.format(todayRow.pending)}`, tone: 'warn' as const }]
+          ...(next && next.dueDate === today
+            ? [{ text: `Hoy · ${loanMoney.format(next.pending)}`, tone: 'warn' as const }]
             : next && plan.overdue === 0
               ? [{ text: `Próxima: ${stamp(next.dueDate, today)} · ${loanMoney.format(next.pending)}`, tone: 'plain' as const }]
               : []),
@@ -139,7 +138,7 @@ function LoanDetail({ loan }: { loan: LoanDetailData }) {
     good: { backgroundColor: colors.success, color: colors.successText },
     plain: { backgroundColor: colors.track, color: colors.text },
   };
-  const installmentMode = plan !== null && next !== null;
+  const installmentMode = plan !== null && plan.nextInstallment !== null;
   const rows: [string, string][] = [
     ['Prestado', loanMoney.format(loan.principal)],
     ['Capital pagado', loanMoney.format(loan.capitalPaid)],
