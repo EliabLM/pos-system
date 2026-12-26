@@ -1,0 +1,11 @@
+Consulta: SELECT l.lender, p.payment_date, p.amount, p.interest, p.amount - p.interest AS capital, p.is_deleted, pm.name AS medio FROM loan_payments p JOIN loans l ON l.id = p.loan_id JOIN payment_methods pm ON pm.id = p.payment_method_id ORDER BY p.created_at
+
+      lender      | payment_date |  amount   | interest |  capital  | is_deleted |     medio     
+------------------+--------------+-----------+----------+-----------+------------+---------------
+ Don Efraín Rojas | 2026-12-16   |  20000.00 |  3333.00 |  16667.00 | f          | Efectivo
+ Don Efraín Rojas | 2026-12-19   |  60000.00 |  9999.00 |  50001.00 | f          | Transferencia
+ Don Efraín Rojas | 2026-12-20   |  20000.00 |  3333.00 |  16667.00 | f          | Efectivo
+ Don Efraín Rojas | 2026-12-26   |  60000.00 |  9999.00 |  50001.00 | f          | Efectivo
+ Don Efraín Rojas | 2026-12-26   | 906664.00 | 40000.00 | 866664.00 | f          | Efectivo
+(5 rows)
+
