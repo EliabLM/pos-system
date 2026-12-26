@@ -13,6 +13,14 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **API:** `GET /api/v1/loans` (`summary` con el capital que se debe y cuántos abiertos y pagados, y `data` con los abiertos primero), `GET /api/v1/loans/lenders?q=` (como mucho 10, sin importar tildes ni mayúsculas), `GET /api/v1/loans/{id}`, `POST /api/v1/loans` con `Idempotency-Key`, y `PATCH` y `DELETE /api/v1/loans/{id}` sin ella. Solo el propietario: el administrador recibe 403; un préstamo de otra organización es 404.
 - **Base:** tabla `loans` con RLS y la llave compuesta del medio de pago (34 en `rls-ci.sql`). Guarda prestamista, capital, fecha, nota y, si hubo entrada, `disbursed_on`, `payment_method_id` y `disbursed_amount`: los tres juntos o ninguno, y lo entregado entre cero y el capital (`CHECK`). El capital pendiente no se guarda.
 
+## La app (#839)
+
+- **Dónde:** Más › Tu negocio › «Préstamos», solo para el propietario (`src/features/loans/`, rutas `src/app/loans/`). Un administrador no ve la entrada y, si llega por la dirección, `OwnerOnly` lo saca sin pedir nada.
+- **Lista:** `GET /loans`: el recuadro «Capital que debes» con las cifras de la API (nunca se suman en la app), «Lo que debes», «Pagados» y, sin préstamos, la explicación con «Registrar préstamo».
+- **Registrar y editar:** una pantalla (`loan-form.tsx`) con las mismas reglas de la web, repetidas a mano en `loan-draft.ts` (ADR 0053). Fechas escritas como DD/MM/AAAA, como en Gastos. Registrar va por `useIdempotentMutation()` con `InDoubt`; editar manda solo lo que cambió y, si no cambió nada, vuelve sin escribir.
+- **Detalle:** `GET /loans/{id}` (abre también por su dirección), con Editar y «Borrar préstamo»; si `canDelete` es falso explica por qué no se borra.
+- **Falta en la app:** el plan de cuotas, «Pagar cuota», abono, rebaja y «Pagar todo» (#840 a #842), las fotos del pagaré (soportes) y las tarjetas de Más e Inicio (#843).
+
 ## Reglas
 
 | Regla | Mensaje |
@@ -33,4 +41,4 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 
 ## Lo que falta del spec #820
 
-Pagos y «Pagar todo» (#829), plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#839 a #843).
+Pagos y «Pagar todo» (#829), plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
