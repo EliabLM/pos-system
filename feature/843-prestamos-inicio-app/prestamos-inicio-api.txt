@@ -1,0 +1,21 @@
+
+### propietario: GET /api/v1/loans/summary
+-> 200 {"outstanding":0,"open":0,"paid":0,"withPlan":0,"overdue":{"amount":0,"count":0,"lines":[]},"today":{"amount":0,"count":0},"upcoming":{"from":"2026-12-26","to":"2027-01-02","amount":0,"count":0,"lines":[]}}
+
+### propietario: POST /api/v1/loans {"lender":"Don Efraín Rojas","principal":300000,"loanDate":"2026-12-20","plan":{"frequency":"DAILY","installments":20,"installmentAmount":20000,"firstDate":"2026-12-21"}}
+-> 201 {"id":"01a2b4a4-bd36-7949-8299-3fcd3afecbbf","lender":"Don Efraín Rojas","principal":300000,"loanDate":"2026-12-20","notes":null,"disbursement":null,"capitalPaid":0,"interestPaid":0,"discounted":0,"outstanding":300000,"planCapital":300000,"status":"OPEN","canDelete":true,"plan":{"kind":"EQUAL","finalDate":null,"frequency":"DAILY","installments":20,"installmentAmount":20000,"total":400000,"firstDate":"2026-12-21","monthlyRate":null,"interest":100000,"installmentCapital":15000,"installmentInterest":5000,"lastInstallment":20000,"lastDate":"2027-01-09","capital":300000,"paid":0,"interestPaid":0,"remaining":400000,"overdue":100000,"nextInstallment":{"number":1,"dueDate":"2026-12-21","pending":20000},"nextDue":{"number":6,"dueDate":"2026-12-26","pending":20000}},"createdBy":{"id":"01a2b4a3-f1dd-7732-8f87-41e6f92bfba8","name":"Olga Propietaria"},"createdAt":"2026-12-26T23:17:04.946Z"}
+
+### propietario: GET /api/v1/loans/summary
+-> 200 {"outstanding":300000,"open":1,"paid":0,"withPlan":1,"overdue":{"amount":100000,"count":5,"lines":[{"loanId":"01a2b4a4-bd36-7949-8299-3fcd3afecbbf","lender":"Don Efraín Rojas","frequency":"DAILY","count":5,"amount":100000,"installmentAmount":20000,"firstDate":"2026-12-21","lastDate":"2026-12-25"}]},"today":{"amount":20000,"count":1},"upcoming":{"from":"2026-12-26","to":"2027-01-02","amount":160000,"count":8,"lines":[{"loanId":"01a2b4a4-bd36-7949-8299-3fcd3afecbbf","lender":"Don Efraín Rojas","frequency":"DAILY","count":8,"amount":160000,"installmentAmount":20000,"firstDate":"2026-12-26","lastDate":"2027-01-02"}]}}
+
+### propietario: GET /api/v1/loans/export
+-> 200 [7764 bytes] application/vnd.openxmlformats-officedocument.spreadsheetml.sheet attachment; filename="prestamos-26-dic-2026.xlsx"
+
+### administrador: GET /api/v1/loans/summary
+-> 403 {"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+
+### administrador: GET /api/v1/loans/export
+-> 403 {"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+
+### otro negocio (propietario): GET /api/v1/loans/summary
+-> 200 {"outstanding":0,"open":0,"paid":0,"withPlan":0,"overdue":{"amount":0,"count":0,"lines":[]},"today":{"amount":0,"count":0},"upcoming":{"from":"2026-12-26","to":"2027-01-02","amount":0,"count":0,"lines":[]}}
