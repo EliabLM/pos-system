@@ -1,0 +1,27 @@
+Propietario de prueba: propietario@pos.test (base desechable)
+$ POST /api/auth/sign-in/email (propietario)
+200
+
+$ GET /api/v1/me -> features
+OWNER {'paymentReceipts': True}
+
+$ POST /api/v1/payment-receipts sin sesion
+{"type":"urn:pos-agil:problem:unauthenticated","title":"No autenticado","status":401,"detail":"No autenticado"} 401
+
+$ GET /api/v1/payment-receipts/x sin sesion
+401
+
+$ POST /api/v1/payment-receipts propietario, archivo que no es imagen
+{"type":"urn:pos-agil:problem:unsupported-media-type","title":"Formato no admitido","status":415,"detail":"Formato no permitido. Usa JPG, PNG o WebP"} 415
+
+--- Recorrido de un anticipo con foto (compra COMP-000001, pendiente) ---
+POST /purchases/{id}/payments -> payment.receipts: []
+POST /payment-receipts -> key ...payment-receipts/<uuid>.webp
+POST .../receipts (intento 1) -> 201
+POST .../receipts (intento 2) -> 200
+fotos tras repetir: 1
+GET foto con sesion -> 200 image/webp
+GET foto sin sesion -> 401
+cache-control: private, no-store
+GET /images/<clave> publica -> 404
+{"receipts":[]} DELETE .../receipts/{id} -> 200
