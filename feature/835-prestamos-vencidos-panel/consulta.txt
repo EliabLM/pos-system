@@ -1,0 +1,11 @@
+Consulta: SELECT lender, principal, plan_frequency, plan_installment, plan_first_date FROM loans WHERE is_deleted = false ORDER BY lender
+
+        lender         |  principal  | plan_frequency | plan_installment | plan_first_date 
+-----------------------+-------------+----------------+------------------+-----------------
+ Crédito Nueva Era     |  3000000.00 |                |                  | 
+ Don Efraín Rojas      |  1000000.00 | DAILY          |         20000.00 | 2026-12-24
+ Financiera Monteverde | 10000000.00 | MONTHLY        |       1000000.00 | 2027-01-15
+ Inversiones Altamar   | 10000000.00 | MONTHLY        |        300000.00 | 2027-01-20
+ Marta Cárdenas        |  2000000.00 |                |                  | 
+(5 rows)
+
