@@ -5,6 +5,8 @@ import {
   canAddReceipt,
   failedUploadText,
   receiptCountLabel,
+  receiptOverflowText,
+  splitByRoom,
   receiptFileProblem,
   guardOpenChange,
   receiptSrc,
@@ -198,4 +200,15 @@ test('al recibir, el pago nuevo es el que no estaba antes; los anticipos no llev
 
   assert.deepEqual(newPaymentIds(before, after), ['pago-inicial']);
   assert.deepEqual(newPaymentIds(before, before), []);
+});
+
+test('al elegir más fotos de las que caben, entran las primeras y se avisa cuántas no entraron', () => {
+  const five = ['a', 'b', 'c', 'd', 'e'];
+  assert.deepEqual(splitByRoom(five, 0), { accepted: ['a', 'b', 'c'], left: 2 });
+  assert.deepEqual(splitByRoom(five, 2), { accepted: ['a'], left: 4 });
+  assert.deepEqual(splitByRoom(['a', 'b'], 1), { accepted: ['a', 'b'], left: 0 });
+  assert.deepEqual(splitByRoom(['a', 'b', 'c', 'd'], 1), { accepted: ['a', 'b'], left: 2 });
+  assert.deepEqual(splitByRoom(['a'], 3), { accepted: [], left: 1 });
+  assert.equal(receiptOverflowText(1), '1 foto no entró: un pago lleva máximo 3 fotos.');
+  assert.equal(receiptOverflowText(2), '2 fotos no entraron: un pago lleva máximo 3 fotos.');
 });

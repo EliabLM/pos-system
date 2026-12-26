@@ -61,7 +61,15 @@ test('P0 — registrar un pago con la foto del recibo y volver a abrirlo para ve
   await page.getByRole('option', { name: 'Efectivo' }).click();
   await dialog.getByLabel('Nota (opcional)').fill(NOTE);
   await expect(dialog.getByText('0 de 3')).toBeVisible();
-  await dialog.getByTestId('receipt-input').setInputFiles({ name: 'recibo.png', mimeType: 'image/png', buffer: PNG });
+  const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG });
+  await dialog
+    .getByTestId('receipt-input')
+    .setInputFiles([file('recibo-1.png'), file('recibo-2.png'), file('recibo-3.png'), file('recibo-4.png')]);
+  await expect(dialog.getByRole('button', { name: 'Quitar foto 3' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Quitar foto 4' })).toHaveCount(0);
+  await expect(dialog.getByTestId('receipt-overflow')).toHaveText('1 foto no entró: un pago lleva máximo 3 fotos.');
+  await dialog.getByRole('button', { name: 'Quitar foto 3' }).click();
+  await dialog.getByRole('button', { name: 'Quitar foto 2' }).click();
   await expect(dialog.getByRole('button', { name: 'Quitar foto 1' })).toBeVisible();
   await expect(dialog.getByText('1 de 3')).toBeVisible();
   await dialog.getByRole('button', { name: 'Guardar pago' }).click();

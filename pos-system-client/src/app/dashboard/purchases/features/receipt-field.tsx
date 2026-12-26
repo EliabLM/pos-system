@@ -1,10 +1,10 @@
 "use client"
 
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import Image from "next/image"
 import { IconAlertTriangle, IconPlus, IconX } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
-import { MAX_RECEIPTS, RECEIPT_ACCEPT, canAddReceipt, receiptCountLabel } from "./payment-receipts"
+import { RECEIPT_ACCEPT, canAddReceipt, receiptCountLabel, receiptOverflowText, splitByRoom } from "./payment-receipts"
 
 export type ReceiptTileState = "ready" | "uploading" | "failed"
 
@@ -28,6 +28,7 @@ export const RECEIPT_TILE = "relative h-[7.5rem] w-24 shrink-0 overflow-hidden r
 
 export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen, onRemove }: ReceiptFieldProps) {
   const input = useRef<HTMLInputElement>(null)
+  const [overflow, setOverflow] = useState<string | null>(null)
   const adding = !!onAdd && !locked && canAddReceipt(tiles.length)
 
   return (
@@ -102,12 +103,18 @@ export default function ReceiptField({ tiles, hint, error, locked, onAdd, onOpen
           className="hidden"
           data-testid="receipt-input"
           onChange={(event) => {
-            const files = Array.from(event.target.files ?? []).slice(0, MAX_RECEIPTS - tiles.length)
+            const { accepted, left } = splitByRoom(Array.from(event.target.files ?? []), tiles.length)
             event.target.value = ""
-            if (files.length > 0) onAdd?.(files)
+            setOverflow(left > 0 ? receiptOverflowText(left) : null)
+            if (accepted.length > 0) onAdd?.(accepted)
           }}
         />
       </div>
+      {overflow && !error && (
+        <p className="text-sm text-destructive" role="alert" data-testid="receipt-overflow">
+          {overflow}
+        </p>
+      )}
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}

@@ -104,3 +104,11 @@ export const newPaymentIds = (before: readonly { id: string }[], after: readonly
   const known = new Set(before.map((payment) => payment.id))
   return after.filter((payment) => !known.has(payment.id)).map((payment) => payment.id)
 }
+
+export function splitByRoom<T>(files: readonly T[], count: number): { accepted: T[]; left: number } {
+  const room = Math.max(0, MAX_RECEIPTS - count)
+  return { accepted: files.slice(0, room), left: Math.max(0, files.length - room) }
+}
+
+export const receiptOverflowText = (left: number): string =>
+  `${left === 1 ? "1 foto no entró" : `${left} fotos no entraron`}: un pago lleva máximo ${MAX_RECEIPTS} fotos.`

@@ -255,6 +255,14 @@ describe('soportes de los pagos a proveedor por HTTP', () => {
       eventLabel: 'Soporte de pago agregado',
       description: expect.stringMatching(new RegExp(`^SOP-T\\d+ · pago por \\$\\s600\\.000 del ${today}$`)),
     });
+
+    const detail = await send('get', '/api/v1/audit-logs/{id}', owner, { ids: { id: bitacora.body.data[0].id } });
+    expect(detail.status).toBe(200);
+    const changes = detail.body.changes as { field: string; label: string; after: string | null }[];
+    const receiptsRow = changes.find((change) => change.field === 'receipts');
+    expect(receiptsRow).toMatchObject({ label: 'Soportes', after: '1' });
+    for (const change of changes) expect(change.label).not.toMatch(/^[a-z]+[A-Z_]?[A-Za-z_]*$/);
+    expect(changes.map((change) => change.label)).not.toContain('receipts');
   });
 
   const splitPayment = async () => {
