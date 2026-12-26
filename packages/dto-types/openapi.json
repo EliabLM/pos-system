@@ -10448,7 +10448,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Un préstamo con su capital pendiente. 404 si fue borrado o es de otra organización. Solo el propietario",
+        "summary": "Un préstamo con su capital pendiente y sus pagos. 404 si fue borrado o es de otra organización. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -10473,7 +10473,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Loan"
+                  "$ref": "#/components/schemas/LoanDetail"
                 }
               }
             }
@@ -10652,7 +10652,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario",
+        "summary": "Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -10678,6 +10678,366 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/payments": {
+      "post": {
+        "operationId": "recordLoanPayment",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 409 si es Pagar todo (`payOff`) y el capital pendiente ya no es el que el pago deja en cero. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLoanPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El pago y el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/payments/{paymentId}": {
+      "patch": {
+        "operationId": "updateLoanPayment",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Corregir un pago en cualquier momento: monto, intereses, fecha, medio o nota. Las reglas de registrar se aplican solo a lo que cambia; el préstamo vuelve a estar pendiente si el capital deja de estar en cero. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key. 404 si el pago está borrado, es de otro préstamo o de otra organización. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del pago",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLoanPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El pago y el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLoanPayment",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Borrar un pago (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del pago",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El préstamo como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPaymentRemoved"
                 }
               }
             }
@@ -15494,6 +15854,9 @@
                 "loan.created",
                 "loan.updated",
                 "loan.deleted",
+                "loan_payment.created",
+                "loan_payment.updated",
+                "loan_payment.deleted",
                 "assistant.sale_created",
                 "assistant.payment_added",
                 "assistant.shift_opened",
@@ -24035,6 +24398,10 @@
             "type": "number",
             "description": "Parte de capital de los pagos y abonos"
           },
+          "interestPaid": {
+            "type": "number",
+            "description": "Suma de los intereses y otros cobros de los pagos"
+          },
           "discounted": {
             "type": "number",
             "description": "Suma de las rebajas del prestamista"
@@ -24053,7 +24420,7 @@
           },
           "canDelete": {
             "type": "boolean",
-            "description": "Solo se borra sin pagos ni rebajas"
+            "description": "Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta"
           },
           "createdBy": {
             "type": "object",
@@ -24085,6 +24452,7 @@
           "notes",
           "disbursement",
           "capitalPaid",
+          "interestPaid",
           "discounted",
           "outstanding",
           "status",
@@ -24092,6 +24460,376 @@
           "createdBy",
           "createdAt"
         ]
+      },
+      "LoanPayment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Lo que se pagó en total, en COP"
+          },
+          "interest": {
+            "type": "number",
+            "description": "Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto"
+          },
+          "capital": {
+            "type": "number",
+            "description": "Lo que bajó el capital: el monto menos los intereses"
+          },
+          "paymentMethod": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "CARD",
+                  "TRANSFER",
+                  "CREDIT",
+                  "CHECK",
+                  "OTHER"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "paymentDate",
+          "amount",
+          "interest",
+          "capital",
+          "paymentMethod",
+          "notes",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "LoanDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lender": {
+            "type": "string",
+            "description": "Quién prestó"
+          },
+          "principal": {
+            "type": "number",
+            "description": "Capital prestado en COP, sin intereses; sin entrada, el que se debía al anotarlo"
+          },
+          "loanDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del préstamo en Colombia (AAAA-MM-DD)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disbursement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Día en que entró la plata (AAAA-MM-DD, Colombia)"
+                  },
+                  "paymentMethod": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "CARD",
+                          "TRANSFER",
+                          "CREDIT",
+                          "CHECK",
+                          "OTHER"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "type"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Plata que entregaron, en COP"
+                  },
+                  "deducted": {
+                    "type": "number",
+                    "description": "Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros"
+                  }
+                },
+                "required": [
+                  "date",
+                  "paymentMethod",
+                  "amount",
+                  "deducted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS"
+          },
+          "capitalPaid": {
+            "type": "number",
+            "description": "Parte de capital de los pagos y abonos"
+          },
+          "interestPaid": {
+            "type": "number",
+            "description": "Suma de los intereses y otros cobros de los pagos"
+          },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de las rebajas del prestamista"
+          },
+          "outstanding": {
+            "type": "number",
+            "description": "Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "PAID"
+            ],
+            "description": "`PAID` cuando el capital pendiente llega a cero"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanPayment"
+            },
+            "description": "Los pagos, del más reciente al más viejo"
+          }
+        },
+        "required": [
+          "id",
+          "lender",
+          "principal",
+          "loanDate",
+          "notes",
+          "disbursement",
+          "capitalPaid",
+          "interestPaid",
+          "discounted",
+          "outstanding",
+          "status",
+          "canDelete",
+          "createdBy",
+          "createdAt",
+          "payments"
+        ]
+      },
+      "LoanPaymentResult": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/LoanPayment"
+          },
+          "loan": {
+            "$ref": "#/components/schemas/Loan"
+          }
+        },
+        "required": [
+          "payment",
+          "loan"
+        ]
+      },
+      "LoanPaymentRemoved": {
+        "type": "object",
+        "properties": {
+          "loan": {
+            "$ref": "#/components/schemas/Loan"
+          }
+        },
+        "required": [
+          "loan"
+        ]
+      },
+      "RecordLoanPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Lo que se paga en total, en COP. La parte de capital (monto menos intereses) no puede superar el capital pendiente"
+          },
+          "interest": {
+            "description": "Intereses y otros cobros dentro del pago (mora, seguro); sin él, 0. Puede ser todo el pago, pero no más. Para Pagar todo, el monto es el capital pendiente más estos intereses",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01
+          },
+          "paymentDate": {
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. Puede ser pasado, nunca futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payOff": {
+            "description": "Pagar todo: el pago debe dejar el capital en cero. Si el capital pendiente cambió y ya no lo deja en cero, 409 sin guardar nada",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount",
+          "paymentMethodId"
+        ]
+      },
+      "UpdateLoanPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP"
+          },
+          "interest": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Intereses y otros cobros; nunca más que el monto"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago; conserva el anterior aunque ya esté inactivo si no lo cambias"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "LoanList": {
         "type": "object",

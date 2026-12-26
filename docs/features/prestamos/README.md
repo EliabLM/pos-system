@@ -21,6 +21,27 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Detalle:** `GET /loans/{id}` (abre también por su dirección), con Editar y «Borrar préstamo»; si `canDelete` es falso explica por qué no se borra.
 - **Falta en la app:** el plan de cuotas, «Pagar cuota», abono, rebaja y «Pagar todo» (#840 a #842), las fotos del pagaré (soportes) y las tarjetas de Más e Inicio (#843).
 
+## Pagos (#829)
+
+- **Web:** en el detalle, «Registrar pago» abre un diálogo con monto, fecha (hoy por defecto; puede ser pasada, nunca futura), medio de pago (sin los de tipo crédito), capital e «Intereses y otros cobros» (escribir uno calcula el otro: el capital es el monto menos los intereses, y nunca más que el monto) y nota. El botón dice «Pagar $ X» y el aviso trae el capital que quedó o «El préstamo quedó pagado». «Más acciones» suma «Pagar todo»: muestra el capital que debes, pide los intereses y otros cobros (con $ 0 si no cobra), fecha y medio, y suma «Pagas en total». La tarjeta «Pagos» lista cada pago (fecha, medio, capital, intereses y otros, monto) del más reciente al más viejo, con lápiz para corregir y papelera para borrar (con confirmación); en el celular son tarjetas. El Resumen suma «Intereses pagados». Con el préstamo pagado, «Registrar pago» y «Pagar todo» quedan deshabilitados; un pago se puede corregir o borrar igual. «Borrar préstamo» dice «Borrar (tiene pagos)» y queda deshabilitado.
+- **Núcleo:** `@pos/core/loan-payments` (`recordLoanPayment`, `updateLoanPayment`, `deleteLoanPayment`); `loanFigures` recibe los pagos (`{ amount, interest }`) y da `capitalPaid` e `interestPaid`.
+- **API:** `POST /api/v1/loans/{id}/payments` con `Idempotency-Key` (`{ amount, interest?, paymentDate?, paymentMethodId, notes? }`, 201 con `{ payment, loan }`), y `PATCH` y `DELETE /api/v1/loans/{id}/payments/{paymentId}` sin ella (`{ payment, loan }` y `{ loan }`). `GET /loans/{id}` trae `payments` (`LoanDetail`). «Pagar todo» es un pago cuyo monto es el capital pendiente más los intereses, con `payOff: true`: si el capital pendiente cambió en otra sesión y el pago ya no lo deja en cero, responde 409 («El capital que debes cambió: ahora es $ X») sin guardar nada.
+- **Base:** tabla `loan_payments` (fecha, monto, `interest`, medio, nota) con RLS y dos llaves compuestas, al préstamo y al medio de pago (36 en `rls-ci.sql`). `CHECK`: monto mayor que cero e intereses entre cero y el monto. La parte de capital no se guarda.
+
+| Regla del pago | Mensaje |
+| --- | --- |
+| Intereses no mayores que el monto (pueden ser todo) | «Los intereses no pueden superar el monto del pago» |
+| Intereses de cero o más, con dos decimales como mucho (también en el núcleo) | «Los intereses no pueden ser negativos» · «Los intereses admiten como mucho dos decimales» |
+| Parte de capital no mayor que el capital pendiente | «La parte de capital supera el capital que debes: $ X» |
+| Fecha no futura en hora de Colombia | «La fecha del pago no puede ser futura» |
+| Medio activo de la organización y no de tipo crédito | «El medio de pago no existe o está inactivo» · «Un pago de préstamo no se hace a crédito» |
+| Borrar un préstamo con pagos | «El préstamo tiene pagos: no se puede borrar» (409) |
+
+- **Corregir** aplica las reglas solo a lo que cambia, como en los gastos: el pago conserva su medio aunque esté inactivo y su fecha si no se envía otra; la parte de capital nueva cabe en el capital pendiente más la que ya tenía ese pago. Si lo enviado deja todo igual, no se escribe ni se registra.
+- **Pagado y pendiente** salen del capital pendiente: llega a cero y el préstamo queda `PAID`; si se corrige o borra ese pago, vuelve a `OPEN`.
+- **Bloqueo:** el pago lee antes el medio de pago y después bloquea el préstamo (`FOR UPDATE`) antes de leer sus pagos: dos pagos a la vez nunca pasan del capital. Borrar el préstamo lo bloquea antes de contar sus pagos ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
+- **Bitácora:** `loan_payment.created` («Pago de préstamo registrado», con capital e intereses), `loan_payment.updated` (solo lo que cambió, con el prestamista delante) y `loan_payment.deleted`; en el detalle, la fila «Préstamo» muestra el prestamista, en la misma transacción, en el tema Negocio.
+
 ## Reglas
 
 | Regla | Mensaje |
@@ -35,10 +56,10 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 
 - **Lo descontado** es el capital menos lo entregado: con $10.000.000 prestados y $9.800.000 entregados se deben $10.000.000 y los $200.000 son otros cobros (`disbursement.deducted`). Cómo cuentan en los reportes lo decide #833.
 - **Editar** aplica las mismas reglas solo a lo que cambia: una entrada conserva su medio de pago aunque ya esté inactivo mientras no se cambie. `disbursement: null` quita la entrada. Si lo enviado deja todo igual, no se escribe ni se registra.
-- **Borrar** es lógico (`is_deleted`) y solo sin pagos ni rebajas (`canDelete`); repetirlo es 404.
-- **Bloqueo:** editar y borrar bloquean el préstamo (`FOR UPDATE`) antes de leerlo ([ADR 0010](../../adr/0010-las-escrituras-bloquean-siempre-en-el-mismo-orden.md)).
+- **Borrar** es lógico (`is_deleted`) y solo sin pagos ni rebajas (`canDelete`; un pago que fue todo de intereses también cuenta); con pagos es 409 y repetirlo es 404.
+- **Bloqueo:** editar y borrar bloquean el préstamo (`FOR UPDATE`) antes de leerlo ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
 - **Bitácora:** `loan.created` («Préstamo registrado»), `loan.updated` (solo lo que cambió) y `loan.deleted`, en la misma transacción, en el tema Negocio.
 
 ## Lo que falta del spec #820
 
-Pagos y «Pagar todo» (#829), plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).

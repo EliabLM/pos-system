@@ -295,6 +295,7 @@ export type LoanWhereInput = {
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   paymentMethod?: Prisma.XOR<Prisma.PaymentMethodNullableScalarRelationFilter, Prisma.PaymentMethodWhereInput> | null
+  payments?: Prisma.LoanPaymentListRelationFilter
 }
 
 export type LoanOrderByWithRelationInput = {
@@ -315,6 +316,7 @@ export type LoanOrderByWithRelationInput = {
   organization?: Prisma.OrganizationOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   paymentMethod?: Prisma.PaymentMethodOrderByWithRelationInput
+  payments?: Prisma.LoanPaymentOrderByRelationAggregateInput
 }
 
 export type LoanWhereUniqueInput = Prisma.AtLeast<{
@@ -339,6 +341,7 @@ export type LoanWhereUniqueInput = Prisma.AtLeast<{
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   paymentMethod?: Prisma.XOR<Prisma.PaymentMethodNullableScalarRelationFilter, Prisma.PaymentMethodWhereInput> | null
+  payments?: Prisma.LoanPaymentListRelationFilter
 }, "id" | "organizationId_id">
 
 export type LoanOrderByWithAggregationInput = {
@@ -398,6 +401,7 @@ export type LoanCreateInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutLoansInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedLoansInput
   paymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutLoansInput
+  payments?: Prisma.LoanPaymentCreateNestedManyWithoutLoanInput
 }
 
 export type LoanUncheckedCreateInput = {
@@ -415,6 +419,7 @@ export type LoanUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutLoanInput
 }
 
 export type LoanUpdateInput = {
@@ -432,6 +437,7 @@ export type LoanUpdateInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutLoansNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedLoansNestedInput
   paymentMethod?: Prisma.PaymentMethodUpdateOneWithoutLoansNestedInput
+  payments?: Prisma.LoanPaymentUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateInput = {
@@ -449,6 +455,7 @@ export type LoanUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanCreateManyInput = {
@@ -573,6 +580,11 @@ export type LoanMinOrderByAggregateInput = {
 export type LoanSumOrderByAggregateInput = {
   principal?: Prisma.SortOrder
   disbursedAmount?: Prisma.SortOrder
+}
+
+export type LoanScalarRelationFilter = {
+  is?: Prisma.LoanWhereInput
+  isNot?: Prisma.LoanWhereInput
 }
 
 export type LoanCreateNestedManyWithoutOrganizationInput = {
@@ -701,6 +713,20 @@ export type LoanUncheckedUpdateManyWithoutPaymentMethodNestedInput = {
   deleteMany?: Prisma.LoanScalarWhereInput | Prisma.LoanScalarWhereInput[]
 }
 
+export type LoanCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.LoanCreateWithoutPaymentsInput, Prisma.LoanUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.LoanCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.LoanWhereUniqueInput
+}
+
+export type LoanUpdateOneRequiredWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.LoanCreateWithoutPaymentsInput, Prisma.LoanUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.LoanCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.LoanUpsertWithoutPaymentsInput
+  connect?: Prisma.LoanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LoanUpdateToOneWithWhereWithoutPaymentsInput, Prisma.LoanUpdateWithoutPaymentsInput>, Prisma.LoanUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type LoanCreateWithoutOrganizationInput = {
   id?: string
   lender: string
@@ -715,6 +741,7 @@ export type LoanCreateWithoutOrganizationInput = {
   deletedAt?: Date | string | null
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedLoansInput
   paymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutLoansInput
+  payments?: Prisma.LoanPaymentCreateNestedManyWithoutLoanInput
 }
 
 export type LoanUncheckedCreateWithoutOrganizationInput = {
@@ -731,6 +758,7 @@ export type LoanUncheckedCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutLoanInput
 }
 
 export type LoanCreateOrConnectWithoutOrganizationInput = {
@@ -793,6 +821,7 @@ export type LoanCreateWithoutCreatedByInput = {
   deletedAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutLoansInput
   paymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutLoansInput
+  payments?: Prisma.LoanPaymentCreateNestedManyWithoutLoanInput
 }
 
 export type LoanUncheckedCreateWithoutCreatedByInput = {
@@ -809,6 +838,7 @@ export type LoanUncheckedCreateWithoutCreatedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutLoanInput
 }
 
 export type LoanCreateOrConnectWithoutCreatedByInput = {
@@ -851,6 +881,7 @@ export type LoanCreateWithoutPaymentMethodInput = {
   deletedAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutLoansInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedLoansInput
+  payments?: Prisma.LoanPaymentCreateNestedManyWithoutLoanInput
 }
 
 export type LoanUncheckedCreateWithoutPaymentMethodInput = {
@@ -866,6 +897,7 @@ export type LoanUncheckedCreateWithoutPaymentMethodInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutLoanInput
 }
 
 export type LoanCreateOrConnectWithoutPaymentMethodInput = {
@@ -892,6 +924,90 @@ export type LoanUpdateWithWhereUniqueWithoutPaymentMethodInput = {
 export type LoanUpdateManyWithWhereWithoutPaymentMethodInput = {
   where: Prisma.LoanScalarWhereInput
   data: Prisma.XOR<Prisma.LoanUpdateManyMutationInput, Prisma.LoanUncheckedUpdateManyWithoutPaymentMethodInput>
+}
+
+export type LoanCreateWithoutPaymentsInput = {
+  id?: string
+  lender: string
+  principal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loanDate: Date | string
+  notes?: string | null
+  disbursedOn?: Date | string | null
+  disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  organization: Prisma.OrganizationCreateNestedOneWithoutLoansInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedLoansInput
+  paymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutLoansInput
+}
+
+export type LoanUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  organizationId: string
+  lender: string
+  principal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loanDate: Date | string
+  notes?: string | null
+  disbursedOn?: Date | string | null
+  paymentMethodId?: string | null
+  disbursedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdById: string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+}
+
+export type LoanCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.LoanWhereUniqueInput
+  create: Prisma.XOR<Prisma.LoanCreateWithoutPaymentsInput, Prisma.LoanUncheckedCreateWithoutPaymentsInput>
+}
+
+export type LoanUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.LoanUpdateWithoutPaymentsInput, Prisma.LoanUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.LoanCreateWithoutPaymentsInput, Prisma.LoanUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.LoanWhereInput
+}
+
+export type LoanUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.LoanWhereInput
+  data: Prisma.XOR<Prisma.LoanUpdateWithoutPaymentsInput, Prisma.LoanUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type LoanUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  lender?: Prisma.StringFieldUpdateOperationsInput | string
+  principal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loanDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutLoansNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedLoansNestedInput
+  paymentMethod?: Prisma.PaymentMethodUpdateOneWithoutLoansNestedInput
+}
+
+export type LoanUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  lender?: Prisma.StringFieldUpdateOperationsInput | string
+  principal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loanDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  disbursedOn?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paymentMethodId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  disbursedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type LoanCreateManyOrganizationInput = {
@@ -924,6 +1040,7 @@ export type LoanUpdateWithoutOrganizationInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedLoansNestedInput
   paymentMethod?: Prisma.PaymentMethodUpdateOneWithoutLoansNestedInput
+  payments?: Prisma.LoanPaymentUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateWithoutOrganizationInput = {
@@ -940,6 +1057,7 @@ export type LoanUncheckedUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateManyWithoutOrganizationInput = {
@@ -988,6 +1106,7 @@ export type LoanUpdateWithoutCreatedByInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutLoansNestedInput
   paymentMethod?: Prisma.PaymentMethodUpdateOneWithoutLoansNestedInput
+  payments?: Prisma.LoanPaymentUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateWithoutCreatedByInput = {
@@ -1004,6 +1123,7 @@ export type LoanUncheckedUpdateWithoutCreatedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateManyWithoutCreatedByInput = {
@@ -1051,6 +1171,7 @@ export type LoanUpdateWithoutPaymentMethodInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutLoansNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedLoansNestedInput
+  payments?: Prisma.LoanPaymentUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateWithoutPaymentMethodInput = {
@@ -1066,6 +1187,7 @@ export type LoanUncheckedUpdateWithoutPaymentMethodInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutLoanNestedInput
 }
 
 export type LoanUncheckedUpdateManyWithoutPaymentMethodInput = {
@@ -1083,6 +1205,35 @@ export type LoanUncheckedUpdateManyWithoutPaymentMethodInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
+
+/**
+ * Count Type LoanCountOutputType
+ */
+
+export type LoanCountOutputType = {
+  payments: number
+}
+
+export type LoanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  payments?: boolean | LoanCountOutputTypeCountPaymentsArgs
+}
+
+/**
+ * LoanCountOutputType without action
+ */
+export type LoanCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LoanCountOutputType
+   */
+  select?: Prisma.LoanCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * LoanCountOutputType without action
+ */
+export type LoanCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LoanPaymentWhereInput
+}
 
 
 export type LoanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1103,6 +1254,8 @@ export type LoanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   paymentMethod?: boolean | Prisma.Loan$paymentMethodArgs<ExtArgs>
+  payments?: boolean | Prisma.Loan$paymentsArgs<ExtArgs>
+  _count?: boolean | Prisma.LoanCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["loan"]>
 
 export type LoanSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1167,6 +1320,8 @@ export type LoanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   paymentMethod?: boolean | Prisma.Loan$paymentMethodArgs<ExtArgs>
+  payments?: boolean | Prisma.Loan$paymentsArgs<ExtArgs>
+  _count?: boolean | Prisma.LoanCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LoanIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -1185,6 +1340,7 @@ export type $LoanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     organization: Prisma.$OrganizationPayload<ExtArgs>
     createdBy: Prisma.$UserPayload<ExtArgs>
     paymentMethod: Prisma.$PaymentMethodPayload<ExtArgs> | null
+    payments: Prisma.$LoanPaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1598,6 +1754,7 @@ export interface Prisma__LoanClient<T, Null = never, ExtArgs extends runtime.Typ
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   paymentMethod<T extends Prisma.Loan$paymentMethodArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Loan$paymentMethodArgs<ExtArgs>>): Prisma.Prisma__PaymentMethodClient<runtime.Types.Result.GetResult<Prisma.$PaymentMethodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  payments<T extends Prisma.Loan$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Loan$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2058,6 +2215,30 @@ export type Loan$paymentMethodArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.PaymentMethodInclude<ExtArgs> | null
   where?: Prisma.PaymentMethodWhereInput
+}
+
+/**
+ * Loan.payments
+ */
+export type Loan$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LoanPayment
+   */
+  select?: Prisma.LoanPaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LoanPayment
+   */
+  omit?: Prisma.LoanPaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LoanPaymentInclude<ExtArgs> | null
+  where?: Prisma.LoanPaymentWhereInput
+  orderBy?: Prisma.LoanPaymentOrderByWithRelationInput | Prisma.LoanPaymentOrderByWithRelationInput[]
+  cursor?: Prisma.LoanPaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LoanPaymentScalarFieldEnum | Prisma.LoanPaymentScalarFieldEnum[]
 }
 
 /**

@@ -43,6 +43,7 @@ const loan = {
     deducted: 200_000,
   },
   capitalPaid: 0,
+  interestPaid: 0,
   discounted: 0,
   outstanding: 10_000_000,
   status: 'OPEN' as const,

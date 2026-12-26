@@ -73,6 +73,7 @@ model Organization {
   paymentReceipts   PaymentReceipt[]
   paymentReceiptLinks PaymentReceiptLink[]
   loans             Loan[]
+  loanPayments      LoanPayment[]
 }
 
 model Store {
@@ -215,6 +216,7 @@ model User {
   createdSupplierPayments SupplierPayment[] @relation("supplier_payments_created_by")
   createdSupplierDiscounts SupplierDiscount[] @relation("supplier_discounts_created_by")
   createdLoans          Loan[]        @relation("loans_created_by")
+  createdLoanPayments   LoanPayment[] @relation("loan_payments_created_by")
   sellers        Seller[]
   stockMovements StockMovement[]
   sessions       Session[]
@@ -543,6 +545,7 @@ model PaymentMethod {
   expenses            Expense[]            @relation("expenses_org_payment_method_fkey")
   supplierPayments    SupplierPayment[]    @relation("supplier_payments_org_payment_method_fkey")
   loans               Loan[]               @relation("loans_org_payment_method_fkey")
+  loanPayments        LoanPayment[]        @relation("loan_payments_org_payment_method_fkey")
 
   // unique (organization_id, name) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted])
@@ -1595,10 +1598,37 @@ model Loan {
   organization    Organization   @relation(fields: [organizationId], references: [id])
   createdBy       User           @relation("loans_created_by", fields: [createdById], references: [id])
   paymentMethod   PaymentMethod? @relation("loans_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loans_org_payment_method_fkey")
+  payments        LoanPayment[]  @relation("loan_payments_org_loan_fkey")
 
   @@unique([organizationId, id], map: "loans_organization_id_id_key")
   @@index([organizationId, isDeleted, loanDate])
   @@index([paymentMethodId])
   @@index([createdById])
   @@map("loans")
+}
+
+model LoanPayment {
+  id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  loanId          String        @map("loan_id") @db.Uuid
+  paymentDate     DateTime      @map("payment_date") @db.Date
+  amount          Decimal       @db.Decimal(12, 2)
+  interest        Decimal       @default(0) @db.Decimal(12, 2)
+  paymentMethodId String        @map("payment_method_id") @db.Uuid
+  notes           String?
+  createdById     String        @map("created_by_id") @db.Uuid
+  isDeleted       Boolean       @default(false) @map("is_deleted")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  createdBy       User          @relation("loan_payments_created_by", fields: [createdById], references: [id])
+  loan            Loan          @relation("loan_payments_org_loan_fkey", fields: [organizationId, loanId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loan_payments_org_loan_fkey")
+  paymentMethod   PaymentMethod @relation("loan_payments_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "loan_payments_org_payment_method_fkey")
+
+  @@index([organizationId, isDeleted, paymentDate])
+  @@index([loanId])
+  @@index([paymentMethodId])
+  @@index([createdById])
+  @@map("loan_payments")
 }

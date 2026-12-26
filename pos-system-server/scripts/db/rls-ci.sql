@@ -38,10 +38,10 @@ END $$;
 
 DO $$ BEGIN
  IF (SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conname LIKE '%\_org\_%\_fkey'
-     AND array_length(conkey, 1) = 2 AND convalidated) <> 34
+     AND array_length(conkey, 1) = 2 AND convalidated) <> 36
  THEN RAISE EXCEPTION 'Faltan FK compuestas (organization_id, id)'; END IF;
 END $$;
-\echo 'FK compuestas: 34 presentes y validadas'
+\echo 'FK compuestas: 36 presentes y validadas'
 
 -- Without an organization the application role sees nothing, in any table.
 BEGIN;

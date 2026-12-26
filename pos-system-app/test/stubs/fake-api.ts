@@ -2416,6 +2416,7 @@ export const loan = (id: string, fields: Partial<Loan> = {}): Loan => ({
     deducted: 0,
   },
   capitalPaid: 0,
+  interestPaid: 0,
   discounted: 0,
   outstanding: 1000000,
   status: 'OPEN',

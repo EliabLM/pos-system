@@ -18,6 +18,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   console.info('🌱 Seed: iniciando (reemplazo transaccional)...');
 
   await prisma.noticeDelivery.deleteMany({});
+  await prisma.loanPayment.deleteMany({});
   await prisma.loan.deleteMany({});
   await prisma.expense.deleteMany({});
   await prisma.expenseCategory.deleteMany({});
