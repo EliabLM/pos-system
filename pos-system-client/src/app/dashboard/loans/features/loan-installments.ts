@@ -9,6 +9,22 @@ export function visibleInstallments<T extends { status: string }>(installments: 
   return installments.slice(start, start + VISIBLE);
 }
 
+export interface InstallmentWindow<T> {
+  rows: T[];
+  hiddenBeforeLast: number;
+}
+
+export function interestOnlyWindow<T extends { status: string }>(installments: readonly T[]): InstallmentWindow<T> {
+  if (installments.length <= VISIBLE) return { rows: [...installments], hiddenBeforeLast: 0 };
+  const last = installments[installments.length - 1] as T;
+  const body = installments.slice(0, -1);
+  const firstOpen = body.findIndex((installment) => installment.status !== 'PAID');
+  const start = firstOpen < 0 ? Math.max(body.length - 3, 0) : Math.max(firstOpen - 1, 0);
+  const rows = body.slice(start, start + 3);
+  const hiddenBeforeLast = body.length - start - rows.length;
+  return { rows: [...rows, last], hiddenBeforeLast };
+}
+
 export function overdueAgo(dueDate: string, today: string): string {
   const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / DAY_MS);
   return days <= 1 ? 'Venció ayer' : `Venció hace ${days} días`;

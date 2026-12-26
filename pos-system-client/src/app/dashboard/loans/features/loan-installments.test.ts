@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coverFooter, coverLabel, overdueAgo, preferredMethod, shownCovers, hiddenCoversText, visibleInstallments } from './loan-installments';
+import { coverFooter, coverLabel, overdueAgo, preferredMethod, shownCovers, hiddenCoversText, interestOnlyWindow, visibleInstallments } from './loan-installments';
 import { formatLoanMoney } from './loan-format';
 import { paymentErrors } from './loan-payments';
 
@@ -87,4 +87,20 @@ test('si el pago deja el capital en cero, Cubre dice que el préstamo queda paga
   const last = { dueDate: '2026-12-01', covered: 400_000, pending: 0, status: 'OVERDUE' as const };
   assert.equal(coverFooter([last], 400_000, true), 'El préstamo queda pagado.');
   assert.equal(coverFooter([last], 400_000, false), 'Quedas al día.');
+});
+
+test('solo intereses: con muchas cuotas muestra tres desde la última pagada, cuántas faltan por mostrar y la última con el capital', () => {
+  const rows = [
+    ...Array.from({ length: 1 }, (_, index) => ({ number: index + 1, status: 'PAID' })),
+    ...Array.from({ length: 5 }, (_, index) => ({ number: index + 2, status: 'UPCOMING' })),
+    { number: 7, status: 'UPCOMING' },
+  ];
+  const window = interestOnlyWindow(rows);
+  assert.deepEqual(window.rows.map((row) => row.number), [1, 2, 3, 7]);
+  assert.equal(window.hiddenBeforeLast, 3);
+});
+
+test('solo intereses: con pocas cuotas las muestra todas', () => {
+  const rows = [{ number: 1, status: 'PAID' }, { number: 2, status: 'UPCOMING' }];
+  assert.deepEqual(interestOnlyWindow(rows), { rows, hiddenBeforeLast: 0 });
 });

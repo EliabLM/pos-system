@@ -103,6 +103,16 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **Fotos:** hasta 3 en cada pago y en el préstamo, con cámara (con la vista previa «Revisa la foto») o galería, al registrar o después. Se guarda primero el pago y la foto sube y se asocia después; si falla, el pago queda guardado y «Reintentar la foto» manda solo la foto (la que ya subió no se sube otra vez). «Soporte del pago» y «Pagaré o contrato» muestran, agregan, amplían y quitan (con confirmación) las fotos. Todo se ve solo si `/me` dice `features.paymentReceipts`. Reusa los componentes de las fotos de Cuentas por pagar (#826): `ReceiptField`, `ReceiptsSheet`, `ReceiptViewer` y `useReceiptUploads`.
 - **Sin cambio de contrato ni de servidor:** la app usa lo de #829 y #834.
 
+## Plan de solo intereses (#831)
+
+- **Qué guarda:** el valor de los intereses de cada cuota (`installmentAmount`), la frecuencia, la primera fecha y la fecha final (`finalDate`), que cobra también todo el capital; la tasa mensual es solo un dato que puede proponer el valor (`suggestedInterest`: capital × tasa × días / 30, al peso). No guarda el total: es el capital más los intereses de todas las cuotas, así que sigue al capital si se edita.
+- **Las cuotas:** siguen la frecuencia desde la primera fecha mientras sean anteriores a la fecha final; la última va en la fecha final, aunque no caiga en el ciclo, y vale los intereses más el capital. El número de cuotas sale de las fechas (máximo 400). Ejemplo C: $ 10.000.000, $ 300.000 el 5 de cada mes de ene a jun, son 6 cuotas, devuelve $ 11.800.000 y la última es de $ 10.300.000.
+- **Cómo cubre:** las cuotas de intereses se cubren solo con la parte de intereses de los pagos, en orden; el capital pagado antes de la última cuota solo baja la última. Así un abono a capital, o un plan de cuotas iguales cambiado a solo intereses con pagos hechos, no da por pagados los intereses. `loanInstallments`, `proposeLoanPayment` y `nextInstallmentAmount` reciben `interestPaid`; cada cuota trae `pendingInterest`.
+- **Pagar cuota:** propone todo como intereses hasta la última, que suma el capital pendiente más sus intereses; un pago menor que los intereses de la última cuota también es todo intereses. «Falta con intereses» es el capital pendiente más los intereses que quedan.
+- **Web:** la tarjeta «Plan de cuotas» ofrece tres opciones (Cuotas iguales, Solo intereses y Sin plan); el diálogo de corregir ofrece las dos primeras (cambiar de tipo limpia el valor para que la tasa lo proponga). En el detalle, la descripción dice «Intereses el 5 de cada mes. El capital completo se paga el …»; con más de seis cuotas se ven tres, «… N cuotas más» y la última.
+- **API:** `POST /loans/{id}/plan` y `POST /loans` aceptan `kind: INTEREST_ONLY` con `finalDate` (obligatoria; sin `installments` ni `total`). 422 con intereses en cero, fecha final antes de la primera o inválida, más de 400 cuotas o primera cuota antes del préstamo. Bitácora con `kind` y `finalDate`.
+- **Base:** `plan_kind` y `plan_final_date`; `loans_plan_check` valida cada tipo (en solo intereses `plan_total` es nulo).
+
 ## Lo que falta del spec #820
 
-Solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Abono a capital y rebajas (#832), reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).

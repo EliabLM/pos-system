@@ -5,14 +5,18 @@ import { moneyInputProps } from '@/lib/money-input';
 import {
   emptyPlanDraft,
   installmentProposal,
+  liveFinalDateError,
   nextInstallmentProposal,
+  planDescription,
   planDraftErrors,
+  planHeadline,
   planPreview,
   planRequest,
   planSummaryText,
   RATE_INPUT_PROPS,
   rateHint,
   withFrequency,
+  withKind,
   withMonthlyRate,
   withLoanDate,
   withSuggestedInstallment,
@@ -23,6 +27,8 @@ const plain = (text: string) => text.replace(/\s/g, ' ');
 
 const daily: PlanDraft = {
   enabled: true,
+  kind: 'EQUAL',
+  finalDate: '',
   frequency: 'DAILY',
   installments: 60,
   monthlyRate: 10,
@@ -34,6 +40,8 @@ const daily: PlanDraft = {
 test('sin plan, la primera fecha es el día siguiente al préstamo y la mensual, un mes después', () => {
   assert.deepEqual(emptyPlanDraft('2026-12-01'), {
     enabled: false,
+    kind: 'EQUAL',
+    finalDate: '',
     frequency: 'MONTHLY',
     installments: NaN,
     monthlyRate: NaN,
@@ -81,12 +89,14 @@ test('pide las cuotas, el valor y la fecha, y nada si no hay plan', () => {
     installments: 'Escribe el número de cuotas.',
     installmentAmount: 'Escribe el valor de la cuota.',
     firstDate: 'Escoge la primera fecha.',
+    finalDate: null,
     monthlyRate: null,
   });
   assert.deepEqual(planDraftErrors({ ...daily, enabled: false, installments: NaN }, 1_000_000, '2026-12-01'), {
     installments: null,
     installmentAmount: null,
     firstDate: null,
+    finalDate: null,
     monthlyRate: null,
   });
 });
@@ -132,6 +142,7 @@ test('sin tasa, $1.000.000 en 3 cuotas de $333.333 se puede guardar: la última 
     installments: null,
     installmentAmount: null,
     firstDate: null,
+    finalDate: null,
     monthlyRate: null,
   });
   assert.equal(planPreview(draft, 1_000_000)?.interest, 0);
@@ -202,4 +213,116 @@ test('si la última cuota es distinta, el resumen la dice', () => {
   const draft: PlanDraft = { ...daily, frequency: 'MONTHLY', installments: 3, installmentAmount: 333_333, monthlyRate: NaN, firstDate: '2027-01-01' };
   assert.match(plain(planSummaryText(draft, 1_000_000) ?? ''), /La última, \$ 333\.334\.$/);
   assert.doesNotMatch(plain(planSummaryText(daily, 1_000_000) ?? ''), /La última/);
+});
+
+const interestOnly: PlanDraft = {
+  enabled: true,
+  kind: 'INTEREST_ONLY',
+  frequency: 'MONTHLY',
+  installments: NaN,
+  monthlyRate: NaN,
+  installmentAmount: 300_000,
+  firstDate: '2027-01-05',
+  finalDate: '2027-06-05',
+  amountTouched: true,
+};
+
+test('solo intereses: antes de guardar dice cuánto devuelves y la última con el capital (ejemplo C)', () => {
+  assert.equal(planPreview(interestOnly, 10_000_000)?.total, 11_800_000);
+  assert.equal(
+    plain(planSummaryText(interestOnly, 10_000_000) ?? ''),
+    '$ 1.800.000 de intereses en 6 cuotas de $ 300.000. La última, el 5 jun 2027, es de $ 10.300.000 con el capital.',
+  );
+});
+
+test('solo intereses: la tasa propone los intereses y la ayuda lo explica', () => {
+  const draft = withMonthlyRate({ ...interestOnly, installmentAmount: NaN, amountTouched: false }, 3, 10_000_000);
+  assert.equal(draft.installmentAmount, 300_000);
+  assert.equal(
+    plain(rateHint(draft, 10_000_000) ?? ''),
+    'Calculada: $ 10.000.000 × 3 % × 30 días / 30. Puedes cambiarla.',
+  );
+});
+
+test('solo intereses: cambiar de tipo limpia el valor y deja que la tasa lo proponga', () => {
+  const equal = { ...daily, frequency: 'MONTHLY' as const, monthlyRate: 3, installmentAmount: 20_000, amountTouched: true };
+  const changed = withKind(equal, 'INTEREST_ONLY', 10_000_000);
+  assert.equal(changed.kind, 'INTEREST_ONLY');
+  assert.equal(changed.installmentAmount, 300_000);
+  assert.equal(withKind(changed, 'INTEREST_ONLY', 10_000_000), changed);
+});
+
+test('solo intereses: pide los intereses, la primera fecha y la fecha final, sin pedir el número de cuotas', () => {
+  const errors = planDraftErrors({ ...interestOnly, installmentAmount: NaN, finalDate: '' }, 10_000_000, '2026-12-01');
+  assert.deepEqual(errors, {
+    installments: null,
+    installmentAmount: 'Escribe los intereses por cuota.',
+    firstDate: null,
+    finalDate: 'Escoge la fecha final.',
+    monthlyRate: null,
+  });
+});
+
+test('solo intereses: marca la fecha final antes de la primera y más de 400 cuotas en la fecha final', () => {
+  assert.equal(
+    planDraftErrors({ ...interestOnly, finalDate: '2027-01-04' }, 10_000_000, '2026-12-01').finalDate,
+    'La fecha final no puede ser antes de la primera cuota.',
+  );
+  assert.equal(
+    planDraftErrors({ ...interestOnly, frequency: 'DAILY', finalDate: '2028-06-01' }, 10_000_000, '2026-12-01').finalDate,
+    'El número de cuotas va de 1 a 400.',
+  );
+});
+
+test('solo intereses: la petición lleva el tipo y la fecha final, sin número de cuotas ni total', () => {
+  assert.deepEqual(planRequest(interestOnly), {
+    kind: 'INTEREST_ONLY',
+    frequency: 'MONTHLY',
+    installmentAmount: 300_000,
+    firstDate: '2027-01-05',
+    finalDate: '2027-06-05',
+    monthlyRate: null,
+  });
+});
+
+test('solo intereses: Pagar cuota propone todo como intereses hasta la última, que suma el capital', () => {
+  const plan = { ...interestOnly, total: 11_800_000, installments: 6, lastDate: '2027-06-05', paid: 0 };
+  const loan = { principal: 10_000_000, outstanding: 10_000_000, plan };
+  assert.equal(nextInstallmentProposal(loan, '2027-01-05'), 300_000);
+  assert.deepEqual(installmentProposal(loan, 300_000, '2027-01-05'), {
+    capital: 0,
+    interest: 300_000,
+    covers: [{ number: 1, dueDate: '2027-01-05', covered: 300_000, pending: 0, status: 'UPCOMING' }],
+  });
+  const last = { ...loan, plan: { ...plan, paid: 1_500_000 } };
+  assert.equal(nextInstallmentProposal(last, '2027-06-05'), 10_300_000);
+  assert.equal(installmentProposal(last, 10_300_000, '2027-06-05').capital, 10_000_000);
+});
+
+test('solo intereses: el encabezado y la descripción del detalle', () => {
+  const plan = { ...interestOnly, total: 11_800_000, installments: 6, lastDate: '2027-06-05' };
+  assert.equal(plain(planHeadline(10_000_000, plan)), 'Solo intereses · $ 10.000.000 · $ 300.000 cada mes');
+  assert.equal(
+    plain(planDescription(plan)),
+    'Intereses el 5 de cada mes. El capital completo se paga el 5 jun 2027, con la última.',
+  );
+});
+
+test('solo intereses: con la fecha final antes de la primera no hay resumen y el error se ve al escribirla', () => {
+  const draft: PlanDraft = { ...interestOnly, finalDate: '2027-01-04' };
+  assert.equal(planPreview(draft, 10_000_000), null);
+  assert.equal(planSummaryText(draft, 10_000_000), null);
+  const errors = planDraftErrors(draft, 10_000_000, '2026-12-01');
+  assert.equal(liveFinalDateError(draft, errors), 'La fecha final no puede ser antes de la primera cuota.');
+  assert.equal(liveFinalDateError({ ...draft, finalDate: '' }, planDraftErrors({ ...draft, finalDate: '' }, 10_000_000, '2026-12-01')), null);
+});
+
+test('solo intereses: Pagar cuota no cuenta el capital abonado como intereses', () => {
+  const plan = { ...interestOnly, total: 11_800_000, installments: 6, lastDate: '2027-06-05', paid: 5_000_000 };
+  const loan = { principal: 10_000_000, outstanding: 5_000_000, interestPaid: 0, plan };
+  assert.equal(nextInstallmentProposal(loan, '2027-03-06'), 300_000);
+  assert.deepEqual(
+    [installmentProposal(loan, 300_000, '2027-03-06').capital, installmentProposal(loan, 300_000, '2027-03-06').interest],
+    [0, 300_000],
+  );
 });

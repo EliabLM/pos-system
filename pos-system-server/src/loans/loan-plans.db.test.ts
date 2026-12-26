@@ -97,6 +97,8 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
 
       expect(res.status).toBe(201);
       expect(res.body.plan).toEqual({
+        kind: 'EQUAL',
+        finalDate: null,
         frequency: 'DAILY',
         installments: 60,
         installmentAmount: 20_000,
@@ -235,6 +237,8 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
       expect(shown.body.changes).toContainEqual(expect.objectContaining({ field: 'frequency', after: 'Diaria' }));
       expect(entry?.newValues).toEqual({
         lender: 'Don Efraín Rojas',
+        kind: 'EQUAL',
+        finalDate: null,
         frequency: 'DAILY',
         installments: 60,
         installmentAmount: 20_000,
@@ -282,6 +286,237 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
       const loanId = await newLoan();
       const res = await setPlan(loanId, dailyPlan({ installments: 40 }));
       expect([res.status, res.body.detail]).toEqual([422, 'Con estas cuotas devuelves menos que el capital']);
+    });
+  });
+
+  describe('plan de solo intereses', () => {
+    const monthly = (extra: object = {}) => ({
+      kind: 'INTEREST_ONLY',
+      frequency: 'MONTHLY',
+      installmentAmount: 300_000,
+      firstDate: addDaysToBusinessDay(today, -20),
+      finalDate: addDaysToBusinessDay(today, 140),
+      ...extra,
+    });
+    const interestOnly = async (extra: object = {}) => newLoan({ principal: 10_000_000, plan: monthly(extra) });
+    const installmentsOf = async (loanId: string) => (await detail(loanId)).body.installments;
+
+    it('ejemplo C: $10.000.000 y $300.000 cada mes, con el capital completo en la última fecha', async () => {
+      const res = await createLoan({
+        principal: 10_000_000,
+        plan: monthly({ firstDate: '2030-01-05', finalDate: '2030-06-05', monthlyRate: 3 }),
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.plan).toMatchObject({
+        kind: 'INTEREST_ONLY',
+        frequency: 'MONTHLY',
+        installments: 6,
+        installmentAmount: 300_000,
+        total: 11_800_000,
+        firstDate: '2030-01-05',
+        monthlyRate: 3,
+        interest: 1_800_000,
+        installmentCapital: 0,
+        installmentInterest: 300_000,
+        lastInstallment: 10_300_000,
+        lastDate: '2030-06-05',
+        paid: 0,
+        remaining: 11_800_000,
+        overdue: 0,
+        nextInstallment: { number: 1, dueDate: '2030-01-05', pending: 300_000 },
+      });
+      const rows = await installmentsOf(res.body.id);
+      expect(rows.map((row: { dueDate: string; amount: number; capital: number; interest: number }) => [row.dueDate, row.amount, row.capital, row.interest])).toEqual([
+        ['2030-01-05', 300_000, 0, 300_000],
+        ['2030-02-05', 300_000, 0, 300_000],
+        ['2030-03-05', 300_000, 0, 300_000],
+        ['2030-04-05', 300_000, 0, 300_000],
+        ['2030-05-05', 300_000, 0, 300_000],
+        ['2030-06-05', 10_300_000, 10_000_000, 300_000],
+      ]);
+    });
+
+    it('un plan guardado se lee igual y la fecha final queda guardada', async () => {
+      const loanId = await interestOnly();
+      const saved = await db.loan.findFirstOrThrow({ where: { id: loanId } });
+      expect([saved.planKind, saved.planInstallment?.toNumber(), saved.planFinalDate?.toISOString().slice(0, 10)]).toEqual([
+        'INTEREST_ONLY',
+        300_000,
+        addDaysToBusinessDay(today, 140),
+      ]);
+    });
+
+    it('pagar cada cuota solo con intereses deja el capital intacto y baja lo que falta', async () => {
+      const loanId = await interestOnly();
+      const first = await pay(loanId, 300_000, 300_000);
+      expect(first.status).toBe(201);
+      expect(first.body.loan).toMatchObject({
+        outstanding: 10_000_000,
+        capitalPaid: 0,
+        interestPaid: 300_000,
+        plan: { paid: 300_000, remaining: 11_800_000 },
+      });
+      expect((await installmentsOf(loanId))[0]).toMatchObject({ status: 'PAID', pending: 0 });
+    });
+
+    it('la última cuota cubre todo el capital y deja el préstamo pagado', async () => {
+      const loanId = await interestOnly({ firstDate: addDaysToBusinessDay(today, -10), finalDate: today });
+      const plan = (await detail(loanId)).body.plan;
+      expect([plan.installments, plan.lastInstallment, plan.nextInstallment.pending]).toEqual([2, 10_300_000, 300_000]);
+      expect((await pay(loanId, 300_000, 300_000)).status).toBe(201);
+      const last = await pay(loanId, 10_300_000, 300_000);
+      expect(last.status).toBe(201);
+      expect(last.body.loan).toMatchObject({ status: 'PAID', outstanding: 0, plan: { remaining: 0, nextInstallment: null } });
+    });
+
+    it('un pago de $1.000.000 en la última cuota con $300.000 de intereses deja $700.000 de capital abonado', async () => {
+      const loanId = await interestOnly({ firstDate: addDaysToBusinessDay(today, -10), finalDate: today });
+      await pay(loanId, 300_000, 300_000);
+      const res = await pay(loanId, 1_000_000, 300_000);
+      expect(res.body.loan).toMatchObject({
+        outstanding: 9_300_000,
+        plan: { paid: 1_300_000, remaining: 9_300_000, nextInstallment: { number: 2, pending: 9_300_000 } },
+      });
+    });
+
+    it('un abono de capital antes de la última cuota no paga cuotas de intereses', async () => {
+      const loanId = await newLoan({
+        principal: 10_000_000,
+        loanDate: addDaysToBusinessDay(today, -80),
+        plan: monthly({ firstDate: addDaysToBusinessDay(today, -70) }),
+      });
+      const res = await pay(loanId, 5_000_000, 0);
+      expect(res.status).toBe(201);
+      expect(res.body.loan).toMatchObject({ outstanding: 5_000_000, plan: { overdue: 900_000, nextInstallment: { number: 1, pending: 300_000 } } });
+      const rows = await installmentsOf(loanId);
+      expect(rows.slice(0, 3).map((row: { status: string; pending: number }) => [row.status, row.pending])).toEqual([
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+      ]);
+      expect(rows[rows.length - 1]).toMatchObject({ pending: 5_300_000 });
+      expect(res.body.loan.plan.remaining).toBe(5_000_000 + 300_000 * rows.length);
+    });
+
+    it('pasar de cuotas iguales a solo intereses con pagos hechos cubre los intereses solo con su parte de intereses', async () => {
+      const loanId = await newLoan({
+        principal: 10_000_000,
+        loanDate: addDaysToBusinessDay(today, -80),
+        plan: bankPlan({ firstDate: addDaysToBusinessDay(today, -70) }),
+      });
+      await pay(loanId, 1_000_000, 166_667);
+
+      const res = await setPlan(loanId, monthly({ firstDate: addDaysToBusinessDay(today, -70) }));
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ outstanding: 9_166_667 });
+      const rows = await installmentsOf(loanId);
+      expect(rows[0]).toMatchObject({ status: 'OVERDUE', pending: 133_333 });
+      expect(rows[rows.length - 1].pending).toBe(300_000 + 9_166_667);
+    });
+
+    it('lo vencido son los intereses sin pagar de las cuotas pasadas', async () => {
+      const loanId = await newLoan({
+        principal: 10_000_000,
+        loanDate: addDaysToBusinessDay(today, -80),
+        plan: monthly({ firstDate: addDaysToBusinessDay(today, -70) }),
+      });
+      const loan = (await detail(loanId)).body;
+      expect(loan.plan).toMatchObject({ overdue: 900_000, nextInstallment: { number: 1, pending: 300_000 } });
+      await pay(loanId, 600_000, 600_000);
+      expect((await detail(loanId)).body.plan).toMatchObject({ overdue: 300_000 });
+    });
+
+    it('corregir el plan de solo intereses conserva los pagos', async () => {
+      const loanId = await interestOnly();
+      await pay(loanId, 300_000, 300_000);
+
+      const res = await setPlan(loanId, monthly({ installmentAmount: 250_000, finalDate: addDaysToBusinessDay(today, 200) }));
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        interestPaid: 300_000,
+        plan: { kind: 'INTEREST_ONLY', installmentAmount: 250_000, paid: 300_000 },
+      });
+      expect((await detail(loanId)).body.payments).toHaveLength(1);
+      const [entry] = await eventsOf(loanId, 'loan_plan.updated');
+      expect(entry?.oldValues).toMatchObject({ kind: 'INTEREST_ONLY', installmentAmount: 300_000 });
+      expect(entry?.newValues).toMatchObject({ kind: 'INTEREST_ONLY', installmentAmount: 250_000 });
+    });
+
+    it('se puede pasar de cuotas iguales a solo intereses y de vuelta', async () => {
+      const loanId = await newLoan({ principal: 10_000_000, plan: bankPlan() });
+      const toInterest = await setPlan(loanId, monthly());
+      expect(toInterest.body.plan).toMatchObject({ kind: 'INTEREST_ONLY', lastInstallment: 10_300_000 });
+      const back = await setPlan(loanId, bankPlan());
+      expect(back.body.plan).toMatchObject({ kind: 'EQUAL', installments: 12, total: 12_000_000, lastInstallment: 1_000_000 });
+      const saved = await db.loan.findFirstOrThrow({ where: { id: loanId } });
+      expect([saved.planKind, saved.planFinalDate]).toEqual(['EQUAL', null]);
+    });
+
+    it('el mismo plan otra vez no escribe nada', async () => {
+      const loanId = await interestOnly();
+      await setPlan(loanId, monthly());
+      expect(await eventsOf(loanId, 'loan_plan.updated')).toEqual([]);
+    });
+
+    it('el registro y la corrección quedan en la Bitácora con la fecha final', async () => {
+      const loanId = await interestOnly();
+      const [entry] = await eventsOf(loanId, 'loan_plan.created');
+      expect(entry?.newValues).toMatchObject({
+        kind: 'INTEREST_ONLY',
+        installments: 7,
+        installmentAmount: 300_000,
+        finalDate: addDaysToBusinessDay(today, 140),
+      });
+      const shown = await request(app).get(`/api/v1/audit-logs/${entry?.id}`).set('cookie', owner);
+      expect(shown.body.changes).toContainEqual(expect.objectContaining({ field: 'kind', after: 'Solo intereses' }));
+    });
+
+    it('rechaza intereses en cero, fecha final antes de la primera, más de 400 cuotas y fecha inválida', async () => {
+      const results = await Promise.all([
+        createLoan({ principal: 1_000_000, plan: monthly({ installmentAmount: 0 }) }),
+        createLoan({ principal: 1_000_000, plan: monthly({ finalDate: addDaysToBusinessDay(today, -50) }) }),
+        createLoan({ principal: 1_000_000, plan: monthly({ frequency: 'DAILY', finalDate: addDaysToBusinessDay(today, 400) }) }),
+        createLoan({ principal: 1_000_000, plan: monthly({ finalDate: '2030-02-30' }) }),
+        createLoan({ principal: 1_000_000, plan: monthly({ firstDate: addDaysToBusinessDay(loanDay, -1) }) }),
+        createLoan({ principal: 1_000_000, plan: monthly({ finalDate: undefined }) }),
+      ]);
+      const messageOf = (res: { body: { detail: string; errors?: { message: string }[] } }) =>
+        res.body.errors?.[0]?.message ?? res.body.detail;
+      expect(results.map((res) => [res.status, messageOf(res)])).toEqual([
+        [422, 'El valor de la cuota debe ser mayor a 0'],
+        [422, 'La fecha final no puede ser antes de la primera cuota'],
+        [422, 'El número de cuotas va de 1 a 400'],
+        [422, 'Usa el formato AAAA-MM-DD'],
+        [422, 'La primera cuota no puede ser antes del préstamo'],
+        [422, 'Escribe la fecha final'],
+      ]);
+    });
+
+    it('un plan de cuotas iguales sin número de cuotas responde 422', async () => {
+      const res = await createLoan({ principal: 1_000_000, plan: { frequency: 'MONTHLY', installmentAmount: 100_000, firstDate: today } });
+      expect([res.status, res.body.errors?.[0]?.message ?? res.body.detail]).toEqual([422, 'Escribe el número de cuotas']);
+    });
+
+    it('subir el capital sigue siendo posible: la última cuota lo lleva completo', async () => {
+      const loanId = await interestOnly();
+      const res = await send('patch', `${LOANS}/${loanId}`, owner, { body: { principal: 12_000_000 }, key: null });
+      expect(res.status).toBe(200);
+      const plan = (await detail(loanId)).body.plan;
+      expect([plan.lastInstallment, plan.total]).toEqual([12_300_000, 12_000_000 + 300_000 * plan.installments]);
+    });
+
+    it('el administrador no lo ve ni lo cambia, y otra organización recibe 404', async () => {
+      const loanId = await interestOnly();
+      const results = await Promise.all([
+        createLoan({ principal: 1_000_000, plan: monthly() }, admin),
+        setPlan(loanId, monthly(), admin),
+        setPlan(loanId, monthly({ installmentAmount: 100_000 }), betaOwner),
+      ]);
+      expect(results.map((res) => res.status)).toEqual([403, 403, 404]);
+      expect((await detail(loanId)).body.plan).toMatchObject({ installmentAmount: 300_000 });
     });
   });
 

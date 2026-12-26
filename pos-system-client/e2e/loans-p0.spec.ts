@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { businessDayKey } from '@pos/core/business-day';
+import { addDaysToBusinessDay, businessDayKey } from '@pos/core/business-day';
+import { interestOnlyDates } from '@pos/core/loan-plan';
 import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
@@ -9,6 +10,7 @@ const BANK = `Financiera E2E ${RUN}`;
 const FAMILY = `Tía Marta E2E ${RUN}`;
 const LENDER = `Don Efraín E2E ${RUN}`;
 const DAILY = `Prestamista diario E2E ${RUN}`;
+const INTEREST = `Solo intereses E2E ${RUN}`;
 
 test.describe.configure({ mode: 'serial' });
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -16,7 +18,7 @@ const shown = (amount: number) => money.format(amount).replace(/\s/g, ' ');
 const textOf = async (page: Page, testId: string) => ((await page.getByTestId(testId).textContent()) ?? '').replace(/\s/g, ' ');
 
 test.afterAll(async () => {
-  const where = { lender: { in: [BANK, FAMILY, LENDER, DAILY] } };
+  const where = { lender: { in: [BANK, FAMILY, LENDER, DAILY, INTEREST] } };
   const created = await db.loan.findMany({ where, select: { id: true } });
   const loanIds = created.map(({ id }) => id);
   const payments = await db.loanPayment.findMany({ where: { loanId: { in: loanIds } }, select: { id: true } });
@@ -201,6 +203,57 @@ test('P0 — el propietario registra un préstamo diario con tasa y paga una cuo
   ]);
   expect(saved.planMonthlyRate?.toNumber()).toBe(10);
   expect(saved.payments.map((row) => [row.amount.toNumber(), row.interest.toNumber()])).toEqual([[20_000, 3_333]]);
+});
+
+test('P0 — el propietario registra un plan de solo intereses y paga la primera cuota', async ({ page }) => {
+  const today = businessDayKey(new Date());
+  const firstDate = addDaysToBusinessDay(today, 10);
+  const finalDate = addDaysToBusinessDay(today, 150);
+  const count = interestOnlyDates({ frequency: 'MONTHLY', firstDate, finalDate }).length;
+  const total = 10_000_000 + 300_000 * count;
+
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/loans/new');
+  await page.getByLabel('¿Quién te prestó?').fill(INTEREST);
+  await page.getByLabel('Capital').fill('10000000');
+  await page.getByTestId('loan-received-no').click();
+  await page.getByTestId('loan-plan-interest-only').click();
+  await page.getByLabel('Intereses por cuota').fill('300000');
+  await page.getByLabel('Primera fecha').fill(firstDate);
+  await page.getByLabel('Fecha final').fill(finalDate);
+  await expect.poll(() => textOf(page, 'loan-plan-preview')).toContain(`Devuelves ${shown(total)}`);
+  await expect
+    .poll(() => textOf(page, 'loan-plan-preview'))
+    .toContain(`${shown(300_000 * count)} de intereses en ${count} cuotas de ${shown(300_000)}.`);
+  await page.getByRole('button', { name: 'Registrar préstamo' }).click();
+
+  await expect(page.getByRole('heading', { name: INTEREST })).toBeVisible();
+  await expect(page.getByTestId('loan-plan-description')).toContainText('El capital completo se paga el');
+  await expect.poll(() => textOf(page, 'loan-detail-remaining')).toBe(shown(total));
+  await expect(page.getByTestId('loan-installment').last()).toContainText('Última: capital completo');
+
+  await page.getByRole('button', { name: 'Pagar cuota' }).click();
+  const pay = page.getByRole('dialog', { name: 'Pagar cuota' });
+  await expect(pay.getByLabel('Monto')).toHaveValue('$ 300.000');
+  await expect(pay.getByLabel('Intereses y otros cobros')).toHaveValue('$ 300.000');
+  await expect(pay.getByLabel('Capital')).toHaveValue('');
+  await pay.getByRole('combobox', { name: 'Medio de pago' }).click();
+  await page.getByRole('option', { name: 'Efectivo' }).click();
+  await pay.getByRole('button', { name: `Pagar ${shown(300_000)}` }).click();
+
+  await expect(page.getByText(`Pago de ${shown(300_000)} guardado. Capital que debes: ${shown(10_000_000)}.`)).toBeVisible();
+  await expect.poll(() => textOf(page, 'loan-detail-remaining')).toBe(shown(total - 300_000));
+  await expect(page.getByTestId('loan-installment').first()).toHaveAttribute('data-status', 'PAID');
+
+  const saved = await db.loan.findFirstOrThrow({ where: { lender: INTEREST }, include: { payments: true } });
+  expect([saved.planKind, saved.planInstallments, saved.planInstallment?.toNumber(), saved.planTotal]).toEqual([
+    'INTEREST_ONLY',
+    count,
+    300_000,
+    null,
+  ]);
+  expect(saved.planFinalDate?.toISOString().slice(0, 10)).toBe(finalDate);
+  expect(saved.payments.map((row) => [row.amount.toNumber(), row.interest.toNumber()])).toEqual([[300_000, 300_000]]);
 });
 
 test('P0 — el administrador no ve Préstamos en el menú', async ({ page }) => {

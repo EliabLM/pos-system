@@ -734,11 +734,28 @@ export type EnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
 }
 
+export type EnumLoanPlanKindNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.LoanPlanKind | Prisma.EnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel> | $Enums.LoanPlanKind | null
+}
+
 export type EnumLoanPlanFrequencyNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.LoanPlanFrequency | Prisma.EnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   in?: $Enums.LoanPlanFrequency[] | Prisma.ListEnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   notIn?: $Enums.LoanPlanFrequency[] | Prisma.ListEnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedEnumLoanPlanFrequencyNullableFilter<$PrismaModel> | $Enums.LoanPlanFrequency | null
+}
+
+export type EnumLoanPlanKindNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LoanPlanKind | Prisma.EnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumLoanPlanKindNullableWithAggregatesFilter<$PrismaModel> | $Enums.LoanPlanKind | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel>
 }
 
 export type EnumLoanPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -1442,11 +1459,28 @@ export type NestedEnumPaymentReceiptTargetWithAggregatesFilter<$PrismaModel = ne
   _max?: Prisma.NestedEnumPaymentReceiptTargetFilter<$PrismaModel>
 }
 
+export type NestedEnumLoanPlanKindNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.LoanPlanKind | Prisma.EnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel> | $Enums.LoanPlanKind | null
+}
+
 export type NestedEnumLoanPlanFrequencyNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.LoanPlanFrequency | Prisma.EnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   in?: $Enums.LoanPlanFrequency[] | Prisma.ListEnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   notIn?: $Enums.LoanPlanFrequency[] | Prisma.ListEnumLoanPlanFrequencyFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedEnumLoanPlanFrequencyNullableFilter<$PrismaModel> | $Enums.LoanPlanFrequency | null
+}
+
+export type NestedEnumLoanPlanKindNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LoanPlanKind | Prisma.EnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  in?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.LoanPlanKind[] | Prisma.ListEnumLoanPlanKindFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumLoanPlanKindNullableWithAggregatesFilter<$PrismaModel> | $Enums.LoanPlanKind | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLoanPlanKindNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumLoanPlanFrequencyNullableWithAggregatesFilter<$PrismaModel = never> = {

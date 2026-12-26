@@ -32,7 +32,7 @@ import {
   type LoanDraft,
 } from "./loan-format"
 import LoanPlanFields from "./loan-plan-fields"
-import { emptyPlanDraft, planDraftErrors, planRequest, withLoanDate, withSuggestedInstallment, type PlanDraft } from "./loan-plan-draft"
+import { emptyPlanDraft, liveFinalDateError, planDraftErrors, planRequest, withLoanDate, withSuggestedInstallment, type PlanDraft } from "./loan-plan-draft"
 
 function FieldError({ message }: { message: string | null }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null
@@ -282,10 +282,12 @@ export default function LoanForm({ loan }: { loan?: LoanView }) {
     installments: submitted ? planErrors.installments : null,
     installmentAmount: submitted ? planErrors.installmentAmount : null,
     firstDate: submitted ? planErrors.firstDate : null,
+    finalDate: submitted ? planErrors.finalDate : null,
     monthlyRate: submitted ? planErrors.monthlyRate : null,
   }
-  const visiblePlan =
+  const livePlan =
     planErrors.installments?.startsWith("Con estas cuotas") ? { ...shownPlan, installments: planErrors.installments } : shownPlan
+  const visiblePlan = { ...livePlan, finalDate: livePlan.finalDate ?? liveFinalDateError(plan, planErrors) }
   const valid =
     Object.values(errors).every((error) => error === null) &&
     (!!loan || Object.values(planErrors).every((error) => error === null))
