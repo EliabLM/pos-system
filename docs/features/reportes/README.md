@@ -139,9 +139,24 @@ Con `from`, `to` y `storeId`, igual que los de ventas.
   Retiro que se anota aparte tampoco cuenta, así el pago no se suma dos veces. Con `storeId` solo
   cuentan los gastos de esa tienda, sin los de todo el negocio ni los pagos a proveedores (una
   compra no tiene tienda), y la pantalla lo avisa con «No incluye los gastos generales del
-  negocio ni los pagos a proveedores»; sin `storeId` cuentan todos. Pérdidas y ganancias no cambia
+  negocio, los pagos a proveedores ni los préstamos»; sin `storeId` cuentan todos. Pérdidas y ganancias no cambia
   al pagar una compra: la mercancía ya cuenta como costo de ventas al vender (ADR 0070).
-- La web muestra las tarjetas Entradas, Gastos, Pagos a proveedores y Neto, y la tarjeta «Salidas por
+- Préstamos (#833, spec #820, ADR 0073): `loanInflows` suma la plata entregada de cada préstamo con entrada, en
+  la fecha de la entrada (`disbursedOn`), y entra en `cashInflows` y en `cashByMethod`; un préstamo sin entrada no
+  suma. `loanPaymentOutflows` suma cada pago completo (capital e intereses) por su fecha y entra en
+  `cashOutflows`, `outflowsByMethod` y el neto. Cada fila de `data` trae `loanInflows` y `loanPaymentOutflows`.
+  Un préstamo o un pago borrado no cuenta. Con `storeId` ambos son 0 (un préstamo no es de una tienda) y la
+  pantalla dice «No incluye los gastos generales del negocio, los pagos a proveedores ni los préstamos».
+  Pérdidas y ganancias suma `loanInterest` («Intereses y otros cobros»): la parte de intereses de cada pago, por la
+  fecha del pago, más lo descontado al desembolsar (capital menos lo entregado), en la fecha del préstamo. La
+  ganancia neta es la bruta menos los gastos de operación y `loanInterest`; el margen neto usa esa neta. Recibir un
+  préstamo o devolver capital no mueve la ganancia. El Excel suma las columnas «Préstamos recibidos» y «Pagos de
+  préstamos» (Entradas y salidas) e «Intereses y otros cobros» (Estado de resultados). Las cifras salen de
+  `@pos/core/financial-reports`. Ejemplo D (capital $10.000.000, entregados $9.800.000, un pago de $1.000.000 con
+  $200.000 de intereses): entrada $9.800.000, salida $1.000.000, intereses y otros cobros $400.000
+  (`loans-reports.db.test.ts`). Los campos son nuevos y los viejos no cambian: una app anterior sigue mostrando
+  los reportes.
+- La web muestra las tarjetas Entradas, Gastos, Pagos a proveedores, Pagos de préstamos (solo si hay) y Neto, y la tarjeta «Salidas por
   medio de pago» (con «Ver gastos»); la app, las mismas cifras. El Excel («Entradas y salidas de
   dinero») trae las columnas Entradas, Gastos, Pagos a proveedores, Salidas y Neto, una fila
   «Total» y una fila por medio de pago («Salidas: Efectivo»). Web, API, app y Excel dan las mismas

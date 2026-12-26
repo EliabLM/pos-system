@@ -232,6 +232,77 @@ export const dailySupplierPaymentsByMethod = (
     GROUP BY 1, 2
     ORDER BY 1`;
 
+export const dailyLoansReceivedByMethod = (
+  db: RawDb,
+  scope: Pick<SaleScope, 'organizationId' | 'startDate' | 'endDate'>,
+): Promise<DailyExpenseByMethodRow[]> =>
+  db.$queryRaw<DailyExpenseByMethodRow[]>`
+    SELECT to_char(l.disbursed_on, 'YYYY-MM-DD') AS day,
+           pm.name AS method,
+           sum(l.disbursed_amount)::float8 AS amount
+    FROM loans l
+    JOIN payment_methods pm ON pm.id = l.payment_method_id AND pm.organization_id = l.organization_id
+    WHERE l.organization_id = ${scope.organizationId}::uuid
+      AND l.is_deleted = false
+      AND l.disbursed_on IS NOT NULL
+      AND l.disbursed_amount IS NOT NULL
+      AND l.disbursed_on >= ${toBusinessDay(scope.startDate)}::date
+      AND l.disbursed_on <= ${toBusinessDay(scope.endDate)}::date
+    GROUP BY 1, 2
+    ORDER BY 1`;
+
+export const dailyLoanPaymentsByMethod = (
+  db: RawDb,
+  scope: Pick<SaleScope, 'organizationId' | 'startDate' | 'endDate'>,
+): Promise<DailyExpenseByMethodRow[]> =>
+  db.$queryRaw<DailyExpenseByMethodRow[]>`
+    SELECT to_char(lp.payment_date, 'YYYY-MM-DD') AS day,
+           pm.name AS method,
+           sum(lp.amount)::float8 AS amount
+    FROM loan_payments lp
+    JOIN loans l ON l.id = lp.loan_id AND l.organization_id = lp.organization_id
+    JOIN payment_methods pm ON pm.id = lp.payment_method_id AND pm.organization_id = lp.organization_id
+    WHERE lp.organization_id = ${scope.organizationId}::uuid
+      AND lp.is_deleted = false
+      AND l.is_deleted = false
+      AND lp.payment_date >= ${toBusinessDay(scope.startDate)}::date
+      AND lp.payment_date <= ${toBusinessDay(scope.endDate)}::date
+    GROUP BY 1, 2
+    ORDER BY 1`;
+
+export interface DailyAmountRow {
+  day: string;
+  amount: number;
+}
+
+export const dailyLoanInterest = (
+  db: RawDb,
+  scope: Pick<SaleScope, 'organizationId' | 'startDate' | 'endDate'>,
+): Promise<DailyAmountRow[]> =>
+  db.$queryRaw<DailyAmountRow[]>`
+    SELECT day, sum(amount)::float8 AS amount
+    FROM (
+      SELECT to_char(lp.payment_date, 'YYYY-MM-DD') AS day, lp.interest AS amount
+      FROM loan_payments lp
+      JOIN loans l ON l.id = lp.loan_id AND l.organization_id = lp.organization_id
+      WHERE lp.organization_id = ${scope.organizationId}::uuid
+        AND lp.is_deleted = false
+        AND l.is_deleted = false
+        AND lp.payment_date >= ${toBusinessDay(scope.startDate)}::date
+        AND lp.payment_date <= ${toBusinessDay(scope.endDate)}::date
+      UNION ALL
+      SELECT to_char(l.loan_date, 'YYYY-MM-DD') AS day, l.principal - l.disbursed_amount AS amount
+      FROM loans l
+      WHERE l.organization_id = ${scope.organizationId}::uuid
+        AND l.is_deleted = false
+        AND l.disbursed_amount IS NOT NULL
+        AND l.loan_date >= ${toBusinessDay(scope.startDate)}::date
+        AND l.loan_date <= ${toBusinessDay(scope.endDate)}::date
+    ) charges
+    WHERE amount > 0
+    GROUP BY day
+    ORDER BY day`;
+
 export interface SellerSalesRow {
   sellerId: string;
   sellerName: string;

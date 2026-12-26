@@ -213,6 +213,8 @@ export async function removeReportsBusiness(db: PrismaClient, business: ReportsB
   await db.supplierPayment.deleteMany({ where });
   await db.purchase.deleteMany({ where });
   await db.supplier.deleteMany({ where });
+  await db.loanPayment.deleteMany({ where });
+  await db.loan.deleteMany({ where });
   await db.expense.deleteMany({ where });
   await db.expenseCategory.deleteMany({ where });
   await db.paymentMethod.deleteMany({ where });

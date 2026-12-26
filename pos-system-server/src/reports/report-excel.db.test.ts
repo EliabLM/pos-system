@@ -336,13 +336,24 @@ describe('el Excel de cada reporte por HTTP (#631)', { timeout: 60_000 }, () => 
     it('entradas y salidas de dinero: gastos, pagos a proveedores, salidas y neto', async () => {
       const { summary, data } = await json('financial/cash-flow', RANGE);
       const { rows, headers } = await openSheet((await download('financial/cash-flow', RANGE)).body as Buffer);
-      expect(headers).toEqual(['Período', 'Entradas', 'Gastos', 'Pagos a proveedores', 'Salidas', 'Neto']);
+      expect(headers).toEqual([
+        'Período',
+        'Entradas',
+        'Préstamos recibidos',
+        'Gastos',
+        'Pagos a proveedores',
+        'Pagos de préstamos',
+        'Salidas',
+        'Neto',
+      ]);
       expect(summary).toMatchObject({ expenseOutflows: 700, supplierPaymentOutflows: 400, cashOutflows: 1_100 });
       data.forEach((item: Record<string, number | string>, index: number) => {
         expect(rows[index]).toMatchObject({ 'Período': item.period });
         expect(num(rows[index]!['Entradas'])).toBe(item.inflows);
         expect(num(rows[index]!['Gastos'])).toBe(item.expenseOutflows);
         expect(num(rows[index]!['Pagos a proveedores'])).toBe(item.supplierPaymentOutflows);
+        expect(num(rows[index]!['Préstamos recibidos'])).toBe(item.loanInflows);
+        expect(num(rows[index]!['Pagos de préstamos'])).toBe(item.loanPaymentOutflows);
         expect(num(rows[index]!['Salidas'])).toBe(item.outflows);
         expect(num(rows[index]!['Neto'])).toBe(item.net);
       });
@@ -374,6 +385,7 @@ describe('el Excel de cada reporte por HTTP (#631)', { timeout: 60_000 }, () => 
         expect(rows[index]).toMatchObject({ 'Período': item.period });
         expect(num(rows[index]!['Ingresos'])).toBe(item.revenue);
         expect(num(rows[index]!['Costo'])).toBe(item.cogs);
+        expect(num(rows[index]!['Intereses y otros cobros'])).toBe(item.loanInterest);
         expect(num(rows[index]!['Ganancia Neta'])).toBe(item.netProfit);
       });
       const total = rows[body.data.length]!;

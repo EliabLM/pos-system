@@ -199,29 +199,43 @@ export async function financialCashFlow({ tx, actor }: SheetContext, range: Repo
   return sheet('financial.cash_flow', 'financialCashFlow', {
     sheetName: 'Entradas y salidas',
     fileSlug: 'entradas-y-salidas-de-dinero',
-    formats: { entradas: 'cop', gastos: 'cop', pagos_proveedores: 'cop', salidas: 'cop', neto: 'cop' },
+    formats: {
+      entradas: 'cop',
+      prestamos_recibidos: 'cop',
+      gastos: 'cop',
+      pagos_proveedores: 'cop',
+      pagos_prestamos: 'cop',
+      salidas: 'cop',
+      neto: 'cop',
+    },
     rows: [
       ...report.data.map((row) => ({
         periodo: row.period,
         entradas: row.inflows,
+        prestamos_recibidos: row.loanInflows,
         gastos: row.expenseOutflows,
         pagos_proveedores: row.supplierPaymentOutflows,
+        pagos_prestamos: row.loanPaymentOutflows,
         salidas: row.outflows,
         neto: row.net,
       })),
       {
         periodo: 'Total',
         entradas: summary.cashInflows,
+        prestamos_recibidos: summary.loanInflows,
         gastos: summary.expenseOutflows,
         pagos_proveedores: summary.supplierPaymentOutflows,
+        pagos_prestamos: summary.loanPaymentOutflows,
         salidas: summary.cashOutflows,
         neto: summary.netCashFlow,
       },
       ...summary.outflowsByMethod.map((method) => ({
         periodo: `Salidas: ${method.method}`,
         entradas: null,
+        prestamos_recibidos: null,
         gastos: null,
         pagos_proveedores: null,
+        pagos_prestamos: null,
         salidas: method.amount,
         neto: null,
       })),
@@ -235,7 +249,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
   return sheet('financial.profit_loss', 'financialProfitLoss', {
     sheetName: 'Estado de Resultados',
     fileSlug: 'estado-resultados',
-    formats: { ingresos: 'cop', costo: 'cop', ganancia_bruta: 'cop', gastos_operacion: 'cop', ganancia_neta: 'cop' },
+    formats: { ingresos: 'cop', costo: 'cop', ganancia_bruta: 'cop', gastos_operacion: 'cop', intereses_prestamos: 'cop', ganancia_neta: 'cop' },
     rows: [
       ...report.data.map((row) => ({
         periodo: row.period,
@@ -243,6 +257,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         costo: row.cogs,
         ganancia_bruta: row.grossProfit,
         gastos_operacion: row.operatingExpenses,
+        intereses_prestamos: row.loanInterest,
         ganancia_neta: row.netProfit,
       })),
       {
@@ -251,6 +266,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         costo: summary.costOfGoodsSold,
         ganancia_bruta: summary.grossProfit,
         gastos_operacion: summary.operatingExpenses,
+        intereses_prestamos: summary.loanInterest,
         ganancia_neta: summary.netProfit,
       },
       ...summary.expensesByCategory.map((category) => ({
@@ -259,6 +275,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         costo: null,
         ganancia_bruta: null,
         gastos_operacion: category.amount,
+        intereses_prestamos: null,
         ganancia_neta: null,
       })),
     ],

@@ -5379,32 +5379,36 @@ export interface components {
         };
         CashFlowReport: {
             summary: {
-                /** @description Lo cobrado, en pesos colombianos (COP) */
+                /** @description Entradas: lo cobrado más los préstamos recibidos (la plata entregada, por la fecha de la entrada), en pesos colombianos (COP) */
                 cashInflows: number;
+                /** @description Entradas por préstamos recibidos: lo entregado de cada préstamo con entrada, en la fecha de la entrada. Un préstamo sin entrada no suma. Con `storeId` es 0, porque un préstamo no es de una tienda, en pesos colombianos (COP) */
+                loanInflows: number;
                 /** @description Salidas por gastos: los gastos no borrados del rango, por la fecha del gasto. Con `storeId`, solo los de esa tienda, sin los de todo el negocio, en pesos colombianos (COP) */
                 expenseOutflows: number;
                 /** @description Salidas por pagos a proveedores: los pagos no borrados del rango, por la fecha de cada pago. Con `storeId` es 0, porque una compra no es de una tienda, en pesos colombianos (COP) */
                 supplierPaymentOutflows: number;
-                /** @description Salidas: los gastos más los pagos a proveedores. Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan, en pesos colombianos (COP) */
+                /** @description Salidas por pagos de préstamos: cada pago completo (capital e intereses) no borrado del rango, por su fecha. Con `storeId` es 0, en pesos colombianos (COP) */
+                loanPaymentOutflows: number;
+                /** @description Salidas: los gastos, los pagos a proveedores y los pagos de préstamos. Las compras, los retiros de caja, las devoluciones y las rebajas no cuentan, en pesos colombianos (COP) */
                 cashOutflows: number;
-                /** @description Entradas menos los gastos y los pagos a proveedores, en pesos colombianos (COP) */
+                /** @description Entradas menos los gastos, los pagos a proveedores y los pagos de préstamos, en pesos colombianos (COP) */
                 netCashFlow: number;
-                /** @description Lo cobrado con cada medio de pago, del mayor al menor */
+                /** @description Lo cobrado y lo recibido en préstamos con cada medio de pago, del mayor al menor */
                 cashByMethod: {
                     /** @description Nombre del medio de pago */
                     method: string;
-                    /** @description Lo cobrado, en pesos colombianos (COP) */
+                    /** @description Lo cobrado y lo recibido en préstamos, en pesos colombianos (COP) */
                     amount: number;
                 }[];
-                /** @description Lo gastado y lo pagado a proveedores con cada medio de pago, del mayor al menor */
+                /** @description Lo gastado y lo pagado a proveedores y en préstamos con cada medio de pago, del mayor al menor */
                 outflowsByMethod: {
                     /** @description Nombre del medio de pago */
                     method: string;
-                    /** @description Lo gastado y lo pagado a proveedores, en pesos colombianos (COP) */
+                    /** @description Lo gastado y lo pagado a proveedores y en préstamos, en pesos colombianos (COP) */
                     amount: number;
                 }[];
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos o pagos a proveedores, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos, pagos a proveedores o préstamos, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date
@@ -5413,12 +5417,16 @@ export interface components {
                 period: string;
                 /** @description Entradas, en pesos colombianos (COP) */
                 inflows: number;
-                /** @description Salidas: gastos más pagos a proveedores, en pesos colombianos (COP) */
+                /** @description Salidas: gastos, pagos a proveedores y pagos de préstamos, en pesos colombianos (COP) */
                 outflows: number;
                 /** @description Salidas por gastos, en pesos colombianos (COP) */
                 expenseOutflows: number;
                 /** @description Salidas por pagos a proveedores, en pesos colombianos (COP) */
                 supplierPaymentOutflows: number;
+                /** @description Entradas por préstamos recibidos, en pesos colombianos (COP) */
+                loanInflows: number;
+                /** @description Salidas por pagos de préstamos, en pesos colombianos (COP) */
+                loanPaymentOutflows: number;
                 /** @description Neto, en pesos colombianos (COP) */
                 net: number;
             }[];
@@ -5443,12 +5451,14 @@ export interface components {
                     /** @description Gastado en la categoría, en pesos colombianos (COP) */
                     amount: number;
                 }[];
-                /** @description Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP) */
+                /** @description Intereses y otros cobros de préstamos: la parte de intereses de cada pago, por la fecha del pago, más lo descontado al desembolsar, en la fecha del préstamo. Con `storeId` es 0. El capital que se recibe o se devuelve no cuenta, en pesos colombianos (COP) */
+                loanInterest: number;
+                /** @description Ganancia neta: ganancia bruta menos gastos de operación y menos intereses y otros cobros, en pesos colombianos (COP) */
                 netProfit: number;
                 /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
                 netMargin: number;
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, gastos o intereses, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date
@@ -5463,6 +5473,8 @@ export interface components {
                 grossProfit: number;
                 /** @description Gastos de operación, en pesos colombianos (COP) */
                 operatingExpenses: number;
+                /** @description Intereses y otros cobros de préstamos, en pesos colombianos (COP) */
+                loanInterest: number;
                 /** @description Ganancia neta, en pesos colombianos (COP) */
                 netProfit: number;
             }[];

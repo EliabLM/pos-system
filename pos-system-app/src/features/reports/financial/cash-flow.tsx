@@ -12,9 +12,9 @@ import type { ReportQuery } from '../report-definition';
 import { periodLabel } from '../report-range';
 import { defineReport } from '../report-screen';
 import { COLORS } from '../sales/distribution';
-import { expensesLink, outgoing, STORE_NOTE } from './shared';
+import { expensesLink, outgoing } from './shared';
 
-const CASH_FLOW_STORE_NOTE = `${STORE_NOTE} ni los pagos a proveedores`;
+const CASH_FLOW_STORE_NOTE = 'No incluye los gastos generales del negocio, los pagos a proveedores ni los préstamos';
 const NOT_COUNTED =
   'Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan como salidas.';
 
@@ -29,6 +29,9 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
         <Stat wide label="Entradas" value={price.format(summary.cashInflows)} />
         <Stat label="Gastos" value={price.format(summary.expenseOutflows)} tone="negative" />
         <Stat label="Pagos a proveedores" value={price.format(summary.supplierPaymentOutflows)} tone="negative" />
+        {summary.loanPaymentOutflows > 0 && (
+          <Stat label="Pagos de préstamos" value={price.format(summary.loanPaymentOutflows)} tone="negative" />
+        )}
         <Stat wide label="Neto" value={price.format(summary.netCashFlow)} tone={toneOfProfit(summary.netCashFlow)} />
       </Stats>
       <Section title="Tendencia de entradas y salidas" description="Evolución de entradas, salidas y neto en el período">
@@ -65,7 +68,7 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
         description={
           query.storeId
             ? `Gastos de esta tienda. ${CASH_FLOW_STORE_NOTE}`
-            : 'Gastos y pagos a proveedores de todo el negocio'
+            : 'Gastos, pagos a proveedores y pagos de préstamos de todo el negocio'
         }
         aside={price.format(summary.cashOutflows)}>
         {outflowsByMethod.length > 0 ? (
@@ -79,7 +82,7 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
           />
         ) : (
           <View>
-            <Text style={[styles.none, { color: colors.textMuted }]}>No registraste gastos ni pagos a proveedores en este período.</Text>
+            <Text style={[styles.none, { color: colors.textMuted }]}>No registraste gastos, pagos a proveedores ni pagos de préstamos en este período.</Text>
           </View>
         )}
         <Link {...expensesLink(query)} />
@@ -88,6 +91,9 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
         <Ledger
           rows={[
             { key: 'in', label: 'Entradas', value: price.format(summary.cashInflows) },
+            ...(summary.loanInflows > 0
+              ? [{ key: 'loans-in', label: 'Préstamos recibidos (ya están en las entradas)', value: price.format(summary.loanInflows), indent: true }]
+              : []),
             { key: 'expenses', label: 'Gastos', value: outgoing(summary.expenseOutflows), tone: 'negative' },
             {
               key: 'suppliers',
@@ -95,6 +101,16 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
               value: outgoing(summary.supplierPaymentOutflows),
               tone: 'negative',
             },
+            ...(summary.loanPaymentOutflows > 0
+              ? [
+                  {
+                    key: 'loan-payments',
+                    label: 'Pagos de préstamos',
+                    value: outgoing(summary.loanPaymentOutflows),
+                    tone: 'negative' as const,
+                  },
+                ]
+              : []),
             { key: 'out', label: 'Salidas', value: outgoing(summary.cashOutflows), tone: 'negative' },
             {
               key: 'net',
@@ -114,7 +130,8 @@ function Content({ data: { summary, data }, query }: { data: CashFlowReport; que
 export const cashFlow = defineReport<CashFlowReport>({
   slug: 'cash-flow',
   title: 'Entradas y salidas de dinero',
-  description: 'Lo que cobraste, los gastos y los pagos a proveedores, por medio de pago, con el neto',
+  description:
+    'Lo que cobraste, los préstamos que recibiste, los gastos, los pagos a proveedores y los pagos de préstamos, por medio de pago, con el neto',
   read: (query) => unwrap(api.GET('/api/v1/reports/financial/cash-flow', { params: { query } })),
   excel: (query, signal) =>
     api.GET('/api/v1/reports/financial/cash-flow/export', { params: { query }, parseAs: 'arrayBuffer', signal }),

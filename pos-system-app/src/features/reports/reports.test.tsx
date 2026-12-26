@@ -557,13 +557,14 @@ const profitLoss: ProfitLossReport = {
       { categoryId: 'e2', categoryName: 'Nómina', amount: 1650000 },
       { categoryId: 'e3', categoryName: 'Servicios públicos', amount: 835000 },
     ],
+    loanInterest: 0,
     netProfit: 3195000,
     netMargin: 11.16,
   },
   data: [
-    { period: '2026-11-30', revenue: 9000000, cogs: 6700000, grossProfit: 2300000, operatingExpenses: 1600000, netProfit: 700000 },
-    { period: '2026-12-07', revenue: 9800000, cogs: 7200000, grossProfit: 2600000, operatingExpenses: 1300000, netProfit: 1300000 },
-    { period: '2026-12-14', revenue: 9840000, cogs: 7260000, grossProfit: 2580000, operatingExpenses: 1385000, netProfit: 1195000 },
+    { period: '2026-11-30', revenue: 9000000, cogs: 6700000, grossProfit: 2300000, operatingExpenses: 1600000, loanInterest: 0, netProfit: 700000 },
+    { period: '2026-12-07', revenue: 9800000, cogs: 7200000, grossProfit: 2600000, operatingExpenses: 1300000, loanInterest: 0, netProfit: 1300000 },
+    { period: '2026-12-14', revenue: 9840000, cogs: 7260000, grossProfit: 2580000, operatingExpenses: 1385000, loanInterest: 0, netProfit: 1195000 },
   ],
 };
 
@@ -575,17 +576,20 @@ const lossMaking: ProfitLossReport = {
     grossMargin: 20,
     operatingExpenses: 95000,
     expensesByCategory: [{ categoryId: 'e1', categoryName: 'Arriendo', amount: 95000 }],
+    loanInterest: 0,
     netProfit: -75000,
     netMargin: -75,
   },
-  data: [{ period: '2026-12-20', revenue: 100000, cogs: 80000, grossProfit: 20000, operatingExpenses: 95000, netProfit: -75000 }],
+  data: [{ period: '2026-12-20', revenue: 100000, cogs: 80000, grossProfit: 20000, operatingExpenses: 95000, loanInterest: 0, netProfit: -75000 }],
 };
 
 const cashFlow: CashFlowReport = {
   summary: {
     cashInflows: 28120000,
+    loanInflows: 0,
     expenseOutflows: 2635000,
     supplierPaymentOutflows: 1650000,
+    loanPaymentOutflows: 0,
     cashOutflows: 4285000,
     netCashFlow: 23835000,
     cashByMethod: [
@@ -598,8 +602,8 @@ const cashFlow: CashFlowReport = {
     ],
   },
   data: [
-    { period: '2026-11-30', inflows: 8400000, outflows: 1500000, expenseOutflows: 900000, supplierPaymentOutflows: 600000, net: 6900000 },
-    { period: '2026-12-07', inflows: 9700000, outflows: 1300000, expenseOutflows: 800000, supplierPaymentOutflows: 500000, net: 8400000 },
+    { period: '2026-11-30', inflows: 8400000, outflows: 1500000, expenseOutflows: 900000, supplierPaymentOutflows: 600000, loanInflows: 0, loanPaymentOutflows: 0, net: 6900000 },
+    { period: '2026-12-07', inflows: 9700000, outflows: 1300000, expenseOutflows: 800000, supplierPaymentOutflows: 500000, loanInflows: 0, loanPaymentOutflows: 0, net: 8400000 },
   ],
 };
 
@@ -696,6 +700,81 @@ describe('estado de resultados', () => {
   });
 });
 
+describe('préstamos en los reportes financieros', () => {
+  it('Pérdidas y ganancias resta los intereses y otros cobros antes de la ganancia neta', async () => {
+    api.salesReports.set('financial/profit-loss', {
+      summary: {
+        totalRevenue: 100000,
+        costOfGoodsSold: 60000,
+        grossProfit: 40000,
+        grossMargin: 40,
+        operatingExpenses: 10000,
+        expensesByCategory: [],
+        loanInterest: 400000,
+        netProfit: -370000,
+        netMargin: -370,
+      },
+      data: [{ period: '2026-12-14', revenue: 100000, cogs: 60000, grossProfit: 40000, operatingExpenses: 10000, loanInterest: 400000, netProfit: -370000 }],
+    } satisfies ProfitLossReport);
+    await openReport('profit-loss');
+
+    const ledger = await card('Desglose del estado de resultados');
+    expect(ledger.getByText('(-) Intereses y otros cobros')).toBeTruthy();
+    expect(ledger.getByText(money('-400.000'))).toBeTruthy();
+    expect(ledger.getByText(money('-370.000'))).toBeTruthy();
+  });
+
+  it('Entradas y salidas sin pagos de préstamos no muestra su tarjeta', async () => {
+    api.salesReports.set('financial/cash-flow', cashFlow);
+    await openReport('cash-flow');
+
+    await card('Pagos a proveedores');
+    expect(screen.queryByLabelText('Pagos de préstamos')).toBeNull();
+  });
+
+  it('Pérdidas y ganancias explica que solo restan los intereses y otros cobros', async () => {
+    api.salesReports.set('financial/profit-loss', { ...profitLoss, summary: { ...profitLoss.summary, loanInterest: 50000 } });
+    await openReport('profit-loss');
+
+    await card('Desglose del estado de resultados');
+    expect(screen.getByText(/Solo restan los intereses y otros cobros/)).toBeTruthy();
+  });
+
+  it('Pérdidas y ganancias sin préstamos no muestra la línea', async () => {
+    api.salesReports.set('financial/profit-loss', profitLoss);
+    await openReport('profit-loss');
+
+    await card('Desglose del estado de resultados');
+    expect(screen.queryByText('(-) Intereses y otros cobros')).toBeNull();
+  });
+
+  it('Entradas y salidas muestra el préstamo recibido y los pagos de préstamos en su línea', async () => {
+    api.salesReports.set('financial/cash-flow', {
+      summary: {
+        cashInflows: 9900000,
+        loanInflows: 9800000,
+        expenseOutflows: 10000,
+        supplierPaymentOutflows: 0,
+        loanPaymentOutflows: 1000000,
+        cashOutflows: 1010000,
+        netCashFlow: 8890000,
+        cashByMethod: [{ method: 'Efectivo', amount: 9900000 }],
+        outflowsByMethod: [{ method: 'Tarjeta', amount: 1000000 }, { method: 'Efectivo', amount: 10000 }],
+      },
+      data: [{ period: '2026-12-14', inflows: 9900000, outflows: 1010000, expenseOutflows: 10000, supplierPaymentOutflows: 0, loanInflows: 9800000, loanPaymentOutflows: 1000000, net: 8890000 }],
+    } satisfies CashFlowReport);
+    await openReport('cash-flow');
+
+    expect((await card('Pagos de préstamos')).getByText(money('1.000.000'))).toBeTruthy();
+    const ledger = await card('Resumen de entradas y salidas');
+    expect(ledger.getByText('Préstamos recibidos (ya están en las entradas)')).toBeTruthy();
+    expect(ledger.getByText(money('9.800.000'))).toBeTruthy();
+    expect(ledger.getByText('Pagos de préstamos')).toBeTruthy();
+    expect(ledger.getByText(money('-1.000.000'))).toBeTruthy();
+    expect(ledger.getByText(money('8.890.000'))).toBeTruthy();
+  });
+});
+
 describe('análisis de rentabilidad', () => {
   beforeEach(() => {
     api.salesReports.set('financial/profitability', profitabilityReport);
@@ -751,7 +830,7 @@ describe('entradas y salidas de dinero', () => {
     expect(distribution.getByText('55,0 %')).toBeTruthy();
     expect(distribution.getByText(money('15.466.000'))).toBeTruthy();
     const outflows = await card('Salidas por medio de pago');
-    expect(outflows.getByText('Gastos y pagos a proveedores de todo el negocio')).toBeTruthy();
+    expect(outflows.getByText('Gastos, pagos a proveedores y pagos de préstamos de todo el negocio')).toBeTruthy();
     expect(outflows.getByText(money('3.450.000'))).toBeTruthy();
     expect(outflows.getByText('80,5 %')).toBeTruthy();
     const summary = await card('Resumen de entradas y salidas');
@@ -762,29 +841,31 @@ describe('entradas y salidas de dinero', () => {
     expect(screen.queryByText(/Flujo de caja/i)).toBeNull();
   });
 
-  it('con una tienda avisa que no entran los pagos a proveedores', async () => {
+  it('con una tienda avisa que no entran los pagos a proveedores ni los préstamos', async () => {
     await openReport('cash-flow');
     await press('Tienda: Todas las tiendas. Cambiar');
     await press(STORE.name);
 
     expect(
-      await screen.findByText('Gastos de esta tienda. No incluye los gastos generales del negocio ni los pagos a proveedores'),
+      await screen.findByText('Gastos de esta tienda. No incluye los gastos generales del negocio, los pagos a proveedores ni los préstamos'),
     ).toBeTruthy();
-    expect(screen.getByText(/ni los pagos a proveedores\.$/)).toBeTruthy();
+    expect(screen.getByText(/ni los préstamos\.$/)).toBeTruthy();
   });
 
   it('con más salidas que entradas el neto es negativo', async () => {
     api.salesReports.set('financial/cash-flow', {
       summary: {
         cashInflows: 0,
+        loanInflows: 0,
         expenseOutflows: 20000,
         supplierPaymentOutflows: 30000,
+        loanPaymentOutflows: 0,
         cashOutflows: 50000,
         netCashFlow: -50000,
         cashByMethod: [],
         outflowsByMethod: [{ method: 'Efectivo', amount: 50000 }],
       },
-      data: [{ period: '2026-12-14', inflows: 0, outflows: 50000, expenseOutflows: 20000, supplierPaymentOutflows: 30000, net: -50000 }],
+      data: [{ period: '2026-12-14', inflows: 0, outflows: 50000, expenseOutflows: 20000, supplierPaymentOutflows: 30000, loanInflows: 0, loanPaymentOutflows: 0, net: -50000 }],
     } satisfies CashFlowReport);
     await openReport('cash-flow');
 

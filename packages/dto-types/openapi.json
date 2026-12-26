@@ -31237,7 +31237,11 @@
             "properties": {
               "cashInflows": {
                 "type": "number",
-                "description": "Lo cobrado, en pesos colombianos (COP)"
+                "description": "Entradas: lo cobrado más los préstamos recibidos (la plata entregada, por la fecha de la entrada), en pesos colombianos (COP)"
+              },
+              "loanInflows": {
+                "type": "number",
+                "description": "Entradas por préstamos recibidos: lo entregado de cada préstamo con entrada, en la fecha de la entrada. Un préstamo sin entrada no suma. Con `storeId` es 0, porque un préstamo no es de una tienda, en pesos colombianos (COP)"
               },
               "expenseOutflows": {
                 "type": "number",
@@ -31247,13 +31251,17 @@
                 "type": "number",
                 "description": "Salidas por pagos a proveedores: los pagos no borrados del rango, por la fecha de cada pago. Con `storeId` es 0, porque una compra no es de una tienda, en pesos colombianos (COP)"
               },
+              "loanPaymentOutflows": {
+                "type": "number",
+                "description": "Salidas por pagos de préstamos: cada pago completo (capital e intereses) no borrado del rango, por su fecha. Con `storeId` es 0, en pesos colombianos (COP)"
+              },
               "cashOutflows": {
                 "type": "number",
-                "description": "Salidas: los gastos más los pagos a proveedores. Las compras, los retiros de caja, las devoluciones y las rebajas de proveedores no cuentan, en pesos colombianos (COP)"
+                "description": "Salidas: los gastos, los pagos a proveedores y los pagos de préstamos. Las compras, los retiros de caja, las devoluciones y las rebajas no cuentan, en pesos colombianos (COP)"
               },
               "netCashFlow": {
                 "type": "number",
-                "description": "Entradas menos los gastos y los pagos a proveedores, en pesos colombianos (COP)"
+                "description": "Entradas menos los gastos, los pagos a proveedores y los pagos de préstamos, en pesos colombianos (COP)"
               },
               "cashByMethod": {
                 "type": "array",
@@ -31266,7 +31274,7 @@
                     },
                     "amount": {
                       "type": "number",
-                      "description": "Lo cobrado, en pesos colombianos (COP)"
+                      "description": "Lo cobrado y lo recibido en préstamos, en pesos colombianos (COP)"
                     }
                   },
                   "required": [
@@ -31274,7 +31282,7 @@
                     "amount"
                   ]
                 },
-                "description": "Lo cobrado con cada medio de pago, del mayor al menor"
+                "description": "Lo cobrado y lo recibido en préstamos con cada medio de pago, del mayor al menor"
               },
               "outflowsByMethod": {
                 "type": "array",
@@ -31287,7 +31295,7 @@
                     },
                     "amount": {
                       "type": "number",
-                      "description": "Lo gastado y lo pagado a proveedores, en pesos colombianos (COP)"
+                      "description": "Lo gastado y lo pagado a proveedores y en préstamos, en pesos colombianos (COP)"
                     }
                   },
                   "required": [
@@ -31295,13 +31303,15 @@
                     "amount"
                   ]
                 },
-                "description": "Lo gastado y lo pagado a proveedores con cada medio de pago, del mayor al menor"
+                "description": "Lo gastado y lo pagado a proveedores y en préstamos con cada medio de pago, del mayor al menor"
               }
             },
             "required": [
               "cashInflows",
+              "loanInflows",
               "expenseOutflows",
               "supplierPaymentOutflows",
+              "loanPaymentOutflows",
               "cashOutflows",
               "netCashFlow",
               "cashByMethod",
@@ -31325,7 +31335,7 @@
                 },
                 "outflows": {
                   "type": "number",
-                  "description": "Salidas: gastos más pagos a proveedores, en pesos colombianos (COP)"
+                  "description": "Salidas: gastos, pagos a proveedores y pagos de préstamos, en pesos colombianos (COP)"
                 },
                 "expenseOutflows": {
                   "type": "number",
@@ -31334,6 +31344,14 @@
                 "supplierPaymentOutflows": {
                   "type": "number",
                   "description": "Salidas por pagos a proveedores, en pesos colombianos (COP)"
+                },
+                "loanInflows": {
+                  "type": "number",
+                  "description": "Entradas por préstamos recibidos, en pesos colombianos (COP)"
+                },
+                "loanPaymentOutflows": {
+                  "type": "number",
+                  "description": "Salidas por pagos de préstamos, en pesos colombianos (COP)"
                 },
                 "net": {
                   "type": "number",
@@ -31346,10 +31364,12 @@
                 "outflows",
                 "expenseOutflows",
                 "supplierPaymentOutflows",
+                "loanInflows",
+                "loanPaymentOutflows",
                 "net"
               ]
             },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos o pagos a proveedores, del más antiguo al más reciente"
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con cobros, gastos, pagos a proveedores o préstamos, del más antiguo al más reciente"
           }
         },
         "required": [
@@ -31408,9 +31428,13 @@
                 },
                 "description": "Los gastos de operación por categoría, de la mayor a la menor"
               },
+              "loanInterest": {
+                "type": "number",
+                "description": "Intereses y otros cobros de préstamos: la parte de intereses de cada pago, por la fecha del pago, más lo descontado al desembolsar, en la fecha del préstamo. Con `storeId` es 0. El capital que se recibe o se devuelve no cuenta, en pesos colombianos (COP)"
+              },
               "netProfit": {
                 "type": "number",
-                "description": "Ganancia neta: ganancia bruta menos gastos de operación, en pesos colombianos (COP)"
+                "description": "Ganancia neta: ganancia bruta menos gastos de operación y menos intereses y otros cobros, en pesos colombianos (COP)"
               },
               "netMargin": {
                 "type": "number",
@@ -31424,6 +31448,7 @@
               "grossMargin",
               "operatingExpenses",
               "expensesByCategory",
+              "loanInterest",
               "netProfit",
               "netMargin"
             ]
@@ -31455,6 +31480,10 @@
                   "type": "number",
                   "description": "Gastos de operación, en pesos colombianos (COP)"
                 },
+                "loanInterest": {
+                  "type": "number",
+                  "description": "Intereses y otros cobros de préstamos, en pesos colombianos (COP)"
+                },
                 "netProfit": {
                   "type": "number",
                   "description": "Ganancia neta, en pesos colombianos (COP)"
@@ -31466,10 +31495,11 @@
                 "cogs",
                 "grossProfit",
                 "operatingExpenses",
+                "loanInterest",
                 "netProfit"
               ]
             },
-            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas o gastos, del más antiguo al más reciente"
+            "description": "Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, gastos o intereses, del más antiguo al más reciente"
           }
         },
         "required": [
