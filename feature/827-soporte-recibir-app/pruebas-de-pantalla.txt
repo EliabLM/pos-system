@@ -1,0 +1,26 @@
+Pantallas (Jest, API simulada):
+  src/features/purchases/receive-receipts.test.tsx
+    ok - con pago inicial pide el soporte, guarda primero la recepción y asocia la foto solo al pago nuevo
+    ok - pagada completa también lo pide y dice que va con el pago de hoy
+    ok - sin pago inicial, solo con plan, el campo no aparece
+    ok - si los anticipos ya cubren el total, no hay pago nuevo y el campo no aparece
+    ok - quitar el pago inicial descarta las fotos y no se sube nada
+    ok - sin almacenamiento configurado el campo no aparece y la compra se recibe igual
+    ok - si la foto no sube, la compra ya quedó recibida y se reintenta solo la foto
+    ok - si la foto ya subió y solo falló asociarla, reintentar no la sube otra vez
+    ok - «Cerrar sin la foto» sigue al resumen de la compra sin volver a pedir nada
+  src/features/accounts-payable/split-receipts.test.tsx
+    ok - la foto se sube una vez y queda en el pago de cada compra del reparto
+    ok - un pago repartido sin foto se guarda como siempre
+    ok - si la foto no sube, los dos pagos quedan guardados y se reintenta solo la foto
+    ok - si ya subió y falló asociarla, reintentar no la sube otra vez ni repite el pago
+    ok - «Ahora no» cierra sin la foto
+    ok - sin almacenamiento configurado el campo no aparece y el pago funciona
+
+Test Suites: 2 passed, 2 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        8.248 s, estimated 51 s
+Ran all test suites matching src/features/purchases/receive-receipts.test.tsx|src/features/accounts-payable/split-receipts.test.tsx.
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
