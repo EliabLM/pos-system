@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { refreshPayablesSummary, usePayablesSummary } from '@/features/accounts-payable/use-accounts-payable';
+import { refreshLoansSummary, useLoansSummary } from '@/features/loans/use-loans';
 import { Notice } from '@/features/expenses/notice';
 import { HomeReminder } from '@/features/notices/home-reminder';
 import { refreshNotices } from '@/features/notices/use-notices';
@@ -11,6 +12,7 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { BelowCost } from './below-cost';
+import { HomeLoans } from './home-loans';
 import { HomePayables } from './home-payables';
 import { Indicators } from './indicators';
 import { StockAlerts } from './stock-alerts';
@@ -32,9 +34,11 @@ export function HomeScreen() {
   const cash = useCashStatus(store?.id ?? null);
   const belowCost = useBelowCost(owner);
   const payables = usePayablesSummary(owner);
+  const loans = useLoansSummary(owner);
 
   useFocusEffect(refreshDashboard);
   useFocusEffect(refreshPayablesSummary);
+  useFocusEffect(refreshLoansSummary);
   useFocusEffect(refreshNotices);
 
   const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
@@ -46,6 +50,7 @@ export function HomeScreen() {
     retryMe();
     refreshDashboard();
     refreshPayablesSummary();
+    refreshLoansSummary();
   };
 
   const failure = error && (
@@ -81,6 +86,7 @@ export function HomeScreen() {
           <>
             <Indicators kpis={kpis.data} />
             {owner && <HomeReminder />}
+            {owner && <HomeLoans query={loans} announced={Boolean(error)} />}
             {owner && <HomePayables query={payables} announced={Boolean(error)} />}
             {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}
             <SalesChart storeId={store?.id ?? null} announced={Boolean(error)} />

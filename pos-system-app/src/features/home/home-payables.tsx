@@ -64,7 +64,7 @@ export function HomePayables({ query, announced }: { query: ReturnType<typeof us
   );
 }
 
-function Figure({
+export function Figure({
   label,
   value,
   hint,
