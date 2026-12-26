@@ -207,7 +207,7 @@ Correo de una cuenta cuyo dueño demostró que es suyo al abrir el enlace que PO
 _Evitar_: correo verificado, correo válido
 
 **Correo frenado**:
-Correo al que POS dejó de escribir porque Resend avisó que rebotó de forma permanente o que alguien marcó un aviso como spam. Un rebote temporal no lo frena. No salen avisos ni confirmaciones de la tarea y no gasta el Tope de correos al día. El propietario lo ve junto al interruptor de «Mi perfil», en la web y en la app, con «Intentar otra vez», que envía una confirmación nueva: al confirmarla vuelven los avisos. Es de la dirección, no del negocio.
+Correo al que POS dejó de escribir porque Resend avisó que rebotó de forma permanente, que alguien marcó un aviso como spam o que no lo envió porque la dirección está en su lista de supresión. Un rebote temporal no lo frena. No salen avisos ni confirmaciones de la tarea y no gasta el Tope de correos al día. El propietario lo ve junto al interruptor de «Mi perfil», en la web y en la app, con «Intentar otra vez», que envía una confirmación nueva: al confirmarla vuelven los avisos. Es de la dirección, no del negocio.
 _Evitar_: correo bloqueado, lista negra, correo inválido
 
 ### Gastos
