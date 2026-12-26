@@ -380,6 +380,42 @@ describe('plan de cuotas iguales de un préstamo por HTTP', () => {
       });
     });
 
+    it('un abono de capital antes de la última cuota no paga cuotas de intereses', async () => {
+      const loanId = await newLoan({
+        principal: 10_000_000,
+        loanDate: addDaysToBusinessDay(today, -80),
+        plan: monthly({ firstDate: addDaysToBusinessDay(today, -70) }),
+      });
+      const res = await pay(loanId, 5_000_000, 0);
+      expect(res.status).toBe(201);
+      expect(res.body.loan).toMatchObject({ outstanding: 5_000_000, plan: { overdue: 900_000, nextInstallment: { number: 1, pending: 300_000 } } });
+      const rows = await installmentsOf(loanId);
+      expect(rows.slice(0, 3).map((row: { status: string; pending: number }) => [row.status, row.pending])).toEqual([
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+      ]);
+      expect(rows[rows.length - 1]).toMatchObject({ pending: 5_300_000 });
+      expect(res.body.loan.plan.remaining).toBe(5_000_000 + 300_000 * rows.length);
+    });
+
+    it('pasar de cuotas iguales a solo intereses con pagos hechos cubre los intereses solo con su parte de intereses', async () => {
+      const loanId = await newLoan({
+        principal: 10_000_000,
+        loanDate: addDaysToBusinessDay(today, -80),
+        plan: bankPlan({ firstDate: addDaysToBusinessDay(today, -70) }),
+      });
+      await pay(loanId, 1_000_000, 166_667);
+
+      const res = await setPlan(loanId, monthly({ firstDate: addDaysToBusinessDay(today, -70) }));
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ outstanding: 9_166_667 });
+      const rows = await installmentsOf(loanId);
+      expect(rows[0]).toMatchObject({ status: 'OVERDUE', pending: 133_333 });
+      expect(rows[rows.length - 1].pending).toBe(300_000 + 9_166_667);
+    });
+
     it('lo vencido son los intereses sin pagar de las cuotas pasadas', async () => {
       const loanId = await newLoan({
         principal: 10_000_000,

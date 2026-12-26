@@ -55,6 +55,7 @@ export interface LoanInstallment {
   capital: number;
   interest: number;
   pending: number;
+  pendingInterest?: number | undefined;
   status: InstallmentStatus;
 }
 
@@ -281,13 +282,46 @@ export function loanPlanProblem(plan: LoanPlan, principal: number, loanDate: str
   return null;
 }
 
+function interestOnlyInstallments(
+  rows: readonly ScheduledRow[],
+  principal: number,
+  loan: { paid: number; interestPaid?: number | undefined },
+  today: string,
+): LoanInstallment[] {
+  const interestPaid = cents(loan.interestPaid ?? loan.paid);
+  const capitalPaid = Math.max(cents(loan.paid) - interestPaid, 0);
+  let interestLeft = interestPaid;
+  return rows.map((row, index) => {
+    const last = index === rows.length - 1;
+    const interestCovered = Math.min(Math.max(interestLeft, 0), row.interestCents);
+    interestLeft -= interestCovered;
+    const interestPending = row.interestCents - interestCovered;
+    const capitalPending = last ? Math.max(cents(principal) - capitalPaid, 0) : 0;
+    const pending = interestPending + capitalPending;
+    return {
+      number: index + 1,
+      dueDate: row.dueDate,
+      amount: row.amountCents / 100,
+      capital: (row.amountCents - row.interestCents) / 100,
+      interest: row.interestCents / 100,
+      pending: pending / 100,
+      pendingInterest: interestPending / 100,
+      status: pending === 0 ? 'PAID' : row.dueDate < today ? 'OVERDUE' : 'UPCOMING',
+    };
+  });
+}
+
 export function loanInstallments(
   plan: LoanPlan,
   principal: number,
-  loan: { paid: number; status: LoanStatus },
+  loan: { paid: number; status: LoanStatus; interestPaid?: number | undefined },
   today: string,
 ): LoanInstallment[] {
   const rows = scheduleOf(plan, principal);
+  if (isInterestOnly(plan)) {
+    const installments = interestOnlyInstallments(rows, principal, loan, today);
+    return loan.status === 'PAID' ? installments.filter((installment) => installment.status === 'PAID') : installments;
+  }
   const covered = coverInstallments(
     rows.map((row) => ({ dueDate: row.dueDate, amount: row.amountCents / 100 })),
     loan.paid,
@@ -305,11 +339,11 @@ export function loanInstallments(
 }
 
 function pendingInterestCents(installment: LoanInstallment, kind: LoanPlanKind): number {
+  if (kind === 'INTEREST_ONLY' && installment.pendingInterest !== undefined) return cents(installment.pendingInterest);
   const amountCents = cents(installment.amount);
   const interestCents = cents(installment.interest);
   const coveredCents = amountCents - cents(installment.pending);
   if (amountCents <= 0) return 0;
-  if (kind === 'INTEREST_ONLY') return Math.max(interestCents - coveredCents, 0);
   return interestCents - Math.floor((interestCents * coveredCents) / amountCents / 100) * 100;
 }
 
@@ -347,14 +381,53 @@ function interestUpTo(rows: readonly ScheduledRow[], coveredCents: number): numb
   return interest;
 }
 
+function proposeInterestOnlyPayment(
+  rows: readonly ScheduledRow[],
+  principal: number,
+  loan: { paid: number; outstanding: number; interestPaid?: number | undefined },
+  amount: number,
+  today: string,
+): LoanPaymentProposal {
+  const before = interestOnlyInstallments(rows, principal, loan, today);
+  const amountCents = Math.max(cents(amount), 0);
+  const outstandingCents = cents(loan.outstanding);
+  const interestPendingCents = before.reduce((total, row) => total + cents(row.pendingInterest ?? 0), 0);
+  const capitalCents = Math.min(Math.max(amountCents - interestPendingCents, 0), outstandingCents);
+  const interestCents = amountCents - capitalCents;
+
+  let interestLeft = Math.min(interestCents, interestPendingCents);
+  let capitalLeft = capitalCents;
+  const covers: CoveredInstallment[] = [];
+  before.forEach((row, index) => {
+    const last = index === before.length - 1;
+    const interestCovered = Math.min(interestLeft, cents(row.pendingInterest ?? 0));
+    interestLeft -= interestCovered;
+    const capitalPending = cents(row.pending) - cents(row.pendingInterest ?? 0);
+    const capitalCovered = last ? Math.min(capitalLeft, capitalPending) : 0;
+    capitalLeft -= capitalCovered;
+    const covered = interestCovered + capitalCovered;
+    if (covered > 0) {
+      covers.push({
+        number: row.number,
+        dueDate: row.dueDate,
+        covered: covered / 100,
+        pending: (cents(row.pending) - covered) / 100,
+        status: row.dueDate < today ? 'OVERDUE' : 'UPCOMING',
+      });
+    }
+  });
+  return { capital: capitalCents / 100, interest: interestCents / 100, covers };
+}
+
 export function proposeLoanPayment(
   plan: LoanPlan,
   principal: number,
-  loan: { paid: number; outstanding: number },
+  loan: { paid: number; outstanding: number; interestPaid?: number | undefined },
   amount: number,
   today: string,
 ): LoanPaymentProposal {
   const rows = scheduleOf(plan, principal);
+  if (isInterestOnly(plan)) return proposeInterestOnlyPayment(rows, principal, loan, amount, today);
   const paidCents = cents(loan.paid);
   const amountCents = Math.max(cents(amount), 0);
   const outstandingCents = cents(loan.outstanding);
@@ -387,10 +460,16 @@ export function proposeLoanPayment(
 export function nextInstallmentAmount(
   plan: LoanPlan,
   principal: number,
-  loan: { paid: number; outstanding: number },
+  loan: { paid: number; outstanding: number; interestPaid?: number | undefined },
   today: string,
 ): number | null {
   const rows = scheduleOf(plan, principal);
+  if (isInterestOnly(plan)) {
+    const next = interestOnlyInstallments(rows, principal, loan, today).find((installment) => installment.status !== 'PAID');
+    if (!next) return null;
+    if (next.number < rows.length) return next.pending;
+    return (cents(next.pendingInterest ?? 0) + cents(loan.outstanding)) / 100;
+  }
   const paidCents = cents(loan.paid);
   const totalCents = rows.reduce((total, row) => total + row.amountCents, 0);
   if (paidCents >= totalCents) return null;

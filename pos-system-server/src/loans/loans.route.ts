@@ -183,6 +183,7 @@ const loanDetailSchema = component(
           capital: z.number().describe('Capital que POS propone para la cuota'),
           interest: z.number().describe('Intereses que POS propone para la cuota'),
           pending: z.number().describe('Lo que le falta'),
+          pendingInterest: z.number().optional().describe('Solo en solo intereses: lo que falta de sus intereses. Las cuotas de intereses se cubren solo con la parte de intereses de los pagos y la última, además, con el capital pagado'),
           status: z.enum(['PAID', 'OVERDUE', 'UPCOMING']).describe('`PAID` cubierta, `OVERDUE` su día terminó sin cubrirla, `UPCOMING` por venir (incluye la de hoy)'),
         }),
       )

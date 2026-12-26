@@ -5,6 +5,7 @@ import { moneyInputProps } from '@/lib/money-input';
 import {
   emptyPlanDraft,
   installmentProposal,
+  liveFinalDateError,
   nextInstallmentProposal,
   planDescription,
   planDraftErrors,
@@ -304,5 +305,24 @@ test('solo intereses: el encabezado y la descripción del detalle', () => {
   assert.equal(
     plain(planDescription(plan)),
     'Intereses el 5 de cada mes. El capital completo se paga el 5 jun 2027, con la última.',
+  );
+});
+
+test('solo intereses: con la fecha final antes de la primera no hay resumen y el error se ve al escribirla', () => {
+  const draft: PlanDraft = { ...interestOnly, finalDate: '2027-01-04' };
+  assert.equal(planPreview(draft, 10_000_000), null);
+  assert.equal(planSummaryText(draft, 10_000_000), null);
+  const errors = planDraftErrors(draft, 10_000_000, '2026-12-01');
+  assert.equal(liveFinalDateError(draft, errors), 'La fecha final no puede ser antes de la primera cuota.');
+  assert.equal(liveFinalDateError({ ...draft, finalDate: '' }, planDraftErrors({ ...draft, finalDate: '' }, 10_000_000, '2026-12-01')), null);
+});
+
+test('solo intereses: Pagar cuota no cuenta el capital abonado como intereses', () => {
+  const plan = { ...interestOnly, total: 11_800_000, installments: 6, lastDate: '2027-06-05', paid: 5_000_000 };
+  const loan = { principal: 10_000_000, outstanding: 5_000_000, interestPaid: 0, plan };
+  assert.equal(nextInstallmentProposal(loan, '2027-03-06'), 300_000);
+  assert.deepEqual(
+    [installmentProposal(loan, 300_000, '2027-03-06').capital, installmentProposal(loan, 300_000, '2027-03-06').interest],
+    [0, 300_000],
   );
 });

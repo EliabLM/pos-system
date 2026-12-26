@@ -211,7 +211,13 @@ const complete = (draft: PlanDraft) =>
 
 export function planPreview(draft: PlanDraft, principal: number): LoanPlanFigures | null {
   if (!draft.enabled || !complete(draft) || !filled(principal) || principal <= 0) return null;
-  return planFigures(planOf(draft, principal), principal);
+  const plan = planOf(draft, principal);
+  if (isInterestOnly(draft) && plan.installments < 1) return null;
+  return planFigures(plan, principal);
+}
+
+export function liveFinalDateError(draft: PlanDraft, errors: PlanDraftErrors): string | null {
+  return draft.enabled && isInterestOnly(draft) && draft.finalDate ? errors.finalDate : null;
 }
 
 export function planSummaryText(draft: PlanDraft, principal: number): string | null {
@@ -353,20 +359,20 @@ const corePlan = (plan: PlanLike): LoanPlan => ({
 });
 
 export const nextInstallmentProposal = (
-  loan: { principal: number; outstanding: number; plan: PlanLike & { paid: number } },
+  loan: { principal: number; outstanding: number; interestPaid?: number | undefined; plan: PlanLike & { paid: number } },
   today: string,
 ): number | null =>
-  nextInstallmentAmount(corePlan(loan.plan), loan.principal, { paid: loan.plan.paid, outstanding: loan.outstanding }, today);
+  nextInstallmentAmount(corePlan(loan.plan), loan.principal, { paid: loan.plan.paid, interestPaid: loan.interestPaid, outstanding: loan.outstanding }, today);
 
 export function installmentProposal(
-  loan: { principal: number; outstanding: number; plan: PlanLike & { paid: number } },
+  loan: { principal: number; outstanding: number; interestPaid?: number | undefined; plan: PlanLike & { paid: number } },
   amount: number,
   today: string,
 ): LoanPaymentProposal {
   return proposeLoanPayment(
     corePlan(loan.plan),
     loan.principal,
-    { paid: loan.plan.paid, outstanding: loan.outstanding },
+    { paid: loan.plan.paid, interestPaid: loan.interestPaid, outstanding: loan.outstanding },
     amount,
     today,
   );

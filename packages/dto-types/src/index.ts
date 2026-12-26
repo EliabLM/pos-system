@@ -4223,6 +4223,8 @@ export interface components {
                 interest: number;
                 /** @description Lo que le falta */
                 pending: number;
+                /** @description Solo en solo intereses: lo que falta de sus intereses. Las cuotas de intereses se cubren solo con la parte de intereses de los pagos y la última, además, con el capital pagado */
+                pendingInterest?: number;
                 /**
                  * @description `PAID` cubierta, `OVERDUE` su día terminó sin cubrirla, `UPCOMING` por venir (incluye la de hoy)
                  * @enum {string}

@@ -225,10 +225,13 @@ export function planOfRow(row: LoanRow): LoanPlan | null {
 const paidOf = (row: LoanRow) =>
   row.payments.reduce((total, payment) => total + Math.round(payment.amount.toNumber() * 100), 0) / 100;
 
+const interestPaidOf = (row: LoanRow) =>
+  row.payments.reduce((total, payment) => total + Math.round(payment.interest.toNumber() * 100), 0) / 100;
+
 function installmentsOf(row: LoanRow, status: LoanStatus, now: Date): LoanInstallment[] {
   const plan = planOfRow(row);
   if (!plan) return [];
-  return loanInstallments(plan, row.principal.toNumber(), { paid: paidOf(row), status }, businessDayKey(now));
+  return loanInstallments(plan, row.principal.toNumber(), { paid: paidOf(row), interestPaid: interestPaidOf(row), status }, businessDayKey(now));
 }
 
 function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: Date): LoanPlanView | null {

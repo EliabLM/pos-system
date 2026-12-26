@@ -27134,6 +27134,10 @@
                   "type": "number",
                   "description": "Lo que le falta"
                 },
+                "pendingInterest": {
+                  "description": "Solo en solo intereses: lo que falta de sus intereses. Las cuotas de intereses se cubren solo con la parte de intereses de los pagos y la última, además, con el capital pagado",
+                  "type": "number"
+                },
                 "status": {
                   "type": "string",
                   "enum": [

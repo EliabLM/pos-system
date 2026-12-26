@@ -385,7 +385,8 @@ describe('plan de solo intereses (ejemplo C)', () => {
   });
 
   it('lo que falta con intereses es el capital más los intereses que quedan', () => {
-    const rows = (paid: number, today: string) => loanInstallments(interestOnly, principal, { paid, status: 'OPEN' }, today);
+    const rows = (paid: number, today: string, interestPaid = Math.min(paid, 1_800_000)) =>
+      loanInstallments(interestOnly, principal, { paid, interestPaid, status: 'OPEN' }, today);
     expect(loanPlanStanding(rows(0, '2027-01-01'), principal, 'INTEREST_ONLY')).toMatchObject({
       remaining: 11_800_000,
       overdue: 0,
@@ -405,6 +406,59 @@ describe('plan de solo intereses (ejemplo C)', () => {
     expect(suggestedInterest({ principal: 1_000_000, monthlyRate: 10, frequency: 'DAILY' })).toBe(3_333);
     expect(suggestedInterest({ principal: 1_000_000, monthlyRate: 10, frequency: 'WEEKLY' })).toBe(23_333);
     expect(suggestedInterest({ principal, monthlyRate: null, frequency: 'MONTHLY' })).toBe(0);
+  });
+
+  describe('el capital pagado antes de la última cuota no cubre intereses', () => {
+    const afterCapital = { paid: 5_000_000, interestPaid: 0, outstanding: 5_000_000 };
+
+    it('con $5.000.000 solo a capital, ninguna cuota de intereses queda pagada y lo vencido son los intereses', () => {
+      const rows = loanInstallments(interestOnly, principal, { paid: 5_000_000, interestPaid: 0, status: 'OPEN' }, '2027-03-06');
+      expect(rows.map((row) => [row.status, row.pending])).toEqual([
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+        ['OVERDUE', 300_000],
+        ['UPCOMING', 300_000],
+        ['UPCOMING', 300_000],
+        ['UPCOMING', 5_300_000],
+      ]);
+      expect(loanPlanStanding(rows, 5_000_000, 'INTEREST_ONLY')).toMatchObject({
+        remaining: 6_800_000,
+        overdue: 900_000,
+        nextInstallment: { number: 1, pending: 300_000 },
+      });
+    });
+
+    it('Pagar cuota sigue proponiendo $300.000 de intereses y $0 de capital', () => {
+      expect(nextInstallmentAmount(interestOnly, principal, afterCapital, '2027-03-06')).toBe(300_000);
+      expect(proposeLoanPayment(interestOnly, principal, afterCapital, 300_000, '2027-03-06')).toMatchObject({
+        capital: 0,
+        interest: 300_000,
+      });
+    });
+
+    it('pagar todo lo que queda cobra los $1.800.000 de intereses y el capital', () => {
+      expect(proposeLoanPayment(interestOnly, principal, afterCapital, 6_800_000, '2027-06-05')).toMatchObject({
+        capital: 5_000_000,
+        interest: 1_800_000,
+      });
+    });
+
+    it('la última cuota pide los intereses que falten más el capital que quede', () => {
+      const paid = { paid: 6_500_000, interestPaid: 1_500_000, outstanding: 5_000_000 };
+      expect(nextInstallmentAmount(interestOnly, principal, paid, '2027-06-05')).toBe(5_300_000);
+    });
+
+    it('el préstamo se cubre entero con los intereses de todas las cuotas y todo el capital', () => {
+      const rows = loanInstallments(interestOnly, principal, { paid: 11_800_000, interestPaid: 1_800_000, status: 'OPEN' }, '2027-06-06');
+      expect(rows.every((row) => row.status === 'PAID')).toBe(true);
+    });
+
+    it('al pasar de cuotas iguales a solo intereses con pagos hechos, los pagos cubren intereses solo con su parte de intereses', () => {
+      const rows = loanInstallments(interestOnly, principal, { paid: 1_000_000, interestPaid: 166_667, status: 'OPEN' }, '2027-01-06');
+      expect(rows[0]).toMatchObject({ status: 'OVERDUE', pending: 133_333 });
+      expect(rows[5]).toMatchObject({ pending: 300_000 + 10_000_000 - 833_333 });
+      expect(loanPlanStanding(rows, 9_166_667, 'INTEREST_ONLY').remaining).toBe(9_166_667 + 1_800_000 - 166_667);
+    });
   });
 
   describe('loanPlanProblem', () => {
