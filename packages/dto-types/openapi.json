@@ -8345,7 +8345,7 @@
         "tags": [
           "Compras"
         ],
-        "summary": "Subir la foto del soporte de un pago a proveedor (solo el propietario). Queda privada y sin uso hasta asociarla a un pago; si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429)",
+        "summary": "Subir la foto de un soporte: el recibo de un pago a proveedor, el pagaré o contrato de un préstamo o el recibo de un pago de préstamo (solo el propietario). Queda privada y sin uso hasta asociarla; con la misma subida se asocia a un pago (`POST /purchases/{id}/payments/{paymentId}/receipts`), a un préstamo (`POST /loans/{id}/receipts`) o a un pago de préstamo (`POST /loans/{id}/payments/{paymentId}/receipts`); si nadie la asocia, la limpieza de imágenes la borra a las 24 horas. Comparte el tope de subidas por hora con las fotos de productos (429)",
         "security": [
           {
             "sessionCookie": []
@@ -8491,7 +8491,7 @@
         "tags": [
           "Compras"
         ],
-        "summary": "La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos están borrados",
+        "summary": "La foto de un soporte de pago. Solo un propietario de la organización con sesión; sin caché compartida. 404 si es de otra organización o si todos sus pagos, préstamos o pagos de préstamo están borrados",
         "security": [
           {
             "sessionCookie": []
@@ -11038,6 +11038,506 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanPaymentRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/receipts": {
+      "post": {
+        "operationId": "attachLoanReceipt",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Asociar al préstamo la foto del pagaré o contrato ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el préstamo fue borrado o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachLoanReceipt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La foto ya estaba en el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "La foto quedó en el préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/receipts/{receiptId}": {
+      "delete": {
+        "operationId": "removeLoanReceipt",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Quitar una foto del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El préstamo no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el préstamo o la foto no están. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "receiptId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del soporte",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Los soportes que le quedan al préstamo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/payments/{paymentId}/receipts": {
+      "post": {
+        "operationId": "attachLoanPaymentReceipt",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Asociar a un pago del préstamo la foto del recibo firmado ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de ese préstamo o es de otra organización. El pago y el capital no cambian. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del pago",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachLoanReceipt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La foto ya estaba en el pago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "La foto quedó en el pago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{id}/payments/{paymentId}/receipts/{receiptId}": {
+      "delete": {
+        "operationId": "removeLoanPaymentReceipt",
+        "tags": [
+          "Préstamos"
+        ],
+        "summary": "Quitar una foto de un pago del préstamo. Cuando ningún préstamo ni pago la tiene, se borra el archivo. El pago no cambia. Queda en la Bitácora sin la foto ni su dirección. 404 si el pago o la foto no están. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del préstamo",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del pago",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "receiptId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del soporte",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Los soportes que le quedan al pago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanReceipts"
                 }
               }
             }
@@ -15854,9 +16354,13 @@
                 "loan.created",
                 "loan.updated",
                 "loan.deleted",
+                "loan.receipt_added",
+                "loan.receipt_removed",
                 "loan_payment.created",
                 "loan_payment.updated",
                 "loan_payment.deleted",
+                "loan_payment.receipt_added",
+                "loan_payment.receipt_removed",
                 "assistant.sale_created",
                 "assistant.payment_added",
                 "assistant.shift_opened",
@@ -24308,6 +24812,1299 @@
           "id"
         ]
       },
+      "PaymentPlan": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "WEEKLY",
+              "BIWEEKLY",
+              "MONTHLY"
+            ],
+            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
+          },
+          "installmentAmount": {
+            "description": "Valor de cada cuota; la última es lo que reste. `null` si es una sola vez",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la primera cuota (AAAA-MM-DD); puede ser pasado. Los pagos con fecha anterior bajan lo que reparten las cuotas; los de ese día en adelante cubren cuotas, primero la más vieja"
+          }
+        },
+        "required": [
+          "frequency",
+          "installmentAmount",
+          "firstDate"
+        ]
+      },
+      "PaymentPlanInstallment": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día en que vence (AAAA-MM-DD, Colombia)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor de la cuota"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Lo que falta por cubrir de esta cuota"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "OVERDUE",
+              "UPCOMING"
+            ],
+            "description": "`PAID` cubierta, `OVERDUE` vencida (su día ya terminó y le falta algo), `UPCOMING` por venir"
+          }
+        },
+        "required": [
+          "number",
+          "dueDate",
+          "amount",
+          "pending",
+          "status"
+        ]
+      },
+      "PaymentReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL absoluta de la foto en la API: solo la abre un propietario de la organización con sesión"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Cuándo se agregó a este pago"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "createdAt"
+        ]
+      },
+      "SupplierPayment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Monto en COP"
+          },
+          "paymentMethod": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "CARD",
+                  "TRANSFER",
+                  "CREDIT",
+                  "CHECK",
+                  "OTHER"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReceipt"
+            },
+            "description": "Sus soportes, hasta 3, del primero que se agregó al último"
+          }
+        },
+        "required": [
+          "id",
+          "paymentDate",
+          "amount",
+          "paymentMethod",
+          "notes",
+          "createdBy",
+          "createdAt",
+          "receipts"
+        ]
+      },
+      "PurchaseSupplier": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PurchaseSupplierDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contactName",
+          "taxId",
+          "email"
+        ]
+      },
+      "PurchaseItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unitCost": {
+            "type": "number",
+            "description": "Costo unitario de la compra"
+          },
+          "subtotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "productName",
+          "quantity",
+          "unitCost",
+          "subtotal"
+        ]
+      },
+      "SupplierDiscount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "discountDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día en que se registró la rebaja en Colombia (AAAA-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Monto en COP"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Por qué el proveedor la hizo"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién la registró"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "discountDate",
+          "amount",
+          "reason",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "Purchase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string",
+            "description": "`COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECEIVED",
+              "CANCELLED"
+            ],
+            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "stillOwed": {
+            "type": "boolean",
+            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
+          },
+          "total": {
+            "type": "number",
+            "description": "Suma de los subtotales, calculada por el servidor"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "description": "Al cancelarla, termina con `CANCELADO: <motivo>`",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PurchaseSupplierDetail"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseItem"
+            }
+          },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentPlanInstallment"
+            },
+            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
+          },
+          "nextInstallment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dueDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Lo que falta de esa cuota"
+                  }
+                },
+                "required": [
+                  "dueDate",
+                  "amount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La próxima cuota por venir, o `null`"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayment"
+            },
+            "description": "Sus pagos, del más antiguo al más reciente por fecha"
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDiscount"
+            },
+            "description": "Sus rebajas, de la más antigua a la más reciente"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "status",
+          "kind",
+          "stillOwed",
+          "balanceDate",
+          "total",
+          "purchaseDate",
+          "receivedDate",
+          "notes",
+          "supplier",
+          "items",
+          "paid",
+          "discounted",
+          "balance",
+          "paymentStatus",
+          "overdue",
+          "plan",
+          "installments",
+          "nextInstallment",
+          "payments",
+          "discounts",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PurchaseSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECEIVED",
+              "CANCELLED"
+            ],
+            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "stillOwed": {
+            "type": "boolean",
+            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
+          },
+          "total": {
+            "type": "number"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PurchaseSupplier"
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos productos tiene"
+          },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "status",
+          "kind",
+          "stillOwed",
+          "balanceDate",
+          "total",
+          "purchaseDate",
+          "receivedDate",
+          "supplier",
+          "itemCount",
+          "paid",
+          "discounted",
+          "balance",
+          "paymentStatus",
+          "overdue",
+          "createdAt"
+        ]
+      },
+      "PurchaseBelowCostProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousCost": {
+            "type": "number",
+            "description": "Costo promedio antes de esta recepción"
+          },
+          "costPrice": {
+            "type": "number",
+            "description": "Costo promedio después de esta recepción"
+          },
+          "salePrice": {
+            "type": "number"
+          },
+          "lossPerUnit": {
+            "type": "number",
+            "description": "Costo promedio menos precio de venta"
+          },
+          "alreadyBelowCost": {
+            "type": "boolean",
+            "description": "Ya tenía Precio bajo el costo antes de esta recepción"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "previousCost",
+          "costPrice",
+          "salePrice",
+          "lossPerUnit",
+          "alreadyBelowCost"
+        ]
+      },
+      "ReceivedPurchase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purchaseNumber": {
+            "type": "string",
+            "description": "`COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECEIVED",
+              "CANCELLED"
+            ],
+            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
+          },
+          "stillOwed": {
+            "type": "boolean",
+            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
+          },
+          "balanceDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
+          },
+          "total": {
+            "type": "number",
+            "description": "Suma de los subtotales, calculada por el servidor"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "description": "Al cancelarla, termina con `CANCELADO: <motivo>`",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PurchaseSupplierDetail"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseItem"
+            }
+          },
+          "paid": {
+            "type": "number",
+            "description": "Suma de sus pagos, anticipos incluidos"
+          },
+          "discounted": {
+            "type": "number",
+            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAID",
+                  "OWING",
+                  "NO_PAYMENT_DATA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentPlanInstallment"
+            },
+            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
+          },
+          "nextInstallment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dueDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "Lo que falta de esa cuota"
+                  }
+                },
+                "required": [
+                  "dueDate",
+                  "amount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La próxima cuota por venir, o `null`"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayment"
+            },
+            "description": "Sus pagos, del más antiguo al más reciente por fecha"
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDiscount"
+            },
+            "description": "Sus rebajas, de la más antigua a la más reciente"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "belowCost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseBelowCostProduct"
+            },
+            "description": "Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseNumber",
+          "status",
+          "kind",
+          "stillOwed",
+          "balanceDate",
+          "total",
+          "purchaseDate",
+          "receivedDate",
+          "notes",
+          "supplier",
+          "items",
+          "paid",
+          "discounted",
+          "balance",
+          "paymentStatus",
+          "overdue",
+          "plan",
+          "installments",
+          "nextInstallment",
+          "payments",
+          "discounts",
+          "createdAt",
+          "updatedAt",
+          "belowCost"
+        ]
+      },
+      "CreatePurchaseRequest": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Proveedor de la organización"
+          },
+          "purchaseDate": {
+            "description": "Fecha de la compra; sin ella, ahora",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "Producto activo de la organización"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "unitCost": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 9999999999.99,
+                  "description": "Costo unitario"
+                }
+              },
+              "required": [
+                "productId",
+                "quantity",
+                "unitCost"
+              ]
+            }
+          }
+        },
+        "required": [
+          "supplierId",
+          "items"
+        ]
+      },
+      "CancelPurchaseRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Por qué se cancela; queda en las notas de la compra"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RecordSupplierPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "paymentDate": {
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar, ni del total menos los anticipos si está pendiente"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "paymentMethodId"
+        ]
+      },
+      "UpdateSupplierPaymentRequest": {
+        "type": "object",
+        "properties": {
+          "paymentDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede dejar la compra pagada de más"
+          },
+          "paymentMethodId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Medio de pago activo; nunca uno de tipo `CREDIT`. El pago conserva el suyo aunque ya esté inactivo"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SupplierPaymentResult": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/SupplierPayment"
+          },
+          "purchase": {
+            "description": "La compra con lo pagado y el saldo nuevos",
+            "$ref": "#/components/schemas/Purchase"
+          }
+        },
+        "required": [
+          "payment",
+          "purchase"
+        ]
+      },
+      "RecordSupplierDiscountRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Por qué el proveedor hizo la rebaja, por ejemplo `2 pares dañados`"
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
+      "UpdateSupplierDiscountRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto en COP; no puede pasar del saldo por pagar más la propia rebaja"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "SupplierDiscountResult": {
+        "type": "object",
+        "properties": {
+          "discount": {
+            "$ref": "#/components/schemas/SupplierDiscount"
+          },
+          "purchase": {
+            "description": "La compra con lo rebajado y el saldo nuevos",
+            "$ref": "#/components/schemas/Purchase"
+          }
+        },
+        "required": [
+          "discount",
+          "purchase"
+        ]
+      },
+      "SetPaymentPlanRequest": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "WEEKLY",
+              "BIWEEKLY",
+              "MONTHLY"
+            ],
+            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
+          },
+          "installmentAmount": {
+            "description": "Valor de cada cuota en COP; obligatorio salvo en `ONCE`, que lo ignora. Como mucho 120 cuotas",
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 9999999999.99,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado"
+          }
+        },
+        "required": [
+          "frequency",
+          "firstDate"
+        ]
+      },
+      "ReceivePurchaseRequest": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "description": "Pago que se registra al recibir, sin caja ni turno. Sin él, la compra queda debiendo lo que falta",
+            "type": "object",
+            "properties": {
+              "paymentMethodId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
+              },
+              "amount": {
+                "description": "Monto en COP, con fecha de hoy; no puede pasar de lo que falta por pagar (el total menos los anticipos). Sin él, se paga todo lo que falta: «Pagada completa»",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 9999999999.99,
+                "multipleOf": 0.01
+              }
+            },
+            "required": [
+              "paymentMethodId"
+            ]
+          },
+          "plan": {
+            "description": "Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan",
+            "$ref": "#/components/schemas/SetPaymentPlanRequest"
+          }
+        }
+      },
+      "CreateOpeningBalanceRequest": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Proveedor de la organización, también uno desactivado"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Lo que se le debía en esa fecha, en COP"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día de la factura o de la deuda (AAAA-MM-DD, Colombia); no puede ser futuro"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "description": "Plan de pagos opcional; se define en la misma transacción",
+            "$ref": "#/components/schemas/SetPaymentPlanRequest"
+          }
+        },
+        "required": [
+          "supplierId",
+          "amount",
+          "date"
+        ]
+      },
+      "UpdateOpeningBalanceRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto nuevo; no puede quedar por debajo de lo ya pagado"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Día nuevo (AAAA-MM-DD, Colombia); no puede ser futuro"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OpeningBalanceRemoved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "Loan": {
         "type": "object",
         "properties": {
@@ -24518,6 +26315,13 @@
               "null"
             ]
           },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReceipt"
+            },
+            "description": "Sus soportes, hasta 3, del primero que se agregó al último"
+          },
           "createdBy": {
             "type": "object",
             "properties": {
@@ -24548,6 +26352,7 @@
           "capital",
           "paymentMethod",
           "notes",
+          "receipts",
           "createdBy",
           "createdAt"
         ]
@@ -24687,6 +26492,13 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReceipt"
+            },
+            "description": "Los soportes del préstamo (pagaré o contrato), hasta 3, del primero que se agregó al último"
+          },
           "payments": {
             "type": "array",
             "items": {
@@ -24710,6 +26522,7 @@
           "canDelete",
           "createdBy",
           "createdAt",
+          "receipts",
           "payments"
         ]
       },
@@ -25060,6 +26873,35 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "LoanReceipts": {
+        "type": "object",
+        "properties": {
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentReceipt"
+            },
+            "description": "Los soportes que quedan, del primero al último"
+          }
+        },
+        "required": [
+          "receipts"
+        ]
+      },
+      "AttachLoanReceipt": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "La clave que devolvió `POST /payment-receipts`"
+          }
+        },
+        "required": [
+          "key"
         ]
       },
       "Health": {
@@ -26499,1299 +28341,6 @@
             "type": "boolean"
           }
         }
-      },
-      "PaymentPlan": {
-        "type": "object",
-        "properties": {
-          "frequency": {
-            "type": "string",
-            "enum": [
-              "ONCE",
-              "WEEKLY",
-              "BIWEEKLY",
-              "MONTHLY"
-            ],
-            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
-          },
-          "installmentAmount": {
-            "description": "Valor de cada cuota; la última es lo que reste. `null` si es una sola vez",
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "firstDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día de la primera cuota (AAAA-MM-DD); puede ser pasado. Los pagos con fecha anterior bajan lo que reparten las cuotas; los de ese día en adelante cubren cuotas, primero la más vieja"
-          }
-        },
-        "required": [
-          "frequency",
-          "installmentAmount",
-          "firstDate"
-        ]
-      },
-      "PaymentPlanInstallment": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día en que vence (AAAA-MM-DD, Colombia)"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Valor de la cuota"
-          },
-          "pending": {
-            "type": "number",
-            "description": "Lo que falta por cubrir de esta cuota"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PAID",
-              "OVERDUE",
-              "UPCOMING"
-            ],
-            "description": "`PAID` cubierta, `OVERDUE` vencida (su día ya terminó y le falta algo), `UPCOMING` por venir"
-          }
-        },
-        "required": [
-          "number",
-          "dueDate",
-          "amount",
-          "pending",
-          "status"
-        ]
-      },
-      "PaymentReceipt": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "URL absoluta de la foto en la API: solo la abre un propietario de la organización con sesión"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "Cuándo se agregó a este pago"
-          }
-        },
-        "required": [
-          "id",
-          "url",
-          "createdAt"
-        ]
-      },
-      "SupplierPayment": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "paymentDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día del pago en Colombia (AAAA-MM-DD)"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Monto en COP"
-          },
-          "paymentMethod": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "CASH",
-                  "CARD",
-                  "TRANSFER",
-                  "CREDIT",
-                  "CHECK",
-                  "OTHER"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "name",
-              "type"
-            ]
-          },
-          "notes": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "createdBy": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "description": "Quién lo registró"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "receipts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentReceipt"
-            },
-            "description": "Sus soportes, hasta 3, del primero que se agregó al último"
-          }
-        },
-        "required": [
-          "id",
-          "paymentDate",
-          "amount",
-          "paymentMethod",
-          "notes",
-          "createdBy",
-          "createdAt",
-          "receipts"
-        ]
-      },
-      "PurchaseSupplier": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
-      "PurchaseSupplierDetail": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "contactName": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "taxId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "email": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "contactName",
-          "taxId",
-          "email"
-        ]
-      },
-      "PurchaseItem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "productId": {
-            "type": "string"
-          },
-          "productName": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "unitCost": {
-            "type": "number",
-            "description": "Costo unitario de la compra"
-          },
-          "subtotal": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "productId",
-          "productName",
-          "quantity",
-          "unitCost",
-          "subtotal"
-        ]
-      },
-      "SupplierDiscount": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "discountDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día en que se registró la rebaja en Colombia (AAAA-MM-DD)"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Monto en COP"
-          },
-          "reason": {
-            "type": "string",
-            "description": "Por qué el proveedor la hizo"
-          },
-          "createdBy": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "description": "Quién la registró"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "discountDate",
-          "amount",
-          "reason",
-          "createdBy",
-          "createdAt"
-        ]
-      },
-      "Purchase": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "purchaseNumber": {
-            "type": "string",
-            "description": "`COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "RECEIVED",
-              "CANCELLED"
-            ],
-            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "PURCHASE",
-              "OPENING_BALANCE"
-            ],
-            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
-          },
-          "stillOwed": {
-            "type": "boolean",
-            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
-          },
-          "balanceDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
-          },
-          "total": {
-            "type": "number",
-            "description": "Suma de los subtotales, calculada por el servidor"
-          },
-          "purchaseDate": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "receivedDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "notes": {
-            "description": "Al cancelarla, termina con `CANCELADO: <motivo>`",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "supplier": {
-            "$ref": "#/components/schemas/PurchaseSupplierDetail"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PurchaseItem"
-            }
-          },
-          "paid": {
-            "type": "number",
-            "description": "Suma de sus pagos, anticipos incluidos"
-          },
-          "discounted": {
-            "type": "number",
-            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
-          },
-          "balance": {
-            "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
-          },
-          "paymentStatus": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "PAID",
-                  "OWING",
-                  "NO_PAYMENT_DATA"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
-          },
-          "overdue": {
-            "type": "number",
-            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaymentPlan"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
-          },
-          "installments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentPlanInstallment"
-            },
-            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
-          },
-          "nextInstallment": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "dueDate": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
-                  "amount": {
-                    "type": "number",
-                    "description": "Lo que falta de esa cuota"
-                  }
-                },
-                "required": [
-                  "dueDate",
-                  "amount"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "La próxima cuota por venir, o `null`"
-          },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplierPayment"
-            },
-            "description": "Sus pagos, del más antiguo al más reciente por fecha"
-          },
-          "discounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplierDiscount"
-            },
-            "description": "Sus rebajas, de la más antigua a la más reciente"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "purchaseNumber",
-          "status",
-          "kind",
-          "stillOwed",
-          "balanceDate",
-          "total",
-          "purchaseDate",
-          "receivedDate",
-          "notes",
-          "supplier",
-          "items",
-          "paid",
-          "discounted",
-          "balance",
-          "paymentStatus",
-          "overdue",
-          "plan",
-          "installments",
-          "nextInstallment",
-          "payments",
-          "discounts",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "PurchaseSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "purchaseNumber": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "RECEIVED",
-              "CANCELLED"
-            ],
-            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "PURCHASE",
-              "OPENING_BALANCE"
-            ],
-            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
-          },
-          "stillOwed": {
-            "type": "boolean",
-            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
-          },
-          "balanceDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
-          },
-          "total": {
-            "type": "number"
-          },
-          "purchaseDate": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "receivedDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "supplier": {
-            "$ref": "#/components/schemas/PurchaseSupplier"
-          },
-          "itemCount": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Cuántos productos tiene"
-          },
-          "paid": {
-            "type": "number",
-            "description": "Suma de sus pagos, anticipos incluidos"
-          },
-          "discounted": {
-            "type": "number",
-            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
-          },
-          "balance": {
-            "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
-          },
-          "paymentStatus": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "PAID",
-                  "OWING",
-                  "NO_PAYMENT_DATA"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
-          },
-          "overdue": {
-            "type": "number",
-            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "purchaseNumber",
-          "status",
-          "kind",
-          "stillOwed",
-          "balanceDate",
-          "total",
-          "purchaseDate",
-          "receivedDate",
-          "supplier",
-          "itemCount",
-          "paid",
-          "discounted",
-          "balance",
-          "paymentStatus",
-          "overdue",
-          "createdAt"
-        ]
-      },
-      "PurchaseBelowCostProduct": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "previousCost": {
-            "type": "number",
-            "description": "Costo promedio antes de esta recepción"
-          },
-          "costPrice": {
-            "type": "number",
-            "description": "Costo promedio después de esta recepción"
-          },
-          "salePrice": {
-            "type": "number"
-          },
-          "lossPerUnit": {
-            "type": "number",
-            "description": "Costo promedio menos precio de venta"
-          },
-          "alreadyBelowCost": {
-            "type": "boolean",
-            "description": "Ya tenía Precio bajo el costo antes de esta recepción"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "previousCost",
-          "costPrice",
-          "salePrice",
-          "lossPerUnit",
-          "alreadyBelowCost"
-        ]
-      },
-      "ReceivedPurchase": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "purchaseNumber": {
-            "type": "string",
-            "description": "`COMP-AAAAMMDD-0001` (un saldo inicial, `SALDO-AAAAMMDD-0001`), por día de Colombia"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "RECEIVED",
-              "CANCELLED"
-            ],
-            "description": "`PENDING` pendiente, `RECEIVED` recibida, `CANCELLED` cancelada"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "PURCHASE",
-              "OPENING_BALANCE"
-            ],
-            "description": "`PURCHASE` compra con sus productos; `OPENING_BALANCE` saldo inicial: lo que ya se le debía al proveedor antes de POS, sin productos ni stock, que se paga igual que una compra"
-          },
-          "stillOwed": {
-            "type": "boolean",
-            "description": "Compra recibida antes de Cuentas por pagar que el propietario marcó con Todavía la debo; se puede deshacer mientras no tenga pagos"
-          },
-          "balanceDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Día del saldo inicial (AAAA-MM-DD, Colombia); `null` en una compra"
-          },
-          "total": {
-            "type": "number",
-            "description": "Suma de los subtotales, calculada por el servidor"
-          },
-          "purchaseDate": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "receivedDate": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "notes": {
-            "description": "Al cancelarla, termina con `CANCELADO: <motivo>`",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "supplier": {
-            "$ref": "#/components/schemas/PurchaseSupplierDetail"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PurchaseItem"
-            }
-          },
-          "paid": {
-            "type": "number",
-            "description": "Suma de sus pagos, anticipos incluidos"
-          },
-          "discounted": {
-            "type": "number",
-            "description": "Suma de sus rebajas del proveedor: bajan el saldo, pero no son pagos"
-          },
-          "balance": {
-            "type": "number",
-            "description": "Saldo por pagar: el total menos lo pagado y lo rebajado si está recibida y con datos de pago; si no, 0"
-          },
-          "paymentStatus": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "PAID",
-                  "OWING",
-                  "NO_PAYMENT_DATA"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`PAID` pagada, `OWING` con saldo por pagar, `NO_PAYMENT_DATA` sin datos de pago (recibida antes de registrar pagos en POS: no suma a lo que se debe ni admite pagos); `null` si está pendiente o cancelada, porque todavía no debe nada"
-          },
-          "overdue": {
-            "type": "number",
-            "description": "Lo vencido: la parte sin cubrir de las cuotas cuyo día ya terminó en Colombia. Sin plan, siempre 0"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaymentPlan"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "El plan de pagos, o `null` si se paga cuando se pueda"
-          },
-          "installments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentPlanInstallment"
-            },
-            "description": "Las cuotas: el plan cubre el saldo que había al definirlo y los pagos posteriores cubren la más vieja primero"
-          },
-          "nextInstallment": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "dueDate": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
-                  "amount": {
-                    "type": "number",
-                    "description": "Lo que falta de esa cuota"
-                  }
-                },
-                "required": [
-                  "dueDate",
-                  "amount"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "La próxima cuota por venir, o `null`"
-          },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplierPayment"
-            },
-            "description": "Sus pagos, del más antiguo al más reciente por fecha"
-          },
-          "discounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplierDiscount"
-            },
-            "description": "Sus rebajas, de la más antigua a la más reciente"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "belowCost": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PurchaseBelowCostProduct"
-            },
-            "description": "Productos de esta compra con Precio bajo el costo después de recibirla, el que más pierde primero"
-          }
-        },
-        "required": [
-          "id",
-          "purchaseNumber",
-          "status",
-          "kind",
-          "stillOwed",
-          "balanceDate",
-          "total",
-          "purchaseDate",
-          "receivedDate",
-          "notes",
-          "supplier",
-          "items",
-          "paid",
-          "discounted",
-          "balance",
-          "paymentStatus",
-          "overdue",
-          "plan",
-          "installments",
-          "nextInstallment",
-          "payments",
-          "discounts",
-          "createdAt",
-          "updatedAt",
-          "belowCost"
-        ]
-      },
-      "CreatePurchaseRequest": {
-        "type": "object",
-        "properties": {
-          "supplierId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Proveedor de la organización"
-          },
-          "purchaseDate": {
-            "description": "Fecha de la compra; sin ella, ahora",
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "items": {
-            "minItems": 1,
-            "maxItems": 500,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "productId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "description": "Producto activo de la organización"
-                },
-                "quantity": {
-                  "type": "integer",
-                  "exclusiveMinimum": 0,
-                  "maximum": 1000000
-                },
-                "unitCost": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 9999999999.99,
-                  "description": "Costo unitario"
-                }
-              },
-              "required": [
-                "productId",
-                "quantity",
-                "unitCost"
-              ]
-            }
-          }
-        },
-        "required": [
-          "supplierId",
-          "items"
-        ]
-      },
-      "CancelPurchaseRequest": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "description": "Por qué se cancela; queda en las notas de la compra"
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
-      "RecordSupplierPaymentRequest": {
-        "type": "object",
-        "properties": {
-          "paymentDate": {
-            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro",
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Monto en COP; no puede pasar del saldo por pagar, ni del total menos los anticipos si está pendiente"
-          },
-          "paymentMethodId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "amount",
-          "paymentMethodId"
-        ]
-      },
-      "UpdateSupplierPaymentRequest": {
-        "type": "object",
-        "properties": {
-          "paymentDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Monto en COP; no puede dejar la compra pagada de más"
-          },
-          "paymentMethodId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Medio de pago activo; nunca uno de tipo `CREDIT`. El pago conserva el suyo aunque ya esté inactivo"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "SupplierPaymentResult": {
-        "type": "object",
-        "properties": {
-          "payment": {
-            "$ref": "#/components/schemas/SupplierPayment"
-          },
-          "purchase": {
-            "description": "La compra con lo pagado y el saldo nuevos",
-            "$ref": "#/components/schemas/Purchase"
-          }
-        },
-        "required": [
-          "payment",
-          "purchase"
-        ]
-      },
-      "RecordSupplierDiscountRequest": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Monto en COP; no puede pasar del saldo por pagar"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "description": "Por qué el proveedor hizo la rebaja, por ejemplo `2 pares dañados`"
-          }
-        },
-        "required": [
-          "amount",
-          "reason"
-        ]
-      },
-      "UpdateSupplierDiscountRequest": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Monto en COP; no puede pasar del saldo por pagar más la propia rebaja"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          }
-        }
-      },
-      "SupplierDiscountResult": {
-        "type": "object",
-        "properties": {
-          "discount": {
-            "$ref": "#/components/schemas/SupplierDiscount"
-          },
-          "purchase": {
-            "description": "La compra con lo rebajado y el saldo nuevos",
-            "$ref": "#/components/schemas/Purchase"
-          }
-        },
-        "required": [
-          "discount",
-          "purchase"
-        ]
-      },
-      "SetPaymentPlanRequest": {
-        "type": "object",
-        "properties": {
-          "frequency": {
-            "type": "string",
-            "enum": [
-              "ONCE",
-              "WEEKLY",
-              "BIWEEKLY",
-              "MONTHLY"
-            ],
-            "description": "`ONCE` una sola vez, `WEEKLY` semanal, `BIWEEKLY` quincenal (15 días), `MONTHLY` mensual (conserva el día; si el mes no lo tiene, el último)"
-          },
-          "installmentAmount": {
-            "description": "Valor de cada cuota en COP; obligatorio salvo en `ONCE`, que lo ignora. Como mucho 120 cuotas",
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "maximum": 9999999999.99,
-                "multipleOf": 0.01
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "firstDate": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día de la primera cuota (AAAA-MM-DD, Colombia); puede ser pasado"
-          }
-        },
-        "required": [
-          "frequency",
-          "firstDate"
-        ]
-      },
-      "ReceivePurchaseRequest": {
-        "type": "object",
-        "properties": {
-          "payment": {
-            "description": "Pago que se registra al recibir, sin caja ni turno. Sin él, la compra queda debiendo lo que falta",
-            "type": "object",
-            "properties": {
-              "paymentMethodId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "description": "Medio de pago activo de la organización; nunca uno de tipo `CREDIT`"
-              },
-              "amount": {
-                "description": "Monto en COP, con fecha de hoy; no puede pasar de lo que falta por pagar (el total menos los anticipos). Sin él, se paga todo lo que falta: «Pagada completa»",
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "maximum": 9999999999.99,
-                "multipleOf": 0.01
-              }
-            },
-            "required": [
-              "paymentMethodId"
-            ]
-          },
-          "plan": {
-            "description": "Plan de pagos que cubre lo que queda después del pago. Sin él, la compra queda sin plan",
-            "$ref": "#/components/schemas/SetPaymentPlanRequest"
-          }
-        }
-      },
-      "CreateOpeningBalanceRequest": {
-        "type": "object",
-        "properties": {
-          "supplierId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Proveedor de la organización, también uno desactivado"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Lo que se le debía en esa fecha, en COP"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día de la factura o de la deuda (AAAA-MM-DD, Colombia); no puede ser futuro"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "plan": {
-            "description": "Plan de pagos opcional; se define en la misma transacción",
-            "$ref": "#/components/schemas/SetPaymentPlanRequest"
-          }
-        },
-        "required": [
-          "supplierId",
-          "amount",
-          "date"
-        ]
-      },
-      "UpdateOpeningBalanceRequest": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 9999999999.99,
-            "multipleOf": 0.01,
-            "description": "Monto nuevo; no puede quedar por debajo de lo ya pagado"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "Día nuevo (AAAA-MM-DD, Colombia); no puede ser futuro"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "OpeningBalanceRemoved": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ]
       },
       "AccountsPayableNext": {
         "type": "object",

@@ -23,6 +23,7 @@
     "./below-cost": "./dist/domain/below-cost.js",
     "./payment-plan": "./dist/domain/payment-plan.js",
     "./payment-receipts": "./dist/adapters/prisma/payment-receipts.js",
+    "./loan-receipts": "./dist/adapters/prisma/loan-receipts.js",
     "./payment-plans": "./dist/adapters/prisma/payment-plans.js",
     "./opening-balances": "./dist/adapters/prisma/opening-balances.js",
     "./payable-figures": "./dist/domain/payable-figures.js",
