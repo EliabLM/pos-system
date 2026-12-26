@@ -4,15 +4,21 @@ interface Amount {
 
 export type LoanStatus = 'OPEN' | 'PAID';
 
+export interface LoanPaymentAmounts {
+  amount: Amount;
+  interest: Amount;
+}
+
 export interface LoanFiguresInput {
   principal: Amount;
   disbursedAmount: Amount | null;
-  capitalPayments?: readonly Amount[];
+  payments?: readonly LoanPaymentAmounts[];
   discounts?: readonly Amount[];
 }
 
 export interface LoanFigures {
   capitalPaid: number;
+  interestPaid: number;
   discounted: number;
   outstanding: number;
   deducted: number;
@@ -28,13 +34,17 @@ export interface LoansSummary {
 const cents = (amount: Amount): number => Math.round(Number(amount.toString()) * 100);
 const sum = (amounts: readonly Amount[]): number => amounts.reduce<number>((total, amount) => total + cents(amount), 0);
 
-export function loanFigures({ principal, disbursedAmount, capitalPayments = [], discounts = [] }: LoanFiguresInput): LoanFigures {
+export const capitalCentsOf = (payment: LoanPaymentAmounts): number => cents(payment.amount) - cents(payment.interest);
+
+export function loanFigures({ principal, disbursedAmount, payments = [], discounts = [] }: LoanFiguresInput): LoanFigures {
   const principalCents = cents(principal);
-  const paidCents = sum(capitalPayments);
+  const paidCents = payments.reduce((total, payment) => total + capitalCentsOf(payment), 0);
+  const interestCents = sum(payments.map((payment) => payment.interest));
   const discountedCents = sum(discounts);
   const outstandingCents = Math.max(principalCents - paidCents - discountedCents, 0);
   return {
     capitalPaid: paidCents / 100,
+    interestPaid: interestCents / 100,
     discounted: discountedCents / 100,
     outstanding: outstandingCents / 100,
     deducted: disbursedAmount === null ? 0 : (principalCents - cents(disbursedAmount)) / 100,

@@ -11,8 +11,11 @@ import {
   recordLoan,
   suggestLenders,
   updateLoan,
+  type LoanDetail,
+  type LoanPaymentView,
   type LoanView,
 } from '@pos/core/loans';
+import { deleteLoanPayment, recordLoanPayment, updateLoanPayment } from '@pos/core/loan-payments';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
@@ -36,6 +39,12 @@ const disbursementRequest = z
   })
   .describe('La plata entró al negocio: cuenta como entrada de dinero');
 
+const paymentMethodRef = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+});
+
 const loanSchema = component(
   'Loan',
   z.object({
@@ -47,25 +56,91 @@ const loanSchema = component(
     disbursement: z
       .object({
         date: z.iso.date().describe('Día en que entró la plata (AAAA-MM-DD, Colombia)'),
-        paymentMethod: z.object({
-          id: z.string(),
-          name: z.string(),
-          type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
-        }),
+        paymentMethod: paymentMethodRef,
         amount: z.number().describe('Plata que entregaron, en COP'),
         deducted: z.number().describe('Lo descontado al desembolsar: el capital menos lo entregado. Cuenta como otros cobros'),
       })
       .nullable()
       .describe('La entrada de dinero; `null` si la plata no pasó por el negocio o el préstamo es anterior a POS'),
     capitalPaid: z.number().describe('Parte de capital de los pagos y abonos'),
+    interestPaid: z.number().describe('Suma de los intereses y otros cobros de los pagos'),
     discounted: z.number().describe('Suma de las rebajas del prestamista'),
     outstanding: z.number().describe('Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda'),
     status: z.enum(['OPEN', 'PAID']).describe('`PAID` cuando el capital pendiente llega a cero'),
-    canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas'),
+    canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
     createdAt: z.iso.datetime(),
   }),
   'Préstamo del negocio: plata que le prestaron y que hay que devolver. No pasa por la caja ni por un turno',
+);
+
+const loanPaymentSchema = component(
+  'LoanPayment',
+  z.object({
+    id: z.string(),
+    paymentDate: z.iso.date().describe('Día del pago en Colombia (AAAA-MM-DD)'),
+    amount: z.number().describe('Lo que se pagó en total, en COP'),
+    interest: z.number().describe('Intereses y otros cobros (mora, seguro) dentro del pago; nunca más que el monto'),
+    capital: z.number().describe('Lo que bajó el capital: el monto menos los intereses'),
+    paymentMethod: paymentMethodRef,
+    notes: z.string().nullable(),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
+    createdAt: z.iso.datetime(),
+  }),
+  'Pago a un préstamo, separado en capital e intereses. No pasa por la caja ni por un turno',
+);
+
+const loanDetailSchema = component(
+  'LoanDetail',
+  loanSchema.extend({
+    payments: z.array(loanPaymentSchema).describe('Los pagos, del más reciente al más viejo'),
+  }),
+  'Un préstamo con sus pagos',
+);
+
+const loanPaymentResult = component(
+  'LoanPaymentResult',
+  z.object({ payment: loanPaymentSchema, loan: loanSchema }),
+  'El pago y cómo quedó el préstamo',
+);
+
+const loanAfterPayment = component(
+  'LoanPaymentRemoved',
+  z.object({ loan: loanSchema }),
+  'Pago borrado y cómo quedó el préstamo',
+);
+
+const interest = money
+  .nonnegative('Los intereses no pueden ser negativos')
+  .multipleOf(0.01, 'Los intereses admiten como mucho dos decimales');
+
+const recordPaymentRequest = component(
+  'RecordLoanPaymentRequest',
+  z.strictObject({
+    amount: amount.describe('Lo que se paga en total, en COP. La parte de capital (monto menos intereses) no puede superar el capital pendiente'),
+    interest: interest
+      .optional()
+      .describe('Intereses y otros cobros dentro del pago (mora, seguro); sin él, 0. Puede ser todo el pago, pero no más. Para Pagar todo, el monto es el capital pendiente más estos intereses'),
+    paymentDate: businessDay.optional().describe('Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. Puede ser pasado, nunca futuro'),
+    paymentMethodId: z.uuid().describe('Medio de pago activo de la organización; nunca uno de tipo `CREDIT`'),
+    notes: optionalText(500),
+  }),
+  'Pago nuevo a un préstamo. No pide caja ni turno',
+);
+
+const updatePaymentRequest = component(
+  'UpdateLoanPaymentRequest',
+  z
+    .strictObject({
+      amount: amount.describe('Monto en COP'),
+      interest: interest.describe('Intereses y otros cobros; nunca más que el monto'),
+      paymentDate: businessDay.describe('Día del pago (AAAA-MM-DD, hora de Colombia); no puede ser futuro'),
+      paymentMethodId: z.uuid().describe('Medio de pago; conserva el anterior aunque ya esté inactivo si no lo cambias'),
+      notes: optionalText(500),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un pago; lo que no se envía se queda como está',
 );
 
 const loanList = component(
@@ -128,10 +203,19 @@ const lenderQuery = z.object({
 });
 
 const loanParams = z.object({ id: z.uuid().describe('Identificador del préstamo') });
+const paymentParams = loanParams.extend({ paymentId: z.uuid().describe('Identificador del pago') });
 
 const loanRemoved = component('LoanRemoved', z.object({ id: z.string() }), 'Préstamo borrado');
 
 const toLoan = (loan: LoanView): z.output<typeof loanSchema> => ({ ...loan, createdAt: loan.createdAt.toISOString() });
+const toPayment = (payment: LoanPaymentView): z.output<typeof loanPaymentSchema> => ({
+  ...payment,
+  createdAt: payment.createdAt.toISOString(),
+});
+const toDetail = (loan: LoanDetail): z.output<typeof loanDetailSchema> => ({
+  ...toLoan(loan),
+  payments: loan.payments.map(toPayment),
+});
 
 const TAG = 'Préstamos';
 const OWNER = { roles: ['OWNER'] } as const;
@@ -190,14 +274,14 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     path: '/loans/:id',
     operationId: 'getLoan',
     tag: TAG,
-    summary: 'Un préstamo con su capital pendiente. 404 si fue borrado o es de otra organización. Solo el propietario',
+    summary: 'Un préstamo con su capital pendiente y sus pagos. 404 si fue borrado o es de otra organización. Solo el propietario',
     access: 'session',
     params: loanParams,
-    responses: { 200: { description: 'El préstamo', schema: loanSchema } },
+    responses: { 200: { description: 'El préstamo', schema: loanDetailSchema } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { id } = validate(loanParams, req.params);
-    return { status: 200, body: toLoan(await getLoan(prisma, actor, id)) };
+    return { status: 200, body: toDetail(await getLoan(prisma, actor, id)) };
   }),
   defineRoute({
     method: 'patch',
@@ -222,14 +306,71 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     operationId: 'deleteLoan',
     tag: TAG,
     summary:
-      'Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
+      'Borrar un préstamo sin pagos ni rebajas (borrado lógico): deja de verse, y el registro queda en la base y en la Bitácora. 409 si tiene pagos. Sin Idempotency-Key: repetirlo responde 404 sin tocar nada. Solo el propietario',
     access: 'session',
     params: loanParams,
+    problems: [409],
     responses: { 200: { description: 'El préstamo borrado', schema: loanRemoved } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
     const { id } = validate(loanParams, req.params);
     await prisma.$transaction((tx) => deleteLoan(tx, actor, id));
     return { status: 200, body: { id } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/payments',
+    operationId: 'recordLoanPayment',
+    tag: TAG,
+    summary:
+      'Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    body: recordPaymentRequest,
+    idempotent: true,
+    responses: { 201: { description: 'El pago y el préstamo', schema: loanPaymentResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(loanParams, req.params);
+    const input = validate(recordPaymentRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'recordLoanPayment', payload: { id, ...input } }, async (tx) => {
+      const result = await recordLoanPayment(tx, actor, id, input);
+      return { status: 201 as const, body: { payment: toPayment(result.payment), loan: toLoan(result.loan) } };
+    });
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/loans/:id/payments/:paymentId',
+    operationId: 'updateLoanPayment',
+    tag: TAG,
+    summary:
+      'Corregir un pago en cualquier momento: monto, intereses, fecha, medio o nota. Las reglas de registrar se aplican solo a lo que cambia; el préstamo vuelve a estar pendiente si el capital deja de estar en cero. Queda en la Bitácora con lo que cambió. Sin Idempotency-Key. 404 si el pago está borrado, es de otro préstamo o de otra organización. Solo el propietario',
+    access: 'session',
+    params: paymentParams,
+    body: updatePaymentRequest,
+    responses: { 200: { description: 'El pago y el préstamo', schema: loanPaymentResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, paymentId } = validate(paymentParams, req.params);
+    const changes = validate(updatePaymentRequest, req.body);
+    const result = await prisma.$transaction((tx) => updateLoanPayment(tx, actor, id, paymentId, changes));
+    return { status: 200, body: { payment: toPayment(result.payment), loan: toLoan(result.loan) } };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id/payments/:paymentId',
+    operationId: 'deleteLoanPayment',
+    tag: TAG,
+    summary:
+      'Borrar un pago (borrado lógico): su capital vuelve a deberse y, si el préstamo estaba pagado, vuelve a estar pendiente. Queda en la Bitácora. Sin Idempotency-Key: repetirlo responde 404. Solo el propietario',
+    access: 'session',
+    params: paymentParams,
+    responses: { 200: { description: 'El préstamo como quedó', schema: loanAfterPayment } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id, paymentId } = validate(paymentParams, req.params);
+    const loan = await prisma.$transaction((tx) => deleteLoanPayment(tx, actor, id, paymentId));
+    return { status: 200, body: { loan: toLoan(loan) } };
   }),
 ];

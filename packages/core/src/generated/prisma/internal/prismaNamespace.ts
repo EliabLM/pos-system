@@ -445,7 +445,8 @@ export const ModelName = {
   EmailQuota: 'EmailQuota',
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink',
-  Loan: 'Loan'
+  Loan: 'Loan',
+  LoanPayment: 'LoanPayment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -461,7 +462,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "loan"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "loan" | "loanPayment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4091,6 +4092,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LoanPayment: {
+      payload: Prisma.$LoanPaymentPayload<ExtArgs>
+      fields: Prisma.LoanPaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LoanPaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LoanPaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.LoanPaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LoanPaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        findMany: {
+          args: Prisma.LoanPaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>[]
+        }
+        create: {
+          args: Prisma.LoanPaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        createMany: {
+          args: Prisma.LoanPaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LoanPaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.LoanPaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        update: {
+          args: Prisma.LoanPaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.LoanPaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LoanPaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LoanPaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.LoanPaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoanPaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.LoanPaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLoanPayment>
+        }
+        groupBy: {
+          args: Prisma.LoanPaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LoanPaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LoanPaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LoanPaymentCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5024,6 +5099,25 @@ export const LoanScalarFieldEnum = {
 export type LoanScalarFieldEnum = (typeof LoanScalarFieldEnum)[keyof typeof LoanScalarFieldEnum]
 
 
+export const LoanPaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  loanId: 'loanId',
+  paymentDate: 'paymentDate',
+  amount: 'amount',
+  interest: 'interest',
+  paymentMethodId: 'paymentMethodId',
+  notes: 'notes',
+  createdById: 'createdById',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type LoanPaymentScalarFieldEnum = (typeof LoanPaymentScalarFieldEnum)[keyof typeof LoanPaymentScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5627,6 +5721,7 @@ export type GlobalOmitConfig = {
   paymentReceipt?: Prisma.PaymentReceiptOmit
   paymentReceiptLink?: Prisma.PaymentReceiptLinkOmit
   loan?: Prisma.LoanOmit
+  loanPayment?: Prisma.LoanPaymentOmit
 }
 
 /* Types for Logging */

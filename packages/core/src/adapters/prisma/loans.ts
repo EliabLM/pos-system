@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
-import { committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
+import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { foldName } from '../../domain/name-match.js';
 import { assertOwner } from '../../domain/owner-only.js';
@@ -21,6 +21,7 @@ export const PRINCIPAL_BELOW_COMMITTED_MESSAGE = 'El capital no puede quedar por
 export const CREDIT_MESSAGE = 'La entrada de un préstamo no puede ser a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
+export const HAS_PAYMENTS_MESSAGE = 'El préstamo tiene pagos: no se puede borrar';
 export const MAX_LENDER = 120;
 export const MAX_LENDER_SUGGESTIONS = 10;
 
@@ -61,12 +62,29 @@ export interface LoanView {
     deducted: number;
   } | null;
   capitalPaid: number;
+  interestPaid: number;
   discounted: number;
   outstanding: number;
   status: LoanStatus;
   canDelete: boolean;
   createdBy: { id: string; name: string };
   createdAt: Date;
+}
+
+export interface LoanPaymentView {
+  id: string;
+  paymentDate: string;
+  amount: number;
+  interest: number;
+  capital: number;
+  paymentMethod: { id: string; name: string; type: PaymentType };
+  notes: string | null;
+  createdBy: { id: string; name: string };
+  createdAt: Date;
+}
+
+export interface LoanDetail extends LoanView {
+  payments: LoanPaymentView[];
 }
 
 export interface LoanList {
@@ -79,7 +97,7 @@ export interface LenderSuggestion {
   loans: number;
 }
 
-const loanSelect = {
+export const loanSelect = {
   id: true,
   lender: true,
   principal: true,
@@ -91,16 +109,44 @@ const loanSelect = {
   createdAt: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
   createdBy: { select: { id: true, name: true } },
+  payments: { where: { isDeleted: false }, select: { amount: true, interest: true } },
 } satisfies Prisma.LoanSelect;
 
-type LoanRow = Prisma.LoanGetPayload<{ select: typeof loanSelect }>;
+export const loanPaymentSelect = {
+  id: true,
+  loanId: true,
+  paymentDate: true,
+  amount: true,
+  interest: true,
+  notes: true,
+  paymentMethodId: true,
+  createdAt: true,
+  paymentMethod: { select: { id: true, name: true, type: true } },
+  createdBy: { select: { id: true, name: true } },
+} satisfies Prisma.LoanPaymentSelect;
+
+export type LoanPaymentRow = Prisma.LoanPaymentGetPayload<{ select: typeof loanPaymentSelect }>;
+
+export const toLoanPaymentView = (row: LoanPaymentRow): LoanPaymentView => ({
+  id: row.id,
+  paymentDate: row.paymentDate.toISOString().slice(0, 10),
+  amount: row.amount.toNumber(),
+  interest: row.interest.toNumber(),
+  capital: capitalCentsOf(row) / 100,
+  paymentMethod: row.paymentMethod,
+  notes: row.notes,
+  createdBy: row.createdBy,
+  createdAt: row.createdAt,
+});
+
+export type LoanRow = Prisma.LoanGetPayload<{ select: typeof loanSelect }>;
 
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const lenderOf = (value: string) => value.trim().replace(/\s+/g, ' ');
 
-function toView(row: LoanRow): LoanView {
-  const figures = loanFigures({ principal: row.principal, disbursedAmount: row.disbursedAmount });
+export function toLoanView(row: LoanRow): LoanView {
+  const figures = loanFigures({ principal: row.principal, disbursedAmount: row.disbursedAmount, payments: row.payments });
   const disbursement =
     row.disbursedOn && row.paymentMethod && row.disbursedAmount
       ? {
@@ -118,16 +164,17 @@ function toView(row: LoanRow): LoanView {
     notes: row.notes,
     disbursement,
     capitalPaid: figures.capitalPaid,
+    interestPaid: figures.interestPaid,
     discounted: figures.discounted,
     outstanding: figures.outstanding,
     status: figures.status,
-    canDelete: committedCents(figures) === 0,
+    canDelete: row.payments.length === 0 && committedCents(figures) === 0,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
   };
 }
 
-function pastDay(value: string | undefined, now: Date, invalid: string, future: string): string {
+export function pastDay(value: string | undefined, now: Date, invalid: string, future: string): string {
   const today = businessDayKey(now);
   if (value === undefined) return today;
   if (!isBusinessDay(value) || dayOf(dateOf(value)) !== value) throw new RuleError('INVALID', invalid);
@@ -227,10 +274,10 @@ export async function recordLoan(
     select: loanSelect,
   });
   await audit(tx, actor, 'loan.created', { targetType: 'loan', targetId: row.id, newValues: { ...values } });
-  return toView(row);
+  return toLoanView(row);
 }
 
-async function lockLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<LoanRow> {
+export async function lockLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<LoanRow> {
   if (!UUID.test(id)) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
   const [locked] = await tx.$queryRaw<{ id: string }[]>`
     SELECT id::text AS id FROM loans
@@ -252,7 +299,7 @@ export async function updateLoan(
 ): Promise<LoanView> {
   assertOwner(actor);
   if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
-  const current = toView(await lockLoan(tx, actor, id));
+  const current = toLoanView(await lockLoan(tx, actor, id));
   const before = valuesOf(current);
 
   const lender = changes.lender === undefined ? before.lender : lenderText(changes.lender);
@@ -301,12 +348,13 @@ export async function updateLoan(
     oldValues: pick(before),
     newValues: pick(after),
   });
-  return toView(row);
+  return toLoanView(row);
 }
 
 export async function deleteLoan(tx: Prisma.TransactionClient, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
-  const current = toView(await lockLoan(tx, actor, id));
+  const current = toLoanView(await lockLoan(tx, actor, id));
+  if (!current.canDelete) throw new RuleError('CONFLICT', HAS_PAYMENTS_MESSAGE);
   await tx.loan.update({ where: { id }, data: { isDeleted: true, deletedAt: new Date() } });
   await audit(tx, actor, 'loan.deleted', { targetType: 'loan', targetId: id, oldValues: { ...valuesOf(current) } });
 }
@@ -322,14 +370,14 @@ export async function listLoans(db: LoanDb, actor: Actor): Promise<LoanList> {
     select: loanSelect,
     orderBy: NEWEST_FIRST,
   });
-  const views = rows.map(toView);
+  const views = rows.map(toLoanView);
   return {
     summary: loansSummary(views),
     data: [...views.filter((loan) => loan.status === 'OPEN'), ...views.filter((loan) => loan.status === 'PAID')],
   };
 }
 
-export async function getLoan(db: LoanDb, actor: Actor, id: string): Promise<LoanView> {
+export async function getLoan(db: LoanDb & Pick<PrismaClient, 'loanPayment'>, actor: Actor, id: string): Promise<LoanDetail> {
   assertOwner(actor);
   if (!UUID.test(id)) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
   const row = await db.loan.findFirst({
@@ -337,7 +385,12 @@ export async function getLoan(db: LoanDb, actor: Actor, id: string): Promise<Loa
     select: loanSelect,
   });
   if (!row) throw new RuleError('NOT_FOUND', NOT_FOUND_MESSAGE);
-  return toView(row);
+  const payments = await db.loanPayment.findMany({
+    where: { loanId: id, organizationId: actor.organizationId, isDeleted: false },
+    select: loanPaymentSelect,
+    orderBy: [{ paymentDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  });
+  return { ...toLoanView(row), payments: payments.map(toLoanPaymentView) };
 }
 
 export async function suggestLenders(db: LoanDb, actor: Actor, query: string | undefined): Promise<LenderSuggestion[]> {

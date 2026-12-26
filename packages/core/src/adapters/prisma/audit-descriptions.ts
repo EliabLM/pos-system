@@ -99,6 +99,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'loan.created': 'Préstamo registrado',
   'loan.updated': 'Préstamo modificado',
   'loan.deleted': 'Préstamo borrado',
+  'loan_payment.created': 'Pago de préstamo registrado',
+  'loan_payment.updated': 'Pago de préstamo modificado',
+  'loan_payment.deleted': 'Pago de préstamo borrado',
   'assistant.sale_created': 'Venta por el asistente',
   'assistant.payment_added': 'Abono por el asistente',
   'assistant.shift_opened': 'Turno abierto por el asistente',
@@ -510,6 +513,26 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
       ];
       return changes.join(', ');
     }
+    case 'loan_payment.created':
+    case 'loan_payment.deleted': {
+      const values = entry.event === 'loan_payment.deleted' ? before : after;
+      return [
+        `${text(values.lender)} · ${amount(values.amount)}: ${amount(values.capital)} de capital y ${amount(values.interest)} de intereses`,
+        text(values.paymentDate),
+        text(named(values, 'paymentMethodId', 'paymentMethod')),
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
+      ].join(' · ');
+    }
+    case 'loan_payment.updated':
+      return [
+        ...('paymentDate' in after ? [`fecha ${text(before.paymentDate)} → ${text(after.paymentDate)}`] : []),
+        ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+        ...('interest' in after ? [`intereses ${amount(before.interest)} → ${amount(after.interest)}`] : []),
+        ...('paymentMethodId' in after
+          ? [`medio ${text(named(before, 'paymentMethodId', 'paymentMethod'))} → ${text(named(after, 'paymentMethodId', 'paymentMethod'))}`]
+          : []),
+        ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+      ].join(', ');
     case 'expense_category.created':
       return text(after.name);
     case 'expense_category.deleted':
