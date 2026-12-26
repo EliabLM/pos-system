@@ -18,6 +18,7 @@ export const EXCEL_REPORTS = {
   'customers.segments': { label: 'Segmentos de clientes', ranged: true },
   'customers.retention': { label: 'Retención de clientes', ranged: true },
   'payables.debts': { label: 'Cuentas por pagar', ranged: false },
+  'loans.list': { label: 'Préstamos', ranged: false },
 } as const satisfies Record<string, { label: string; ranged: boolean }>;
 
 export type ExcelReport = keyof typeof EXCEL_REPORTS;

@@ -1,6 +1,7 @@
 import type { Prisma } from '@pos/core/prisma/client';
 import type { Actor } from '@pos/core/actor-error';
 import { getPayableDebtRows } from '@pos/core/accounts-payable';
+import { getLoanExportData, type LoanMovementKind, type LoanView } from '@pos/core/loans';
 import { getBusinessType } from '@pos/core/business-config';
 import { getCustomerActivityReport, getCustomerSegmentsReport, getTopCustomersReport } from '@pos/core/customer-reports';
 import { getCashFlowReport, getProfitabilityReport, getProfitLossReport } from '@pos/core/financial-reports';
@@ -34,6 +35,7 @@ export interface ReportSheet {
   keys: string[];
   formats: Record<string, CellFormat>;
   rows: SheetRow[];
+  more?: ReportSheet[];
 }
 
 export interface ReportRange {
@@ -483,4 +485,84 @@ export async function payablesDebts({ tx, actor }: SheetContext, now: Date = new
       },
     ],
   });
+}
+
+const LOAN_MOVEMENT_LABELS: Record<LoanMovementKind, string> = { PAYMENT: 'Pago', PREPAYMENT: 'Abono a capital', DISCOUNT: 'Rebaja' };
+
+const loanState = (loan: LoanView): string => {
+  if (loan.status === 'PAID') return 'Pagado';
+  if (!loan.plan) return 'Sin plan';
+  return loan.plan.overdue > 0 ? 'Vencido' : 'Al día';
+};
+
+export async function loansList({ tx, actor }: SheetContext, now: Date = new Date()) {
+  const { summary, loans, movements } = await getLoanExportData(tx, actor, now);
+  const open = (loan: LoanView) => (loan.status === 'OPEN' ? loan.plan : null);
+  const movementSheet = sheet('loans.list', 'loanMovements', {
+    sheetName: 'Movimientos',
+    fileSlug: 'prestamos',
+    formats: { fecha: 'date', monto: 'cop', capital: 'cop', intereses: 'cop' },
+    rows: [
+      ...movements.map((movement) => ({
+        prestamista: movement.lender,
+        fecha: calendarDay(movement.date),
+        tipo: LOAN_MOVEMENT_LABELS[movement.kind],
+        medio_pago: movement.paymentMethod,
+        monto: movement.amount,
+        capital: movement.capital,
+        intereses: movement.interest,
+        notas: movement.notes,
+      })),
+      {
+        prestamista: 'Total',
+        fecha: null,
+        tipo: null,
+        medio_pago: null,
+        monto: sumOf(movements.map((movement) => movement.amount)),
+        capital: sumOf(movements.map((movement) => movement.capital)),
+        intereses: sumOf(movements.map((movement) => movement.interest)),
+        notas: null,
+      },
+    ],
+  });
+  return {
+    ...sheet('loans.list', 'loans', {
+      sheetName: 'Préstamos',
+      fileSlug: 'prestamos',
+      formats: {
+        fecha: 'date',
+        capital: 'cop',
+        capital_pendiente: 'cop',
+        falta_con_intereses: 'cop',
+        vencido: 'cop',
+        proxima_fecha: 'date',
+        proxima_valor: 'cop',
+      },
+      rows: [
+        ...loans.map((loan) => ({
+          prestamista: loan.lender,
+          fecha: calendarDay(loan.loanDate),
+          capital: loan.principal,
+          capital_pendiente: loan.outstanding,
+          falta_con_intereses: open(loan)?.remaining ?? null,
+          vencido: open(loan)?.overdue ?? null,
+          proxima_fecha: open(loan)?.nextDue ? calendarDay(open(loan)!.nextDue!.dueDate) : null,
+          proxima_valor: open(loan)?.nextDue?.pending ?? null,
+          estado: loanState(loan),
+        })),
+        {
+          prestamista: 'Total',
+          fecha: null,
+          capital: sumOf(loans.map((loan) => loan.principal)),
+          capital_pendiente: summary.outstanding,
+          falta_con_intereses: sumOf(loans.map((loan) => open(loan)?.remaining ?? 0)),
+          vencido: summary.overdue.amount,
+          proxima_fecha: null,
+          proxima_valor: null,
+          estado: null,
+        },
+      ],
+    }),
+    more: [movementSheet],
+  };
 }
