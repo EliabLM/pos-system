@@ -1,0 +1,36 @@
+# Préstamos
+
+La plata que un banco, un familiar o un prestamista le presta al negocio y que hay que devolver (GLOSSARY.md: «Préstamo»). Lo maneja solo el propietario y no pasa por la caja, el turno ni el arqueo ([ADR 0073](../../adr/0073-un-prestamo-separa-capital-e-intereses.md)). Spec #820.
+
+## Qué hay (#828)
+
+- **Web:** «Préstamos» en el menú del propietario, después de Cuentas por pagar; el administrador no lo ve.
+  - **Lista** (`/dashboard/loans`): el recuadro «Capital que debes» con cuántos préstamos están abiertos, la tabla «Lo que debes» (prestamista con su nota, prestado, capital que debes, próxima cuota y estado) y aparte «Pagados». Sin préstamos, explica para qué sirve y ofrece «Registrar préstamo». En el celular las filas son tarjetas.
+  - **Registrar** (`/dashboard/loans/new`): página propia con dos bloques. «Préstamo»: ¿quién te prestó? (sugiere los prestamistas ya usados, con cuántos préstamos tiene cada uno, o «Usar … como nombre nuevo»), capital, fecha del préstamo (hoy por defecto, nunca futura) y nota. «Entrada de dinero»: «¿Entró la plata al negocio?». Si entró, fecha de la entrada, medio de pago (sin los de tipo crédito) y, con «Me entregaron menos de lo prestado», la plata que entregaron, con el aviso de lo descontado. Si no entró, solo el capital que se debe hoy. Debajo, el préstamo queda sin plan: «Debes $ X. Sin intereses y sin fechas».
+  - **Detalle** (`/dashboard/loans/{id}`): resumen (prestado, capital pagado, capital que debes) y los datos del préstamo (estado, fecha, si entró al negocio y por qué medio, lo entregado y lo descontado, nota). «Más acciones» trae Editar y Borrar.
+  - **Editar** (`/dashboard/loans/{id}/edit`) usa el formulario de registrar y manda solo lo que cambió. **Borrar** pide confirmación y avisa que queda en la Bitácora.
+- **Núcleo:** `@pos/core/loan-figures` (`loanFigures`, `loansSummary`) es el único lugar donde se calcula el capital pendiente ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)); `@pos/core/loans` (`recordLoan`, `updateLoan`, `deleteLoan`, `listLoans`, `getLoan`, `suggestLenders`).
+- **API:** `GET /api/v1/loans` (`summary` con el capital que se debe y cuántos abiertos y pagados, y `data` con los abiertos primero), `GET /api/v1/loans/lenders?q=` (como mucho 10, sin importar tildes ni mayúsculas), `GET /api/v1/loans/{id}`, `POST /api/v1/loans` con `Idempotency-Key`, y `PATCH` y `DELETE /api/v1/loans/{id}` sin ella. Solo el propietario: el administrador recibe 403; un préstamo de otra organización es 404.
+- **Base:** tabla `loans` con RLS y la llave compuesta del medio de pago (34 en `rls-ci.sql`). Guarda prestamista, capital, fecha, nota y, si hubo entrada, `disbursed_on`, `payment_method_id` y `disbursed_amount`: los tres juntos o ninguno, y lo entregado entre cero y el capital (`CHECK`). El capital pendiente no se guarda.
+
+## Reglas
+
+| Regla | Mensaje |
+| --- | --- |
+| Prestamista escrito | «Escribe quién te prestó» |
+| Capital mayor que cero, dos decimales como mucho | «El monto debe ser mayor a 0» · «El monto admite como mucho dos decimales» |
+| Fecha del préstamo no futura en hora de Colombia | «La fecha del préstamo no puede ser futura» |
+| Fecha de la entrada no futura ni anterior al préstamo | «La fecha de la entrada no puede ser futura» · «La plata no pudo entrar antes de la fecha del préstamo» |
+| Plata entregada no mayor que el capital; sin ella, todo el capital | «La plata entregada no puede superar el capital» |
+| Medio de pago activo de la organización y no de tipo crédito | «El medio de pago no existe o está inactivo» · «La entrada de un préstamo no puede ser a crédito» |
+| Capital no menor que lo ya pagado y rebajado | «El capital no puede quedar por debajo de lo ya pagado y rebajado» |
+
+- **Lo descontado** es el capital menos lo entregado: con $10.000.000 prestados y $9.800.000 entregados se deben $10.000.000 y los $200.000 son otros cobros (`disbursement.deducted`). Cómo cuentan en los reportes lo decide #833.
+- **Editar** aplica las mismas reglas solo a lo que cambia: una entrada conserva su medio de pago aunque ya esté inactivo mientras no se cambie. `disbursement: null` quita la entrada. Si lo enviado deja todo igual, no se escribe ni se registra.
+- **Borrar** es lógico (`is_deleted`) y solo sin pagos ni rebajas (`canDelete`); repetirlo es 404.
+- **Bloqueo:** editar y borrar bloquean el préstamo (`FOR UPDATE`) antes de leerlo ([ADR 0010](../../adr/0010-las-escrituras-bloquean-siempre-en-el-mismo-orden.md)).
+- **Bitácora:** `loan.created` («Préstamo registrado»), `loan.updated` (solo lo que cambió) y `loan.deleted`, en la misma transacción, en el tema Negocio.
+
+## Lo que falta del spec #820
+
+Pagos y «Pagar todo» (#829), plan de cuotas iguales y «Pagar cuota» (#830), solo intereses (#831), abono a capital y rebajas (#832), reportes (#833), soportes del préstamo y sus pagos (#834), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#839 a #843).

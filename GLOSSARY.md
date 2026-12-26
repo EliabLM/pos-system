@@ -238,6 +238,10 @@ _Evitar_: deuda, crédito (es una venta), aporte (no se devuelve)
 Quien le presta la plata al negocio.
 _Evitar_: acreedor, proveedor
 
+**Entrada del préstamo**:
+La plata del préstamo que entró al negocio: su fecha, el medio de pago por el que llegó y cuánto llegó. Si llegó menos de lo prestado, la diferencia es **lo descontado**, que cuenta como intereses y otros cobros; lo que se debe sigue siendo todo el capital.
+_Evitar_: desembolso, ingreso (es de un turno)
+
 **Capital pendiente**:
 Lo que falta por devolver de lo prestado, sin intereses: el capital menos la parte de capital de los pagos, los abonos a capital y las rebajas.
 _Evitar_: saldo por pagar (es de una compra), deuda

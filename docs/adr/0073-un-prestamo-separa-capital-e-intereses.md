@@ -1,6 +1,6 @@
 # Un préstamo separa el capital de los intereses
 
-> **Fecha:** 2026-12-25 · **Estado:** Propuesta (spec #820).
+> **Fecha:** 2026-12-25 · **Estado:** Aceptada; en marcha desde #828 (registrar y ver los préstamos), spec #820.
 > **Aplica a:** préstamos, el cálculo de cuotas, Entradas y salidas de dinero, Pérdidas y ganancias y el Aviso de vencimientos.
 
 POS no tenía dónde anotar la plata que le prestan al negocio. Un pago hecho con ella salía en el reporte sin la entrada del préstamo ([0070](./0070-el-saldo-por-pagar-es-de-cada-compra-y-no-pasa-por-la-caja.md)), y los intereses no restaban de la ganancia. En el grill del 25-dic con Eliab se decidió cómo registrarla. Los casos van desde un banco hasta un prestamista que cobra a diario con el 10 % mensual.
