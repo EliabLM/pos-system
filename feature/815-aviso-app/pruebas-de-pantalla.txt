@@ -1,0 +1,29 @@
+OK  el interruptor de Avisos en Mi perfil muestra el interruptor encendido con lo que explica la tarjeta
+OK  el interruptor de Avisos en Mi perfil lo muestra apagado cuando el propietario ya lo apagó
+OK  el interruptor de Avisos en Mi perfil apagarlo manda un solo cambio sin Idempotency-Key y queda apagado al volver
+OK  el interruptor de Avisos en Mi perfil volver a encenderlo manda el cambio contrario
+OK  el interruptor de Avisos en Mi perfil mientras guarda muestra el valor nuevo y no deja tocarlo
+OK  el interruptor de Avisos en Mi perfil sin conexión vuelve como estaba y lo dice
+OK  el interruptor de Avisos en Mi perfil si el servidor lo rechaza, vuelve como estaba y dice cómo quedó, también apagado
+OK  el interruptor de Avisos en Mi perfil tocar el interruptor otra vez después del error quita el aviso y vuelve a guardar
+OK  el interruptor de Avisos en Mi perfil sin llave de Resend no aparece la sección
+OK  el interruptor de Avisos en Mi perfil el administrador no ve la sección ni la pide
+OK  el interruptor de Avisos en Mi perfil si no carga, lo dice y Reintentar lo pide otra vez
+OK  el recordatorio de confirmar el correo en Mi perfil con el aviso encendido dice a qué correo salió el enlace y ofrece Reenviar
+OK  el recordatorio de confirmar el correo en Mi perfil Reenviar pide un enlace nuevo, lo confirma y quita el botón
+OK  el recordatorio de confirmar el correo en Mi perfil pasado el límite de intentos dice a qué hora puede pedir otro
+OK  el recordatorio de confirmar el correo en Mi perfil si POS no puede enviar ahora, dice el motivo y deja volver a intentar
+OK  el recordatorio de confirmar el correo en Mi perfil con el aviso apagado no aparece
+OK  el recordatorio de confirmar el correo en Mi perfil apagar el aviso lo quita y encenderlo lo devuelve
+OK  el recordatorio de confirmar el correo en Mi perfil ya confirmado no aparece
+OK  el recordatorio de confirmar el correo en Mi perfil sin ninguna confirmación enviada todavía no aparece
+OK  el recordatorio de confirmar el correo en Inicio aparece con el correo y Reenviar
+OK  el recordatorio de confirmar el correo en Inicio Reenviar confirma que salió el enlace nuevo
+OK  el recordatorio de confirmar el correo en Inicio pasado el límite de intentos dice cuándo volver a pedirlo
+OK  el recordatorio de confirmar el correo en Inicio con el aviso apagado no aparece
+OK  el recordatorio de confirmar el correo en Inicio sin llave de Resend no aparece
+OK  el recordatorio de confirmar el correo en Inicio con el correo confirmado no aparece
+OK  el recordatorio de confirmar el correo en Inicio el administrador no lo ve ni lo pide
+OK  el recordatorio de confirmar el correo en Inicio si no cargan los datos del recordatorio, Inicio sigue igual
+
+Pruebas: 27 de 27 en verde
