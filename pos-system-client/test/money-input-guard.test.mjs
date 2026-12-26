@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { moneyInputProps, moneyInputValue } from '../src/lib/money-input.ts';
 
 const SRC = new URL('../src', import.meta.url).pathname;
-const NOT_MONEY_FORMATTED = ['alcoholGrade', 'volume'];
+const NOT_MONEY_FORMATTED = ['alcoholGrade', 'volume', 'loan-plan-installments', 'loan-plan-rate'];
 const NOT_MONEY_NUMBER_INPUTS = {
   'app/dashboard/movements/features/movement-form-sheet.tsx': 1,
   'app/dashboard/products/features/new-product.tsx': 2,

@@ -24,6 +24,8 @@ import {
   removeLoanReceipt,
 } from '@pos/core/loan-receipts';
 import type { ImageStorage } from '@pos/core/images';
+import { LOAN_PLAN_FREQUENCIES, MAX_LOAN_INSTALLMENTS, MAX_MONTHLY_RATE } from '@pos/core/loan-plan';
+import { removeLoanPlan, setLoanPlan } from '@pos/core/loan-plans';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
@@ -48,6 +50,38 @@ const disbursementRequest = z
       .describe('Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros'),
   })
   .describe('La plata entró al negocio: cuenta como entrada de dinero');
+
+const frequencySchema = z
+  .enum(LOAN_PLAN_FREQUENCIES)
+  .describe('`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)');
+
+const planRequest = component(
+  'LoanPlanRequest',
+  z.strictObject({
+    frequency: frequencySchema,
+    installments: z
+      .int('El número de cuotas debe ser un entero')
+      .min(1, `El número de cuotas va de 1 a ${MAX_LOAN_INSTALLMENTS}`)
+      .max(MAX_LOAN_INSTALLMENTS, `El número de cuotas va de 1 a ${MAX_LOAN_INSTALLMENTS}`)
+      .describe(`Número de cuotas, de 1 a ${MAX_LOAN_INSTALLMENTS}`),
+    installmentAmount: money
+      .positive('El valor de la cuota debe ser mayor a 0')
+      .multipleOf(0.01, 'El valor de la cuota admite como mucho dos decimales')
+      .describe('Valor de cada cuota en COP, con capital e intereses. Es lo que vale: la tasa solo ayuda a calcularlo'),
+    firstDate: businessDay.describe('Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo'),
+    total: amount
+      .optional()
+      .describe('Total a devolver en COP; sin él, número de cuotas × valor, salvo que difiera del capital más los intereses de la tasa en menos de un peso por cuota: entonces es ese, y la última cuota absorbe el redondeo. La última cuota es lo que reste: más de cero y menos que el valor de la cuota más un peso por cuota. Nunca menor que el capital ni mayor que $ 9.999.999.999,99'),
+    monthlyRate: z
+      .number()
+      .positive(`La tasa mensual debe ser mayor a 0 y no pasar de ${MAX_MONTHLY_RATE} %`)
+      .max(MAX_MONTHLY_RATE, `La tasa mensual debe ser mayor a 0 y no pasar de ${MAX_MONTHLY_RATE} %`)
+      .multipleOf(0.01, 'La tasa admite como mucho dos decimales')
+      .nullish()
+      .describe('Tasa mensual simple en %, solo como dato: con ella se propone la cuota (capital × tasa × días / 30 + capital / cuotas). POS no la compara con el límite legal'),
+  }),
+  'Plan de cuotas iguales de un préstamo: número, valor, frecuencia y primera fecha',
+);
 
 const paymentMethodRef = z.object({
   id: z.string(),
@@ -78,6 +112,29 @@ const loanSchema = component(
     outstanding: z.number().describe('Capital pendiente: el capital menos el capital pagado y las rebajas. Se calcula, no se guarda'),
     status: z.enum(['OPEN', 'PAID']).describe('`PAID` cuando el capital pendiente llega a cero'),
     canDelete: z.boolean().describe('Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta'),
+    plan: z
+      .object({
+        frequency: frequencySchema,
+        installments: z.int().describe('Número de cuotas'),
+        installmentAmount: z.number().describe('Valor de cada cuota en COP'),
+        total: z.number().describe('Total a devolver, con intereses'),
+        firstDate: z.iso.date().describe('Día de la primera cuota'),
+        monthlyRate: z.number().nullable().describe('Tasa mensual en %, solo como dato'),
+        interest: z.number().describe('Intereses del plan: el total menos el capital'),
+        installmentCapital: z.number().describe('Capital que POS propone por cuota'),
+        installmentInterest: z.number().describe('Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso'),
+        lastInstallment: z.number().describe('Valor de la última cuota: lo que reste del total'),
+        lastDate: z.iso.date().describe('Día de la última cuota'),
+        paid: z.number().describe('Lo que suman los pagos: cubre las cuotas, primero la más vieja'),
+        remaining: z.number().describe('Lo que falta con intereses: lo que queda sin cubrir de las cuotas'),
+        overdue: z.number().describe('Lo vencido: lo que falta de las cuotas cuyo día ya terminó en Colombia'),
+        nextInstallment: z
+          .object({ number: z.int(), dueDate: z.iso.date(), pending: z.number().describe('Lo que le falta') })
+          .nullable()
+          .describe('La cuota sin cubrir más vieja; `null` si terminaron las cuotas o el préstamo está pagado'),
+      })
+      .nullable()
+      .describe('Plan de cuotas iguales; `null` sin plan: nunca sale vencido'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo registró'),
     createdAt: z.iso.datetime(),
   }),
@@ -106,6 +163,19 @@ const loanDetailSchema = component(
   loanSchema.extend({
     receipts: z.array(paymentReceiptSchema).describe('Los soportes del préstamo (pagaré o contrato), hasta 3, del primero que se agregó al último'),
     payments: z.array(loanPaymentSchema).describe('Los pagos, del más reciente al más viejo'),
+    installments: z
+      .array(
+        z.object({
+          number: z.int(),
+          dueDate: z.iso.date().describe('Día de la cuota'),
+          amount: z.number().describe('Valor de la cuota'),
+          capital: z.number().describe('Capital que POS propone para la cuota'),
+          interest: z.number().describe('Intereses que POS propone para la cuota'),
+          pending: z.number().describe('Lo que le falta'),
+          status: z.enum(['PAID', 'OVERDUE', 'UPCOMING']).describe('`PAID` cubierta, `OVERDUE` su día terminó sin cubrirla, `UPCOMING` por venir (incluye la de hoy)'),
+        }),
+      )
+      .describe('Las cuotas del plan, de la primera a la última; vacío sin plan. Con el préstamo pagado, solo las cubiertas'),
   }),
   'Un préstamo con sus pagos',
 );
@@ -180,6 +250,7 @@ const recordRequest = component(
     loanDate: businessDay.optional().describe('Día del préstamo (AAAA-MM-DD, hora de Colombia); sin él, hoy. No puede ser futuro'),
     notes: optionalText(500),
     disbursement: disbursementRequest.nullish().describe('Si la plata entró al negocio; `null` o sin él, no hay entrada de dinero'),
+    plan: planRequest.nullish().describe('Plan de cuotas iguales; `null` o sin él, sin plan'),
   }),
   'Préstamo nuevo. No pide caja ni turno',
 );
@@ -233,6 +304,7 @@ const toDetail = (loan: LoanDetail, receiptUrl: ReceiptUrl): z.output<typeof loa
   ...toLoan(loan),
   receipts: toPaymentReceipts(loan.receipts, receiptUrl),
   payments: loan.payments.map((payment) => toPayment(payment, receiptUrl)),
+  installments: loan.installments,
 });
 
 const loanReceipts = component(
@@ -298,7 +370,7 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     operationId: 'recordLoan',
     tag: TAG,
     summary:
-      'Registrar un préstamo, con o sin entrada de dinero. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital o medio de pago inactivo o de tipo crédito. Solo el propietario',
+      'Registrar un préstamo, con o sin entrada de dinero y con o sin plan de cuotas. No pasa por la caja ni pide turno; queda en la Bitácora. 422 con fecha futura, entrada anterior al préstamo, plata entregada mayor que el capital medio de pago inactivo o de tipo crédito, o un plan que devuelve menos que el capital, con más de 400 cuotas o con la primera antes del préstamo. Solo el propietario',
     access: 'session',
     body: recordRequest,
     idempotent: true,
@@ -359,6 +431,38 @@ export const createLoanRoutes = (actors: ActorResolver, options: LoanRoutesOptio
     const { id } = validate(loanParams, req.params);
     await prisma.$transaction((tx) => deleteLoan(tx, actor, id));
     return { status: 200, body: { id } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/loans/:id/plan',
+    operationId: 'setLoanPlan',
+    tag: TAG,
+    summary:
+      'Definir o corregir el plan de cuotas iguales de un préstamo: número, valor, frecuencia, primera fecha y, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    body: planRequest,
+    responses: { 200: { description: 'El préstamo con su plan', schema: loanSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(loanParams, req.params);
+    const input = validate(planRequest, req.body);
+    return { status: 200, body: toLoan(await prisma.$transaction((tx) => setLoanPlan(tx, actor, id, input))) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/loans/:id/plan',
+    operationId: 'removeLoanPlan',
+    tag: TAG,
+    summary:
+      'Quitar el plan de cuotas de un préstamo: los pagos se conservan y el préstamo nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario',
+    access: 'session',
+    params: loanParams,
+    responses: { 200: { description: 'El préstamo sin plan', schema: loanSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(loanParams, req.params);
+    return { status: 200, body: toLoan(await prisma.$transaction((tx) => removeLoanPlan(tx, actor, id))) };
   }),
   defineRoute({
     method: 'post',
