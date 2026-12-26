@@ -113,6 +113,30 @@ La plata que un banco, un familiar o un prestamista le presta al negocio y que h
 - **API:** `POST /loans/{id}/plan` y `POST /loans` aceptan `kind: INTEREST_ONLY` con `finalDate` (obligatoria; sin `installments` ni `total`). 422 con intereses en cero, fecha final antes de la primera o inválida, más de 400 cuotas o primera cuota antes del préstamo. Bitácora con `kind` y `finalDate`.
 - **Base:** `plan_kind` y `plan_final_date`; `loans_plan_check` valida cada tipo (en solo intereses `plan_total` es nulo).
 
+## Abono a capital y rebaja del prestamista (#832)
+
+- **Qué son:** el **abono a capital** es un pago extra que va todo a capital y no cubre cuotas; lleva medio de pago, cuenta como pago (Capital pagado, Entradas y salidas de dinero) y no tiene intereses. La **rebaja del prestamista** es capital que el prestamista perdona: lleva motivo, baja el capital y no es un pago ni una ganancia (no sale en ningún reporte). Ninguno supera el capital pendiente ni acepta fechas futuras.
+- **El plan nuevo, en la misma transacción:** si el préstamo tiene plan, el abono o la rebaja traen el plan que queda (`plan`), que reemplaza las cuotas sin cubrir y se valida contra el capital que queda. Sin plan, no se pide. Si el capital llega a cero, no lleva plan (422 si se envía) y el préstamo queda pagado.
+- **Versiones del plan:** el préstamo guarda `plan_version`; cada abono o rebaja sube la versión y guarda en `replaced_plan` el plan que reemplazó y en `plan_version` la versión anterior. Los pagos de cuotas guardan la versión en que se hicieron: solo los de la versión actual cubren cuotas, así que los pagos anteriores se quedan con el plan anterior. El plan nuevo se arma sobre su **capital del plan** (`planCapital`: lo prestado menos lo que bajaron los pagos, abonos y rebajas de versiones anteriores), y `plan` trae `capital` e `interestPaid` de esa versión.
+- **Borrar:** borrar un abono o una rebaja devuelve el plan anterior si es el último cambio y el plan nuevo no tiene pagos (`loan_plan.restored`). Si no, `deleteNeedsPlan` es verdadero y el borrado pide el plan que queda en el cuerpo del `DELETE` (`{ plan }`), validado contra el capital que vuelve a deberse (`loan_plan.updated`); sin él, 422 «El plan nuevo ya tiene pagos: escribe el plan que queda». Un préstamo con rebajas no se borra (409).
+- **Corregir:** de un abono se corrigen la fecha, el medio y la nota, nunca el monto (422: «El monto de un abono no se corrige: bórralo y anótalo otra vez»). Una rebaja no se corrige: se borra y se anota otra vez.
+- **Web:** «Más acciones» del detalle suma «Abonar a capital» y «Registrar rebaja». El diálogo pide monto, fecha (hoy por defecto) y medio de pago o motivo, y, si hay plan, «Plan después del abono» con el mismo formulario del plan: propone el mismo valor de cuota con las cuotas que alcancen para el capital que queda (en solo intereses, los intereses en proporción) y la primera fecha en la cuota más vieja sin pagar; abajo, «Devuelves $ X». Los abonos salen en «Pagos» con «Abono a capital»; las rebajas, en la tarjeta «Rebajas» con su motivo y la papelera. El Resumen suma «Rebajas». El abono acepta la foto del recibo, como un pago.
+- **API:** `POST /api/v1/loans/{id}/prepayments` (`{ amount, paymentDate?, paymentMethodId, notes?, plan? }`, 201 con `{ payment, loan }`) y `POST /api/v1/loans/{id}/discounts` (`{ amount, discountDate?, reason, plan? }`, 201 con `{ discount, loan }`), las dos con `Idempotency-Key`. `DELETE /loans/{id}/discounts/{discountId}` y `DELETE /loans/{id}/payments/{paymentId}` aceptan `{ plan }` opcional. `GET /loans/{id}` trae `discounts` y cada pago su `kind` (`PAYMENT` o `PREPAYMENT`) y `deleteNeedsPlan`.
+- **Base:** migración `20261226180000_loan_prepayments_discounts`: enum `loan_payment_kind`, `loans.plan_version`, `loan_payments.kind`, `plan_version` y `replaced_plan` (un abono no tiene intereses, `CHECK`), y la tabla `loan_discounts` con RLS y la llave compuesta al préstamo (37 en `rls-ci.sql`). El `CHECK` del plan pide total no menor que el capital solo en la versión 0: después se valida contra el capital del plan.
+- **Bloqueo:** el abono lee antes el medio de pago y después bloquea el préstamo; la rebaja y los borrados bloquean el préstamo antes de leer sus pagos ([ADR 0010](../../adr/0010-orden-fijo-de-los-bloqueos.md)).
+- **Bitácora:** `loan_prepayment.created`, `.updated` y `.deleted` («Abono a capital registrado», «modificado» y «borrado»), `loan_discount.created` y `.deleted` («Rebaja del prestamista registrada» y «borrada»), `loan_plan.replaced` («Plan de cuotas reemplazado», con el anterior y el nuevo) y `loan_plan.restored` («Plan de cuotas anterior devuelto»), en el tema Negocio.
+
+| Regla del abono y la rebaja | Mensaje |
+| --- | --- |
+| No más que el capital pendiente | «El abono supera el capital que debes: $ X» · «La rebaja supera el capital que debes: $ X» |
+| Fecha no futura en hora de Colombia | «La fecha del abono no puede ser futura» · «La fecha de la rebaja no puede ser futura» |
+| Con plan, trae el plan que queda | «Escribe el plan que te queda después del abono» · «… después de la rebaja» |
+| Sin plan si el capital llega a cero | «El capital queda en cero: el abono no lleva plan» · «… la rebaja no lleva plan» |
+| La rebaja lleva motivo | «Escribe el motivo de la rebaja» |
+| Borrar un préstamo con rebajas | «El préstamo tiene rebajas: no se puede borrar» (409) |
+
+- **Falta en la app (#842):** registrar y borrar abonos y rebajas; mientras tanto, la app propone «Pagar cuota» con lo prestado y no con el capital del plan.
+
 ## Lo que falta del spec #820
 
-Abono a capital y rebajas (#832), reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).
+Reportes (#833), vencido y próximos con la tarjeta del Panel (#835), aviso por correo (#836), Excel (#837), asistente (#838) y la app (#840 a #843; #839 ya está).

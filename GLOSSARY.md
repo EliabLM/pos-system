@@ -259,7 +259,7 @@ El pago de préstamo que lo cierra: el capital pendiente completo más los inter
 _Evitar_: liquidar, saldar
 
 **Abono a capital**:
-Pago extra que baja el capital pendiente sin cubrir ninguna cuota. Si el préstamo tiene plan, se define uno nuevo.
+Pago extra que baja el capital pendiente sin cubrir ninguna cuota. Si el préstamo tiene plan, se define uno nuevo en el mismo momento; los pagos anteriores se quedan con el plan anterior. Borrarlo devuelve el plan anterior si el nuevo aún no tiene pagos.
 _Evitar_: adelanto, pago de cuota
 
 **Plan de cuotas**:
@@ -267,7 +267,7 @@ Acuerdo para devolver un préstamo. Es de **cuotas iguales**, cada una con capit
 _Evitar_: plan de pagos (es de una compra), amortización
 
 **Rebaja del prestamista**:
-Parte del capital que el prestamista perdona. Baja el capital pendiente, pero no es un pago ni una ganancia.
+Parte del capital que el prestamista perdona, con su motivo. Baja el capital pendiente y, con plan, pide el nuevo como el abono a capital, pero no es un pago ni una ganancia. Un préstamo con rebajas no se borra.
 _Evitar_: descuento, condonación
 
 **Soporte de pago**:
