@@ -1,0 +1,9 @@
+Consulta: SELECT metadata->>'event' AS event, count(*) AS veces FROM audit_logs WHERE metadata->>'event' LIKE 'loan.%' GROUP BY 1 ORDER BY 1
+
+    event     | veces 
+--------------+-------
+ loan.created |     2
+ loan.deleted |     1
+ loan.updated |     1
+(3 rows)
+
