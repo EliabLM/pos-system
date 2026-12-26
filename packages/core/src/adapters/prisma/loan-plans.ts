@@ -16,6 +16,8 @@ import {
 } from './loans.js';
 
 const samePlan = (a: LoanPlan, b: LoanPlan): boolean =>
+  (a.kind ?? 'EQUAL') === (b.kind ?? 'EQUAL') &&
+  (a.finalDate ?? null) === (b.finalDate ?? null) &&
   a.frequency === b.frequency &&
   a.installments === b.installments &&
   a.installmentAmount === b.installmentAmount &&

@@ -224,11 +224,18 @@ const planText = (values: Values): string =>
 const LOAN_FREQUENCIES: Record<string, string> = { DAILY: 'diarias', WEEKLY: 'semanales', BIWEEKLY: 'quincenales', MONTHLY: 'mensuales' };
 
 const loanPlanText = (values: Values): string =>
-  [
-    `${text(values.installments)} cuotas ${LOAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`,
-    `devuelve ${amount(values.total)}`,
-    ...(typeof values.monthlyRate === 'number' ? [`tasa ${values.monthlyRate} % mensual`] : []),
-  ].join(' · ');
+  values.kind === 'INTEREST_ONLY'
+    ? [
+        `Solo intereses ${LOAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`,
+        `capital el ${text(values.finalDate)}`,
+        `devuelve ${amount(values.total)}`,
+        ...(typeof values.monthlyRate === 'number' ? [`tasa ${values.monthlyRate} % mensual`] : []),
+      ].join(' · ')
+    : [
+        `${text(values.installments)} cuotas ${LOAN_FREQUENCIES[text(values.frequency)] ?? '—'} de ${amount(values.installmentAmount)} desde el ${text(values.firstDate)}`,
+        `devuelve ${amount(values.total)}`,
+        ...(typeof values.monthlyRate === 'number' ? [`tasa ${values.monthlyRate} % mensual`] : []),
+      ].join(' · ');
 
 const STOCK_TYPES: Record<string, string> = { IN: 'Entrada', OUT: 'Salida', ADJUSTMENT: 'Ajuste' };
 

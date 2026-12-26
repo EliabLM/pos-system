@@ -6,6 +6,7 @@ import { RuleError } from '../../domain/errors.js';
 import { capitalCentsOf, committedCents, loanFigures, loansSummary, type LoanStatus, type LoansSummary } from '../../domain/loan-figures.js';
 import {
   BELOW_PRINCIPAL_MESSAGE,
+  interestOnlyPlan,
   planTotal,
   FIRST_DATE_BEFORE_LOAN_MESSAGE,
   loanInstallments,
@@ -16,6 +17,7 @@ import {
   type LoanPlan,
   type LoanPlanFigures,
   type LoanPlanFrequency,
+  type LoanPlanKind,
   type LoanPlanStanding,
 } from '../../domain/loan-plan.js';
 import { amountInCents } from '../../domain/money-amount.js';
@@ -49,10 +51,12 @@ export interface DisbursementInput {
 }
 
 export interface LoanPlanInput {
+  kind?: LoanPlanKind | undefined;
   frequency: LoanPlanFrequency;
-  installments: number;
+  installments?: number | undefined;
   installmentAmount: number;
   firstDate: string;
+  finalDate?: string | undefined;
   total?: number | undefined;
   monthlyRate?: number | null | undefined;
 }
@@ -66,7 +70,9 @@ export interface NewLoan {
   plan?: LoanPlanInput | null | undefined;
 }
 
-export interface LoanPlanView extends LoanPlan, LoanPlanFigures, LoanPlanStanding {
+export interface LoanPlanView extends Omit<LoanPlan, 'kind' | 'finalDate'>, LoanPlanFigures, LoanPlanStanding {
+  kind: LoanPlanKind;
+  finalDate: string | null;
   paid: number;
 }
 
@@ -139,11 +145,13 @@ export const loanSelect = {
   disbursedOn: true,
   disbursedAmount: true,
   paymentMethodId: true,
+  planKind: true,
   planFrequency: true,
   planInstallments: true,
   planInstallment: true,
   planTotal: true,
   planFirstDate: true,
+  planFinalDate: true,
   planMonthlyRate: true,
   createdAt: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
@@ -186,14 +194,31 @@ const dateOf = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const lenderOf = (value: string) => value.trim().replace(/\s+/g, ' ');
 
 export function planOfRow(row: LoanRow): LoanPlan | null {
-  if (!row.planFrequency || !row.planInstallments || !row.planInstallment || !row.planTotal || !row.planFirstDate) return null;
+  if (!row.planFrequency || !row.planInstallments || !row.planInstallment || !row.planFirstDate) return null;
+  const monthlyRate = row.planMonthlyRate ? row.planMonthlyRate.toNumber() : null;
+  if (row.planKind === 'INTEREST_ONLY') {
+    if (!row.planFinalDate) return null;
+    return interestOnlyPlan(
+      {
+        frequency: row.planFrequency,
+        installmentAmount: row.planInstallment.toNumber(),
+        firstDate: dayOf(row.planFirstDate),
+        finalDate: dayOf(row.planFinalDate),
+        monthlyRate,
+      },
+      row.principal.toNumber(),
+    );
+  }
+  if (!row.planTotal) return null;
   return {
+    kind: 'EQUAL',
+    finalDate: null,
     frequency: row.planFrequency,
     installments: row.planInstallments,
     installmentAmount: row.planInstallment.toNumber(),
     total: row.planTotal.toNumber(),
     firstDate: dayOf(row.planFirstDate),
-    monthlyRate: row.planMonthlyRate ? row.planMonthlyRate.toNumber() : null,
+    monthlyRate,
   };
 }
 
@@ -209,11 +234,14 @@ function installmentsOf(row: LoanRow, status: LoanStatus, now: Date): LoanInstal
 function planViewOf(row: LoanRow, status: LoanStatus, outstanding: number, now: Date): LoanPlanView | null {
   const plan = planOfRow(row);
   if (!plan) return null;
+  const kind = plan.kind ?? 'EQUAL';
   return {
     ...plan,
+    kind,
+    finalDate: plan.finalDate ?? null,
     ...planFigures(plan, row.principal.toNumber()),
     paid: paidOf(row),
-    ...loanPlanStanding(installmentsOf(row, status, now), outstanding),
+    ...loanPlanStanding(installmentsOf(row, status, now), outstanding, kind),
   };
 }
 
@@ -288,8 +316,32 @@ function assertDisbursementFits(disbursement: Disbursement | null, loanDate: str
   if (disbursement.disbursedOn < loanDate) throw new RuleError('INVALID', DISBURSEMENT_BEFORE_LOAN_MESSAGE);
 }
 
+export const FINAL_DATE_REQUIRED_MESSAGE = 'Escribe la fecha final';
+export const INSTALLMENTS_REQUIRED_MESSAGE = 'Escribe el número de cuotas';
+
+function checkedInterestOnly(input: LoanPlanInput, principal: number, loanDate: string): LoanPlan {
+  if (!input.finalDate) throw new RuleError('INVALID', FINAL_DATE_REQUIRED_MESSAGE);
+  const plan = interestOnlyPlan(
+    {
+      frequency: input.frequency,
+      installmentAmount: input.installmentAmount,
+      firstDate: input.firstDate,
+      finalDate: input.finalDate,
+      monthlyRate: input.monthlyRate ?? null,
+    },
+    principal,
+  );
+  const problem = loanPlanProblem(plan, principal, loanDate);
+  if (problem) throw new RuleError('INVALID', problem);
+  return plan;
+}
+
 export function checkedPlan(input: LoanPlanInput, principal: number, loanDate: string): LoanPlan {
+  if (input.kind === 'INTEREST_ONLY') return checkedInterestOnly(input, principal, loanDate);
+  if (input.installments === undefined) throw new RuleError('INVALID', INSTALLMENTS_REQUIRED_MESSAGE);
   const plan: LoanPlan = {
+    kind: 'EQUAL',
+    finalDate: null,
     frequency: input.frequency,
     installments: input.installments,
     installmentAmount: input.installmentAmount,
@@ -311,21 +363,25 @@ export function checkedPlan(input: LoanPlanInput, principal: number, loanDate: s
 }
 
 export const planData = (plan: LoanPlan | null) => ({
+  planKind: plan ? (plan.kind ?? 'EQUAL') : null,
   planFrequency: plan?.frequency ?? null,
   planInstallments: plan?.installments ?? null,
   planInstallment: plan?.installmentAmount ?? null,
-  planTotal: plan?.total ?? null,
+  planTotal: plan && plan.kind !== 'INTEREST_ONLY' ? plan.total : null,
   planFirstDate: plan ? dateOf(plan.firstDate) : null,
+  planFinalDate: plan?.finalDate ? dateOf(plan.finalDate) : null,
   planMonthlyRate: plan?.monthlyRate ?? null,
 });
 
 export const planAuditValues = (lender: string, plan: LoanPlan) => ({
   lender,
+  kind: plan.kind ?? 'EQUAL',
   frequency: plan.frequency,
   installments: plan.installments,
   installmentAmount: plan.installmentAmount,
   total: plan.total,
   firstDate: plan.firstDate,
+  finalDate: plan.finalDate ?? null,
   monthlyRate: plan.monthlyRate,
 });
 
@@ -447,7 +503,7 @@ export async function updateLoan(
 
   if (principalCents < committedCents(current)) throw new RuleError('INVALID', PRINCIPAL_BELOW_COMMITTED_MESSAGE);
   const plan = planOfRow(locked);
-  if (plan && principalCents > Math.round(plan.total * 100)) throw new RuleError('INVALID', BELOW_PRINCIPAL_MESSAGE);
+  if (plan && plan.kind !== 'INTEREST_ONLY' && principalCents > Math.round(plan.total * 100)) throw new RuleError('INVALID', BELOW_PRINCIPAL_MESSAGE);
   if (plan && plan.firstDate < loanDate) throw new RuleError('INVALID', FIRST_DATE_BEFORE_LOAN_MESSAGE);
   assertDisbursementFits(disbursement, loanDate, principalCents);
   if (disbursement && disbursement.paymentMethodId !== before.paymentMethodId) {

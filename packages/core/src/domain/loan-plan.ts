@@ -5,6 +5,9 @@ import { coverInstallments, installmentDueDate, type InstallmentStatus } from '.
 export const LOAN_PLAN_FREQUENCIES = ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY'] as const;
 export type LoanPlanFrequency = (typeof LOAN_PLAN_FREQUENCIES)[number];
 
+export const LOAN_PLAN_KINDS = ['EQUAL', 'INTEREST_ONLY'] as const;
+export type LoanPlanKind = (typeof LOAN_PLAN_KINDS)[number];
+
 export const MAX_LOAN_INSTALLMENTS = 400;
 export const MAX_MONTHLY_RATE = 100;
 export const MAX_PLAN_TOTAL = 9_999_999_999.99;
@@ -20,8 +23,14 @@ export const FIRST_DATE_MESSAGE = 'La primera fecha no es válida';
 export const FIRST_DATE_BEFORE_LOAN_MESSAGE = 'La primera cuota no puede ser antes del préstamo';
 export const MONTHLY_RATE_MESSAGE = `La tasa mensual debe ser mayor a 0 y no pasar de ${MAX_MONTHLY_RATE} %, con dos decimales como mucho`;
 export const PLAN_TOO_LARGE_MESSAGE = 'El total del plan es demasiado grande';
+export const INTEREST_AMOUNT_MESSAGE = 'Los intereses por cuota deben ser mayores a 0';
+export const INTEREST_DECIMALS_MESSAGE = 'Los intereses por cuota admiten como mucho dos decimales';
+export const LAST_DATE_MESSAGE = 'La fecha final no es válida';
+export const LAST_DATE_BEFORE_FIRST_MESSAGE = 'La fecha final no puede ser antes de la primera cuota';
 
 export interface LoanPlan {
+  kind?: LoanPlanKind | undefined;
+  finalDate?: string | null | undefined;
   frequency: LoanPlanFrequency;
   installments: number;
   installmentAmount: number;
@@ -75,7 +84,21 @@ interface ScheduledRow {
   dueDate: string;
   amountCents: number;
   interestCents: number;
+  interestFirst: boolean;
 }
+
+export interface InterestOnlyInput {
+  frequency: LoanPlanFrequency;
+  installmentAmount: number;
+  firstDate: string;
+  finalDate: string;
+  monthlyRate: number | null;
+}
+
+const validDay = (value: string) =>
+  isBusinessDay(value) && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
+
+const isInterestOnly = (plan: Pick<LoanPlan, 'kind'>) => plan.kind === 'INTEREST_ONLY';
 
 const cents = (amount: number) => Math.round(amount * 100);
 const toPesoCents = (value: number) => Math.round(value / 100) * 100;
@@ -92,6 +115,41 @@ export function suggestedInstallment(input: {
   const perInstallment =
     principalCents / input.installments + (principalCents * rate * DAYS_PER_INSTALLMENT[input.frequency]) / 30;
   return Math.round(perInstallment / 100);
+}
+
+export function suggestedInterest(input: {
+  principal: number;
+  monthlyRate: number | null;
+  frequency: LoanPlanFrequency;
+}): number {
+  const rate = (input.monthlyRate ?? 0) / 100;
+  return Math.round((cents(input.principal) * rate * DAYS_PER_INSTALLMENT[input.frequency]) / 30 / 100);
+}
+
+export function interestOnlyDates(rule: { frequency: LoanPlanFrequency; firstDate: string; finalDate: string }): string[] {
+  const dates: string[] = [];
+  for (let index = 0; index <= MAX_LOAN_INSTALLMENTS; index += 1) {
+    const day = installmentDueDate(rule, index);
+    if (day >= rule.finalDate) break;
+    dates.push(day);
+  }
+  dates.push(rule.finalDate);
+  return dates;
+}
+
+export function interestOnlyPlan(input: InterestOnlyInput, principal: number): LoanPlan {
+  const validLast = validDay(input.finalDate) && validDay(input.firstDate) && input.finalDate >= input.firstDate;
+  const installments = validLast ? interestOnlyDates(input).length : 0;
+  return {
+    kind: 'INTEREST_ONLY',
+    frequency: input.frequency,
+    installments,
+    installmentAmount: input.installmentAmount,
+    total: (cents(input.installmentAmount) * installments + cents(principal)) / 100,
+    firstDate: input.firstDate,
+    finalDate: input.finalDate,
+    monthlyRate: input.monthlyRate,
+  };
 }
 
 export const defaultPlanTotal = (installments: number, installmentAmount: number): number =>
@@ -121,7 +179,23 @@ function interestPerInstallmentCents(plan: LoanPlan, principal: number): number 
   return toPesoCents(interestCents / plan.installments);
 }
 
+function interestOnlySchedule(plan: LoanPlan, principal: number): ScheduledRow[] {
+  const interestCents = cents(plan.installmentAmount);
+  const dates = interestOnlyDates({
+    frequency: plan.frequency,
+    firstDate: plan.firstDate,
+    finalDate: plan.finalDate ?? plan.firstDate,
+  });
+  return dates.map((dueDate, index) => ({
+    dueDate,
+    amountCents: index === dates.length - 1 ? interestCents + cents(principal) : interestCents,
+    interestCents,
+    interestFirst: true,
+  }));
+}
+
 function scheduleOf(plan: LoanPlan, principal: number): ScheduledRow[] {
+  if (isInterestOnly(plan)) return interestOnlySchedule(plan, principal);
   const amountCents = cents(plan.installmentAmount);
   const totalCents = cents(plan.total);
   const interestCents = Math.max(totalCents - cents(principal), 0);
@@ -135,11 +209,25 @@ function scheduleOf(plan: LoanPlan, principal: number): ScheduledRow[] {
       dueDate: installmentDueDate(plan, index),
       amountCents: rowAmount,
       interestCents: Math.min(Math.max(rowInterest, 0), rowAmount),
+      interestFirst: false,
     };
   });
 }
 
 export function planFigures(plan: LoanPlan, principal: number): LoanPlanFigures {
+  if (isInterestOnly(plan)) {
+    const rows = interestOnlySchedule(plan, principal);
+    const last = rows[rows.length - 1] as ScheduledRow;
+    const interestCents = rows.reduce((total, row) => total + row.interestCents, 0);
+    return {
+      total: rows.reduce((total, row) => total + row.amountCents, 0) / 100,
+      interest: interestCents / 100,
+      installmentCapital: 0,
+      installmentInterest: last.interestCents / 100,
+      lastInstallment: last.amountCents / 100,
+      lastDate: last.dueDate,
+    };
+  }
   const totalCents = cents(plan.total);
   const amountCents = cents(plan.installmentAmount);
   const perInterest = interestPerInstallmentCents(plan, principal);
@@ -153,10 +241,25 @@ export function planFigures(plan: LoanPlan, principal: number): LoanPlanFigures 
   };
 }
 
-const validDay = (value: string) =>
-  isBusinessDay(value) && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
+function interestOnlyProblem(plan: LoanPlan, loanDate: string): string | null {
+  const amount = plan.installmentAmount;
+  if (!Number.isFinite(amount) || amount <= 0) return INTEREST_AMOUNT_MESSAGE;
+  if (!hasTwoDecimals(amount)) return INTEREST_DECIMALS_MESSAGE;
+  if (!validDay(plan.firstDate)) return FIRST_DATE_MESSAGE;
+  if (!plan.finalDate || !validDay(plan.finalDate)) return LAST_DATE_MESSAGE;
+  if (plan.finalDate < plan.firstDate) return LAST_DATE_BEFORE_FIRST_MESSAGE;
+  if (plan.installments < 1 || plan.installments > MAX_LOAN_INSTALLMENTS) return INSTALLMENTS_MESSAGE;
+  if (cents(plan.total) > cents(MAX_PLAN_TOTAL)) return PLAN_TOO_LARGE_MESSAGE;
+  if (plan.firstDate < loanDate) return FIRST_DATE_BEFORE_LOAN_MESSAGE;
+  const rate = plan.monthlyRate;
+  if (rate !== null && (!Number.isFinite(rate) || rate <= 0 || rate > MAX_MONTHLY_RATE || !hasTwoDecimals(rate))) {
+    return MONTHLY_RATE_MESSAGE;
+  }
+  return null;
+}
 
 export function loanPlanProblem(plan: LoanPlan, principal: number, loanDate: string): string | null {
+  if (isInterestOnly(plan)) return interestOnlyProblem(plan, loanDate);
   const count = plan.installments;
   if (!Number.isInteger(count) || count < 1 || count > MAX_LOAN_INSTALLMENTS) return INSTALLMENTS_MESSAGE;
   if (!Number.isFinite(plan.installmentAmount) || plan.installmentAmount <= 0) return INSTALLMENT_AMOUNT_MESSAGE;
@@ -201,18 +304,23 @@ export function loanInstallments(
   return loan.status === 'PAID' ? installments.filter((installment) => installment.status === 'PAID') : installments;
 }
 
-function pendingInterestCents(installment: LoanInstallment): number {
+function pendingInterestCents(installment: LoanInstallment, kind: LoanPlanKind): number {
   const amountCents = cents(installment.amount);
   const interestCents = cents(installment.interest);
   const coveredCents = amountCents - cents(installment.pending);
   if (amountCents <= 0) return 0;
+  if (kind === 'INTEREST_ONLY') return Math.max(interestCents - coveredCents, 0);
   return interestCents - Math.floor((interestCents * coveredCents) / amountCents / 100) * 100;
 }
 
-export function loanPlanStanding(installments: readonly LoanInstallment[], outstanding = 0): LoanPlanStanding {
+export function loanPlanStanding(
+  installments: readonly LoanInstallment[],
+  outstanding = 0,
+  kind: LoanPlanKind = 'EQUAL',
+): LoanPlanStanding {
   const pendingOf = (list: readonly LoanInstallment[]) => list.reduce((total, item) => total + cents(item.pending), 0) / 100;
   const next = installments.find((installment) => installment.status !== 'PAID');
-  const interestLeft = installments.reduce((total, item) => total + pendingInterestCents(item), 0);
+  const interestLeft = installments.reduce((total, item) => total + pendingInterestCents(item, kind), 0);
   return {
     remaining: Math.max(cents(pendingOf(installments)), cents(outstanding) + interestLeft) / 100,
     overdue: pendingOf(installments.filter((installment) => installment.status === 'OVERDUE')),
@@ -228,6 +336,9 @@ function interestUpTo(rows: readonly ScheduledRow[], coveredCents: number): numb
     if (left >= row.amountCents) {
       interest += row.interestCents;
       left -= row.amountCents;
+    } else if (row.interestFirst) {
+      interest += Math.min(left, row.interestCents);
+      left = 0;
     } else {
       interest += Math.floor((row.interestCents * left) / row.amountCents / 100) * 100;
       left = 0;

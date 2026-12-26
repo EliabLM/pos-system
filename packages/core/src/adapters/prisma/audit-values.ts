@@ -115,6 +115,8 @@ export const FIELD_LABELS: Record<string, string> = {
   openedAt: 'Abierto el',
   paymentDate: 'Fecha del pago',
   frequency: 'Frecuencia',
+  kind: 'Tipo de plan',
+  finalDate: 'Fecha final',
   installmentAmount: 'Valor de la cuota',
   firstDate: 'Primera fecha',
   installments: 'Número de cuotas',
@@ -193,6 +195,8 @@ const ENUM_LABELS: Record<string, string> = {
   WEEKLY: 'Semanal',
   BIWEEKLY: 'Quincenal',
   MONTHLY: 'Mensual',
+  EQUAL: 'Cuotas iguales',
+  INTEREST_ONLY: 'Solo intereses',
 };
 
 const LOGIN_FAILURES: Record<string, string> = {

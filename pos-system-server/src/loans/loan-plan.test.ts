@@ -3,6 +3,7 @@ import {
   MONTHLY_RATE_MESSAGE,
   PLAN_TOO_LARGE_MESSAGE,
   TOTAL_MISMATCH_MESSAGE,
+  interestOnlyPlan,
   loanInstallments,
   loanPlanProblem,
   loanPlanStanding,
@@ -11,6 +12,7 @@ import {
   planTotal,
   proposeLoanPayment,
   suggestedInstallment,
+  suggestedInterest,
   type LoanPlan,
 } from '@pos/core/loan-plan';
 
@@ -292,5 +294,158 @@ describe('proposeLoanPayment', () => {
   it('nunca propone más capital del que se debe', () => {
     const proposal = proposeLoanPayment(bank, 10_000_000, { paid: 0, outstanding: 500_000 }, 1_000_000, '2027-01-01');
     expect(proposal).toMatchObject({ capital: 500_000, interest: 500_000 });
+  });
+});
+
+describe('plan de solo intereses (ejemplo C)', () => {
+  const principal = 10_000_000;
+  const interestOnly = interestOnlyPlan(
+    { frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2027-01-05', finalDate: '2027-06-05', monthlyRate: null },
+    principal,
+  );
+  const loan = (paid: number, outstanding = principal) => ({ paid, outstanding });
+
+  it('$300.000 cada mes del 5 ene al 5 jun son 6 cuotas y devuelven $11.800.000', () => {
+    expect(interestOnly).toMatchObject({ kind: 'INTEREST_ONLY', installments: 6, installmentAmount: 300_000, total: 11_800_000 });
+    expect(planFigures(interestOnly, principal)).toEqual({
+      total: 11_800_000,
+      interest: 1_800_000,
+      installmentCapital: 0,
+      installmentInterest: 300_000,
+      lastInstallment: 10_300_000,
+      lastDate: '2027-06-05',
+    });
+  });
+
+  it('las cuotas son solo intereses y la última suma el capital completo', () => {
+    const rows = loanInstallments(interestOnly, principal, { paid: 0, status: 'OPEN' }, '2027-01-01');
+    expect(rows.map((row) => [row.dueDate, row.amount, row.capital, row.interest])).toEqual([
+      ['2027-01-05', 300_000, 0, 300_000],
+      ['2027-02-05', 300_000, 0, 300_000],
+      ['2027-03-05', 300_000, 0, 300_000],
+      ['2027-04-05', 300_000, 0, 300_000],
+      ['2027-05-05', 300_000, 0, 300_000],
+      ['2027-06-05', 10_300_000, 10_000_000, 300_000],
+    ]);
+  });
+
+  it('si la fecha final no cae en el ciclo, la última cuota va ese día', () => {
+    const off = interestOnlyPlan(
+      { frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2027-01-05', finalDate: '2027-03-20', monthlyRate: null },
+      principal,
+    );
+    expect(planFigures(off, principal)).toMatchObject({ lastDate: '2027-03-20', lastInstallment: 10_300_000 });
+    expect(off.installments).toBe(4);
+  });
+
+  it('con la primera fecha igual a la final hay una sola cuota con el capital', () => {
+    const single = interestOnlyPlan(
+      { frequency: 'MONTHLY', installmentAmount: 300_000, firstDate: '2027-01-05', finalDate: '2027-01-05', monthlyRate: null },
+      principal,
+    );
+    expect(single.installments).toBe(1);
+    expect(planFigures(single, principal)).toMatchObject({ total: 10_300_000, interest: 300_000, lastInstallment: 10_300_000 });
+  });
+
+  it('Pagar cuota propone todo como intereses hasta la última', () => {
+    expect(nextInstallmentAmount(interestOnly, principal, loan(0), '2027-01-05')).toBe(300_000);
+    expect(proposeLoanPayment(interestOnly, principal, loan(0), 300_000, '2027-01-05')).toMatchObject({
+      capital: 0,
+      interest: 300_000,
+    });
+    expect(proposeLoanPayment(interestOnly, principal, loan(0), 900_000, '2027-03-05')).toMatchObject({
+      capital: 0,
+      interest: 900_000,
+    });
+  });
+
+  it('la última propone todo el capital pendiente más los intereses de la cuota', () => {
+    const paid = loan(1_500_000);
+    expect(nextInstallmentAmount(interestOnly, principal, paid, '2027-06-05')).toBe(10_300_000);
+    expect(proposeLoanPayment(interestOnly, principal, paid, 10_300_000, '2027-06-05')).toMatchObject({
+      capital: 10_000_000,
+      interest: 300_000,
+    });
+  });
+
+  it('con capital abonado, la última propone el capital que quede', () => {
+    const paid = loan(1_500_000, 6_000_000);
+    expect(nextInstallmentAmount(interestOnly, principal, paid, '2027-06-05')).toBe(6_300_000);
+    expect(proposeLoanPayment(interestOnly, principal, paid, 6_300_000, '2027-06-05')).toMatchObject({
+      capital: 6_000_000,
+      interest: 300_000,
+    });
+  });
+
+  it('un pago menor que los intereses de la última cuota es todo intereses', () => {
+    expect(proposeLoanPayment(interestOnly, principal, loan(1_500_000), 200_000, '2027-06-05')).toMatchObject({
+      capital: 0,
+      interest: 200_000,
+    });
+  });
+
+  it('lo que falta con intereses es el capital más los intereses que quedan', () => {
+    const rows = (paid: number, today: string) => loanInstallments(interestOnly, principal, { paid, status: 'OPEN' }, today);
+    expect(loanPlanStanding(rows(0, '2027-01-01'), principal, 'INTEREST_ONLY')).toMatchObject({
+      remaining: 11_800_000,
+      overdue: 0,
+      nextInstallment: { number: 1, dueDate: '2027-01-05', pending: 300_000 },
+    });
+    expect(loanPlanStanding(rows(600_000, '2027-03-06'), principal, 'INTEREST_ONLY')).toMatchObject({
+      remaining: 11_200_000,
+      overdue: 300_000,
+    });
+    expect(loanPlanStanding(rows(11_000_000, '2027-06-06'), 500_000, 'INTEREST_ONLY')).toMatchObject({
+      remaining: 800_000,
+    });
+  });
+
+  it('la tasa mensual propone el valor: $10.000.000 al 3 % son $300.000 al mes', () => {
+    expect(suggestedInterest({ principal, monthlyRate: 3, frequency: 'MONTHLY' })).toBe(300_000);
+    expect(suggestedInterest({ principal: 1_000_000, monthlyRate: 10, frequency: 'DAILY' })).toBe(3_333);
+    expect(suggestedInterest({ principal: 1_000_000, monthlyRate: 10, frequency: 'WEEKLY' })).toBe(23_333);
+    expect(suggestedInterest({ principal, monthlyRate: null, frequency: 'MONTHLY' })).toBe(0);
+  });
+
+  describe('loanPlanProblem', () => {
+    const problem = (changes: Partial<Parameters<typeof interestOnlyPlan>[0]>, loanDate = '2026-12-01') =>
+      loanPlanProblem(
+        interestOnlyPlan(
+          {
+            frequency: 'MONTHLY',
+            installmentAmount: 300_000,
+            firstDate: '2027-01-05',
+            finalDate: '2027-06-05',
+            monthlyRate: null,
+            ...changes,
+          },
+          principal,
+        ),
+        principal,
+        loanDate,
+      );
+
+    it('acepta el ejemplo C', () => {
+      expect(problem({})).toBeNull();
+    });
+
+    it('rechaza intereses en cero o con más de dos decimales', () => {
+      expect(problem({ installmentAmount: 0 })).toBe('Los intereses por cuota deben ser mayores a 0');
+      expect(problem({ installmentAmount: 100.123 })).toBe('Los intereses por cuota admiten como mucho dos decimales');
+    });
+
+    it('rechaza una fecha final antes de la primera', () => {
+      expect(problem({ finalDate: '2027-01-04' })).toBe('La fecha final no puede ser antes de la primera cuota');
+      expect(problem({ finalDate: '2027-02-30' })).toBe('La fecha final no es válida');
+    });
+
+    it('rechaza más de 400 cuotas', () => {
+      expect(problem({ frequency: 'DAILY', finalDate: '2028-03-01' })).toBe('El número de cuotas va de 1 a 400');
+      expect(problem({ frequency: 'DAILY', firstDate: '2027-01-01', finalDate: '2028-02-04' })).toBeNull();
+    });
+
+    it('la primera cuota no va antes del préstamo', () => {
+      expect(problem({}, '2027-01-06')).toBe('La primera cuota no puede ser antes del préstamo');
+    });
   });
 });

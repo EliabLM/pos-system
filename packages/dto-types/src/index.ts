@@ -1189,7 +1189,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Definir o corregir el plan de cuotas iguales de un préstamo: número, valor, frecuencia, primera fecha y, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario */
+        /** Definir o corregir el plan de cuotas de un préstamo, iguales o solo intereses (valor de los intereses, frecuencia, primera fecha y fecha final, que cobra también el capital). Lleva además, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario */
         post: operations["setLoanPlan"];
         /** Quitar el plan de cuotas de un préstamo: los pagos se conservan y el préstamo nunca sale vencido. Queda en la Bitácora; sin plan no cambia nada. Solo el propietario */
         delete: operations["removeLoanPlan"];
@@ -3930,19 +3930,29 @@ export interface components {
         };
         LoanPlanRequest: {
             /**
+             * @description Tipo de plan; sin él, `EQUAL`. En `INTEREST_ONLY` no se envían `installments` ni `total`: las cuotas salen de la frecuencia, la primera fecha y la fecha final
+             * @enum {string}
+             */
+            kind?: "EQUAL" | "INTEREST_ONLY";
+            /**
              * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
              * @enum {string}
              */
             frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
-            /** @description Número de cuotas, de 1 a 400 */
-            installments: number;
-            /** @description Valor de cada cuota en COP, con capital e intereses. Es lo que vale: la tasa solo ayuda a calcularlo */
+            /** @description Número de cuotas, de 1 a 400; obligatorio en `EQUAL` */
+            installments?: number;
+            /** @description Valor de cada cuota en COP, con capital e intereses; en `INTEREST_ONLY`, el valor de los intereses de cada cuota. Es lo que vale: la tasa solo ayuda a calcularlo */
             installmentAmount: number;
             /**
              * Format: date
              * @description Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo
              */
             firstDate: string;
+            /**
+             * Format: date
+             * @description Solo en `INTEREST_ONLY` y obligatoria: el día de la última cuota, que cobra también todo el capital. Las cuotas de intereses siguen la frecuencia desde la primera fecha; no puede ser antes de ella
+             */
+            finalDate?: string;
             /** @description Total a devolver en COP; sin él, número de cuotas × valor, salvo que difiera del capital más los intereses de la tasa en menos de un peso por cuota: entonces es ese, y la última cuota absorbe el redondeo. La última cuota es lo que reste: más de cero y menos que el valor de la cuota más un peso por cuota. Nunca menor que el capital ni mayor que $ 9.999.999.999,99 */
             total?: number;
             /** @description Tasa mensual simple en %, solo como dato: con ella se propone la cuota (capital × tasa × días / 30 + capital / cuotas). POS no la compara con el límite legal */
@@ -3993,31 +4003,38 @@ export interface components {
             status: "OPEN" | "PAID";
             /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
             canDelete: boolean;
-            /** @description Plan de cuotas iguales; `null` sin plan: nunca sale vencido */
+            /** @description Plan de cuotas; `null` sin plan: nunca sale vencido */
             plan: {
+                /**
+                 * @description `EQUAL` cuotas iguales; `INTEREST_ONLY` cada cuota es solo de intereses y la última cobra también todo el capital
+                 * @enum {string}
+                 */
+                kind: "EQUAL" | "INTEREST_ONLY";
                 /**
                  * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
                  * @enum {string}
                  */
                 frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
-                /** @description Número de cuotas */
+                /** @description Número de cuotas; en solo intereses, las que salen hasta la fecha final */
                 installments: number;
                 /** @description Valor de cada cuota en COP */
                 installmentAmount: number;
-                /** @description Total a devolver, con intereses */
+                /** @description Total a devolver, con intereses; en solo intereses, el capital más los intereses de todas las cuotas */
                 total: number;
                 /**
                  * Format: date
                  * @description Día de la primera cuota
                  */
                 firstDate: string;
+                /** @description Día en que se paga también el capital; `null` en cuotas iguales */
+                finalDate: string | null;
                 /** @description Tasa mensual en %, solo como dato */
                 monthlyRate: number | null;
                 /** @description Intereses del plan: el total menos el capital */
                 interest: number;
-                /** @description Capital que POS propone por cuota */
+                /** @description Capital que POS propone por cuota; en solo intereses, cero */
                 installmentCapital: number;
-                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso */
+                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso; en solo intereses, el valor de la cuota */
                 installmentInterest: number;
                 /** @description Valor de la última cuota: lo que reste del total */
                 lastInstallment: number;
@@ -4124,31 +4141,38 @@ export interface components {
             status: "OPEN" | "PAID";
             /** @description Solo se borra sin pagos ni rebajas; un pago que fue todo de intereses también cuenta */
             canDelete: boolean;
-            /** @description Plan de cuotas iguales; `null` sin plan: nunca sale vencido */
+            /** @description Plan de cuotas; `null` sin plan: nunca sale vencido */
             plan: {
+                /**
+                 * @description `EQUAL` cuotas iguales; `INTEREST_ONLY` cada cuota es solo de intereses y la última cobra también todo el capital
+                 * @enum {string}
+                 */
+                kind: "EQUAL" | "INTEREST_ONLY";
                 /**
                  * @description `DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)
                  * @enum {string}
                  */
                 frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
-                /** @description Número de cuotas */
+                /** @description Número de cuotas; en solo intereses, las que salen hasta la fecha final */
                 installments: number;
                 /** @description Valor de cada cuota en COP */
                 installmentAmount: number;
-                /** @description Total a devolver, con intereses */
+                /** @description Total a devolver, con intereses; en solo intereses, el capital más los intereses de todas las cuotas */
                 total: number;
                 /**
                  * Format: date
                  * @description Día de la primera cuota
                  */
                 firstDate: string;
+                /** @description Día en que se paga también el capital; `null` en cuotas iguales */
+                finalDate: string | null;
                 /** @description Tasa mensual en %, solo como dato */
                 monthlyRate: number | null;
                 /** @description Intereses del plan: el total menos el capital */
                 interest: number;
-                /** @description Capital que POS propone por cuota */
+                /** @description Capital que POS propone por cuota; en solo intereses, cero */
                 installmentCapital: number;
-                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso */
+                /** @description Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso; en solo intereses, el valor de la cuota */
                 installmentInterest: number;
                 /** @description Valor de la última cuota: lo que reste del total */
                 lastInstallment: number;
@@ -4287,7 +4311,7 @@ export interface components {
                 /** @description Plata que entregaron, en COP; sin ella, todo el capital. No puede superar el capital: lo que falte son otros cobros */
                 amount?: number;
             } | null;
-            /** @description Plan de cuotas iguales; `null` o sin él, sin plan */
+            /** @description Plan de cuotas, iguales o solo intereses; `null` o sin él, sin plan */
             plan?: components["schemas"]["LoanPlanRequest"] | null;
         };
         UpdateLoanRequest: {

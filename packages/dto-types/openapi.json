@@ -10761,7 +10761,7 @@
         "tags": [
           "Préstamos"
         ],
-        "summary": "Definir o corregir el plan de cuotas iguales de un préstamo: número, valor, frecuencia, primera fecha y, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario",
+        "summary": "Definir o corregir el plan de cuotas de un préstamo, iguales o solo intereses (valor de los intereses, frecuencia, primera fecha y fecha final, que cobra también el capital). Lleva además, como dato, la tasa. Corregir cambia el plan vigente y conserva los pagos, que cubren las cuotas desde la más vieja. Queda en la Bitácora con el plan anterior y el nuevo. 422 si devuelve menos que el capital, con más de 400 cuotas, si el total no cuadra con las cuotas o con la primera antes del préstamo. Sin Idempotency-Key: repetirlo deja el mismo plan. Solo el propietario",
         "security": [
           {
             "sessionCookie": []
@@ -26317,6 +26317,14 @@
       "LoanPlanRequest": {
         "type": "object",
         "properties": {
+          "kind": {
+            "description": "Tipo de plan; sin él, `EQUAL`. En `INTEREST_ONLY` no se envían `installments` ni `total`: las cuotas salen de la frecuencia, la primera fecha y la fecha final",
+            "type": "string",
+            "enum": [
+              "EQUAL",
+              "INTEREST_ONLY"
+            ]
+          },
           "frequency": {
             "type": "string",
             "enum": [
@@ -26328,23 +26336,29 @@
             "description": "`DAILY` todos los días del calendario, con domingos y festivos; `WEEKLY` cada 7 días; `BIWEEKLY` cada 15 días; `MONTHLY` el mismo día de cada mes (o el último si el mes es más corto)"
           },
           "installments": {
+            "description": "Número de cuotas, de 1 a 400; obligatorio en `EQUAL`",
             "type": "integer",
             "minimum": 1,
-            "maximum": 400,
-            "description": "Número de cuotas, de 1 a 400"
+            "maximum": 400
           },
           "installmentAmount": {
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 9999999999.99,
             "multipleOf": 0.01,
-            "description": "Valor de cada cuota en COP, con capital e intereses. Es lo que vale: la tasa solo ayuda a calcularlo"
+            "description": "Valor de cada cuota en COP, con capital e intereses; en `INTEREST_ONLY`, el valor de los intereses de cada cuota. Es lo que vale: la tasa solo ayuda a calcularlo"
           },
           "firstDate": {
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "description": "Día de la primera cuota (AAAA-MM-DD); puede ser futuro, nunca antes del préstamo"
+          },
+          "finalDate": {
+            "description": "Solo en `INTEREST_ONLY` y obligatoria: el día de la última cuota, que cobra también todo el capital. Las cuotas de intereses siguen la frecuencia desde la primera fecha; no puede ser antes de ella",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
           "total": {
             "description": "Total a devolver en COP; sin él, número de cuotas × valor, salvo que difiera del capital más los intereses de la tasa en menos de un peso por cuota: entonces es ese, y la última cuota absorbe el redondeo. La última cuota es lo que reste: más de cero y menos que el valor de la cuota más un peso por cuota. Nunca menor que el capital ni mayor que $ 9.999.999.999,99",
@@ -26370,7 +26384,6 @@
         },
         "required": [
           "frequency",
-          "installments",
           "installmentAmount",
           "firstDate"
         ]
@@ -26494,6 +26507,14 @@
               {
                 "type": "object",
                 "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "EQUAL",
+                      "INTEREST_ONLY"
+                    ],
+                    "description": "`EQUAL` cuotas iguales; `INTEREST_ONLY` cada cuota es solo de intereses y la última cobra también todo el capital"
+                  },
                   "frequency": {
                     "type": "string",
                     "enum": [
@@ -26508,7 +26529,7 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991,
-                    "description": "Número de cuotas"
+                    "description": "Número de cuotas; en solo intereses, las que salen hasta la fecha final"
                   },
                   "installmentAmount": {
                     "type": "number",
@@ -26516,13 +26537,26 @@
                   },
                   "total": {
                     "type": "number",
-                    "description": "Total a devolver, con intereses"
+                    "description": "Total a devolver, con intereses; en solo intereses, el capital más los intereses de todas las cuotas"
                   },
                   "firstDate": {
                     "type": "string",
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "description": "Día de la primera cuota"
+                  },
+                  "finalDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Día en que se paga también el capital; `null` en cuotas iguales"
                   },
                   "monthlyRate": {
                     "description": "Tasa mensual en %, solo como dato",
@@ -26537,11 +26571,11 @@
                   },
                   "installmentCapital": {
                     "type": "number",
-                    "description": "Capital que POS propone por cuota"
+                    "description": "Capital que POS propone por cuota; en solo intereses, cero"
                   },
                   "installmentInterest": {
                     "type": "number",
-                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso"
+                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso; en solo intereses, el valor de la cuota"
                   },
                   "lastInstallment": {
                     "type": "number",
@@ -26599,11 +26633,13 @@
                   }
                 },
                 "required": [
+                  "kind",
                   "frequency",
                   "installments",
                   "installmentAmount",
                   "total",
                   "firstDate",
+                  "finalDate",
                   "monthlyRate",
                   "interest",
                   "installmentCapital",
@@ -26620,7 +26656,7 @@
                 "type": "null"
               }
             ],
-            "description": "Plan de cuotas iguales; `null` sin plan: nunca sale vencido"
+            "description": "Plan de cuotas; `null` sin plan: nunca sale vencido"
           },
           "createdBy": {
             "type": "object",
@@ -26880,6 +26916,14 @@
               {
                 "type": "object",
                 "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "EQUAL",
+                      "INTEREST_ONLY"
+                    ],
+                    "description": "`EQUAL` cuotas iguales; `INTEREST_ONLY` cada cuota es solo de intereses y la última cobra también todo el capital"
+                  },
                   "frequency": {
                     "type": "string",
                     "enum": [
@@ -26894,7 +26938,7 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991,
-                    "description": "Número de cuotas"
+                    "description": "Número de cuotas; en solo intereses, las que salen hasta la fecha final"
                   },
                   "installmentAmount": {
                     "type": "number",
@@ -26902,13 +26946,26 @@
                   },
                   "total": {
                     "type": "number",
-                    "description": "Total a devolver, con intereses"
+                    "description": "Total a devolver, con intereses; en solo intereses, el capital más los intereses de todas las cuotas"
                   },
                   "firstDate": {
                     "type": "string",
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                     "description": "Día de la primera cuota"
+                  },
+                  "finalDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Día en que se paga también el capital; `null` en cuotas iguales"
                   },
                   "monthlyRate": {
                     "description": "Tasa mensual en %, solo como dato",
@@ -26923,11 +26980,11 @@
                   },
                   "installmentCapital": {
                     "type": "number",
-                    "description": "Capital que POS propone por cuota"
+                    "description": "Capital que POS propone por cuota; en solo intereses, cero"
                   },
                   "installmentInterest": {
                     "type": "number",
-                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso"
+                    "description": "Intereses que POS propone por cuota: los del plan repartidos por igual, redondeados al peso; en solo intereses, el valor de la cuota"
                   },
                   "lastInstallment": {
                     "type": "number",
@@ -26985,11 +27042,13 @@
                   }
                 },
                 "required": [
+                  "kind",
                   "frequency",
                   "installments",
                   "installmentAmount",
                   "total",
                   "firstDate",
+                  "finalDate",
                   "monthlyRate",
                   "interest",
                   "installmentCapital",
@@ -27006,7 +27065,7 @@
                 "type": "null"
               }
             ],
-            "description": "Plan de cuotas iguales; `null` sin plan: nunca sale vencido"
+            "description": "Plan de cuotas; `null` sin plan: nunca sale vencido"
           },
           "createdBy": {
             "type": "object",
@@ -27350,7 +27409,7 @@
             ]
           },
           "plan": {
-            "description": "Plan de cuotas iguales; `null` o sin él, sin plan",
+            "description": "Plan de cuotas, iguales o solo intereses; `null` o sin él, sin plan",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/LoanPlanRequest"
