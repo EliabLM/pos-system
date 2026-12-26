@@ -129,7 +129,7 @@ export const createPaymentReceiptRoutes = (actors: ActorResolver, options: Payme
       path: '/purchases/:id/payments/:paymentId/receipts',
       operationId: 'attachPaymentReceipt',
       tag: TAG,
-      summary: `Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_PAYMENT} soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
+      summary: `Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. ${MAX_RECEIPTS_PER_PAYMENT} soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió, no es de un soporte de esta organización o ya está en otro soporte; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario`,
       access: 'session',
       params: paymentParams,
       body: attachRequest,

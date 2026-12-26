@@ -944,7 +944,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
+        /** Asociar a un pago la foto ya subida. Si el pago es parte de un pago repartido, la foto queda en el pago de cada compra. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió, no es de un soporte de esta organización o ya está en otro soporte; 404 si el pago fue borrado, no es de esa compra o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
         post: operations["attachPaymentReceipt"];
         delete?: never;
         options?: never;
@@ -1224,7 +1224,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Asociar al préstamo la foto del pagaré o contrato ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el préstamo fue borrado o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
+        /** Asociar al préstamo la foto del pagaré o contrato ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo (409), también con dos a la vez. 422 si la foto no se subió, no es de un soporte de esta organización o ya está en otro soporte; 404 si el préstamo fue borrado o es de otra organización. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
         post: operations["attachLoanReceipt"];
         delete?: never;
         options?: never;
@@ -1258,7 +1258,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Asociar a un pago del préstamo la foto del recibo firmado ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió o no es de un soporte de esta organización; 404 si el pago fue borrado, no es de ese préstamo o es de otra organización. El pago y el capital no cambian. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
+        /** Asociar a un pago del préstamo la foto del recibo firmado ya subida con `POST /payment-receipts`. Repetirla no la duplica: responde 200 con lo mismo. 3 soportes como máximo por pago (409), también con dos a la vez. 422 si la foto no se subió, no es de un soporte de esta organización o ya está en otro soporte; 404 si el pago fue borrado, no es de ese préstamo o es de otra organización. El pago y el capital no cambian. Queda en la Bitácora sin la foto ni su dirección. Sin Idempotency-Key. Solo el propietario */
         post: operations["attachLoanPaymentReceipt"];
         delete?: never;
         options?: never;

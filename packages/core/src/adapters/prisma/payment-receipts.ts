@@ -11,6 +11,7 @@ import { PAYMENT_NOT_FOUND_MESSAGE } from './supplier-payments.js';
 export const MAX_RECEIPTS_PER_PAYMENT = 3;
 export const RECEIPT_LIMIT_MESSAGE = `Un pago lleva como máximo ${MAX_RECEIPTS_PER_PAYMENT} soportes`;
 export const RECEIPT_KEY_MESSAGE = 'No encontramos esa foto. Súbela de nuevo';
+export const RECEIPT_TAKEN_MESSAGE = 'Esa foto ya está en otro soporte. Súbela de nuevo';
 export const RECEIPT_NOT_FOUND_MESSAGE = 'El soporte no existe';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -141,6 +142,15 @@ export async function addPaymentReceipt(
   const { payment, targets } = await lockPaymentParts(tx, organizationId, requested, purchaseId, paymentId);
 
   const existing = await tx.paymentReceipt.findUnique({ where: { storageKey: key }, select: { id: true } });
+  if (existing) {
+    const elsewhere = await tx.paymentReceiptLink.count({
+      where: {
+        receiptId: existing.id,
+        NOT: { targetType: TARGET, targetId: { in: targets.map((target) => target.id) } },
+      },
+    });
+    if (elsewhere > 0) throw new RuleError('INVALID', RECEIPT_TAKEN_MESSAGE);
+  }
   const linked = new Set(
     existing
       ? (

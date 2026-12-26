@@ -401,6 +401,60 @@ describe('soportes de los préstamos y sus pagos por HTTP', () => {
     expect(await paymentReceipts(loanId, paymentId)).toHaveLength(1);
   });
 
+  it('una foto ya enlazada a otro destino responde 422: no se comparte entre préstamo, pago y proveedor', async () => {
+    const loanId = await newLoan();
+    const paymentId = await paid(loanId);
+    const supplier = (await db.supplier.create({ data: { organizationId: alpha.organization.id, name: `Proveedor ${randomUUID().slice(0, 6)}` } })).id;
+    const purchase = (
+      await db.purchase.create({
+        data: {
+          organizationId: alpha.organization.id,
+          supplierId: supplier,
+          purchaseNumber: `SOP-L${randomUUID().slice(0, 6)}`,
+          total: 500_000,
+          status: 'RECEIVED',
+          paymentsTracked: true,
+          purchaseDate: new Date(`${today}T00:00:00.000Z`),
+          receivedDate: new Date(),
+        },
+      })
+    ).id;
+    const supplierPayment = (
+      await send('post', '/api/v1/purchases/{id}/payments', owner, {
+        ids: { id: purchase },
+        body: { amount: 100_000, paymentMethodId: cash, paymentDate: today },
+        key: randomUUID(),
+      })
+    ).body.payment.id as string;
+    const onPayment = await uploaded();
+    const onLoan = await uploaded();
+    const onSupplier = await uploaded();
+    await attachPayment(loanId, paymentId, onPayment);
+    await attachLoan(loanId, onLoan);
+    const linkSupplier = (key: string) =>
+      send('post', '/api/v1/purchases/{id}/payments/{paymentId}/receipts', owner, {
+        ids: { id: purchase, paymentId: supplierPayment },
+        body: { key },
+      });
+    expect((await linkSupplier(onSupplier)).status).toBe(201);
+
+    const crossed = [
+      await attachLoan(loanId, onPayment),
+      await attachPayment(loanId, paymentId, onLoan),
+      await attachLoan(loanId, onSupplier),
+      await attachPayment(loanId, paymentId, onSupplier),
+      await linkSupplier(onLoan),
+      await linkSupplier(onPayment),
+    ];
+
+    expect(crossed.map((res) => res.status)).toEqual([422, 422, 422, 422, 422, 422]);
+    expect(crossed[0]?.body.detail).toBe('Esa foto ya está en otro soporte. Súbela de nuevo');
+    expect(await loanReceipts(loanId)).toHaveLength(1);
+    expect(await paymentReceipts(loanId, paymentId)).toHaveLength(1);
+    expect(await db.paymentReceiptLink.count({ where: { targetId: { in: [loanId, paymentId, supplierPayment] } } })).toBe(3);
+    await db.paymentReceiptLink.deleteMany({ where: { targetId: supplierPayment } });
+  });
+
   it('una clave que no se subió o que no es de un soporte responde 422 y el préstamo y el pago siguen guardados', async () => {
     const loanId = await newLoan();
     const paymentId = await paid(loanId);

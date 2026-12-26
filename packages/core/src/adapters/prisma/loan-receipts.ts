@@ -11,6 +11,7 @@ import { PAYMENT_NOT_FOUND_MESSAGE } from './loan-payments.js';
 import {
   RECEIPT_KEY_MESSAGE,
   RECEIPT_NOT_FOUND_MESSAGE,
+  RECEIPT_TAKEN_MESSAGE,
   receiptsOfPayments,
   type PaymentReceiptRef,
   type PaymentReceiptRemoval,
@@ -103,6 +104,12 @@ async function addReceipt(
 ): Promise<PaymentReceiptsChange> {
   const { organizationId } = actor;
   const existing = await tx.paymentReceipt.findUnique({ where: { storageKey: key }, select: { id: true } });
+  const elsewhere = existing
+    ? await tx.paymentReceiptLink.count({
+        where: { receiptId: existing.id, NOT: { targetType: target.type, targetId: target.id } },
+      })
+    : 0;
+  if (elsewhere > 0) throw new RuleError('INVALID', RECEIPT_TAKEN_MESSAGE);
   const alreadyThere = existing
     ? await tx.paymentReceiptLink.count({ where: { receiptId: existing.id, targetType: target.type, targetId: target.id } })
     : 0;

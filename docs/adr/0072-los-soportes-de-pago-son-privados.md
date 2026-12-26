@@ -10,7 +10,7 @@ Un pago a proveedor va a poder llevar la foto del recibo firmado. Las imágenes 
 - **Un soporte solo lo abre un propietario de esa organización, con sesión.** Lo sirve una ruta propia, sin caché compartida.
 - **Usa el mismo bucket privado con una clave distinta**, que la ruta pública de imágenes rechaza.
 - **Primero se guarda el pago y después la foto.** Con mala señal queda el pago sin foto, y se reintenta solo la foto. Es lo contrario de la foto de un producto ([0054](./0054-la-foto-de-un-producto-se-prepara-en-el-telefono.md)): aquí lo que no se puede perder es el pago.
-- **Un archivo se puede enlazar a varios pagos.** Un pago repartido crea uno por compra, y todos muestran el mismo recibo. El archivo se borra cuando nadie lo enlaza.
+- **Un archivo se puede enlazar a varios pagos solo en un pago repartido.** Un pago repartido crea uno por compra, y todos muestran el mismo recibo; enlazar una foto que ya está en otro soporte (otro pago, un préstamo o su pago) responde 422. El archivo se borra cuando nadie lo enlaza.
 - **Borrar un pago conserva sus fotos**, que dejan de verse. El borrado del pago es lógico y su prueba también se guarda.
 
 ## Opciones consideradas
