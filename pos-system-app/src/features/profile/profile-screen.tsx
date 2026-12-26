@@ -2,6 +2,9 @@ import { ApiClientError } from '@pos/api-client';
 import type { Me } from '@pos/dto-types';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
+import { NoticesCard } from '@/features/notices/notices-card';
+import { refreshNotices } from '@/features/notices/use-notices';
 import { useMe } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { Button } from '@/ui/button';
@@ -20,42 +23,47 @@ export function ProfileScreen() {
     error instanceof ApiClientError ? error.message : error && !me ? OFFLINE_MESSAGE : null;
 
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={isFetching}
-          onRefresh={() => {
-            void refetch();
-            void connections.refetch();
-          }}
-        />
-      }>
-      <Card>
-        {failure ? (
-          <>
-            <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
-              {failure}
-            </Text>
-            <Button title="Reintentar" loading={isFetching} onPress={() => void refetch()} />
-          </>
-        ) : me ? (
-          <>
-            <View style={styles.heading}>
-              <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
-                {me.user.name}
+    <View style={styles.fill}>
+      <Screen
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={() => {
+              void refetch();
+              void connections.refetch();
+              refreshNotices();
+            }}
+          />
+        }>
+        <Card>
+          {failure ? (
+            <>
+              <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
+                {failure}
               </Text>
-              <Text style={{ color: colors.textMuted }}>{me.user.email}</Text>
-            </View>
-            <Row label="Organización" value={me.organization.name} />
-            <Row label="Rol" value={ROLES[me.role]} />
-            {me.store && <Row label="Tienda" value={me.store.name} />}
-          </>
-        ) : (
-          <ActivityIndicator color={colors.primary} />
-        )}
-      </Card>
-      {me && !failure && <AssistantConnections />}
-    </Screen>
+              <Button title="Reintentar" loading={isFetching} onPress={() => void refetch()} />
+            </>
+          ) : me ? (
+            <>
+              <View style={styles.heading}>
+                <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+                  {me.user.name}
+                </Text>
+                <Text style={{ color: colors.textMuted }}>{me.user.email}</Text>
+              </View>
+              <Row label="Organización" value={me.organization.name} />
+              <Row label="Rol" value={ROLES[me.role]} />
+              {me.store && <Row label="Tienda" value={me.store.name} />}
+            </>
+          ) : (
+            <ActivityIndicator color={colors.primary} />
+          )}
+        </Card>
+        {me && !failure && me.role === 'OWNER' && <NoticesCard />}
+        {me && !failure && <AssistantConnections />}
+      </Screen>
+    <Notice />
+    </View>
   );
 }
 
@@ -70,6 +78,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   heading: { gap: 4 },
   name: { fontSize: 20, fontWeight: '600' },
   row: { borderTopWidth: 1, paddingTop: 16, gap: 4 },

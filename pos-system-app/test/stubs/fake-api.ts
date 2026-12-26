@@ -277,6 +277,12 @@ export function fakeApi() {
     invitationRefusal: null as { method: string; status: number; detail: string } | null,
     failInvitationReads: false,
     disconnectRequests: [] as { id: string; key: string | null }[],
+    notices: { dueNoticeEnabled: true, email: ME.user.email, available: false },
+    confirmation: { email: ME.user.email, verified: false, sent: false, available: false, needsConfirmation: false },
+    noticeWrites: [] as { body: unknown; key: string | null }[],
+    failNoticeWrite: false,
+    resendRequests: [] as { key: string | null }[],
+    resendRefusal: null as { status: number; detail: string; retryAfter?: number } | null,
     revokeAll: () => sessions.clear(),
     openSessions: () => sessions.size,
     fetch: async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
@@ -351,6 +357,31 @@ export function fakeApi() {
           return Response.json((storeId && api.kpisByStore.get(storeId)) || api.kpis);
         }
         return Response.json({ data: (storeId && api.stockAlertsByStore.get(storeId)) || api.stockAlerts });
+      }
+      if (pathname === '/api/v1/me/notice-preferences') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede cambiar sus avisos');
+        if (request.method === 'PATCH') {
+          const body = (await request.json()) as { dueNoticeEnabled: boolean };
+          api.noticeWrites.push({ body, key: sentKey });
+          if (api.failNoticeWrite) return problem(500, 'Error interno');
+          api.notices = { ...api.notices, dueNoticeEnabled: body.dueNoticeEnabled };
+        }
+        return Response.json(api.notices);
+      }
+      if (pathname === '/api/v1/me/email-confirmation') {
+        if (!valid) return problem(401, 'No autenticado');
+        if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede confirmar su correo');
+        if (request.method === 'POST') {
+          api.resendRequests.push({ key: sentKey });
+          const refusal = api.resendRefusal;
+          if (refusal) {
+            const answer = problem(refusal.status, refusal.detail);
+            if (refusal.retryAfter !== undefined) answer.headers.set('retry-after', String(refusal.retryAfter));
+            return answer;
+          }
+        }
+        return Response.json(api.confirmation);
       }
       if (pathname === '/api/v1/assistant-connections') {
         if (!valid) return problem(401, 'No autenticado');
