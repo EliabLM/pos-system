@@ -104,6 +104,7 @@ export const FIELD_LABELS: Record<string, string> = {
   disbursedAmount: 'Plata entregada',
   interest: 'Intereses y otros cobros',
   capital: 'Capital',
+  payOff: 'Pagar todo',
   saleDate: 'Fecha de la venta',
   purchaseDate: 'Fecha de la compra',
   dueDate: 'Vencimiento',

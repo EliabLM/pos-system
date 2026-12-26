@@ -1189,7 +1189,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario */
+        /** Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 409 si es Pagar todo (`payOff`) y el capital pendiente ya no es el que el pago deja en cero. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario */
         post: operations["recordLoanPayment"];
         delete?: never;
         options?: never;
@@ -3593,6 +3593,8 @@ export interface components {
              */
             paymentMethodId: string;
             notes?: string | null;
+            /** @description Pagar todo: el pago debe dejar el capital en cero. Si el capital pendiente cambió y ya no lo deja en cero, 409 sin guardar nada */
+            payOff?: boolean;
         };
         UpdateLoanPaymentRequest: {
             /** @description Monto en COP */
@@ -14336,6 +14338,15 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -37,6 +37,7 @@ describe('pagos de un préstamo por HTTP', () => {
 
   const templateOf = (path: string) =>
     path
+      .replace(/\/audit-logs\/[^/]+$/, '/audit-logs/{id}')
       .replace(/\/loans\/[^/]+\/payments\/[^/]+$/, '/loans/{id}/payments/{paymentId}')
       .replace(/\/loans\/[^/]+\/payments$/, '/loans/{id}/payments')
       .replace(/\/loans\/(?!lenders$)[^/]+$/, '/loans/{id}');
@@ -220,6 +221,17 @@ describe('pagos de un préstamo por HTTP', () => {
       });
     });
 
+    it('el detalle de la Bitácora nombra el préstamo por su prestamista', async () => {
+      const loanId = await newLoan(1_000_000, owner, 'Banco Bitácora');
+      const res = await pay(loanId, installment());
+      const [entry] = await eventsOf(res.body.payment.id, 'loan_payment.created');
+
+      const shown = await send('get', `/api/v1/audit-logs/${entry?.id}`, owner, { key: null });
+
+      expect(shown.status).toBe(200);
+      expect(shown.body.changes).toContainEqual({ field: 'loanId', label: 'Préstamo', before: null, after: 'Banco Bitácora' });
+    });
+
     it.each([
       ['intereses mayores que el pago', () => installment({ interest: 20_001 }), 'Los intereses no pueden superar el monto del pago'],
       ['una fecha futura', () => installment({ paymentDate: addDaysToBusinessDay(today, 1) }), 'La fecha del pago no puede ser futura'],
@@ -258,6 +270,20 @@ describe('pagos de un préstamo por HTTP', () => {
 
       expect([zero.status, negative.status, impossible.status]).toEqual([422, 422, 422]);
       expect(await paymentsOf(loanId)).toBe(0);
+    });
+
+    it('Pagar todo que ya no deja el capital en cero es 409 y no guarda nada', async () => {
+      const loanId = await newLoan(100_000);
+      await pay(loanId, installment({ amount: 30_000, interest: 0 }));
+
+      const stale = await pay(loanId, installment({ amount: 110_000, interest: 10_000, payOff: true }));
+      const fresh = await pay(loanId, installment({ amount: 80_000, interest: 10_000, payOff: true }));
+
+      expect(stale.status).toBe(409);
+      expect(stale.body.detail).toMatch(/^El capital que debes cambió: ahora es \$\s70\.000$/);
+      expect(fresh.status).toBe(201);
+      expect(fresh.body.loan).toMatchObject({ outstanding: 0, status: 'PAID' });
+      expect(await paymentsOf(loanId)).toBe(2);
     });
 
     it('dos pagos a la vez nunca pasan del capital: uno entra y el otro ve lo que quedó', async () => {
@@ -320,6 +346,8 @@ describe('pagos de un préstamo por HTTP', () => {
       const [entry] = await eventsOf(first.body.payment.id, 'loan_payment.updated');
       expect(entry?.oldValues).toEqual({ interest: 0 });
       expect(entry?.newValues).toEqual({ interest: 10_000 });
+      const audit = await send('get', '/api/v1/audit-logs', owner, { query: { event: 'loan_payment.updated' }, key: null });
+      expect(audit.body.data[0].description).toMatch(/^Don Efraín Rojas · intereses \$\s0 → \$\s10\.000$/);
     });
 
     it('la parte de capital corregida no supera el capital que debes más la de ese pago', async () => {

@@ -77,6 +77,8 @@ type AuditReadDb = Pick<
   | 'supplierDiscount'
   | 'organization'
   | 'cashShift'
+  | 'loan'
+  | 'loanPayment'
 >;
 
 type Named = { id: string; name: string };
@@ -115,6 +117,10 @@ async function catalogNames(db: AuditReadDb, actor: Actor, rows: Row[]): Promise
     db.purchase
       .findMany({ where, select: { id: true, purchaseNumber: true } })
       .then((rows) => rows.map((row) => ({ id: row.id, name: row.purchaseNumber }))),
+    db.loan.findMany({ where, select: { id: true, lender: true } }).then((rows) => rows.map((row) => ({ id: row.id, name: row.lender }))),
+    db.loanPayment
+      .findMany({ where, select: { id: true, loan: { select: { lender: true } } } })
+      .then((rows) => rows.map((row) => ({ id: row.id, name: row.loan.lender }))),
     db.organization
       .findMany({ where: { id: { in: ids.filter((id) => id === actor.organizationId) } }, select })
       .then((rows) => rows),
@@ -408,6 +414,7 @@ async function valueNames(db: AuditReadDb, actor: Actor, row: Row): Promise<Map<
     db.purchase
       .findMany({ where, select: { id: true, purchaseNumber: true } })
       .then((rows) => rows.map((purchase) => ({ id: purchase.id, name: purchase.purchaseNumber }))),
+    db.loan.findMany({ where, select: { id: true, lender: true } }).then((rows) => rows.map((loan) => ({ id: loan.id, name: loan.lender }))),
     db.cashShift
       .findMany({ where, select: { id: true, openedAt: true, cashRegister: { select: { name: true } } } })
       .then((rows) => rows.map((shift) => ({ id: shift.id, name: shiftName(shift.cashRegister.name, shift.openedAt) }))),

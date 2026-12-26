@@ -124,6 +124,10 @@ const recordPaymentRequest = component(
     paymentDate: businessDay.optional().describe('Día del pago (AAAA-MM-DD, hora de Colombia); sin él, hoy. Puede ser pasado, nunca futuro'),
     paymentMethodId: z.uuid().describe('Medio de pago activo de la organización; nunca uno de tipo `CREDIT`'),
     notes: optionalText(500),
+    payOff: z
+      .boolean()
+      .optional()
+      .describe('Pagar todo: el pago debe dejar el capital en cero. Si el capital pendiente cambió y ya no lo deja en cero, 409 sin guardar nada'),
   }),
   'Pago nuevo a un préstamo. No pide caja ni turno',
 );
@@ -323,11 +327,12 @@ export const createLoanRoutes = (actors: ActorResolver) => [
     operationId: 'recordLoanPayment',
     tag: TAG,
     summary:
-      'Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario',
+      'Registrar un pago a un préstamo con cuánto fue de intereses y otros cobros; el resto baja el capital. Si el capital llega a cero, el préstamo queda pagado. No pasa por la caja ni pide turno; queda en la Bitácora. 422 si la parte de capital supera el capital pendiente (también con dos pagos a la vez), si los intereses superan el monto, con fecha futura o con medio inactivo o de tipo crédito. 409 si es Pagar todo (`payOff`) y el capital pendiente ya no es el que el pago deja en cero. 404 si el préstamo fue borrado o es de otra organización. Solo el propietario',
     access: 'session',
     params: loanParams,
     body: recordPaymentRequest,
     idempotent: true,
+    problems: [409],
     responses: { 201: { description: 'El pago y el préstamo', schema: loanPaymentResult } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);

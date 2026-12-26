@@ -23,11 +23,22 @@ export const CREDIT_MESSAGE = 'Un pago de préstamo no se hace a crédito';
 export const PAYMENT_METHOD_MESSAGE = 'El medio de pago no existe o está inactivo';
 export const PAYMENT_NOT_FOUND_MESSAGE = 'El pago no existe';
 export const NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
+export const NEGATIVE_INTEREST_MESSAGE = 'Los intereses no pueden ser negativos';
+export const INTEREST_DECIMALS_MESSAGE = 'Los intereses admiten como mucho dos decimales';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const pesos = (cents: number) => `$ ${(cents / 100).toLocaleString('es-CO')}`;
 const capitalOverMessage = (cents: number) => `La parte de capital supera el capital que debes: ${pesos(cents)}`;
+const staleOutstandingMessage = (cents: number) => `El capital que debes cambió: ahora es ${pesos(cents)}`;
+
+function interestInCents(interest: number | undefined): number {
+  if (interest === undefined) return 0;
+  if (!Number.isFinite(interest) || interest < 0) throw new RuleError('INVALID', NEGATIVE_INTEREST_MESSAGE);
+  const fixed = interest.toFixed(2);
+  if (Number(fixed) !== interest) throw new RuleError('INVALID', INTEREST_DECIMALS_MESSAGE);
+  return Math.round(Number(fixed) * 100);
+}
 
 export interface NewLoanPayment {
   amount: number;
@@ -35,6 +46,7 @@ export interface NewLoanPayment {
   paymentDate?: string | undefined;
   paymentMethodId: string;
   notes?: string | null | undefined;
+  payOff?: boolean | undefined;
 }
 
 export interface LoanPaymentChanges {
@@ -98,13 +110,14 @@ export async function recordLoanPayment(
   const { organizationId } = actor;
   const paymentDate = paymentDay(input.paymentDate, now);
   const amountCents = amountInCents(input.amount);
-  const interestCents = input.interest === undefined ? 0 : Math.round(input.interest * 100);
+  const interestCents = interestInCents(input.interest);
   const capitalCents = splitOf(amountCents, interestCents);
 
   await assertPayableMethod(tx, organizationId, input.paymentMethodId);
 
   const loan = await lockLoan(tx, actor, loanId);
   const outstanding = outstandingCentsOf(loan);
+  if (input.payOff && capitalCents !== outstanding) throw new RuleError('CONFLICT', staleOutstandingMessage(outstanding));
   if (capitalCents > outstanding) throw new RuleError('INVALID', capitalOverMessage(outstanding));
 
   const values: AuditedPayment = {
@@ -131,7 +144,7 @@ export async function recordLoanPayment(
   await audit(tx, actor, 'loan_payment.created', {
     targetType: 'loan_payment',
     targetId: row.id,
-    newValues: { loanId: loan.id, lender: loan.lender, ...values },
+    newValues: { loanId: loan.id, lender: loan.lender, ...values, ...(input.payOff ? { payOff: true } : {}) },
   });
   return { payment: toLoanPaymentView(row), loan: await reloadLoan(tx, actor, loan.id) };
 }
@@ -157,6 +170,7 @@ export async function updateLoanPayment(
 ): Promise<LoanPaymentResult> {
   assertOwner(actor);
   if (Object.values(changes).every((value) => value === undefined)) throw new RuleError('INVALID', NO_CHANGES_MESSAGE);
+  const changedInterest = changes.interest === undefined ? undefined : interestInCents(changes.interest);
   const { loan, payment } = await lockPayment(tx, actor, loanId, paymentId);
   const current = toLoanPaymentView(payment);
 
@@ -168,7 +182,7 @@ export async function updateLoanPayment(
   const currentAmount = centsOf(payment.amount);
   const currentInterest = centsOf(payment.interest);
   const amountCents = changes.amount === undefined ? currentAmount : amountInCents(changes.amount);
-  const interestCents = changes.interest === undefined ? currentInterest : Math.round(changes.interest * 100);
+  const interestCents = changedInterest ?? currentInterest;
   const currentCapital = currentAmount - currentInterest;
   let capitalCents = currentCapital;
   if (amountCents !== currentAmount || interestCents !== currentInterest) {

@@ -523,8 +523,8 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         ...(typeof values.notes === 'string' ? [values.notes] : []),
       ].join(' · ');
     }
-    case 'loan_payment.updated':
-      return [
+    case 'loan_payment.updated': {
+      const changes = [
         ...('paymentDate' in after ? [`fecha ${text(before.paymentDate)} → ${text(after.paymentDate)}`] : []),
         ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
         ...('interest' in after ? [`intereses ${amount(before.interest)} → ${amount(after.interest)}`] : []),
@@ -533,6 +533,8 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
           : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
       ].join(', ');
+      return entry.targetName ? `${entry.targetName} · ${changes}` : changes;
+    }
     case 'expense_category.created':
       return text(after.name);
     case 'expense_category.deleted':
