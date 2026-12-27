@@ -12,10 +12,10 @@ import {
 } from '@pos/core/cancel-reason';
 import { cancelSale } from '@pos/core/sale-cancel';
 import { createSaleApprovingShortages } from '@pos/core/pending-sales';
-import { findSale, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
+import { findSale, listOverdueTotal, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
 import { createSale } from '@pos/core/sales';
 import { defineRoute } from '../contract/route.js';
-import { component, pageOf, pageQuerySchema } from '../contract/schemas.js';
+import { component, pageInfoSchema, pageQuerySchema } from '../contract/schemas.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 
@@ -286,6 +286,20 @@ const cancelRequest = component(
   }),
 );
 
+const salePage = component(
+  'SalePage',
+  z.object({
+    data: z.array(saleSummary),
+    pageInfo: pageInfoSchema,
+    overdueTotal: z
+      .number()
+      .nullable()
+      .describe(
+        'Con `status=OVERDUE`: lo que los clientes deben por todas las ventas vencidas que cumplen los filtros, de todas las páginas y dentro de lo que la persona puede ver; `null` con cualquier otro estado',
+      ),
+  }),
+);
+
 const TAG = 'Ventas';
 
 export const createSaleRoutes = (actors: ActorResolver) => [
@@ -299,12 +313,20 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     access: 'session',
     paginated: true,
     query: listFilters,
-    responses: { 200: { description: 'Una página de ventas', schema: pageOf('SalePage', saleSummary) } },
+    responses: { 200: { description: 'Una página de ventas', schema: salePage } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listSales(prisma, actor, filters, { cursor, limit });
-    return { status: 200, body: { data: page.data.map(toSummary), pageInfo: { nextCursor: page.nextCursor } } };
+    const overdueTotal = await listOverdueTotal(prisma, actor, filters);
+    return {
+      status: 200,
+      body: {
+        data: page.data.map(toSummary),
+        pageInfo: { nextCursor: page.nextCursor },
+        overdueTotal: overdueTotal?.toNumber() ?? null,
+      },
+    };
   }),
   defineRoute({
     method: 'get',

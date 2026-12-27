@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient, SaleStatus } from '../../generated/prisma/client.js';
+import { Prisma, type PrismaClient, type SaleStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
@@ -24,20 +24,23 @@ export function saleScope(actor: Actor, storeId?: string): { organizationId: str
 
 export const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
 
-export function overdueWhere() {
+export function overdueWhere(now: Date = new Date()) {
   return {
     status: { in: AS_CREDIT },
-    dueDate: { lt: businessDayStart(businessDayKey(new Date())) },
+    dueDate: { lt: businessDayStart(businessDayKey(now)) },
     total: { gt: 0 },
   } satisfies Prisma.SaleWhereInput;
 }
 
-export function isOverdue(sale: { status: SaleStatus; total: Prisma.Decimal; dueDate: Date | null }): boolean {
+export function isOverdue(
+  sale: { status: SaleStatus; total: Prisma.Decimal; dueDate: Date | null },
+  now: Date = new Date(),
+): boolean {
   return (
     AS_CREDIT.includes(sale.status) &&
     Number(sale.total) > 0 &&
     !!sale.dueDate &&
-    businessDayKey(sale.dueDate) < businessDayKey(new Date())
+    businessDayKey(sale.dueDate) < businessDayKey(now)
   );
 }
 
@@ -95,10 +98,10 @@ export interface SaleListFilters {
   maxTotal?: number | undefined;
 }
 
-function statusWhere(status: SaleListStatus): Prisma.SaleWhereInput {
+function statusWhere(status: SaleListStatus, now: Date): Prisma.SaleWhereInput {
   if (status === 'PAID' || status === 'CANCELLED') return { status };
   if (status === 'CREDIT') return { status: { in: AS_CREDIT } };
-  return overdueWhere();
+  return overdueWhere(now);
 }
 
 const dateWhere = ({ from, to }: SaleListFilters): Prisma.SaleWhereInput =>
@@ -174,22 +177,48 @@ export async function listSales(
   }
   const scope = { ...saleScope(actor, filters.storeId), isDeleted: false };
   const { data, nextCursor } = await salesAfterCursor(db, scope, page, (paging) =>
-    db.sale.findMany({
-      where: {
-        ...scope,
-        ...(filters.customerId ? { customerId: filters.customerId } : {}),
-        AND: [
-          dateWhere(filters),
-          filters.status ? statusWhere(filters.status) : {},
-          totalWhere(filters),
-          searchWhere(filters.search),
-        ],
-      },
-      select: listSelect,
-      ...paging,
-    }),
+    db.sale.findMany({ where: listWhere(actor, filters, new Date()), select: listSelect, ...paging }),
   );
   return { data: data.map((sale) => ({ ...sale, ...balanceOf(sale) })), nextCursor };
+}
+
+function listWhere(actor: Actor, filters: SaleListFilters, now: Date): Prisma.SaleWhereInput {
+  return {
+    ...saleScope(actor, filters.storeId),
+    isDeleted: false,
+    ...(filters.customerId ? { customerId: filters.customerId } : {}),
+    AND: [
+      dateWhere(filters),
+      filters.status ? statusWhere(filters.status, now) : {},
+      totalWhere(filters),
+      searchWhere(filters.search),
+    ],
+  };
+}
+
+export async function overdueReceivable(
+  db: SaleDb,
+  where: Prisma.SaleWhereInput,
+  now: Date = new Date(),
+): Promise<Prisma.Decimal> {
+  const sales = await db.sale.findMany({
+    where: { AND: [where, overdueWhere(now)] },
+    select: { status: true, total: true, dueDate: true, salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } } },
+  });
+  return sales.reduce((sum, sale) => sum.plus(balanceOf(sale).balance), new Prisma.Decimal(0));
+}
+
+export async function listOverdueTotal(
+  db: SaleDb,
+  actor: Actor,
+  filters: SaleListFilters,
+  now: Date = new Date(),
+): Promise<Prisma.Decimal | null> {
+  if (filters.status !== 'OVERDUE') return null;
+  if (actor.role === 'ADMIN' && actor.storeId && filters.storeId && filters.storeId !== actor.storeId) {
+    throw new RuleError('FORBIDDEN', OTHER_STORE_SALES_MESSAGE);
+  }
+  return overdueReceivable(db, listWhere(actor, filters, now), now);
 }
 
 export type SaleRecord<Include extends Prisma.SaleInclude> = Prisma.SaleGetPayload<{ include: Include }> & {
