@@ -98,7 +98,11 @@ test('anular llama a la API con el motivo y su clave, y vuelve a pedir la venta,
 
 test('la lista pide a la API la página con los filtros y conserva su queryKey', async () => {
   globalThis.__apiAnswer = () => ({
-    data: { data: [{ id: 'venta-1' }], pageInfo: { nextCursor: 'c-2' } },
+    data: {
+      data: [{ id: 'venta-1' }],
+      pageInfo: { nextCursor: 'c-2' },
+      overdue: { total: 7_000, salesCount: 1, customersCount: 1, withoutCustomerCount: 0 },
+    },
     response: new Response(null, { status: 200 }),
   });
   const filters = { status: 'PENDING', dateFrom: '2026-12-01' };
@@ -106,7 +110,11 @@ test('la lista pide a la API la página con los filtros y conserva su queryKey',
   assert.deepEqual(query.queryKey, ['sales', 'org-a', 'OWNER', null, filters]);
   calls.length = 0;
   const page = await query.queryFn({ pageParam: 'c-1' });
-  assert.deepEqual(page, { sales: [{ id: 'venta-1' }], nextCursor: 'c-2' });
+  assert.deepEqual(page, {
+    sales: [{ id: 'venta-1' }],
+    nextCursor: 'c-2',
+    overdue: { total: 7_000, salesCount: 1, customersCount: 1, withoutCustomerCount: 0 },
+  });
   assert.equal(calls[0].path, '/api/v1/sales');
   assert.deepEqual(calls[0].init.params.query, { status: 'CREDIT', from: '2026-12-01', cursor: 'c-1', limit: 50 });
   assert.equal(query.getNextPageParam(page), 'c-2');

@@ -45,6 +45,12 @@ test('middleware: sin cookie, las rutas protegidas redirigen al login con la rut
   assert.equal(old.kind, 'redirect', 'la cookie del JWT anterior ya no cuenta');
 });
 
+test('middleware: sin cookie, el login recuerda también el filtro de la dirección pedida', async () => {
+  const res = await middleware(request('/dashboard/sales?status=OVERDUE'));
+  assert.equal(res.kind, 'redirect');
+  assert.equal(new URL(res.url).searchParams.get('redirect'), '/dashboard/sales?status=OVERDUE');
+});
+
 test('middleware: la cookie de la Better Auth que tenía la web ya no cuenta; solo la de la API (#669)', async () => {
   const res = await middleware(request('/dashboard', 'better-auth.session_token=abc.signature'));
   assert.equal(res.kind, 'redirect');

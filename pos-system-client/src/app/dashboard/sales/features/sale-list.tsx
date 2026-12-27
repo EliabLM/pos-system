@@ -31,6 +31,9 @@ import { useSales } from '@/hooks/useSales';
 import { useActiveStores } from '@/hooks/useStores';
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { DataTable } from './data-table';
+import { OverdueReceivable } from './overdue-receivable';
+import { isAdmin } from '@/lib/rbac';
+import { useStore } from '@/store';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 
 interface SaleFiltersState {
@@ -44,12 +47,12 @@ interface SaleFiltersState {
   maxTotal?: number;
 }
 
-export const SaleList = () => {
+export const SaleList = ({ initialStatus }: { initialStatus?: SaleStatus }) => {
   const router = useRouter();
 
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(!!initialStatus);
 
-  const [filters, setFilters] = useState<SaleFiltersState>({});
+  const [filters, setFilters] = useState<SaleFiltersState>(initialStatus ? { status: initialStatus } : {});
 
   const salesFilters = {
     search: filters.search,
@@ -62,6 +65,8 @@ export const SaleList = () => {
     maxAmount: filters.maxTotal,
   };
 
+  const user = useStore((state) => state.user);
+  const admin = isAdmin(user?.role ?? '');
   const sales = useSales(salesFilters);
   const stores = useActiveStores();
   const customers = useActiveCustomers();
@@ -71,6 +76,9 @@ export const SaleList = () => {
     [sales.data]
   );
   const customersData = customers.data?.customers ?? [];
+  const overdue = sales.data?.pages[0]?.overdue;
+  const shownStoreId = admin ? user?.storeId : filters.storeId;
+  const shownStoreName = stores.data?.find((store) => store.id === shownStoreId)?.name;
 
   const handleLoadMore = async () => {
     const result = await sales.fetchNextPage();
@@ -170,6 +178,7 @@ export const SaleList = () => {
                     </Select>
                   </div>
 
+                  {!admin && (
                   <div className="space-y-2">
                     <Label htmlFor="filter-store">Tienda</Label>
                     <Select
@@ -194,6 +203,7 @@ export const SaleList = () => {
                       </SelectContent>
                     </Select>
                   </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="filter-customer">Cliente</Label>
@@ -319,6 +329,17 @@ export const SaleList = () => {
             )}
 
             <CardContent>
+              {filters.status === 'OVERDUE' && (
+                <OverdueReceivable
+                  summary={overdue}
+                  loading={sales.isLoading || (sales.isFetching && !sales.isFetchingNextPage && overdue === undefined)}
+                  failed={sales.isError}
+                  onRetry={() => sales.refetch()}
+                  retrying={sales.isFetching}
+                  storeName={shownStoreName}
+                  ownStore={admin}
+                />
+              )}
               <DataTable
                 loading={sales.isLoading}
                 data={salesData}

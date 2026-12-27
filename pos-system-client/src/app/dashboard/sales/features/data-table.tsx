@@ -73,6 +73,7 @@ import type { SaleSummary } from '@pos/dto-types';
 import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
 import { formatBusinessDateTime } from '@/lib/date-utils';
+import { dueDayText } from './overdue-summary';
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -237,6 +238,19 @@ const getColumns = (): AppColumnDef<SaleSummary>[] => {
               {statusData.icon}
               {statusData.label}
             </Badge>
+            {shownSaleStatus(row.original) === 'OVERDUE' && row.original.dueDate && (
+              <span className="text-xs text-destructive">
+                Debe{' '}
+                <NumericFormat
+                  value={Number(row.original.balance)}
+                  prefix="$"
+                  thousandSeparator="."
+                  decimalSeparator=","
+                  displayType="text"
+                />{' '}
+                · venció el {dueDayText(row.original.dueDate)}
+              </span>
+            )}
             {row.original.approvedWithoutStock && (
               <Badge variant="outline" className="text-muted-foreground px-1.5">
                 Aprobada sin stock
