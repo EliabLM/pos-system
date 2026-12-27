@@ -1,0 +1,9 @@
+Consulta: SELECT l.lender, p.amount, p.interest, p.kind, pm.name AS medio FROM loan_payments p JOIN loans l ON l.id = p.loan_id JOIN payment_methods pm ON pm.id = p.payment_method_id WHERE l.organization_id = (SELECT id FROM organizations WHERE name = 'Pos Demo Org') ORDER BY p.created_at
+
+      lender      |  amount   | interest |  kind   |     medio     
+------------------+-----------+----------+---------+---------------
+ Don Efraín Rojas | 400000.00 | 66660.00 | PAYMENT | Transferencia
+ Don Efraín Rojas | 400000.00 | 66660.00 | PAYMENT | Transferencia
+ Don Efraín Rojas | 666660.00 |     0.00 | PAYMENT | Transferencia
+(3 rows)
+
