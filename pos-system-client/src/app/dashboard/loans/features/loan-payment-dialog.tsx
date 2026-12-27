@@ -165,14 +165,14 @@ function PaymentForm({
     if (plan && amount !== null) {
       return { ...emptyPaymentDraft(today), amount, interest: proposalOf(amount)?.interest ?? 0 }
     }
-    return { ...emptyPaymentDraft(today), interest: payOff ? NaN : 0 }
+    return emptyPaymentDraft(today)
   })
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const set = (changes: Partial<PaymentDraft>) => setDraft((current) => ({ ...current, ...changes }))
 
   const options = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
-  const proposedMethod = plan ? preferredMethod(loan, options) : ""
+  const proposedMethod = plan || payOff ? preferredMethod(loan, options) : ""
   const capitalRoom = loan.outstanding + (editing?.capital ?? 0)
   const filled: PaymentDraft = { ...draft, paymentMethodId: draft.paymentMethodId || proposedMethod }
   const effective: PaymentDraft = payOff
@@ -181,8 +181,7 @@ function PaymentForm({
   const errors = paymentErrors(effective, capitalRoom, today)
   const proposal = proposalOf(draft.amount)
   const paysOff = !Number.isNaN(effective.amount) && !Number.isNaN(effective.interest) && Math.round((effective.amount - effective.interest) * 100) >= Math.round(loan.outstanding * 100)
-  const interestMissing = payOff && Number.isNaN(draft.interest)
-  const valid = Object.values(errors).every((error) => error === null) && !interestMissing
+  const valid = Object.values(errors).every((error) => error === null)
   const shown = (field: keyof typeof errors) => (submitted ? errors[field] : null)
 
   const selectable =
@@ -359,19 +358,17 @@ function PaymentForm({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="loan-payoff-interest">
-                Intereses y otros cobros <Required />
-              </Label>
+              <Label htmlFor="loan-payoff-interest">Intereses y otros cobros</Label>
               <MoneyInput
                 id="loan-payoff-interest"
                 value={draft.interest}
                 onChange={(interest) => set({ interest })}
-                invalid={submitted && interestMissing}
+                invalid={!!shown("interest")}
                 describedBy="loan-payoff-interest-hint"
               />
               <FieldHint
                 id="loan-payoff-interest-hint"
-                error={submitted && interestMissing ? "Escribe lo que te cobren al cerrar, o $ 0" : null}
+                error={shown("interest")}
                 hint="Lo que te cobre al cerrar. Si no te cobra intereses, deja $ 0."
               />
             </div>

@@ -67,7 +67,7 @@ export function checkPayment(
   { room, today, payOff }: Context,
 ): { errors: PaymentErrors; request: RecordLoanPaymentRequest | null } {
   const day = parseDay(draft.paymentDate);
-  const interestTyped = draft.interest.trim() ? signed(draft.interest) : payOff ? null : 0;
+  const interestTyped = draft.interest.trim() ? signed(draft.interest) : 0;
   const interest = interestTyped ?? NaN;
   const typedTotal = parseAmount(draft.amount);
   const amount = payOff ? (Number.isNaN(interest) ? NaN : payOffTotal(room, interest)) : (typedTotal ?? NaN);
@@ -87,15 +87,13 @@ export function checkPayment(
         : capitalOver
           ? `La parte de capital no puede pasar del capital que debes: ${loanMoney.format(room)}`
           : null,
-    interest: payOff && interestTyped === null
-      ? 'Escribe lo que te cobren al cerrar, o $ 0'
-      : interestBad
-        ? 'Escribe los intereses como un monto'
-        : negative
-          ? 'Los intereses no pueden ser negativos: el capital no puede pasar del monto'
-          : over
-            ? 'Los intereses no pueden superar el monto del pago'
-            : null,
+    interest: interestBad
+      ? 'Escribe los intereses como un monto'
+      : negative
+        ? 'Los intereses no pueden ser negativos: el capital no puede pasar del monto'
+        : over
+          ? 'Los intereses no pueden superar el monto del pago'
+          : null,
     paymentDate: !draft.paymentDate.trim()
       ? 'Escoge la fecha del pago'
       : !day

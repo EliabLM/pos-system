@@ -491,22 +491,36 @@ describe('Pagar todo', () => {
     expect(screen.getByRole('button', { name: 'Más' }).props.accessibilityState.disabled).toBe(true);
   });
 
-  it('exige escribir los intereses, aunque sean $ 0', async () => {
+  it('propone el medio del último pago y con los intereses vacíos paga el capital que debes', async () => {
     api.loans = [owing()];
     await openLoan();
     await press('Más');
     await press('Pagar todo');
-    await pickMethod('Efectivo');
-    await press(/^Pagar \$\s666\.660$/);
 
-    expect(await text('Escribe lo que te cobren al cerrar, o $ 0')).toBeTruthy();
-    expect(paymentRequests()).toEqual([]);
-
-    await type('Intereses y otros cobros', '0');
+    expect(await screen.findByRole('button', { name: 'Medio de pago: Efectivo' })).toBeTruthy();
+    expect(screen.queryByText('Escoge el medio de pago')).toBeNull();
+    expect(screen.getAllByText(/^\$\s666\.660$/)).not.toHaveLength(0);
     await press(/^Pagar \$\s666\.660$/);
 
     await waitFor(() => expect(paymentRequests()).toHaveLength(1));
-    expect(lastOf(paymentRequests())?.body).toMatchObject({ amount: 666660, interest: 0, payOff: true });
+    expect(lastOf(paymentRequests())?.body).toEqual({
+      amount: 666660,
+      interest: 0,
+      paymentDate: '2026-12-24',
+      paymentMethodId: 'pm-Efectivo',
+      notes: null,
+      payOff: true,
+    });
+  });
+
+  it('sin pagos propone el medio del desembolso', async () => {
+    api.loans = [efrain({ outstanding: 1000000, disbursement: { date: '2026-12-01', amount: 1000000, deducted: 0, paymentMethod: { id: 'pm-Transferencia', name: 'Transferencia', type: 'TRANSFER' } } })];
+    api.loanPayments.set('ln-1', []);
+    await openLoan();
+    await press('Más');
+    await press('Pagar todo');
+
+    expect(await screen.findByRole('button', { name: 'Medio de pago: Transferencia' })).toBeTruthy();
   });
 
   it('si el capital cambió en otra sesión, avisa el nuevo y no guarda nada', async () => {

@@ -106,14 +106,28 @@ describe('checkPayment', () => {
     });
   });
 
-  it('Pagar todo exige escribir los intereses, aunque sean 0', () => {
+  it('Pagar todo con los intereses vacíos paga el capital que falta con intereses 0', () => {
     const closing = { ...plain, room: 666660, payOff: true };
     const empty = checkPayment(filled({ amount: '', interest: '' }), closing);
     const zero = checkPayment(filled({ amount: '', interest: '0' }), closing);
 
-    expect(empty.errors.interest).toBe('Escribe lo que te cobren al cerrar, o $ 0');
-    expect(empty.request).toBeNull();
-    expect(zero.request?.amount).toBe(666660);
+    expect(empty.errors.interest).toBeNull();
+    expect(empty.request).toEqual({
+      amount: 666660,
+      interest: 0,
+      paymentDate: TODAY,
+      paymentMethodId: 'pm-Efectivo',
+      notes: null,
+      payOff: true,
+    });
+    expect(zero.request).toEqual(empty.request);
+  });
+
+  it('Pagar todo sigue rechazando intereses que no son un monto', () => {
+    const { errors, request } = checkPayment(filled({ amount: '', interest: 'abc' }), { ...plain, room: 666660, payOff: true });
+
+    expect(errors.interest).toBe('Escribe los intereses como un monto');
+    expect(request).toBeNull();
   });
 });
 
