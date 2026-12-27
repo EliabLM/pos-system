@@ -262,7 +262,7 @@ Plata que el propietario entrega al prestamista por una o varias cuotas, o por u
 _Evitar_: abono (a secas, que es de un cliente), pago a proveedor
 
 **Pagar todo**:
-El pago de préstamo que lo cierra: el capital pendiente completo más los intereses y otros cobros que diga el prestamista. Deja el préstamo pagado. Es un pago como los demás: se corrige o se borra igual, y entonces vuelve a quedar pendiente.
+El pago de préstamo que lo cierra: el capital pendiente completo más los intereses y otros cobros que diga el prestamista (vacíos cuentan como $ 0). Propone el medio de pago del último pago o, si no hay, el de la entrada. Deja el préstamo pagado. Es un pago como los demás: se corrige o se borra igual, y entonces vuelve a quedar pendiente.
 _Evitar_: liquidar, saldar
 
 **Abono a capital**:

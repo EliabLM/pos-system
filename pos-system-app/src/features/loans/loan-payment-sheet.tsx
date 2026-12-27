@@ -83,7 +83,7 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
   const [submitted, setSubmitted] = useState(false);
 
   const room = loan.outstanding + (editing?.capital ?? 0);
-  const proposedMethod = planned
+  const proposedMethod = planned || payOff
     ? preferredMethod(
         loan,
         (methods.data ?? []).filter((method) => method.type !== 'CREDIT'),
@@ -199,7 +199,6 @@ export function LoanPaymentSheet({ loan, mode, onDelete, onClose }: LoanPaymentS
           </View>
           <TextField
             label="Intereses y otros cobros"
-            required
             keyboardType="decimal-pad"
             placeholder="$ 0"
             editable={!locked}

@@ -11,6 +11,7 @@ const FAMILY = `Tía Marta E2E ${RUN}`;
 const LENDER = `Don Efraín E2E ${RUN}`;
 const DAILY = `Prestamista diario E2E ${RUN}`;
 const INTEREST = `Solo intereses E2E ${RUN}`;
+const CLOSING = `Cierre sin intereses E2E ${RUN}`;
 
 test.describe.configure({ mode: 'serial' });
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -18,7 +19,7 @@ const shown = (amount: number) => money.format(amount).replace(/\s/g, ' ');
 const textOf = async (page: Page, testId: string) => ((await page.getByTestId(testId).textContent()) ?? '').replace(/\s/g, ' ');
 
 test.afterAll(async () => {
-  const where = { lender: { in: [BANK, FAMILY, LENDER, DAILY, INTEREST] } };
+  const where = { lender: { in: [BANK, FAMILY, LENDER, DAILY, INTEREST, CLOSING] } };
   const created = await db.loan.findMany({ where, select: { id: true } });
   const loanIds = created.map(({ id }) => id);
   const payments = await db.loanPayment.findMany({ where: { loanId: { in: loanIds } }, select: { id: true } });
@@ -155,6 +156,46 @@ test('P0 — el propietario paga una parte del préstamo y luego Pagar todo lo d
     [1_023_333, 40_000],
   ]);
   expect(await db.auditLog.count({ where: { targetType: 'loan_payment', targetId: { in: saved.map(({ id }) => id) } } })).toBe(2);
+});
+
+test('P0 — Pagar todo propone el medio del último pago y con los intereses vacíos paga el capital que debes', async ({ page }) => {
+  const today = businessDayKey(new Date());
+  const { id: organizationId } = await db.organization.findFirstOrThrow({ where: { name: 'Pos Demo Org', isDeleted: false } });
+  const { id: createdById } = await db.user.findFirstOrThrow({ where: { email: OWNER.email } });
+  const method = await db.paymentMethod.findFirstOrThrow({ where: { organizationId, name: 'Efectivo', isDeleted: false } });
+  const loan = await db.loan.create({
+    data: { organizationId, createdById, lender: CLOSING, principal: 500_000, loanDate: new Date(`${today}T00:00:00.000Z`) },
+  });
+  await db.loanPayment.create({
+    data: {
+      organizationId,
+      createdById,
+      loanId: loan.id,
+      amount: 100_000,
+      interest: 20_000,
+      paymentDate: new Date(`${today}T00:00:00.000Z`),
+      paymentMethodId: method.id,
+    },
+  });
+
+  await loginUI(page, OWNER);
+  await page.goto(`/dashboard/loans/${loan.id}`);
+  await expect(page.getByRole('heading', { name: CLOSING })).toBeVisible();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Pagar todo' }).click();
+  const payOff = page.getByRole('dialog', { name: 'Pagar todo' });
+
+  await expect(payOff.getByRole('combobox', { name: 'Medio de pago' })).toContainText('Efectivo');
+  await expect.poll(() => textOf(page, 'loan-payoff-outstanding')).toBe(shown(420_000));
+  await expect.poll(() => textOf(page, 'loan-payoff-total')).toBe(shown(420_000));
+  await payOff.getByRole('button', { name: `Pagar ${shown(420_000)}` }).click();
+
+  await expect(page.getByText(`Pago de ${shown(420_000)} guardado. El préstamo quedó pagado.`)).toBeVisible();
+  const saved = await db.loanPayment.findMany({ where: { loanId: loan.id, isDeleted: false }, orderBy: { createdAt: 'asc' } });
+  expect(saved.map((row) => [row.amount.toNumber(), row.interest.toNumber(), row.paymentMethodId])).toEqual([
+    [100_000, 20_000, method.id],
+    [420_000, 0, method.id],
+  ]);
 });
 
 test('P0 — el propietario registra un préstamo diario con tasa y paga una cuota', async ({ page }) => {
