@@ -196,16 +196,35 @@ function listWhere(actor: Actor, filters: SaleListFilters, now: Date): Prisma.Sa
   };
 }
 
+export interface OverdueReceivable {
+  total: Prisma.Decimal;
+  salesCount: number;
+  customersCount: number;
+  withoutCustomerCount: number;
+}
+
 export async function overdueReceivable(
   db: SaleDb,
   where: Prisma.SaleWhereInput,
   now: Date = new Date(),
-): Promise<Prisma.Decimal> {
+): Promise<OverdueReceivable> {
   const sales = await db.sale.findMany({
     where: { AND: [where, overdueWhere(now)] },
-    select: { status: true, total: true, dueDate: true, salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } } },
+    select: {
+      status: true,
+      total: true,
+      dueDate: true,
+      customerId: true,
+      salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+    },
   });
-  return sales.reduce((sum, sale) => sum.plus(balanceOf(sale).balance), new Prisma.Decimal(0));
+  const customers = new Set(sales.flatMap((sale) => (sale.customerId ? [sale.customerId] : [])));
+  return {
+    total: sales.reduce((sum, sale) => sum.plus(balanceOf(sale).balance), new Prisma.Decimal(0)),
+    salesCount: sales.length,
+    customersCount: customers.size,
+    withoutCustomerCount: sales.filter((sale) => !sale.customerId).length,
+  };
 }
 
 export async function listOverdueTotal(
@@ -213,7 +232,7 @@ export async function listOverdueTotal(
   actor: Actor,
   filters: SaleListFilters,
   now: Date = new Date(),
-): Promise<Prisma.Decimal | null> {
+): Promise<OverdueReceivable | null> {
   if (filters.status !== 'OVERDUE') return null;
   if (actor.role === 'ADMIN' && actor.storeId && filters.storeId && filters.storeId !== actor.storeId) {
     throw new RuleError('FORBIDDEN', OTHER_STORE_SALES_MESSAGE);

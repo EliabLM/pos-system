@@ -291,8 +291,13 @@ const salePage = component(
   z.object({
     data: z.array(saleSummary),
     pageInfo: pageInfoSchema,
-    overdueTotal: z
-      .number()
+    overdue: z
+      .object({
+        total: z.number().describe('Lo que falta por cobrar: la suma del saldo de cada venta vencida'),
+        salesCount: z.int().describe('Cuántas ventas vencidas'),
+        customersCount: z.int().describe('De cuántos clientes distintos, sin contar las ventas sin cliente'),
+        withoutCustomerCount: z.int().describe('Cuántas de esas ventas no tienen cliente'),
+      })
       .nullable()
       .describe(
         'Con `status=OVERDUE`: lo que los clientes deben por todas las ventas vencidas que cumplen los filtros, de todas las páginas y dentro de lo que la persona puede ver; `null` con cualquier otro estado',
@@ -318,13 +323,18 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const { cursor, limit, ...filters } = validate(listQuery, req.query);
     const page = await listSales(prisma, actor, filters, { cursor, limit });
-    const overdueTotal = await listOverdueTotal(prisma, actor, filters);
+    const overdue = await listOverdueTotal(prisma, actor, filters);
     return {
       status: 200,
       body: {
         data: page.data.map(toSummary),
         pageInfo: { nextCursor: page.nextCursor },
-        overdueTotal: overdueTotal?.toNumber() ?? null,
+        overdue: overdue && {
+          total: overdue.total.toNumber(),
+          salesCount: overdue.salesCount,
+          customersCount: overdue.customersCount,
+          withoutCustomerCount: overdue.withoutCustomerCount,
+        },
       },
     };
   }),

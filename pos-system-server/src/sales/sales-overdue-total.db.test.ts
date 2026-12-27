@@ -98,7 +98,11 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
     return res;
   };
   const totalOf = async (member: Member, query: Record<string, string | number> = {}) =>
-    (await list(member, { status: 'OVERDUE', ...query })).body.overdueTotal as number | null;
+    (await list(member, { status: 'OVERDUE', ...query })).body.overdue?.total as number | null;
+  const countsOf = async (member: Member, query: Record<string, string | number> = {}) => {
+    const { total, ...counts } = (await list(member, { status: 'OVERDUE', ...query })).body.overdue;
+    return counts;
+  };
 
   beforeAll(async () => {
     contract = await readContract(app);
@@ -139,7 +143,15 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
     const page = await list(alpha.owner, { status: 'OVERDUE', limit: 1 });
     expect(page.body.data).toHaveLength(1);
     expect(page.body.pageInfo.nextCursor).not.toBeNull();
-    expect(page.body.overdueTotal).toBe(14_500);
+    expect(page.body.overdue.total).toBe(14_500);
+  });
+
+  it('cuenta las ventas, los clientes distintos y las ventas sin cliente', async () => {
+    const orphan = await sellOn(north, '2026-05-02', '2026-05-12', { quantity: 2 });
+    expect(await countsOf(alpha.owner)).toEqual({ salesCount: 4, customersCount: 2, withoutCustomerCount: 1 });
+    expect(await totalOf(alpha.owner)).toBe(19_500);
+    expect(await countsOf(north.cashier)).toEqual({ salesCount: 2, customersCount: 1, withoutCustomerCount: 1 });
+    await db.sale.update({ where: { id: orphan }, data: { isDeleted: true, deletedAt: new Date() } });
   });
 
   it('una venta que vence hoy no suma', async () => {
@@ -169,16 +181,16 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
   });
 
   it.each([['PAID'], ['CREDIT'], ['CANCELLED']])('con el estado %s el total no aparece', async (status) => {
-    expect((await list(alpha.owner, { status })).body.overdueTotal).toBeNull();
+    expect((await list(alpha.owner, { status })).body.overdue).toBeNull();
   });
 
   it('sin estado el total no aparece', async () => {
-    expect((await list(alpha.owner)).body.overdueTotal).toBeNull();
+    expect((await list(alpha.owner)).body.overdue).toBeNull();
   });
 
   it('se evalúa en el momento que se pida: antes del vencimiento no hay saldo vencido y después sí', async () => {
     const scope = { organizationId: alpha.organization.id, isDeleted: false };
-    const at = (iso: string) => overdueReceivable(db, scope, new Date(iso)).then((total) => total.toNumber());
+    const at = (iso: string) => overdueReceivable(db, scope, new Date(iso)).then((found) => found.total.toNumber());
 
     expect(await at('2026-03-31T12:00:00-05:00')).toBe(0);
     expect(await at('2026-04-01T12:00:00-05:00')).toBe(7_000);
