@@ -239,7 +239,7 @@ Cuota del plan de un préstamo cuyo día ya terminó en Colombia y no se cubrió
 _Evitar_: mora (es un cobro aparte, en «Intereses y otros cobros»)
 
 **Prestamista**:
-Quien le presta la plata al negocio.
+Quien le presta la plata al negocio. El asistente consulta los préstamos (`prestamos`, con las mismas cifras de la pantalla) pero no registra préstamos ni pagos.
 _Evitar_: acreedor, proveedor
 
 **Entrada del préstamo**:
