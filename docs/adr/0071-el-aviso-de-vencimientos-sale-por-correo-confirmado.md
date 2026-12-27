@@ -17,6 +17,15 @@ POS solo mostraba lo vencido dentro de sus pantallas: quien no entraba no se ent
 - **El tope lo cuenta la base, no la memoria.** Un contador por día UTC (`email_quotas`, sin datos del negocio) se toma con una sola sentencia atómica antes de cada envío y se devuelve si el envío falla, así que dos copias de la API no pasan del tope. Cuenta avisos, confirmaciones y los «Reenviar». Primero salen los avisos y confirmaciones con algo vencido. Al llegar al tope, y cuando un envío agota sus reintentos, la API deja un registro de nivel `error` con `event` (`email_daily_limit_reached`, `notice_retries_exhausted`) que Ops busca en su chequeo diario, sin correos ni montos.
 - **Un rebote permanente, una queja o un envío que Resend suprimió frenan los envíos** a esa dirección hasta que se confirme otra vez (#816). Para que la confirmación nueva llegue, Ops quita antes la dirección de la lista de supresión de Resend. Resend avisa a `POST /api/v1/email-events`, pública, que solo acepta la firma de Svix con `RESEND_WEBHOOK_SECRET` (5 minutos de margen; una clave vacía cuenta como ausente) y lee el cuerpo crudo. La dirección se compara exacta, sin comodines, porque escribe sin organización. La cuenta se comparte con Alfolí: cada correo de POS sale con la etiqueta `app: pos` y la ruta ignora, con 204, los que no la traen. El freno es de la dirección (`users.email_stopped_at` y `email_stop_reason`): saca a esa persona de los avisos y las confirmaciones de la tarea en todos sus negocios, así que tampoco gasta el tope. «Intentar otra vez» es el mismo «Reenviar», con su límite: si el enlace sale, quita el freno y deja el correo sin confirmar; al abrirlo vuelven los avisos. Un aviso de Resend anterior a la última confirmación o al último enlace pedido no vuelve a frenarla, y uno repetido no cambia nada. Frenar no deja registro en la Bitácora: es el estado de entrega de una dirección, como las filas de `notice_deliveries`, y se ve en «Mi perfil».
 
+## Ampliación: ventas a crédito (spec #882, 2026-12-27, propuesta)
+
+- **Lo que deben los clientes va en el mismo correo**, después de lo que el negocio debe, con su propio total y sin restar uno del otro: lo que deben los clientes no es plata segura.
+- **Las ventas a crédito lo hacen salir solo al día siguiente de vencer y los lunes.** Antes de vencer no hay nada que cobrar, y con las reglas de las cuotas una tienda que fía mucho recibiría un correo diario.
+- **Pasados 90 días de vencida, una venta ya no lo hace salir**, pero sigue sumando. Hoy una deuda perdida no se puede cerrar sin anular la venta, y haría salir el correo todos los lunes para siempre.
+- **Una línea por cliente, con el nombre y sin teléfono ni documento:** son datos de un tercero.
+- **Un solo interruptor** para todo el aviso, con la misma preferencia guardada.
+- Descartados: un correo aparte (gasta el tope de 80 y son dos correos el mismo día) y dos interruptores (el enlace de baja tendría que preguntar cuál apagar).
+
 ## Opciones consideradas
 
 - **Notificaciones al celular:** aplazadas (#807). Necesitan Firebase y no llegan a quien solo usa la web.
@@ -32,4 +41,4 @@ POS solo mostraba lo vencido dentro de sus pantallas: quien no entraba no se ent
 - Quien escribió mal su correo no puede corregirlo hasta que exista #805.
 - Si la API pasa toda la mañana caída, el aviso de ese día no sale. Lo vencido vuelve a salir el lunes.
 - Con más de 80 correos en un día, el resto no sale. Pasar al plan pago lo decide Eliab.
-- Otros avisos (#806) pueden usar el mismo envío.
+- Otros avisos pueden usar el mismo envío, como el de las ventas a crédito (#882).

@@ -74,7 +74,7 @@ _Evitar_: diferencia de caja, desfase
 ### Ventas
 
 **Venta a crédito**:
-Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige fecha de vencimiento y puede llevar un pago inicial. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
+Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige cliente y fecha de vencimiento, y puede llevar un pago inicial; las anteriores al spec #882 pueden no tener cliente. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
 _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fiado
 
 **Venta pendiente de aprobación**:
@@ -191,8 +191,12 @@ Monto que el proveedor descuenta de lo que se le debe, con su motivo, por ejempl
 _Evitar_: devolución (es de efectivo), descuento
 
 **Aviso de vencimientos**:
-Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días, con un bloque aparte para las cuotas de préstamos (una cuota diaria solo lo hace salir si ayer venció la más vieja sin cubrir y los lunes con algo vencido; si sale por otra razón, trae las diarias en una línea por préstamo). Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo en «Mi perfil», sección Avisos (viene encendido), o desde «Dejar de recibir este aviso», el enlace firmado del propio correo, que abre una página sin iniciar sesión y lo apaga con un botón.
+Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes mientras haya algo vencido. Trae todo lo vencido y lo de los próximos 7 días, con un bloque aparte para las cuotas de préstamos (una cuota diaria solo lo hace salir si ayer venció la más vieja sin cubrir y los lunes con algo vencido; si sale por otra razón, trae las diarias en una línea por préstamo). También trae lo **Por cobrar a clientes** y sale por eso cuando una venta a crédito venció ayer, y cada lunes mientras haya alguna vencida hace 90 días o menos. Es uno por propietario, negocio y día; solo sale a un correo confirmado, y cada propietario apaga el suyo en «Mi perfil», sección Avisos (viene encendido), o desde «Dejar de recibir este aviso», el enlace firmado del propio correo, que abre una página sin iniciar sesión y lo apaga con un botón.
 _Evitar_: notificación (será la del celular), recordatorio, alerta
+
+**Por cobrar a clientes**:
+Bloque del Aviso de vencimientos con los saldos por cobrar de las ventas a crédito vencidas y de las que vencen en los próximos 7 días, de todas las tiendas, en una línea por cliente. Va después de lo que el negocio debe y nunca se resta de eso. Una venta con más de 90 días de vencida sigue sumando, pero no hace salir el aviso. Las ventas viejas sin cliente van juntas en «Sin cliente».
+_Evitar_: cartera, cuentas por cobrar (sería una pantalla), neto
 
 **Recordatorio de confirmar el correo**:
 Franja ámbar que el propietario ve en el Panel y junto al interruptor de «Mi perfil» cuando POS ya le envió el enlace para confirmar su correo y no lo ha abierto, con el correo al que salió y el botón «Reenviar». Se quita al confirmar o al apagar el aviso; sin llave de Resend no aparece. No es el Aviso de vencimientos.
