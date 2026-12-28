@@ -2,7 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { checkReportExport, type ReportExportFilters } from '../../domain/report-export.js';
+import { checkReportExport, exportableByAdmin, type ReportExportFilters } from '../../domain/report-export.js';
 import { audit } from './audit.js';
 import { inTransaction, type WriteDb } from './bitacora.js';
 
@@ -16,7 +16,7 @@ export async function exportReport<File>(
   input: { report: string; filters: ReportExportFilters },
   build: (tx: Prisma.TransactionClient) => File | Promise<File>,
 ): Promise<File> {
-  assertOwner(actor);
+  if (!exportableByAdmin(input.report)) assertOwner(actor);
   const { report, filters } = checkReportExport(input);
   return inTransaction(db, async (tx: Prisma.TransactionClient) => {
     if (filters.storeId !== undefined) {

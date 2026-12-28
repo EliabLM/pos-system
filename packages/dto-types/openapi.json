@@ -11781,6 +11781,106 @@
         }
       }
     },
+    "/api/v1/accounts-receivable/export": {
+      "get": {
+        "operationId": "exportAccountsReceivable",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "El Excel de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loans": {
       "get": {
         "operationId": "listLoans",
@@ -35290,7 +35390,8 @@
               "customers.segments",
               "customers.retention",
               "payables.debts",
-              "loans.list"
+              "loans.list",
+              "receivables.debts"
             ],
             "description": "El reporte que se exporta a Excel"
           },
@@ -35356,7 +35457,8 @@
               "customers.segments",
               "customers.retention",
               "payables.debts",
-              "loans.list"
+              "loans.list",
+              "receivables.debts"
             ]
           },
           "filters": {

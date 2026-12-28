@@ -1,6 +1,8 @@
 import type { Prisma } from '@pos/core/prisma/client';
 import type { Actor } from '@pos/core/actor-error';
 import { getPayableDebtRows } from '@pos/core/accounts-payable';
+import { getReceivableExportRows } from '@pos/core/accounts-receivable';
+import { receivableName, WITHOUT_CUSTOMER } from '@pos/core/receivable-figures';
 import { getLoanExportData, type LoanMovementKind, type LoanView } from '@pos/core/loans';
 import { getBusinessType } from '@pos/core/business-config';
 import { getCustomerActivityReport, getCustomerSegmentsReport, getTopCustomersReport } from '@pos/core/customer-reports';
@@ -482,6 +484,39 @@ export async function payablesDebts({ tx, actor }: SheetContext, now: Date = new
         saldo: summary.total,
         vencido: summary.overdue,
         proxima_fecha: null,
+      },
+    ],
+  });
+}
+
+export async function receivablesDebts({ tx, actor }: SheetContext, storeId?: string, now: Date = new Date()) {
+  const { summary, rows } = await getReceivableExportRows(tx, actor, { storeId }, now);
+  return sheet('receivables.debts', 'accountsReceivable', {
+    sheetName: 'Cuentas por cobrar',
+    fileSlug: 'cuentas-por-cobrar',
+    formats: { vencimiento: 'date', total: 'cop', abonado: 'cop', saldo: 'cop', vencido: 'cop' },
+    rows: [
+      ...rows.map((row) => ({
+        cliente: receivableName(row.customer) ?? WITHOUT_CUSTOMER,
+        tipo: row.kind === 'OPENING_BALANCE' ? 'Saldo inicial' : 'Venta',
+        numero: row.number,
+        tienda: row.store.name,
+        vencimiento: row.dueDate ? calendarDay(row.dueDate) : null,
+        total: row.total,
+        abonado: row.paid,
+        saldo: row.balance,
+        vencido: row.overdue,
+      })),
+      {
+        cliente: 'Total',
+        tipo: null,
+        numero: null,
+        tienda: null,
+        vencimiento: null,
+        total: sumOf(rows.map((row) => row.total)),
+        abonado: sumOf(rows.map((row) => row.paid)),
+        saldo: summary.total,
+        vencido: summary.overdue,
       },
     ],
   });

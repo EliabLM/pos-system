@@ -149,3 +149,51 @@ export async function getAccountsReceivable(
     customers: search ? customers.filter((row) => matchesReceivableSearch(row.customer, search)) : customers,
   };
 }
+
+export interface ReceivableExportRow {
+  kind: 'SALE' | 'OPENING_BALANCE';
+  customer: ReceivableCustomer | null;
+  number: string | null;
+  store: { id: string; name: string };
+  dueDate: string | null;
+  total: number;
+  paid: number;
+  balance: number;
+  overdue: number;
+}
+
+export interface ReceivableExport {
+  summary: AccountsReceivableSummary;
+  rows: ReceivableExportRow[];
+}
+
+export async function getReceivableExportRows(
+  db: Db,
+  actor: Actor,
+  filters: Pick<AccountsReceivableFilters, 'storeId'> = {},
+  now: Date = new Date(),
+): Promise<ReceivableExport> {
+  const { scope } = await scopedStore(db, actor, filters.storeId);
+  const debts = await loadReceivableDebts(db, scope);
+  const { summary, customers } = accountsReceivableOf(debts, now);
+  const position = new Map(customers.map((row, index) => [row.customer?.id ?? '', index]));
+  const rows = [...debts]
+    .sort((a, b) => position.get(a.customer?.id ?? '')! - position.get(b.customer?.id ?? '')!)
+    .flatMap((line): ReceivableExportRow[] => {
+      if (!(line.balance > 0)) return [];
+      return [
+        {
+          kind: line.kind,
+          customer: line.customer,
+          number: line.kind === 'SALE' ? line.saleNumber : null,
+          store: line.store,
+          dueDate: line.dueDate,
+          total: line.total,
+          paid: line.paid,
+          balance: line.balance,
+          overdue: dueStateOf(line.dueDate, now) === 'OVERDUE' ? line.balance : 0,
+        },
+      ];
+    });
+  return { summary, rows };
+}

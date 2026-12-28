@@ -19,7 +19,8 @@ export const EXCEL_REPORTS = {
   'customers.retention': { label: 'Retención de clientes', ranged: true },
   'payables.debts': { label: 'Cuentas por pagar', ranged: false },
   'loans.list': { label: 'Préstamos', ranged: false },
-} as const satisfies Record<string, { label: string; ranged: boolean }>;
+  'receivables.debts': { label: 'Cuentas por cobrar', ranged: false, admin: true },
+} as const satisfies Record<string, { label: string; ranged: boolean; admin?: boolean }>;
 
 export type ExcelReport = keyof typeof EXCEL_REPORTS;
 
@@ -27,6 +28,9 @@ export const EXCEL_REPORT_CODES = Object.keys(EXCEL_REPORTS) as [ExcelReport, ..
 
 export const isExcelReport = (value: unknown): value is ExcelReport =>
   typeof value === 'string' && Object.hasOwn(EXCEL_REPORTS, value);
+
+export const exportableByAdmin = (report: unknown): boolean =>
+  isExcelReport(report) && (EXCEL_REPORTS[report] as { admin?: boolean }).admin === true;
 
 export interface ReportExportFilters {
   from?: string | undefined;
