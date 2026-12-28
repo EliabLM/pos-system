@@ -91,6 +91,7 @@ test('los overrides viven en la raíz y no se pierde ninguno', () => {
     'jest-config>glob': '14.0.6',
     'jest-runtime>glob': '14.0.6',
     'cross-spawn@<7.1.1': '7.1.2',
+    mysql2: '3.25.0',
   });
   assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
 });
