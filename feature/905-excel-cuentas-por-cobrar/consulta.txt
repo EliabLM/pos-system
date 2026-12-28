@@ -1,0 +1,7 @@
+Consulta: SELECT action, target_type AS target, new_values->>'report' AS report, metadata->>'event' AS event FROM audit_logs WHERE metadata->>'event'='report.exported' ORDER BY sequence
+
+ action | target |      report       |      event      
+--------+--------+-------------------+-----------------
+ EXPORT | report | receivables.debts | report.exported
+(1 row)
+
