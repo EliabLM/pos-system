@@ -80,3 +80,72 @@ test('P0 cobrar por WhatsApp: el mensaje con las cifras, el enlace con 57, el se
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
 });
+
+test('P0 cobrar por WhatsApp: si falla el mensaje se ve el error con Reintentar y no se habilita abrir con datos viejos; si falla anotar, avisa', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'wa' }));
+  await loginUI(page, OWNER);
+  const call = async (method: 'GET' | 'POST', path: string, data?: unknown, idempotent = false) => {
+    const response = await page.request.fetch(`/api/v1${path}`, {
+      method,
+      ...(data === undefined ? {} : { data }),
+      headers: idempotent ? { 'Idempotency-Key': randomUUID() } : {},
+    });
+    expect(response.status(), `${method} ${path}`).toBeLessThan(300);
+    return await response.json();
+  };
+  const tag = Date.now();
+  const seller = (await call('GET', '/sellers/me')) as { id: string };
+  const product = (await call('POST', '/products', { name: `Arroz error ${tag}`, costPrice: 1000, salePrice: 10_000, currentStock: 100 })) as {
+    id: string;
+  };
+  const luz = (await call('POST', '/customers', { firstName: `Luz${tag}`, lastName: 'Cobro', document: `6${tag}`, documentType: 'CC', phone: '3201112233' }, true)) as {
+    id: string;
+  };
+  await call(
+    'POST',
+    '/sales',
+    {
+      sellerId: seller.id,
+      customerId: luz.id,
+      status: 'CREDIT',
+      dueDate: bogotaDay(10),
+      saleDate: '2026-01-05T10:00:00-05:00',
+      items: [{ productId: product.id, quantity: 3 }],
+      payments: [],
+    },
+    true,
+  );
+  const pattern = '**/collection-message';
+
+  await page.route(pattern, (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { title: 'Error' } }) : route.fallback()));
+  await page.goto(`/dashboard/accounts-receivable/${luz.id}`);
+  await expect(page.getByTestId('collection-error')).toContainText('No se pudo preparar el mensaje de cobro.');
+  await expect(page.getByTestId('collection-button')).toHaveCount(0);
+  await page.unroute(pattern);
+  await page.getByTestId('collection-error').getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByTestId('collection-button')).toBeVisible();
+
+  let gets = 0;
+  await page.route(pattern, (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    gets += 1;
+    return gets >= 1 ? route.fulfill({ status: 500, json: { title: 'Error' } }) : route.fallback();
+  });
+  await page.getByTestId('collection-button').click();
+  const dialog = page.getByTestId('collection-dialog');
+  await expect(dialog).toContainText('No se pudo preparar el mensaje de cobro.');
+  await expect(dialog.getByTestId('collection-open')).toBeDisabled();
+  await expect(dialog.getByTestId('collection-message')).toHaveCount(0);
+  await page.unroute(pattern);
+  await dialog.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(dialog.getByTestId('collection-open')).toBeEnabled();
+
+  await page.route('**/collection-message/opened', (route) => route.fulfill({ status: 500, json: { title: 'Error' } }));
+  const popup = context.waitForEvent('page');
+  await dialog.getByTestId('collection-open').click();
+  expect((await popup).url()).toMatch(/^https:\/\/wa\.me\/573201112233\?text=/);
+  await expect(page.getByText('Se abrió WhatsApp, pero no se pudo anotar que se escribió hoy.')).toBeVisible();
+});

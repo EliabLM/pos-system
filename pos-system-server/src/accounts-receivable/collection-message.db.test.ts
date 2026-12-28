@@ -310,6 +310,50 @@ describe('cobrar por WhatsApp: el mensaje de un cliente (#903)', { timeout: 30_0
     });
   });
 
+  describe('cerca de la medianoche, dos advertencias y administrador sin tienda', () => {
+    it('a las 8:30 p. m. de Colombia, que ya es otro día en UTC, cuenta como el día de Colombia', async () => {
+      at('2026-12-28T20:30:00-05:00');
+      expect((await open(example.owner, ids.jorge)).status).toBe(201);
+      const [row] = await opened(example.organization.id, ids.jorge);
+      expect(row?.openedOn.toISOString().slice(0, 10)).toBe('2026-12-28');
+      expect(row?.openedAt.toISOString()).toBe('2026-12-29T01:30:00.000Z');
+      at('2026-12-28T23:59:00-05:00');
+      expect(((await previewOf(example.owner, ids.jorge)).body as Preview).warnings.map((warning) => warning.kind)).toEqual([
+        'OUT_OF_HOURS',
+        'ALREADY_OPENED',
+      ]);
+      at('2026-12-29T00:01:00-05:00');
+      expect(((await previewOf(example.owner, ids.jorge)).body as Preview).warnings.map((warning) => warning.kind)).toEqual([
+        'OUT_OF_HOURS',
+      ]);
+    });
+
+    it('un sábado en la tarde con un mensaje ya abierto muestra las dos advertencias, el horario primero', async () => {
+      at('2026-12-26T16:20:00-05:00');
+      expect((await open(example.owner, ids.marta)).status).toBe(201);
+      at('2026-12-26T16:40:00-05:00');
+      const res = await previewOf(example.owner, ids.marta);
+      expect((res.body as Preview).warnings).toEqual([
+        expect.objectContaining({ kind: 'OUT_OF_HOURS', title: 'Es sábado, 4:40 p. m.' }),
+        {
+          kind: 'ALREADY_OPENED',
+          title: 'Hoy ya se abrió un mensaje para Marta.',
+          detail: 'A las 4:20 p. m. (Luisa). La ley permite cobrar una vez al día.',
+        },
+      ]);
+    });
+
+    it('un administrador sin tienda asignada recibe 403, para leer y para registrar', async () => {
+      at('2026-12-28T10:00:00-05:00');
+      const lost = await fixtures.createUser('wa-sin-tienda');
+      await db.membership.create({ data: { userId: lost.id, organizationId: example.organization.id, role: 'ADMIN' } });
+      expect((await previewOf(lost, ids.marta)).status).toBe(403);
+      const before = await opened(example.organization.id, ids.marta);
+      expect((await open(lost, ids.marta)).status).toBe(403);
+      expect(await opened(example.organization.id, ids.marta)).toHaveLength(before.length);
+    });
+  });
+
   describe('aislamiento por organización', () => {
     it('un cliente de otro negocio no existe, para leer ni para registrar', async () => {
       at('2026-12-28T10:00:00-05:00');

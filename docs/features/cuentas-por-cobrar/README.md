@@ -90,7 +90,7 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 ### API (WhatsApp)
 
 - `GET /api/v1/accounts-receivable/customers/{id}/collection-message`, cualquier miembro: `{ customer, unavailable, phone, phoneLabel, message, url, warnings }`. `unavailable` es `NO_PHONE` o `NO_BALANCE` (entonces no hay mensaje); cada advertencia trae `kind` (`SUNDAY`, `HOLIDAY`, `OUT_OF_HOURS`, `ALREADY_OPENED`), `title` y `detail`. Es una lectura. 404 con un cliente de otro negocio.
-- `POST /api/v1/accounts-receivable/customers/{id}/collection-message/opened`: registra que se abrió; 201 con `openedAt`; 409 si no hay celular válido o saldo; 404 con un cliente ajeno. Sin `Idempotency-Key` ([ADR 0003](../../adr/0003-idempotencia-de-las-escrituras.md)): repetirlo solo suma otro registro del mismo día y no cambia ninguna cifra.
+- `POST /api/v1/accounts-receivable/customers/{id}/collection-message/opened`: registra que se abrió; 201 con `openedAt`; 409 si no hay celular válido o saldo; 404 con un cliente ajeno. Sin `Idempotency-Key`, excepción escrita en el [ADR 0003](../../adr/0003-idempotencia-de-las-escrituras.md): repetirlo solo suma otro registro del mismo día y no cambia ninguna cifra.
 
 ### Web (WhatsApp)
 

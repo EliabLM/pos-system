@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { collectionOpenLabel, collectionOpenedText, collectionTargetOf, editCustomerPath, noPhoneText } from './collection';
+import {
+  collectionOpenLabel,
+  collectionOpenedText,
+  collectionPanelOf,
+  collectionTargetOf,
+  editCustomerPath,
+  noPhoneText,
+} from './collection';
 
 test('el botón dice Abrir WhatsApp, y Abrir de todos modos si hay una advertencia', () => {
   assert.equal(collectionOpenLabel([]), 'Abrir WhatsApp');
@@ -23,4 +30,14 @@ test('solo un cliente con saldo pregunta por el mensaje; «Sin cliente» no', ()
   assert.equal(collectionTargetOf({ id: 'c1' }, 250_000), 'c1');
   assert.equal(collectionTargetOf({ id: 'c1' }, 0), null);
   assert.equal(collectionTargetOf(null, 250_000), null);
+});
+
+
+test('con error de la consulta no hay mensaje listo, aunque haya datos de una consulta anterior', () => {
+  const cached = { unavailable: null, url: 'https://wa.me/573001112233?text=Hola', message: 'Hola' };
+  assert.equal(collectionPanelOf({ data: cached, isError: true }), 'error');
+  assert.equal(collectionPanelOf({ data: undefined, isError: true }), 'error');
+  assert.equal(collectionPanelOf({ data: cached, isError: false }), 'ready');
+  assert.equal(collectionPanelOf({ data: undefined, isError: false }), 'loading');
+  assert.equal(collectionPanelOf({ data: { unavailable: 'NO_PHONE', url: null, message: null }, isError: false }), 'unavailable');
 });

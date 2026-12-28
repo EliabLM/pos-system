@@ -19,7 +19,7 @@ import { useCollectionMessage, useCustomerAccount, type CustomerAccountView, WIT
 import { useStore } from '@/store'
 import { cn } from '@/lib/utils'
 import { CollectionDialog } from './collection-dialog'
-import { collectionTargetOf, editCustomerPath, noPhoneText } from './collection'
+import { collectionErrorText, collectionTargetOf, editCustomerPath, noPhoneText } from './collection'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog'
 import SplitAbonoDialog from './split-abono-dialog'
@@ -226,7 +226,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
   const collectionTarget = account ? collectionTargetOf(account.customer, account.summary.balance) : null
-  const { data: collection } = useCollectionMessage(collectionTarget)
+  const { data: collection, isError: collectionError, refetch: refetchCollection } = useCollectionMessage(collectionTarget)
 
   if (isLoading) {
     return (
@@ -280,7 +280,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          {collectionTarget && collection && !collection.unavailable && (
+          {collectionTarget && !collectionError && collection && !collection.unavailable && (
             <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setCollecting(true)} data-testid="collection-button">
               <IconBrandWhatsapp className="size-4" aria-hidden="true" />
               Cobrar por WhatsApp
@@ -294,7 +294,20 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
         </div>
       </div>
 
-      {customer && collection?.unavailable === 'NO_PHONE' && (
+      {collectionTarget && collectionError && (
+        <Notice testId="collection-error">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+          <span role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {collectionErrorText}
+            <Button variant="outline" size="sm" onClick={() => void refetchCollection()}>
+              <IconRefresh className="size-4" aria-hidden="true" />
+              Reintentar
+            </Button>
+          </span>
+        </Notice>
+      )}
+
+      {customer && !collectionError && collection?.unavailable === 'NO_PHONE' && (
         <Notice testId="collection-no-phone">
           <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCollectionMessage, useRecordCollectionOpened } from '@/hooks/useAccountsReceivable'
-import { collectionOpenLabel, collectionOpenedText } from './collection'
+import { collectionOpenLabel, collectionOpenedText, collectionErrorText, collectionPanelOf, collectionRecordFailedText } from './collection'
 
 interface Props {
   customerId: string
@@ -16,8 +16,9 @@ interface Props {
 
 export function CollectionDialog({ customerId, open, onOpenChange }: Props) {
   const { data, isFetching, isError, refetch } = useCollectionMessage(customerId)
+  const panel = collectionPanelOf({ data, isError })
   const record = useRecordCollectionOpened(customerId)
-  const preview = data && !data.unavailable && data.url && data.message ? { ...data, url: data.url, message: data.message } : null
+  const preview = panel === 'ready' && data && data.url && data.message ? { ...data, url: data.url, message: data.message } : null
 
   const openWhatsApp = async () => {
     if (!preview) return
@@ -27,7 +28,7 @@ export function CollectionDialog({ customerId, open, onOpenChange }: Props) {
       await record.mutateAsync()
       toast.success(collectionOpenedText(preview.customer.firstName))
     } catch {
-      toast.warning('Se abrió WhatsApp, pero no se pudo anotar que se escribió hoy. El aviso de un segundo mensaje puede faltar.')
+      toast.warning(collectionRecordFailedText)
     }
   }
 
@@ -71,16 +72,16 @@ export function CollectionDialog({ customerId, open, onOpenChange }: Props) {
               <p className="text-xs text-muted-foreground">Lo puedes cambiar en WhatsApp antes de enviarlo. POS no envía nada.</p>
             </div>
           </div>
-        ) : isError ? (
+        ) : panel === 'error' ? (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="alert">
             <IconAlertTriangle className="size-6 text-red-600 dark:text-red-400" aria-hidden="true" />
-            <p className="text-sm">No se pudo preparar el mensaje.</p>
+            <p className="text-sm">{collectionErrorText}</p>
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               <IconRefresh className="size-4" aria-hidden="true" />
               Reintentar
             </Button>
           </div>
-        ) : data?.unavailable ? (
+        ) : panel === 'unavailable' ? (
           <p className="py-4 text-sm text-muted-foreground" data-testid="collection-unavailable">
             Este cliente ya no tiene un celular válido o saldo por cobrar en lo que ves. Cierra y revisa su cuenta.
           </p>

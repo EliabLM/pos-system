@@ -177,6 +177,7 @@ export const useCollectionMessage = (customerId: string | null) => {
     enabled: !!organizationId && !!customerId,
     staleTime: 0,
     refetchOnMount: 'always',
+    retry: false,
   });
 };
 
