@@ -198,6 +198,7 @@ describe('detalle de una venta', () => {
         shiftStatus: 'OPEN',
         lockReason: null,
         paymentMethod: { id: 'm1', name: 'Transferencia', type: 'TRANSFER' },
+        recovered: false,
       },
     ],
   });

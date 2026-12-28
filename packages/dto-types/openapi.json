@@ -25809,12 +25809,27 @@
               "name"
             ],
             "description": "Quién lo marcó: siempre un propietario"
+          },
+          "lost": {
+            "type": "number",
+            "description": "Lo que se dio por perdido: lo que faltaba al marcarlo, con los abonos de antes de la marca como están hoy"
+          },
+          "recovered": {
+            "type": "number",
+            "description": "Lo que suman los abonos recibidos después de la marca"
+          },
+          "stillLost": {
+            "type": "number",
+            "description": "Lo que sigue perdido: lo perdido menos lo recuperado"
           }
         },
         "required": [
           "reason",
           "markedAt",
-          "markedBy"
+          "markedBy",
+          "lost",
+          "recovered",
+          "stillLost"
         ]
       },
       "WriteOffRequest": {
@@ -26315,6 +26330,10 @@
                     "name",
                     "type"
                   ]
+                },
+                "recovered": {
+                  "type": "boolean",
+                  "description": "Entró después de dar el saldo por perdido: cuenta como recuperado"
                 }
               },
               "required": [
@@ -26326,7 +26345,8 @@
                 "shiftId",
                 "shiftStatus",
                 "lockReason",
-                "paymentMethod"
+                "paymentMethod",
+                "recovered"
               ]
             }
           },
@@ -34602,6 +34622,10 @@
                     "string",
                     "null"
                   ]
+                },
+                "recovered": {
+                  "type": "boolean",
+                  "description": "Entró después de dar el saldo por perdido: cuenta como recuperado"
                 }
               },
               "required": [
@@ -34611,7 +34635,8 @@
                 "paymentMethod",
                 "reference",
                 "notes",
-                "lockReason"
+                "lockReason",
+                "recovered"
               ]
             },
             "description": "Sus abonos, del más reciente al más antiguo. Se corrigen o se borran en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}`"
