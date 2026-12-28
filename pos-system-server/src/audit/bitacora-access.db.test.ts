@@ -190,6 +190,54 @@ describe('la Bitácora registra las exportaciones y los intentos de entrar (#601
       expect(await exportsOf(alpha.organization.id)).toHaveLength(before);
     });
 
+    it('el núcleo impone la tienda del administrador: sin filtro o con otra tienda, se anota y se arma con la suya', async () => {
+      const adminOf = (tenant: Tenant): Actor => ({
+        userId: tenant.admin.id,
+        organizationId: tenant.organization.id,
+        role: 'ADMIN',
+        storeId: tenant.store.id,
+        channel: { kind: 'WEB' },
+      });
+      const asAdmin = <Result>(work: (actor: Actor) => Promise<Result>) =>
+        runAsTenant(alpha.organization.id, () => work(adminOf(alpha)));
+      const before = (await exportsOf(alpha.organization.id)).length;
+
+      const without = await asAdmin((actor) =>
+        exportReport(prisma, actor, { report: 'receivables.debts', filters: {} }, (_tx, filters) => filters),
+      );
+      const asked = await asAdmin((actor) =>
+        exportReport(
+          prisma,
+          actor,
+          { report: 'receivables.debts', filters: { storeId: beta.store.id } },
+          (_tx, filters) => filters,
+        ),
+      );
+
+      expect(without).toEqual({ storeId: alpha.store.id });
+      expect(asked).toEqual({ storeId: alpha.store.id });
+      const rows = (await exportsOf(alpha.organization.id)).slice(before);
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(row).toMatchObject({
+          actorUserId: alpha.admin.id,
+          storeId: alpha.store.id,
+          newValues: { report: 'receivables.debts', filters: { storeId: alpha.store.id } },
+        });
+      }
+    });
+
+    it('el propietario conserva el filtro que pide, o ninguno', async () => {
+      const without = await fromWeb(alpha, (actor) =>
+        exportReport(prisma, actor, { report: 'receivables.debts', filters: {} }, (_tx, filters) => filters),
+      );
+      expect(without).toEqual({});
+      const picked = await fromWeb(alpha, (actor) =>
+        exportReport(prisma, actor, { report: 'receivables.debts', filters: { storeId: alpha.store.id } }, (_tx, filters) => filters),
+      );
+      expect(picked).toEqual({ storeId: alpha.store.id });
+    });
+
     it('el administrador recibe 403; una tienda ajena, un reporte desconocido o un rango inválido no registran nada', async () => {
       const before = (await exportsOf(alpha.organization.id)).length;
       expect((await exported(admin, { report: 'sales.detailed', filters: { from: '2026-12-01', to: '2026-12-02' } })).status).toBe(403);

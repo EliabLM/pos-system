@@ -14,10 +14,13 @@ export async function exportReport<File>(
   db: WriteDb,
   actor: Actor,
   input: { report: string; filters: ReportExportFilters },
-  build: (tx: Prisma.TransactionClient) => File | Promise<File>,
+  build: (tx: Prisma.TransactionClient, filters: ReportExportFilters) => File | Promise<File>,
 ): Promise<File> {
   if (!exportableByAdmin(input.report)) assertOwner(actor);
-  const { report, filters } = checkReportExport(input);
+  const checked = checkReportExport(input);
+  const { report } = checked;
+  const filters: ReportExportFilters =
+    actor.role === 'ADMIN' && actor.storeId ? { ...checked.filters, storeId: actor.storeId } : checked.filters;
   return inTransaction(db, async (tx: Prisma.TransactionClient) => {
     if (filters.storeId !== undefined) {
       if (!UUID.test(filters.storeId)) throw new RuleError('NOT_FOUND', REPORT_STORE_NOT_FOUND_MESSAGE);
@@ -33,6 +36,6 @@ export async function exportReport<File>(
       storeId: filters.storeId ?? null,
       newValues: { report, filters: { ...filters } },
     });
-    return build(tx);
+    return build(tx, filters);
   });
 }

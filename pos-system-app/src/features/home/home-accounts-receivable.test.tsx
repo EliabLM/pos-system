@@ -173,7 +173,7 @@ describe('la tarjeta Cuentas por cobrar de Inicio', () => {
     expect(screen.queryByText('No se pudo cargar lo que te deben.')).toBeNull();
   });
 
-  it('si ya mostraba cifras y una relectura falla, avisa sin quitar lo que había', async () => {
+  it('si ya mostraba cifras y una relectura falla, la tarjeta cambia al aviso con Reintentar', async () => {
     api.receivable = receivable(2_100_000, 1_280_000, 4);
     await openApp();
     await screen.findByText('4 clientes');
@@ -184,6 +184,8 @@ describe('la tarjeta Cuentas por cobrar de Inicio', () => {
     });
 
     expect(await screen.findByText('No se pudo cargar lo que te deben.')).toBeTruthy();
+    expect(screen.queryByText('4 clientes')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
   it('al volver a Inicio después de abonar, trae las cifras nuevas', async () => {

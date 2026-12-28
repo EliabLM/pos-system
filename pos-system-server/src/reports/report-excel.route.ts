@@ -108,13 +108,14 @@ const defineExport =
         definition.members ? {} : { roles: ['OWNER'] },
       );
       const parsed = definition.parse(req.query);
-      const query = definition.members && actor.role === 'ADMIN' && actor.storeId ? { ...parsed, storeId: actor.storeId } : parsed;
       let slug = '';
+      let query: Parsed = parsed;
       const file = await exportReport(
         prisma,
         actor,
-        { report: definition.report, filters: filtersOf(query) },
-        async (tx) => {
+        { report: definition.report, filters: filtersOf(parsed) },
+        async (tx, filters) => {
+          query = filters.storeId === undefined ? parsed : ({ ...parsed, storeId: filters.storeId } as Parsed);
           const report = await definition.sheet({ tx, actor }, query);
           slug = report.fileSlug;
           return buildWorkbook(report, new Date());
