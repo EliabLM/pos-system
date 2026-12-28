@@ -117,7 +117,7 @@ export const createStoreRoutes = (actors: ActorResolver) => [
     path: '/stores/:id',
     operationId: 'deleteStore',
     tag: TAG,
-    summary: 'Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas',
+    summary: 'Eliminar una tienda sin ventas ni saldos iniciales de clientes. Solo el propietario; 409 si tiene alguno',
     access: 'session',
     params: storeParams,
     problems: [409],

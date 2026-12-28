@@ -4753,7 +4753,7 @@
         "tags": [
           "Catálogo"
         ],
-        "summary": "Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas",
+        "summary": "Eliminar una tienda sin ventas ni saldos iniciales de clientes. Solo el propietario; 409 si tiene alguno",
         "security": [
           {
             "sessionCookie": []
@@ -9805,6 +9805,410 @@
           },
           "409": {
             "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts-receivable/opening-balances": {
+      "post": {
+        "operationId": "createCustomerOpeningBalance",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Anotar un saldo inicial: lo que un cliente ya debía antes de usar POS, con tienda, monto, vencimiento (puede ser pasado) y nota. El cliente puede crearse en el mismo paso. No es una venta: no mueve el stock, no tiene turno ni vendedor y no entra en los reportes de ventas ni en la ganancia; sí suma en Cuentas por cobrar. 422 si el cliente o la tienda no son del negocio. Queda en la Bitácora. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerOpeningBalanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El saldo inicial anotado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts-receivable/opening-balances/{id}": {
+      "get": {
+        "operationId": "getCustomerOpeningBalance",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Un saldo inicial de un cliente, con lo abonado y lo que falta. El administrador ve solo los de su tienda; 404 si es de otra tienda o de otro negocio",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del saldo inicial",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El saldo inicial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCustomerOpeningBalance",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del saldo inicial",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerOpeningBalanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El saldo inicial como quedó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCustomerOpeningBalance",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del saldo inicial",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El saldo inicial borrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalanceRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17483,6 +17887,9 @@
                 "sale_payment.created",
                 "sale_payment.updated",
                 "sale_payment.deleted",
+                "customer_opening_balance.created",
+                "customer_opening_balance.updated",
+                "customer_opening_balance.deleted",
                 "shift.opened",
                 "shift.counted",
                 "shift.closed",
@@ -31490,11 +31897,11 @@
         "properties": {
           "total": {
             "type": "number",
-            "description": "Suma de los saldos por cobrar de las ventas a crédito, también de clientes desactivados y de ventas sin cliente"
+            "description": "Suma de los saldos por cobrar de las ventas a crédito y de los saldos iniciales, también de clientes desactivados y de ventas sin cliente"
           },
           "overdue": {
             "type": "number",
-            "description": "Lo vencido: el saldo de las ventas cuyo vencimiento ya pasó en Colombia. Es el mismo total de Ventas filtrada por Vencida"
+            "description": "Lo vencido: el saldo de las ventas y de los saldos iniciales cuyo vencimiento ya pasó en Colombia. Es el total de Ventas filtrada por Vencida más los saldos iniciales vencidos"
           },
           "customers": {
             "type": "integer",
@@ -31531,18 +31938,47 @@
             ],
             "description": "Lo que suman las ventas viejas sin cliente, ya incluido en `total` y `overdue`; `null` si no hay"
           },
+          "openingBalances": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "balance": {
+                    "type": "number"
+                  },
+                  "overdue": {
+                    "type": "number"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "balance",
+                  "overdue",
+                  "count"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lo que suman los saldos iniciales (lo que se debía antes de POS), ya incluido en `total` y `overdue`; `null` si no hay"
+          },
           "upcoming": {
             "type": "object",
             "properties": {
               "amount": {
                 "type": "number",
-                "description": "Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido"
+                "description": "Saldo de las ventas y los saldos iniciales que vencen entre `from` y `to`, sin lo vencido"
               },
               "count": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Cuántas ventas suman ese monto"
+                "description": "Cuántas ventas y saldos iniciales suman ese monto"
               },
               "from": {
                 "type": "string",
@@ -31571,6 +32007,7 @@
           "customers",
           "overdueCustomers",
           "withoutCustomer",
+          "openingBalances",
           "upcoming"
         ]
       },
@@ -31632,7 +32069,7 @@
           },
           "balance": {
             "type": "number",
-            "description": "Suma de los saldos por cobrar de sus ventas"
+            "description": "Suma de los saldos por cobrar de sus ventas y sus saldos iniciales"
           },
           "overdue": {
             "type": "number",
@@ -31643,6 +32080,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Cuántas ventas con saldo suma"
+          },
+          "openingBalancesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos saldos iniciales con saldo suma"
           },
           "oldestDueDate": {
             "anyOf": [
@@ -31655,7 +32098,7 @@
                 "type": "null"
               }
             ],
-            "description": "El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene"
+            "description": "El vencimiento más viejo de esas ventas y saldos iniciales (AAAA-MM-DD, Colombia); `null` si ninguno tiene"
           }
         },
         "required": [
@@ -31663,6 +32106,7 @@
           "balance",
           "overdue",
           "salesCount",
+          "openingBalancesCount",
           "oldestDueDate"
         ]
       },
@@ -31798,7 +32242,7 @@
             "properties": {
               "balance": {
                 "type": "number",
-                "description": "Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable`"
+                "description": "Saldo por cobrar: la suma de lo que falta en sus ventas y sus saldos iniciales. Es la cifra de su fila en `GET /accounts-receivable`"
               },
               "overdue": {
                 "type": "number",
@@ -31809,6 +32253,12 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
                 "description": "Cuántas ventas con saldo suma"
+              },
+              "openingBalancesCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Cuántos saldos iniciales con saldo suma"
               },
               "storesCount": {
                 "type": "integer",
@@ -31851,6 +32301,7 @@
               "balance",
               "overdue",
               "salesCount",
+              "openingBalancesCount",
               "storesCount",
               "upcoming"
             ]
@@ -31860,17 +32311,40 @@
             "items": {
               "type": "object",
               "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "SALE",
+                    "OPENING_BALANCE"
+                  ],
+                  "description": "`SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial, lo que debía antes de POS"
+                },
                 "saleId": {
-                  "type": "string"
+                  "description": "La venta; `null` en un saldo inicial",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "saleNumber": {
-                  "type": "string"
+                  "description": "Número de la venta; `null` en un saldo inicial",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "openingBalanceId": {
+                  "description": "El saldo inicial; `null` en una venta",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "saleDate": {
                   "type": "string",
                   "format": "date",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                  "description": "Día de la venta en Colombia"
+                  "description": "Día de la venta en Colombia; en un saldo inicial, el día en que se anotó"
                 },
                 "dueDate": {
                   "anyOf": [
@@ -31923,8 +32397,10 @@
                 }
               },
               "required": [
+                "kind",
                 "saleId",
                 "saleNumber",
+                "openingBalanceId",
                 "saleDate",
                 "dueDate",
                 "total",
@@ -31934,7 +32410,7 @@
                 "store"
               ]
             },
-            "description": "Las ventas con saldo, la que vence primero a la última y las que no tienen fecha al final"
+            "description": "Las ventas y los saldos iniciales con saldo, lo que vence primero a lo último y lo que no tiene fecha al final"
           },
           "payments": {
             "type": "array",
@@ -32286,6 +32762,352 @@
           "amount",
           "balance",
           "payments"
+        ]
+      },
+      "CreateCustomerOpeningBalanceRequest": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "description": "Cliente del negocio, también uno desactivado",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "document": {
+                "description": "Opcional; vacío o `null` lo borra",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "documentType": {
+                "description": "Opcional; vacío o `null` lo borra",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "description": "Opcional; vacío o `null` lo borra",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "firstName",
+              "lastName"
+            ],
+            "description": "Cliente nuevo, creado en la misma transacción (queda en la Bitácora como cualquier cliente)"
+          },
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Tienda donde se le fió: de ella depende qué administrador lo ve"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Lo que debe hoy, en COP"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Cuándo vence (AAAA-MM-DD, Colombia); puede ser una fecha pasada, y entonces sale vencido"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "storeId",
+          "amount",
+          "dueDate"
+        ]
+      },
+      "UpdateCustomerOpeningBalanceRequest": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Otro cliente del negocio"
+          },
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Otra tienda del negocio"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 9999999999.99,
+            "multipleOf": 0.01,
+            "description": "Monto nuevo"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Vencimiento nuevo; puede ser una fecha pasada"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CustomerOpeningBalance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              },
+              "document": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "documentType": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isActive": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "firstName",
+              "lastName",
+              "document",
+              "documentType",
+              "phone",
+              "isActive"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Lo que debía al anotarlo"
+          },
+          "paid": {
+            "type": "number",
+            "description": "Lo abonado"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Lo que falta"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Vencimiento (AAAA-MM-DD, Colombia)"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OVERDUE",
+              "UPCOMING",
+              "LATER",
+              "UNDATED"
+            ],
+            "description": "`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601: cuándo se anotó"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo anotó"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "paymentDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "paymentMethod": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "CASH",
+                        "CARD",
+                        "TRANSFER",
+                        "CREDIT",
+                        "CHECK",
+                        "OTHER"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "type"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "paymentDate",
+                "amount",
+                "paymentMethod"
+              ]
+            },
+            "description": "Sus abonos, del más reciente al más antiguo"
+          },
+          "canChange": {
+            "type": "boolean",
+            "description": "Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "store",
+          "amount",
+          "paid",
+          "balance",
+          "dueDate",
+          "state",
+          "notes",
+          "createdAt",
+          "createdBy",
+          "payments",
+          "canChange"
+        ]
+      },
+      "CustomerOpeningBalanceRemoved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "PaymentReceiptUpload": {

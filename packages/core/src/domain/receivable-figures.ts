@@ -11,7 +11,10 @@ export interface ReceivableCustomer {
   isActive: boolean;
 }
 
+export type ReceivableKind = 'SALE' | 'OPENING_BALANCE';
+
 export interface ReceivableDebt {
+  kind?: ReceivableKind;
   customer: ReceivableCustomer | null;
   balance: number;
   dueDate: string | null;
@@ -23,6 +26,7 @@ export interface CustomerReceivable {
   balance: number;
   overdue: number;
   salesCount: number;
+  openingBalancesCount: number;
   oldestDueDate: string | null;
 }
 
@@ -32,6 +36,7 @@ export interface AccountsReceivableSummary {
   customers: number;
   overdueCustomers: number;
   withoutCustomer: { balance: number; overdue: number } | null;
+  openingBalances: { balance: number; overdue: number; count: number } | null;
   upcoming: UpcomingWindow & { amount: number; count: number };
 }
 
@@ -44,6 +49,7 @@ interface Entry {
   balance: number;
   overdue: number;
   salesCount: number;
+  openingBalancesCount: number;
   oldestDueDate: string | null;
 }
 
@@ -77,6 +83,7 @@ export function accountsReceivableOf(
   const byCustomer = new Map<string, Entry>();
   let upcomingCents = 0;
   let upcomingCount = 0;
+  const opening = { balance: 0, overdue: 0, count: 0 };
 
   for (const debt of debts) {
     const balance = cents(debt.balance);
@@ -88,10 +95,24 @@ export function accountsReceivableOf(
       upcomingCount += 1;
     }
     const key = debt.customer?.id ?? '';
-    const entry = byCustomer.get(key) ?? { customer: debt.customer, balance: 0, overdue: 0, salesCount: 0, oldestDueDate: null };
+    const entry = byCustomer.get(key) ?? {
+      customer: debt.customer,
+      balance: 0,
+      overdue: 0,
+      salesCount: 0,
+      openingBalancesCount: 0,
+      oldestDueDate: null,
+    };
     entry.balance += balance;
     if (overdue) entry.overdue += balance;
-    entry.salesCount += 1;
+    if (debt.kind === 'OPENING_BALANCE') {
+      entry.openingBalancesCount += 1;
+      opening.balance += balance;
+      if (overdue) opening.overdue += balance;
+      opening.count += 1;
+    } else {
+      entry.salesCount += 1;
+    }
     if (byDueDate(debt.dueDate, entry.oldestDueDate) < 0) entry.oldestDueDate = debt.dueDate;
     byCustomer.set(key, entry);
   }
@@ -112,6 +133,8 @@ export function accountsReceivableOf(
       customers: rows.length,
       overdueCustomers: rows.filter((row) => row.overdue > 0).length,
       withoutCustomer: orphan ? { balance: orphan.balance / 100, overdue: orphan.overdue / 100 } : null,
+      openingBalances:
+        opening.count > 0 ? { balance: opening.balance / 100, overdue: opening.overdue / 100, count: opening.count } : null,
       upcoming: { ...window, amount: upcomingCents / 100, count: upcomingCount },
     },
     customers: rows.map((row) => ({
@@ -119,6 +142,7 @@ export function accountsReceivableOf(
       balance: row.balance / 100,
       overdue: row.overdue / 100,
       salesCount: row.salesCount,
+      openingBalancesCount: row.openingBalancesCount,
       oldestDueDate: row.oldestDueDate,
     })),
   };

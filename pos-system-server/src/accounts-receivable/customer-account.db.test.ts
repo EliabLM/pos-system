@@ -25,7 +25,7 @@ interface Account {
   customer: { id: string; firstName: string; lastName: string; document: string | null; documentType: string | null; phone: string | null; isActive: boolean; createdAt: string } | null;
   store: { id: string; name: string } | null;
   summary: { balance: number; overdue: number; salesCount: number; storesCount: number; upcoming: { from: string; to: string; amount: number; count: number } };
-  debts: { saleId: string; saleNumber: string; saleDate: string; dueDate: string | null; total: number; paid: number; balance: number; state: string; store: { id: string; name: string } }[];
+  debts: { kind: string; openingBalanceId: string | null; saleId: string | null; saleNumber: string | null; saleDate: string; dueDate: string | null; total: number; paid: number; balance: number; state: string; store: { id: string; name: string } }[];
   payments: { id: string; paymentDate: string; amount: number; paymentMethod: { id: string; name: string; type: string }; sale: { id: string; saleNumber: string }; store: { id: string; name: string } }[];
 }
 
@@ -192,13 +192,14 @@ describe('cuentas por cobrar: ver la cuenta de un cliente (#898)', { timeout: 30
       balance: 250_000,
       overdue: 80_000,
       salesCount: 3,
+      openingBalancesCount: 0,
       storesCount: 2,
       upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 120_000, count: 1 },
     });
     expect(account.debts).toEqual([
-      { saleId: sales.v1, saleNumber: expect.any(String), saleDate: '2026-11-28', dueDate: '2026-12-12', total: 180_000, paid: 100_000, balance: 80_000, state: 'OVERDUE', store: { id: example.store.id, name: 'Centro' } },
-      { saleId: sales.v2, saleNumber: expect.any(String), saleDate: '2026-12-18', dueDate: '2027-01-02', total: 120_000, paid: 0, balance: 120_000, state: 'UPCOMING', store: { id: norte.storeId, name: 'Norte' } },
-      { saleId: sales.v3, saleNumber: expect.any(String), saleDate: '2026-12-23', dueDate: '2027-01-20', total: 50_000, paid: 0, balance: 50_000, state: 'LATER', store: { id: example.store.id, name: 'Centro' } },
+      { kind: 'SALE', openingBalanceId: null, saleId: sales.v1, saleNumber: expect.any(String), saleDate: '2026-11-28', dueDate: '2026-12-12', total: 180_000, paid: 100_000, balance: 80_000, state: 'OVERDUE', store: { id: example.store.id, name: 'Centro' } },
+      { kind: 'SALE', openingBalanceId: null, saleId: sales.v2, saleNumber: expect.any(String), saleDate: '2026-12-18', dueDate: '2027-01-02', total: 120_000, paid: 0, balance: 120_000, state: 'UPCOMING', store: { id: norte.storeId, name: 'Norte' } },
+      { kind: 'SALE', openingBalanceId: null, saleId: sales.v3, saleNumber: expect.any(String), saleDate: '2026-12-23', dueDate: '2027-01-20', total: 50_000, paid: 0, balance: 50_000, state: 'LATER', store: { id: example.store.id, name: 'Centro' } },
     ]);
   });
 
@@ -241,7 +242,7 @@ describe('cuentas por cobrar: ver la cuenta de un cliente (#898)', { timeout: 30
   it('el administrador de Centro ve $130.000 y solo las ventas y los abonos de su tienda', async () => {
     const account = await accountOf(example.admin, `customers/${ids.marta}`);
     expect(account.store).toEqual({ id: example.store.id, name: 'Centro' });
-    expect(account.summary).toEqual({ balance: 130_000, overdue: 80_000, salesCount: 2, storesCount: 1, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 0, count: 0 } });
+    expect(account.summary).toEqual({ balance: 130_000, overdue: 80_000, salesCount: 2, openingBalancesCount: 0, storesCount: 1, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 0, count: 0 } });
     expect(account.debts.map((debt) => [debt.saleId, debt.balance])).toEqual([[sales.v1, 80_000], [sales.v3, 50_000]]);
     expect(account.payments.every((payment) => payment.store.id === example.store.id)).toBe(true);
   });
@@ -255,7 +256,7 @@ describe('cuentas por cobrar: ver la cuenta de un cliente (#898)', { timeout: 30
   it('si el cliente no debe en la tienda del administrador, no ve ninguna cifra de otra', async () => {
     const account = await accountOf(sur.cashier, `customers/${ids.marta}`);
     expect(account.store).toEqual({ id: sur.storeId, name: 'Sur' });
-    expect(account.summary).toEqual({ balance: 0, overdue: 0, salesCount: 0, storesCount: 0, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 0, count: 0 } });
+    expect(account.summary).toEqual({ balance: 0, overdue: 0, salesCount: 0, openingBalancesCount: 0, storesCount: 0, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 0, count: 0 } });
     expect(account.debts).toEqual([]);
     expect(account.payments).toEqual([]);
     expect(account.customer?.id).toBe(ids.marta);

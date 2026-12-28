@@ -150,6 +150,15 @@ export async function deleteStore(
     if (!(await lockForChange(tx, 'store', actor.organizationId, id))) throw notFound();
     const before = await tx.store.findFirst({ where });
     if (!before) throw notFound();
+    const openingBalances = await tx.customerOpeningBalance.count({
+      where: { storeId: id, organizationId: actor.organizationId, isDeleted: false },
+    });
+    if (openingBalances > 0) {
+      throw new RuleError(
+        'CONFLICT',
+        `No se puede eliminar la tienda. Tiene ${openingBalances} saldo(s) inicial(es) de clientes. Desactívala en su lugar.`,
+      );
+    }
     await tx.store.update({
       where,
       data: { isDeleted: true, deletedAt: new Date(), isActive: false, updatedAt: new Date() },

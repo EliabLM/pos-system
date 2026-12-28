@@ -167,6 +167,9 @@ async function unlessDuplicate<Row>(write: () => Promise<Row>): Promise<Row> {
 
 const personal = { personal: CUSTOMER_PERSONAL_FIELDS };
 const customerTarget = (id: string) => ({ targetType: 'customer', targetId: id });
+export const CUSTOMER_WITH_OPENING_BALANCES_MESSAGE =
+  'No se puede eliminar el cliente porque tiene saldos iniciales. Desactívalo: no saldrá al vender, pero su saldo sigue en Cuentas por cobrar.';
+
 const notFound = () => new RuleError('NOT_FOUND', CUSTOMER_NOT_FOUND_MESSAGE);
 
 async function assertUniqueCustomer(
@@ -275,7 +278,10 @@ export async function deleteCustomer(db: CustomerWriteDb, actor: Actor, id: stri
   const where = { id, organizationId: actor.organizationId, isDeleted: false };
   await db.$transaction(async (tx) => {
     if (!(await lockForChange(tx, 'customer', actor.organizationId, id))) throw notFound();
-    const before = await tx.customer.findFirst({ where, include: { _count: { select: { sales: true } } } });
+    const before = await tx.customer.findFirst({
+      where,
+      include: { _count: { select: { sales: true, openingBalances: { where: { isDeleted: false } } } } },
+    });
     if (!before) throw notFound();
     if (before._count.sales > 0) {
       throw new RuleError(
@@ -283,6 +289,7 @@ export async function deleteCustomer(db: CustomerWriteDb, actor: Actor, id: stri
         `No se puede eliminar el cliente porque tiene ${before._count.sales} venta(s) asociada(s). Desactívelo en su lugar.`,
       );
     }
+    if (before._count.openingBalances > 0) throw new RuleError('INVALID', CUSTOMER_WITH_OPENING_BALANCES_MESSAGE);
     await tx.customer.update({ where, data: { isDeleted: true, deletedAt: new Date(), updatedAt: new Date() } });
     await auditDeleted(tx, actor, 'customer.deleted', customerTarget(id), rowValues(before), personal);
   });

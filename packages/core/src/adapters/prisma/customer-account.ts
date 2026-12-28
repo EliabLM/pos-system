@@ -7,13 +7,13 @@ import {
   type DueState,
   type ReceivableCustomer,
 } from '../../domain/receivable-figures.js';
-import { loadReceivableSales, type ReceivableSaleLine } from './accounts-receivable.js';
+import { loadReceivableDebts, type ReceivableLine } from './accounts-receivable.js';
 import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
 
 export const RECEIVABLE_CUSTOMER_NOT_FOUND_MESSAGE = 'No existe ese cliente';
 export const ACCOUNT_PAYMENTS_LIMIT = 50;
 
-type Db = Pick<PrismaClient, 'sale' | 'salePayment' | 'store' | 'customer'>;
+type Db = Pick<PrismaClient, 'sale' | 'salePayment' | 'store' | 'customer' | 'customerOpeningBalance'>;
 
 const paymentSelect = {
   id: true,
@@ -23,9 +23,7 @@ const paymentSelect = {
   sale: { select: { id: true, saleNumber: true, store: { select: { id: true, name: true } } } },
 } satisfies Prisma.SalePaymentSelect;
 
-export interface CustomerAccountDebt extends ReceivableSaleLine {
-  state: DueState;
-}
+export type CustomerAccountDebt = ReceivableLine & { state: DueState };
 
 export interface CustomerAccountPayment {
   id: string;
@@ -43,6 +41,7 @@ export interface CustomerAccount {
     balance: number;
     overdue: number;
     salesCount: number;
+    openingBalancesCount: number;
     storesCount: number;
     upcoming: { from: string; to: string; amount: number; count: number };
   };
@@ -86,7 +85,7 @@ export async function getCustomerAccount(
       })
     : null;
 
-  const lines = await loadReceivableSales(db, { ...scope, customerId });
+  const lines = await loadReceivableDebts(db, { ...scope, customerId });
   const { summary } = accountsReceivableOf(lines, now);
   const payments = await db.salePayment.findMany({
     where: {
@@ -110,7 +109,8 @@ export async function getCustomerAccount(
     summary: {
       balance: summary.total,
       overdue: summary.overdue,
-      salesCount: lines.length,
+      salesCount: lines.filter((line) => line.kind === 'SALE').length,
+      openingBalancesCount: lines.filter((line) => line.kind === 'OPENING_BALANCE').length,
       storesCount: new Set(lines.map((line) => line.store.id)).size,
       upcoming: { from: summary.upcoming.from, to: summary.upcoming.to, amount: summary.upcoming.amount, count: summary.upcoming.count },
     },

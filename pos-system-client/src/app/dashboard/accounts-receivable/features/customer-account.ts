@@ -1,6 +1,7 @@
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments';
 import { shortDay } from '../../accounts-payable/features/accounts-payable';
 import { WITHOUT_CUSTOMER, customerName, type ReceivableCustomerView } from './accounts-receivable';
+import { debtsCountLongText } from './opening-balance';
 
 export const WITHOUT_CUSTOMER_PATH = 'sin-cliente';
 
@@ -18,11 +19,11 @@ export function accountSubtitle(customer: AccountCustomer): string {
 }
 
 export function salesInStoresText(
-  { salesCount, storesCount }: { salesCount: number; storesCount: number },
+  { salesCount, openingBalancesCount = 0, storesCount }: { salesCount: number; openingBalancesCount?: number; storesCount: number },
   store: StoreRef | null,
 ): string {
-  if (salesCount === 0) return '';
-  const sales = salesCount === 1 ? '1 venta' : `${salesCount} ventas`;
+  if (salesCount + openingBalancesCount === 0) return '';
+  const sales = debtsCountLongText({ salesCount, openingBalancesCount });
   if (store) return `${sales} en ${store.name}`;
   return `${sales} en ${storesCount === 1 ? '1 tienda' : `${storesCount} tiendas`}`;
 }
@@ -58,10 +59,13 @@ export function debtStateOf(state: DebtState): { label: string; className: strin
 export const debtDueText = ({ dueDate }: { dueDate: string | null }): string =>
   dueDate ? shortDay(dueDate, true) : 'Sin vencimiento';
 
-export const debtSubtitle = ({ saleDate, store }: { saleDate: string; store: StoreRef }): string =>
-  `Venta del ${shortDay(saleDate, true)} · ${store.name}`;
+export const debtSubtitle = ({ kind, saleDate, store }: { kind?: string; saleDate: string; store: StoreRef }): string =>
+  kind === 'OPENING_BALANCE' ? `Saldo inicial · ${store.name}` : `Venta del ${shortDay(saleDate, true)} · ${store.name}`;
 
 const bogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export const salesBalanceOf = (debts: { kind: string; balance: number }[]): number =>
+  debts.reduce((cents, debt) => (debt.kind === 'SALE' ? cents + Math.round(debt.balance * 100) : cents), 0) / 100;
 
 export const paymentDay = (iso: string): string => shortDay(bogota.format(new Date(iso)), true);
 
