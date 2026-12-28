@@ -1,0 +1,7 @@
+Consulta: SELECT metadata->>'event' AS evento, action, theme, target_type, new_values FROM audit_logs WHERE metadata->>'event' = 'customer_collection.opened'
+
+           evento           | action | theme | target_type |                                    new_values                                    
+----------------------------+--------+-------+-------------+----------------------------------------------------------------------------------
+ customer_collection.opened | CREATE | SALES | customer    | {"openedOn": "2026-12-28", "customerId": "01a2bc30-10af-79b7-8596-5ffb2585c8b5"}
+(1 row)
+
