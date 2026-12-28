@@ -384,12 +384,15 @@ describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
     expect(render(onlyReceivables()).subject).not.toMatch(/\$|Rosa|Marta/);
   });
 
-  it('el bloque Por cobrar a clientes va después de lo que se debe, una línea por cliente, en texto plano', () => {
+  it('lo que se debe y lo que le deben van en dos partes con su propio botón, sin neto, en texto plano', () => {
     expect(render({ ...example, receivables }).text).toBe(
       [
         'POS Ágil · Aviso de vencimientos · Comercializadora Andrés',
         '',
         'Buenos días. Esto es lo que Comercializadora Andrés debe y lo que le deben sus clientes hoy, martes 12 de enero.',
+        '',
+        '== LO QUE USTED DEBE ==',
+        'A proveedores y prestamistas.',
         '',
         'VENCIDO: $ 1.480.000 (3 cuotas, primero la más vieja)',
         '- Distribuidora La Sabana · Compra C-0214 · venció el 4 ene · $ 600.000',
@@ -400,21 +403,22 @@ describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
         '- Granja Alta S.A.S. · Compra C-0230 · vence el vie 15 ene · $ 500.000',
         '- Distribuidora La Sabana · Compra C-0214 · vence el lun 18 ene · $ 600.000',
         '',
-        'POR COBRAR A CLIENTES',
+        `Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
+        '',
+        '== POR COBRAR A CLIENTES ==',
         'Ventas a crédito con saldo, de todas sus tiendas. Una línea por cliente.',
         '',
-        'POR COBRAR · VENCIDO: $ 1.240.000 (6 ventas de 5 clientes, primero la deuda más vieja)',
+        'VENCIDO: $ 1.240.000 (6 ventas de 5 clientes, primero la deuda más vieja)',
         '- Rosa Díaz · 2 ventas · la más vieja venció el 27 dic · $ 450.000',
         '- Sin cliente · 1 venta · venció el 2 ene · $ 260.000',
         '- Marta Gómez · 1 venta · venció el 5 ene · $ 100.000',
         '- Jorge Pineda · 1 venta · venció el 6 ene · $ 350.000',
         '- Luis Herrera · 1 venta · venció el 7 ene · $ 80.000',
         '',
-        'POR COBRAR · PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)',
+        'PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)',
         '- Carmen Ruiz · 2 ventas · la primera vence el mié 13 ene · $ 150.000',
         '- Rosa Díaz · 1 venta · vence el vie 15 ene · $ 200.000',
         '',
-        `Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
         `Ver ventas vencidas: ${WEB_URL}/dashboard/sales?status=OVERDUE`,
         '',
         '--',
@@ -424,13 +428,41 @@ describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
     );
   });
 
+  it('en el HTML cada parte tiene su título y su botón, y solo la de cuentas por pagar pide entrar', () => {
+    const { html } = render({ ...example, receivables });
+    const owes = html.indexOf('Lo que usted debe');
+    const payableButton = html.indexOf('Ver cuentas por pagar');
+    const owed = html.indexOf('Por cobrar a clientes');
+    const salesButton = html.indexOf('Ver ventas vencidas');
+    expect(owes).toBeGreaterThan(-1);
+    expect(owes).toBeLessThan(payableButton);
+    expect(payableButton).toBeLessThan(owed);
+    expect(owed).toBeLessThan(salesButton);
+    expect(html).toContain('A proveedores y prestamistas.');
+    expect(html).toContain('Abre POS en la web. Si hace falta, le pide entrar.');
+    expect(html).toContain('Abre Ventas en la web con el filtro «Vencida».');
+    expect(html.match(/background:#15803d;color:#ffffff/g)).toHaveLength(2);
+    expect(html).not.toContain('Por cobrar ·');
+    expect(html.match(/\$ 1\.480\.000/g)).toHaveLength(1);
+    expect(html).not.toContain('$ 2.');
+  });
+
+  it('el correo avisa que se adapta al modo oscuro', () => {
+    const { html } = render({ ...example, receivables });
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('@media (prefers-color-scheme: dark)');
+  });
+
   it('solo con ventas por cobrar no trae bloques vacíos de proveedores', () => {
     const { text, html } = render(onlyReceivables());
     expect(text).toContain('Buenos días. Esto es lo que le deben sus clientes a Comercializadora Andrés hoy, martes 12 de enero.');
     expect(text).not.toContain('proveedores');
     expect(text).not.toContain('Ver cuentas por pagar');
-    expect(text).not.toContain('\nVENCIDO');
-    expect(text).toContain('POR COBRAR · VENCIDO: $ 1.240.000');
+    expect(text).toContain('== POR COBRAR A CLIENTES ==');
+    expect(text).not.toContain('LO QUE USTED DEBE');
+    expect(text).toContain('\nVENCIDO: $ 1.240.000');
+    expect(html).not.toContain('Lo que usted debe');
+    expect(html).not.toContain('Abre POS en la web');
     expect(html).not.toContain('accounts-payable');
     expect(html).toContain('Por cobrar a clientes');
     expect(html).toContain(`href="${WEB_URL}/dashboard/sales?status=OVERDUE"`);
@@ -442,10 +474,15 @@ describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
 
   it('con solo ventas por vencer no hay bloque vencido ni botón de ventas vencidas', () => {
     const { text, html } = render(onlyReceivables({ ...receivables, overdue: { total: 0, customers: 0, sales: 0, lines: [], more: 0 } }));
-    expect(text).not.toContain('POR COBRAR · VENCIDO');
-    expect(text).toContain('POR COBRAR · PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)');
+    expect(text).not.toContain('VENCIDO');
+    expect(text).toContain('PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)');
     expect(text).not.toContain('Ver ventas vencidas');
+    expect(text).not.toMatch(/\n\n\n/);
+    expect(text).toContain('\n\n--\n');
     expect(html).not.toContain('status=OVERDUE');
+    expect(html).not.toContain('Abre POS en la web');
+    expect(html).not.toContain('Abre Ventas en la web');
+    expect(html).not.toContain('Ver ventas vencidas');
   });
 
   it('con más de 10 clientes dice cuántos más hay en ese bloque, y cuenta en singular', () => {
@@ -454,7 +491,7 @@ describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
     expect(text).toContain('Y 3 clientes más con ventas vencidas. Véalos todos en Ventas.');
     expect(text).toContain('Y 1 cliente más con ventas por vencer. Véalo en Ventas.');
     const one = { ...receivables, overdue: { total: 100_000, customers: 1, sales: 1, lines: [customerLine('Marta Gómez', 1, '2027-01-05', 100_000)], more: 0 } };
-    expect(render(onlyReceivables(one)).text).toContain('POR COBRAR · VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
+    expect(render(onlyReceivables(one)).text).toContain('VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
   });
 
   it('escapa en el HTML el nombre del cliente', () => {
