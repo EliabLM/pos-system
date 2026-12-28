@@ -81,6 +81,6 @@ test('P0 cliente obligatorio: una venta pagada no lo pide', async ({ page }) => 
   await expect(page.getByText('Una venta a crédito necesita cliente para saber a quién cobrarle.')).toBeVisible();
 
   await page.getByRole('combobox', { name: 'Seleccionar estado de la venta' }).click();
-  await page.getByRole('option', { name: 'Pagada' }).click();
+  await page.getByRole('option', { name: 'Pagado' }).click();
   await expect(page.getByText('necesita cliente')).toHaveCount(0);
 });
