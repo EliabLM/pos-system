@@ -501,7 +501,14 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           subject={writtenOffSubjectOf(undoing)}
           dueDate={undoing.dueDate}
           overdue={isPastDueDay(undoing.dueDate)}
-          writeOff={{ reason: undoing.reason, markedAt: undoing.markedAt, markedBy: undoing.markedBy }}
+          writeOff={{
+            reason: undoing.reason,
+            markedAt: undoing.markedAt,
+            markedBy: undoing.markedBy,
+            lost: undoing.lost,
+            recovered: undoing.recovered,
+            stillLost: undoing.stillLost,
+          }}
           open
           onOpenChange={(open) => !open && setUndoing(null)}
         />

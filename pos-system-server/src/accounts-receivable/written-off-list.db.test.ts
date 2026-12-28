@@ -398,11 +398,11 @@ describe('ver los saldos perdidos (#912)', { timeout: 120_000 }, () => {
   describe('Ventas', () => {
     it('la lista marca la venta con el monto perdido y desde cuándo, y ya no la muestra vencida', async () => {
       const res = await get(SALES, alpha.owner, { limit: '50' });
-      const rows = res.body.data as Array<{ id: string; overdue: boolean; balance: number; writeOff: { amount: number; markedAt: string } | null }>;
+      const rows = res.body.data as Array<{ id: string; overdue: boolean; balance: number; writeOff: { lost: number; markedAt: string } | null }>;
 
       expect(rows.find((sale) => sale.id === ids.luis)).toMatchObject({
         overdue: false,
-        writeOff: { amount: 80_000, markedAt: MARKED.toISOString() },
+        writeOff: { lost: 80_000, markedAt: MARKED.toISOString() },
       });
       expect(rows.find((sale) => sale.id === ids.otraVigente)).toMatchObject({ overdue: true, writeOff: null });
       expect(rows.find((sale) => sale.id === ids.deshecha)).toMatchObject({ writeOff: null });
@@ -424,7 +424,9 @@ describe('ver los saldos perdidos (#912)', { timeout: 120_000 }, () => {
         overdue: false,
         balance: 80_000,
         writeOff: {
-          amount: 80_000,
+          lost: 80_000,
+          recovered: 0,
+          stillLost: 80_000,
           reason: 'Se fue de la ciudad y no contesta el teléfono.',
           markedAt: MARKED.toISOString(),
           markedBy: { id: alpha.owner.id },
@@ -436,7 +438,7 @@ describe('ver los saldos perdidos (#912)', { timeout: 120_000 }, () => {
       const res = await get(SALES, alpha.admin, { limit: '50' });
       const sale = (res.body.data as Array<{ id: string; writeOff: unknown }>).find((row) => row.id === ids.luis);
 
-      expect(sale?.writeOff).toMatchObject({ amount: 80_000 });
+      expect(sale?.writeOff).toMatchObject({ lost: 80_000 });
     });
   });
 

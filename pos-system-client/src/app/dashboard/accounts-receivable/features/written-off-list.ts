@@ -89,6 +89,12 @@ export function writtenOffEmpty({
       hint: 'Solo el propietario puede dar un saldo por perdido.',
     };
   }
+  if (store) {
+    return {
+      title: `No hay saldos perdidos en ${store.name}`,
+      hint: 'Prueba con otra tienda o con todas. Para dar uno por perdido, ábrelo en su venta o en su cuenta y elige «Dar por perdido».',
+    };
+  }
   return {
     title: 'No has dado ningún saldo por perdido',
     hint: 'Cuando un cliente no vaya a pagar, ábrelo en su venta o en su cuenta y elige «Dar por perdido».',
@@ -100,10 +106,9 @@ export const excelWrittenOffToast = (fileName: string): string =>
 
 export const markedDay = (markedAt: string, withYear = false): string => shortDay(businessDayKey(new Date(markedAt)), withYear);
 
-export function writtenOffSaleText({ amount, recovered, markedAt }: { amount: number; recovered: number; markedAt: string }): string {
-  const still = Math.max(0, Math.round((amount - recovered) * 100) / 100);
-  if (still === 0) return `Recuperado después de darlo por perdido el ${markedDay(markedAt)}`;
-  return `${formatPurchaseMoney(still)} perdidos desde el ${markedDay(markedAt)}`;
+export function writtenOffSaleText({ stillLost, markedAt }: { stillLost: number; markedAt: string }): string {
+  if (stillLost === 0) return `Recuperado después de darlo por perdido el ${markedDay(markedAt)}`;
+  return `${formatPurchaseMoney(stillLost)} perdidos desde el ${markedDay(markedAt)}`;
 }
 
 export function writtenOffSubjectOf(row: WrittenOffRowView): WriteOffSubject {
@@ -111,4 +116,23 @@ export function writtenOffSubjectOf(row: WrittenOffRowView): WriteOffSubject {
   return row.kind === 'SALE'
     ? { kind: 'SALE', id: row.id, saleNumber: row.number ?? '', ...base }
     : { kind: 'OPENING_BALANCE', id: row.id, saleNumber: null, ...base };
+}
+
+export type ReceivableView = 'loading' | 'error' | 'empty' | 'ready' | 'lost-error';
+
+export function receivableViewOf({
+  base,
+  hasWrittenOff,
+  lostPending,
+  lostFailed,
+}: {
+  base: 'loading' | 'error' | 'empty' | 'ready';
+  hasWrittenOff: boolean;
+  lostPending: boolean;
+  lostFailed: boolean;
+}): ReceivableView {
+  if (base !== 'empty') return base;
+  if (hasWrittenOff) return 'ready';
+  if (lostFailed) return 'lost-error';
+  return lostPending ? 'loading' : 'empty';
 }

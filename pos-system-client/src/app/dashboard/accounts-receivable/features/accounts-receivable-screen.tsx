@@ -35,6 +35,7 @@ import { isPastDueDay } from './write-off'
 import { WrittenOffTable } from './written-off-table'
 import {
   writtenOffCards,
+  receivableViewOf,
   writtenOffEmpty,
   writtenOffFooter,
   writtenOffSubjectOf,
@@ -215,7 +216,8 @@ export default function AccountsReceivableScreen() {
     filtered: storeChosen,
   })
   const lostPending = lost.data === undefined && !lost.error
-  const state = baseState === 'empty' ? (hasWrittenOff ? 'ready' : lostPending ? 'loading' : 'empty') : baseState
+  const view = receivableViewOf({ base: baseState, hasWrittenOff, lostPending, lostFailed: !!lost.error && !lost.data })
+  const state = view === 'lost-error' ? 'empty' : view
   const data = state === 'ready' ? receivable.data : undefined
   const sameScope = !isOwner || (receivable.data?.store?.id ?? ALL_STORES) === storeId
   const cards = state !== 'error' && sameScope ? receivable.data : undefined
@@ -289,7 +291,14 @@ export default function AccountsReceivableScreen() {
           subject={writtenOffSubjectOf(undoing)}
           dueDate={undoing.dueDate}
           overdue={isPastDueDay(undoing.dueDate)}
-          writeOff={{ reason: undoing.reason, markedAt: undoing.markedAt, markedBy: undoing.markedBy }}
+          writeOff={{
+            reason: undoing.reason,
+            markedAt: undoing.markedAt,
+            markedBy: undoing.markedBy,
+            lost: undoing.lost,
+            recovered: undoing.recovered,
+            stillLost: undoing.stillLost,
+          }}
           open
           onOpenChange={(open) => !open && setUndoing(null)}
         />
@@ -308,6 +317,8 @@ export default function AccountsReceivableScreen() {
         <Loading />
       ) : state === 'error' && !controlsInUse ? (
         <Failed error={receivable.error} onRetry={() => void receivable.refetch()} />
+      ) : view === 'lost-error' ? (
+        <Failed error={lost.error} onRetry={() => void lost.refetch()} />
       ) : state === 'empty' ? (
         <Empty />
       ) : (

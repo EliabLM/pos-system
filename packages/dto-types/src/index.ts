@@ -3415,21 +3415,6 @@ export interface components {
             /** @description Por qué no se va a cobrar; queda en la venta o el saldo inicial y en la Bitácora */
             reason: string;
         };
-        SaleWriteOff: {
-            /** @description Por qué se dio por perdido */
-            reason: string;
-            /** @description ISO 8601: cuándo se marcó */
-            markedAt: string;
-            /** @description Quién lo marcó: siempre un propietario */
-            markedBy: {
-                id: string;
-                name: string;
-            };
-            /** @description Lo que se perdió al marcarla: el saldo de ese día, sin los abonos anteriores */
-            amount: number;
-            /** @description Lo que se ha cobrado después de la marca; 0 mientras siga sin abonos */
-            recovered: number;
-        };
         SaleSummary: {
             id: string;
             /** @description Consecutivo de la tienda, como `A-000123` */
@@ -3470,7 +3455,7 @@ export interface components {
             /** @description Cuántas líneas de producto tiene */
             itemsCount: number;
             /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida */
-            writeOff: components["schemas"]["SaleWriteOff"] | null;
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
         };
         Sale: {
             id: string;
@@ -3516,7 +3501,7 @@ export interface components {
             /** @description Cuántas líneas de producto tiene */
             itemsCount: number;
             /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida */
-            writeOff: components["schemas"]["SaleWriteOff"] | null;
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
             /** @description Suma de las líneas antes de ajustes */
             subtotal: number;
             notes: string | null;
@@ -25712,7 +25697,6 @@ export type Sale = components['schemas']['Sale'];
 export type SalePage = components['schemas']['SalePage'];
 export type SalePaymentRequest = components['schemas']['SalePaymentRequest'];
 export type SaleSummary = components['schemas']['SaleSummary'];
-export type SaleWriteOff = components['schemas']['SaleWriteOff'];
 export type SalesByCategoryReport = components['schemas']['SalesByCategoryReport'];
 export type SalesByPaymentMethodReport = components['schemas']['SalesByPaymentMethodReport'];
 export type SalesByProductReport = components['schemas']['SalesByProductReport'];

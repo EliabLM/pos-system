@@ -129,7 +129,7 @@ export const listSelect = {
 export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> &
   SaleBalance & { writeOff: RecoveredWriteOff | null };
 
-export const listWriteOffOf = (sale: {
+const listWriteOffOf = (sale: {
   status: SaleStatus;
   total: Prisma.Decimal;
   writeOffs: ActiveWriteOff[];

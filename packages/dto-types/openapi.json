@@ -26055,50 +26055,6 @@
           "reason"
         ]
       },
-      "SaleWriteOff": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "Por qué se dio por perdido"
-          },
-          "markedAt": {
-            "type": "string",
-            "description": "ISO 8601: cuándo se marcó"
-          },
-          "markedBy": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "description": "Quién lo marcó: siempre un propietario"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Lo que se perdió al marcarla: el saldo de ese día, sin los abonos anteriores"
-          },
-          "recovered": {
-            "type": "number",
-            "description": "Lo que se ha cobrado después de la marca; 0 mientras siga sin abonos"
-          }
-        },
-        "required": [
-          "reason",
-          "markedAt",
-          "markedBy",
-          "amount",
-          "recovered"
-        ]
-      },
       "SaleSummary": {
         "type": "object",
         "properties": {
@@ -26221,7 +26177,7 @@
           "writeOff": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/SaleWriteOff"
+                "$ref": "#/components/schemas/ReceivableWriteOff"
               },
               {
                 "type": "null"
@@ -26398,7 +26354,7 @@
           "writeOff": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/SaleWriteOff"
+                "$ref": "#/components/schemas/ReceivableWriteOff"
               },
               {
                 "type": "null"

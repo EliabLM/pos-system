@@ -6,6 +6,7 @@ import {
   writtenOffDebtLabel,
   writtenOffEmpty,
   writtenOffFooter,
+  receivableViewOf,
   writtenOffSaleText,
   writtenOffSubjectOf,
   type WrittenOffRowView,
@@ -81,6 +82,10 @@ test('sin saldos perdidos: el propietario aprende cómo se marca y el administra
     title: 'No hay saldos perdidos en Tienda Centro',
     hint: 'Solo el propietario puede dar un saldo por perdido.',
   });
+  assert.deepEqual(writtenOffEmpty({ owner: true, store: { id: 't2', name: 'Tienda Norte' }, searching: null }), {
+    title: 'No hay saldos perdidos en Tienda Norte',
+    hint: 'Prueba con otra tienda o con todas. Para dar uno por perdido, ábrelo en su venta o en su cuenta y elige «Dar por perdido».',
+  });
   assert.deepEqual(writtenOffEmpty({ owner: true, store: null, searching: 'rios' }), {
     title: 'Ningún saldo perdido coincide con «rios»',
     hint: 'Revisa el nombre, el documento o el teléfono.',
@@ -96,22 +101,22 @@ test('la descarga dice el archivo y qué trae', () => {
 
 test('en Ventas la venta perdida dice cuánto y desde cuándo', () => {
   assert.equal(
-    flat(writtenOffSaleText({ amount: 80_000, recovered: 0, markedAt: '2026-12-15T15:00:00.000Z' })),
+    flat(writtenOffSaleText({ stillLost: 80_000, markedAt: '2026-12-15T15:00:00.000Z' })),
     '$ 80.000 perdidos desde el 15 dic',
   );
   assert.equal(
-    flat(writtenOffSaleText({ amount: 80_000, recovered: 50_000, markedAt: '2026-12-15T15:00:00.000Z' })),
+    flat(writtenOffSaleText({ stillLost: 30_000, markedAt: '2026-12-15T15:00:00.000Z' })),
     '$ 30.000 perdidos desde el 15 dic',
   );
   assert.equal(
-    writtenOffSaleText({ amount: 80_000, recovered: 80_000, markedAt: '2026-12-15T15:00:00.000Z' }),
+    writtenOffSaleText({ stillLost: 0, markedAt: '2026-12-15T15:00:00.000Z' }),
     'Recuperado después de darlo por perdido el 15 dic',
   );
 });
 
 test('el día de la marca es el de Colombia, no el de UTC', () => {
   assert.equal(
-    flat(writtenOffSaleText({ amount: 10_000, recovered: 0, markedAt: '2026-12-16T02:30:00.000Z' })),
+    flat(writtenOffSaleText({ stillLost: 10_000, markedAt: '2026-12-16T02:30:00.000Z' })),
     '$ 10.000 perdidos desde el 15 dic',
   );
 });
@@ -133,4 +138,14 @@ test('deshacer devuelve lo que sigue perdido, con el vencimiento de siempre', ()
     balance: 80_000,
     paid: 0,
   });
+});
+
+test('si nadie debe y falla la consulta de perdidos, no dice que nadie debe', () => {
+  const none = { hasWrittenOff: false, lostPending: false, lostFailed: false };
+  assert.equal(receivableViewOf({ base: 'empty', ...none, lostFailed: true }), 'lost-error');
+  assert.equal(receivableViewOf({ base: 'empty', ...none }), 'empty');
+  assert.equal(receivableViewOf({ base: 'empty', ...none, lostPending: true }), 'loading');
+  assert.equal(receivableViewOf({ base: 'empty', ...none, hasWrittenOff: true }), 'ready');
+  assert.equal(receivableViewOf({ base: 'ready', ...none, lostFailed: true }), 'ready');
+  assert.equal(receivableViewOf({ base: 'error', ...none, lostFailed: true }), 'error');
 });
