@@ -1,4 +1,6 @@
+import { useCallback, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { unwrap } from '@pos/api-client';
 import type {
   AccountsReceivable,
@@ -11,6 +13,7 @@ import type {
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
+import { fetchReportExcel, saveFile } from '@/lib/api/report-download';
 import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
 
@@ -39,6 +42,25 @@ export const useAccountsReceivable = ({
     placeholderData: keepPreviousData,
     ...liveQuery('dashboard'),
   });
+};
+
+export const useAccountsReceivableExcel = (storeId?: string | undefined) => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const download = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      const file = await fetchReportExcel({ report: 'receivables.debts', ...(storeId ? { storeId } : {}) });
+      saveFile(file);
+      toast.success(`Se descargó ${file.fileName}: una fila por venta o saldo inicial con saldo, y el total.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo preparar el Excel. Inténtalo de nuevo.');
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [storeId]);
+
+  return { download, isDownloading };
 };
 
 export type CustomerAccountView = CustomerAccount;
