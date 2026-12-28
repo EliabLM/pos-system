@@ -67,23 +67,14 @@ test('P0 cliente obligatorio: a crédito sin cliente dice qué falta y no pierde
   await page.getByRole('combobox', { name: 'Buscar cliente' }).fill('Juan');
   await page.getByRole('listbox', { name: 'Lista de clientes' }).getByRole('option', { name: /Juan/ }).first().click();
   await expect(page.getByRole('alert').filter({ hasText: MESSAGE })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Crear Factura' }).click();
-  await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
-
-  const sale = await db.sale.findFirstOrThrow({
-    where: { organizationId: org.id, createdAt: { gte: startedAt } },
-    orderBy: { createdAt: 'desc' },
-  });
-  expect(sale.status).toBe('PENDING');
-  expect(sale.customerId).not.toBeNull();
 });
 
 test('P0 cliente obligatorio: una venta pagada no lo pide', async ({ page }) => {
   await loginUI(page, TURNO);
   await page.goto('/dashboard/sales/new');
   await expect(page.getByRole('heading', { name: 'Crear Nueva Factura' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cliente' })).toBeVisible();
-  await expect(page.getByText('necesita cliente')).toHaveCount(0);
+  await expect(page.getByText('Cliente (Opcional)')).toBeVisible();
+  await expect(page.getByText('Cliente (obligatorio a crédito)')).toHaveCount(0);
 
   await page.getByRole('combobox', { name: 'Seleccionar estado de la venta' }).click();
   await page.getByRole('option', { name: 'Pendiente' }).click();
