@@ -1,0 +1,7 @@
+Consulta: SELECT count(*) AS ventas_a_credito_sin_cliente FROM sales WHERE status = 'PENDING' AND customer_id IS NULL AND is_deleted = false
+
+ ventas_a_credito_sin_cliente 
+------------------------------
+                            0
+(1 row)
+
