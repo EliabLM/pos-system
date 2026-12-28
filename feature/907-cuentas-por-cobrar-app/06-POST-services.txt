@@ -1,0 +1,22 @@
+POST /services
+Estado: 201
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 10.391049,
+  "originLng": -75.479426,
+  "destLat": 10.423456,
+  "destLng": -75.548765,
+  "description": "El carro no prende",
+  "vehicleType": "PICKUP_SUV",
+  "vehicleDescription": "  Toyota Fortuner "
+}
+Recibido: {
+  "id": "cmy6jldbs0000w4wgf6ud3uj9",
+  "status": "PENDING",
+  "expiresAt": "2026-12-28T00:46:56.342Z",
+  "type": "BREAKDOWN",
+  "originLat": 10.391049,
+  "originLng": -75.479426,
+  "vehicleType": "PICKUP_SUV",
+  "vehicleDescription": "Toyota Fortuner"
+}
