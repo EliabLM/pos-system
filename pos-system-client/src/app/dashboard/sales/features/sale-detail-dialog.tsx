@@ -45,10 +45,11 @@ import { useBusinessType } from '@/hooks/useSystemConfig';
 import { documentTypeLabel } from '@/lib/labels';
 import { formatBusinessDateTime } from '@/lib/date-utils';
 import { useStore } from '@/store';
-import { canWriteOffSale, isPastDueDay } from '../../accounts-receivable/features/write-off';
+import { canWriteOffSale, isPastDueDay, lastRecoveredAt } from '../../accounts-receivable/features/write-off';
 import {
   UndoWriteOffDialog,
   WriteOffDialog,
+  RecoveredWriteOffNotice,
   WrittenOffBanner,
   type WriteOffSubject,
 } from '../../accounts-receivable/features/write-off-dialogs';
@@ -249,7 +250,7 @@ export function SaleDetailDialog({
                 {statusBadge.icon}
                 <span className="font-medium">{statusBadge.label}</span>
               </Badge>
-              {sale.writeOff && (
+              {sale.writeOff && sale.balance > 0 && (
                 <Badge variant="secondary" className="text-muted-foreground" data-testid="sale-written-off-badge">
                   Saldo perdido
                 </Badge>
@@ -262,12 +263,11 @@ export function SaleDetailDialog({
 
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-            {sale.writeOff && (
-              <WrittenOffBanner
-                writeOff={sale.writeOff}
-                balance={sale.balance}
-                onUndo={isOwner ? () => setUndoing(true) : undefined}
-              />
+            {sale.writeOff && sale.balance > 0 && (
+              <WrittenOffBanner writeOff={sale.writeOff} onUndo={isOwner ? () => setUndoing(true) : undefined} />
+            )}
+            {sale.writeOff && sale.balance === 0 && (
+              <RecoveredWriteOffNotice kind="SALE" writeOff={sale.writeOff} lastRecoveredAt={lastRecoveredAt(sale.payments)} />
             )}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -584,7 +584,9 @@ export function SaleDetailDialog({
               saleStatus={sale.status}
               saleTotal={sale.total}
               payments={sale.payments}
-              writtenOff={sale.writeOff !== null}
+              saleNumber={sale.saleNumber}
+              customerName={sale.customer?.name ?? 'Sin cliente'}
+              writeOff={sale.writeOff}
             />
 
             <section className="space-y-2 sm:space-y-3">

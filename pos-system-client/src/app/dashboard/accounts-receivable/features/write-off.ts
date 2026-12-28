@@ -3,14 +3,14 @@ import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { shortDay } from '../../accounts-payable/features/accounts-payable';
 
 export const WRITE_OFF_REASON_MAX = 500;
-export const WRITTEN_OFF_ABONO_NOTICE = 'Mientras siga perdido no recibe abonos. Para cobrarlo, el propietario deshace la marca.';
-export const WRITTEN_OFF_RAISE_NOTICE = 'Mientras siga perdido, el abono puede bajar pero no subir.';
-export const WRITTEN_OFF_MAX_LABEL = 'Monto máximo mientras siga perdido:';
 
 export interface WriteOffView {
   reason: string;
   markedAt: string;
   markedBy: { id: string; name: string };
+  lost: number;
+  recovered: number;
+  stillLost: number;
 }
 
 export interface WriteOffTarget {
@@ -49,7 +49,7 @@ export function writeOffPrompt(target: WriteOffTarget & { paid: number }): Write
       ...(isSale(target)
         ? []
         : [{ strong: null, text: 'Es un saldo inicial: POS nunca lo contó como venta, así que no resta en Pérdidas y ganancias.' }]),
-      { strong: null, text: 'Si después paga, deshaces la marca y recibes el abono. Puedes deshacerlo cuando quieras.' },
+      { strong: null, text: 'Si después paga, recibes el abono como siempre. Puedes deshacerlo cuando quieras.' },
     ],
     hint: isSale(target) ? 'Queda en la venta y en la Bitácora.' : 'Queda en el saldo inicial y en la Bitácora.',
     confirm: `Dar por perdido ${formatPurchaseMoney(target.balance)}`,
@@ -63,12 +63,54 @@ export function writeOffReasonError(reason: string): string | null {
   return null;
 }
 
-export function writeOffBanner({ writeOff, balance }: { writeOff: WriteOffView; balance: number }) {
+const markedDay = (writeOff: Pick<WriteOffView, 'markedAt'>) => businessDayKey(new Date(writeOff.markedAt));
+
+export function writeOffBanner({ writeOff }: { writeOff: WriteOffView }) {
   return {
-    title: `Saldo perdido desde el ${shortDay(businessDayKey(new Date(writeOff.markedAt)), true)}`,
-    amount: formatPurchaseMoney(balance),
+    title: `Saldo perdido desde el ${shortDay(markedDay(writeOff), true)}`,
+    amount: formatPurchaseMoney(writeOff.lost),
+    recovery:
+      writeOff.recovered > 0
+        ? `recuperado ${formatPurchaseMoney(writeOff.recovered)}, siguen perdidos ${formatPurchaseMoney(writeOff.stillLost)}`
+        : null,
     detail: `Lo marcó ${writeOff.markedBy.name}: «${writeOff.reason}»`,
   };
+}
+
+export function recoveredWriteOffNotice({
+  kind,
+  writeOff,
+  lastRecoveredAt,
+}: {
+  kind: WriteOffTarget['kind'];
+  writeOff: WriteOffView;
+  lastRecoveredAt: string | null;
+}): string {
+  const lost = kind === 'SALE' ? 'perdida' : 'perdido';
+  const until = lastRecoveredAt ? ` al ${shortDay(businessDayKey(new Date(lastRecoveredAt)), true)}` : '';
+  return `Estuvo ${lost} del ${shortDay(markedDay(writeOff), true)}${until}. Se recuperaron ${formatPurchaseMoney(writeOff.recovered)}.`;
+}
+
+export function recoveryNotice(writeOff: WriteOffView): { lead: string; strong: string; tail: string } {
+  return {
+    lead: `Faltan ${formatPurchaseMoney(writeOff.stillLost)}, perdidos desde el ${shortDay(markedDay(writeOff))}. Lo que pague cuenta como`,
+    strong: 'recuperado',
+    tail: '; el resto sigue perdido.',
+  };
+}
+
+export const recoveryOverMax = (max: number): string =>
+  `Faltan ${formatPurchaseMoney(max)}. Escribe ${formatPurchaseMoney(max)} o menos.`;
+
+export function recoveryToast({ kind, amount, stillLost }: { kind: WriteOffTarget['kind']; amount: number; stillLost: number }): string {
+  const left = Math.round((stillLost - amount) * 100) / 100;
+  const rest =
+    left > 0
+      ? `Siguen perdidos ${formatPurchaseMoney(left)}.`
+      : kind === 'SALE'
+        ? 'La venta quedó pagada.'
+        : 'El saldo inicial quedó pagado.';
+  return `Abono recibido: ${formatPurchaseMoney(amount)} recuperados. ${rest}`;
 }
 
 export function undoWriteOffPrompt(
@@ -111,3 +153,13 @@ export const WRITE_OFF_UNKNOWN_NOTICE =
 
 export const writeOffOutcome = (status: number | null): 'UNKNOWN' | 'REJECTED' =>
   status === null || status >= 500 ? 'UNKNOWN' : 'REJECTED';
+
+export const recoveryShiftLine = (
+  shift: { cashRegister: { name: string; store: { name: string } } } | null,
+): string | null => shift && `Entra hoy en tu turno: ${shift.cashRegister.name} · ${shift.cashRegister.store.name}.`;
+
+export const lastRecoveredAt = (payments: { paymentDate: string; recovered: boolean }[]): string | null =>
+  payments.filter((payment) => payment.recovered).reduce<string | null>(
+    (last, payment) => (last === null || new Date(payment.paymentDate) > new Date(last) ? payment.paymentDate : last),
+    null,
+  );

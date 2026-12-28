@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiClientError } from '@pos/api-client'
-import { IconAlertTriangle, IconArrowBackUp } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowBackUp, IconInfoCircle } from '@tabler/icons-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -29,6 +29,7 @@ import {
   undoWriteOffToast,
   WRITE_OFF_REASON_MAX,
   writeOffBanner,
+  recoveredWriteOffNotice,
   writeOffPrompt,
   WRITE_OFF_UNKNOWN_NOTICE,
   writeOffOutcome,
@@ -291,16 +292,31 @@ export function UndoWriteOffDialog({
   )
 }
 
+export function RecoveredWriteOffNotice({
+  kind,
+  writeOff,
+  lastRecoveredAt,
+}: {
+  kind: WriteOffSubject['kind']
+  writeOff: WriteOffView
+  lastRecoveredAt: string | null
+}) {
+  return (
+    <p data-testid="recovered-write-off" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-2.5 text-sm">
+      <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">{recoveredWriteOffNotice({ kind, writeOff, lastRecoveredAt })}</span>
+    </p>
+  )
+}
+
 export function WrittenOffBanner({
   writeOff,
-  balance,
   onUndo,
 }: {
   writeOff: WriteOffView
-  balance: number
   onUndo?: (() => void) | undefined
 }) {
-  const banner = writeOffBanner({ writeOff, balance })
+  const banner = writeOffBanner({ writeOff })
   return (
     <div
       data-testid="written-off-banner"
@@ -311,6 +327,7 @@ export function WrittenOffBanner({
         <div className="min-w-0 text-sm">
           <p className="break-words">
             <strong>{banner.title}</strong> · <span className="tabular-nums">{banner.amount}</span>
+            {banner.recovery && <span data-testid="written-off-recovery"> · {banner.recovery}</span>}
           </p>
           <p className="break-words text-muted-foreground">{banner.detail}</p>
         </div>

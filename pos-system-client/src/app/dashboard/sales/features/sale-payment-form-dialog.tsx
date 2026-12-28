@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { IconAlertTriangle, IconLoader2, IconRefresh } from '@tabler/icons-react';
+import { IconAlertTriangle, IconClock, IconInfoCircle, IconLoader2, IconRefresh } from '@tabler/icons-react';
 import { NumericFormat, type NumberFormatValues } from 'react-number-format';
 import { moneyInputProps } from '@/lib/money-input';
 import { toast } from 'sonner';
@@ -31,6 +31,22 @@ import { useAddSalePayment, useUpdateSalePayment } from '@/hooks/useSalePayments
 import { ApiClientError } from '@pos/api-client';
 import { abonoFailureOf, bodyToSend, frozenAfter } from '../../accounts-receivable/features/split-abono';
 import { abonoAttemptOf, canCloseAbonoDialog, discardAfterReread, type AbonoAttempt } from './abono-attempt';
+import { formatPurchaseMoney } from '../../purchases/features/purchase-payments';
+import {
+  recoveryNotice,
+  recoveryOverMax,
+  recoveryToast,
+  type WriteOffTarget,
+  type WriteOffView,
+} from '../../accounts-receivable/features/write-off';
+
+export interface RecoveryContext {
+  kind: WriteOffTarget['kind'];
+  title: string;
+  subtitle: string;
+  writeOff: WriteOffView;
+  shiftLine: string | null;
+}
 
 export interface EditablePayment {
   id: string;
@@ -61,6 +77,7 @@ interface SalePaymentFormDialogProps {
   overMaxMessage?: string;
   maxLabel?: string;
   payment?: EditablePayment;
+  recovery?: RecoveryContext | null;
 }
 
 interface PaymentFormDialogProps {
@@ -70,6 +87,7 @@ interface PaymentFormDialogProps {
   overMaxMessage?: string;
   maxLabel?: string;
   payment?: EditablePayment;
+  recovery?: RecoveryContext | null;
   pending: boolean;
   onCreate: (abono: NewAbono) => Promise<unknown>;
   onUpdate: (paymentId: string, changes: AbonoChanges) => Promise<unknown>;
@@ -115,6 +133,7 @@ function PaymentForm({
   overMaxMessage = 'El monto excede el saldo pendiente',
   maxLabel = 'Saldo disponible para abonar:',
   payment,
+  recovery: recoveryContext = null,
   pending: isPending,
   onCreate,
   onUpdate,
@@ -123,6 +142,7 @@ function PaymentForm({
   onBusyChange,
 }: PaymentFormDialogProps & { onBusyChange: (busy: { frozen: boolean; pending: boolean }) => void }) {
   const isEdit = !!payment;
+  const recovery = isEdit ? null : recoveryContext;
   const methods = useActivePaymentMethods();
 
   const [amount, setAmount] = useState<number | undefined>(payment?.amount ?? maxAmount);
@@ -139,7 +159,9 @@ function PaymentForm({
     amount === undefined || amount <= 0
       ? 'Ingresa un monto mayor a 0'
       : amount > maxAmount
-        ? overMaxMessage
+        ? recovery
+          ? recoveryOverMax(maxAmount)
+          : overMaxMessage
         : null;
   const methodError = !isEdit && !methodId ? 'Selecciona un método de pago' : null;
   const canSubmit = !amountError && !methodError && !isPending;
@@ -157,7 +179,11 @@ function PaymentForm({
         toast.success('Abono actualizado');
       } else {
         await onCreate(attempt.abono);
-        toast.success('Abono registrado');
+        toast.success(
+          recovery
+            ? recoveryToast({ kind: recovery.kind, amount: attempt.abono.amount, stillLost: recovery.writeOff.stillLost })
+            : 'Abono registrado',
+        );
       }
       setFrozen(null);
       onOpenChange(false);
@@ -185,6 +211,125 @@ function PaymentForm({
     return () => onBusyChange({ frozen: false, pending: false });
   }, [frozen, isPending, discarding, onBusyChange]);
   const locked = isPending || discarding || frozen !== null;
+
+  if (recovery) {
+    const notice = recoveryNotice(recovery.writeOff);
+    return (
+      <DialogContent className="sm:max-w-xl" data-testid="recovery-dialog">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{recovery.title}</DialogTitle>
+            <DialogDescription>{recovery.subtitle}</DialogDescription>
+          </DialogHeader>
+
+          <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm" data-testid="recovery-notice">
+            <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              {notice.lead} <strong>{notice.strong}</strong>
+              {notice.tail}
+            </span>
+          </p>
+
+          {frozen ? (
+            <Alert variant="destructive" role="alert" data-testid="abono-attempt-frozen">
+              <IconAlertTriangle className="size-4" aria-hidden="true" />
+              <AlertDescription>
+                <p>
+                  <strong>No se pudo confirmar el abono.</strong> Revisa tu conexión y vuelve a intentarlo: si ya había
+                  quedado, no se cobra dos veces. Para cambiar el monto, descarta este intento.
+                </p>
+                {serverError && <p className="mt-2">{serverError}</p>}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            serverError && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{serverError}</AlertDescription>
+              </Alert>
+            )
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="abono-amount">
+                Monto que entregó <span className="text-destructive">*</span>
+              </Label>
+              <NumericFormat
+                id="abono-amount"
+                value={amount ?? ''}
+                onValueChange={(values: NumberFormatValues) => setAmount(values.floatValue)}
+                customInput={Input}
+                prefix="$ "
+                {...moneyInputProps}
+                decimalScale={2}
+                placeholder="$ 0"
+                aria-invalid={!!amountError}
+                aria-describedby="abono-amount-help"
+                disabled={locked}
+              />
+              <p id="abono-amount-help" className={amountError ? 'text-destructive text-sm' : 'text-muted-foreground text-sm'}>
+                {amountError ?? `Hasta ${formatPurchaseMoney(maxAmount)}`}
+              </p>
+            </div>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="abono-method">
+                Medio de pago <span className="text-destructive">*</span>
+              </Label>
+              <Select value={methodId} onValueChange={setMethodId} disabled={locked}>
+                <SelectTrigger id="abono-method" className="w-full">
+                  <SelectValue placeholder="Selecciona un método" />
+                </SelectTrigger>
+                <SelectContent>
+                  {selectableMethods.map((method) => (
+                    <SelectItem key={method.id} value={method.id}>
+                      {method.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-muted-foreground text-sm">Crédito no aplica para abonos.</p>
+            </div>
+          </div>
+
+          {recovery.shiftLine && (
+            <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm" data-testid="recovery-shift">
+              <IconClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{recovery.shiftLine}</span>
+            </p>
+          )}
+
+          <DialogFooter className="gap-2">
+            {frozen ? (
+              <Button type="button" variant="outline" disabled={isPending || discarding} onClick={() => void discardAttempt()}>
+                {discarding ? 'Revisando...' : 'Descartar intento'}
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+            )}
+            <Button type="submit" disabled={isPending || discarding || (!frozen && !canSubmit)}>
+              {isPending ? (
+                <>
+                  <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Guardando...
+                </>
+              ) : frozen ? (
+                <>
+                  <IconRefresh className="size-4" aria-hidden="true" />
+                  Reintentar
+                </>
+              ) : amountError ? (
+                'Recibir abono'
+              ) : (
+                `Recibir ${formatPurchaseMoney(amount ?? 0)}`
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    );
+  }
 
   return (
     <DialogContent className="sm:max-w-md">
