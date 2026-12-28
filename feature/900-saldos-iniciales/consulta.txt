@@ -1,0 +1,9 @@
+Consulta: SELECT c.first_name || ' ' || c.last_name AS cliente, s.name AS tienda, b.amount, b.due_date, b.notes, b.is_deleted FROM customer_opening_balances b JOIN customers c ON c.id = b.customer_id JOIN stores s ON s.id = b.store_id ORDER BY b.created_at
+
+       cliente       |    tienda     |  amount   |  due_date  |               notes               | is_deleted 
+---------------------+---------------+-----------+------------+-----------------------------------+------------
+ Ferretería El Clavo | Store Central | 400000.00 | 2026-10-02 | Cuaderno de fiados                | f
+ Nelly Ospina        | Store Central |  90000.00 | 2026-12-30 | Fiado de la libreta               | f
+ Carmen Ruiz         | Store Central | 150000.00 | 2027-01-15 | Fiado de la libreta, antes de POS | f
+(3 rows)
+
