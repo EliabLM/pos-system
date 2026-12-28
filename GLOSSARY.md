@@ -100,7 +100,7 @@ Pago sobre una venta a crédito o un saldo inicial de cliente. Nunca supera el s
 _Evitar_: cuota, pago parcial
 
 **Abono repartido**:
-Una sola entrega de un cliente que POS reparte entre lo que debe, primero lo que vence antes. Deja un abono en cada venta o saldo inicial, y cada uno se corrige o se borra por separado. Quien cobra ve el reparto antes de guardarlo; si cambió mientras tanto, no se guarda nada. Un administrador reparte solo entre lo de su tienda.
+Una sola entrega de un cliente que POS reparte entre lo que debe, primero lo que vence antes. Deja un abono en cada venta o saldo inicial, y cada uno se corrige o se borra por separado. En la cuenta del cliente cada uno lleva la marca «(repartido)» si vino de un reparto entre más de una venta o saldo inicial. Quien cobra ve el reparto antes de guardarlo; si cambió mientras tanto, no se guarda nada. Un administrador reparte solo entre lo de su tienda.
 _Evitar_: pago repartido (es a un proveedor), abono global
 
 **Anular**:

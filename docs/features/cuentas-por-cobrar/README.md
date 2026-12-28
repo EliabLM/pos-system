@@ -46,6 +46,7 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 - **Turno:** todos los abonos entran en el turno abierto propio; sin turno, o con el turno en cierre, responde 409. El medio Crédito no se acepta.
 - **Concurrencia (ADR 0010):** bloquea las ventas a crédito del cliente por id y luego el turno, y vuelve a calcular el reparto. Si ya no es el de la vista previa, 409 sin guardar nada; dos abonos repartidos a la vez se esperan y el segundo no guarda nada.
 - **Todo o nada** con `Idempotency-Key` (ADR 0003): reintentar con la misma clave no cobra dos veces.
+- **Marca (#939):** cuando el reparto toca más de una venta o saldo inicial, cada abono guarda el mismo `sale_payments.allocation_id` (columna nueva, `uuid` nulo, sin FK; igual que `supplier_payments`) y `GET` de la cuenta del cliente lo devuelve como `allocationId` en cada abono (`null` si fue a una sola o es anterior a #939). La web y la app escriben «(repartido)» junto a la venta o el saldo inicial. Se eligió una columna y no leer la Bitácora: es un dato del abono, se lee en la misma consulta de la cuenta (50 filas) y no depende de que la fila de `audit_logs` exista ni de filtrar su JSON por cada abono.
 - **Después:** cada abono es uno normal y se corrige o se borra en su venta con las reglas de hoy. En la Bitácora queda un `sale_payment.created` por venta, con la tienda de la venta y el mismo `allocationId` cuando hay más de una parte.
 - **«Sin cliente»** no admite abono repartido: no hay ruta, y su cuenta sigue con «Abonar» venta por venta.
 
