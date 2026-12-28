@@ -25,8 +25,8 @@ test('P0 cobrar por WhatsApp: el mensaje con las cifras, el enlace con 57, el se
   const product = (await call('POST', '/products', { name: `Arroz cobro ${tag}`, costPrice: 1000, salePrice: 10_000, currentStock: 100 })) as {
     id: string;
   };
-  const customer = async (firstName: string, phone?: string) =>
-    (await call('POST', '/customers', { firstName, lastName: 'Cobro', document: `7${tag}${firstName.length}`, documentType: 'CC', ...(phone ? { phone } : {}) }, true)) as {
+  const customer = async (firstName: string, document: string, phone?: string) =>
+    (await call('POST', '/customers', { firstName, lastName: 'Cobro', document, documentType: 'CC', ...(phone ? { phone } : {}) }, true)) as {
       id: string;
     };
   const owe = (customerId: string, dueDate: string, quantity: number) =>
@@ -44,8 +44,8 @@ test('P0 cobrar por WhatsApp: el mensaje con las cifras, el enlace con 57, el se
       },
       true,
     );
-  const rosa = await customer(`Rosa${tag}`, '300 111 2233');
-  const sinCelular = await customer(`Sara${tag}`);
+  const rosa = await customer(`Rosa${tag}`, `7${tag}1`, '300 111 2233');
+  const sinCelular = await customer(`Sara${tag}`, `7${tag}2`);
   await owe(rosa.id, '2026-01-20', 18);
   await owe(rosa.id, bogotaDay(30), 12);
   await owe(sinCelular.id, bogotaDay(5), 4);

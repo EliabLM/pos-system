@@ -159,6 +159,10 @@ _Evitar_: cartera, deudas, fiados
 Lo que un cliente debe, venta por venta, y sus abonos: cada venta con saldo con su vencimiento, su total, lo abonado y lo que falta, y los abonos con fecha, medio de pago y venta. Su saldo es la suma de lo que falta y es la misma cifra de su fila en Cuentas por cobrar. El administrador ve solo la parte de su tienda. «Sin cliente» tiene la suya, y ahí cada venta se abona por separado porque pueden ser personas distintas.
 _Evitar_: estado de cuenta, cuenta corriente (el saldo es de cada venta)
 
+**Cobro por WhatsApp**:
+Enlace que abre WhatsApp con el mensaje de cobro ya escrito para un cliente con saldo y celular válido; la persona lo revisa y lo envía, POS no envía nada. POS advierte, sin bloquear, fuera del horario de la Ley 2300 de 2023, en domingos y festivos de Colombia, y si ese día ya se abrió un mensaje para ese cliente. Guarda el día y quién lo abrió, nunca el texto ni si se envió.
+_Evitar_: recordatorio, notificación (POS no envía)
+
 **Saldo inicial de cliente**:
 Lo que un cliente ya debía antes de que el negocio usara POS. Tiene tienda, monto y fecha de vencimiento, sin productos. No es una venta, no mueve el stock ni suma a la ganancia, pero sus abonos entran en el turno como los demás. Solo lo registra el propietario, y se edita o se borra mientras no tenga abonos. Un cliente con saldos iniciales no se borra, se desactiva.
 _Evitar_: venta vieja, base (es de la caja), saldo inicial a secas (es el de un proveedor)

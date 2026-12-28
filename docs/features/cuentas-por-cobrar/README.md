@@ -77,6 +77,25 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 «Anotar saldo inicial» en Cuentas por cobrar (propietario): buscar el cliente, también los desactivados, o crearlo ahí mismo (si la búsqueda falla lo dice, con «Reintentar»), tienda, monto, vencimiento (avisa si ya pasó) y nota. La lista dice «3 (1 saldo inicial)» y el total «incluye saldos iniciales»; en la cuenta del cliente cada saldo inicial abre `/dashboard/accounts-receivable/saldos-iniciales/{id}`, con Editar y Borrar para el propietario. Al borrar un cliente con saldos iniciales, la ficha ofrece desactivarlo.
 
+## Cobrar por WhatsApp (#903)
+
+Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escrito. POS no envía nada ni usa una API: es un enlace `https://wa.me/<celular>?text=<mensaje>` que la persona revisa y envía.
+
+- **Núcleo:** `@pos/core/collection-message` (puro: el texto, el celular, los festivos y las advertencias) y `@pos/core/collection-contacts` (`getCollectionMessage` y `recordCollectionOpened`). La web y la app piden el mensaje ya hecho a la API: nadie lo recalcula ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)).
+- **Mensaje:** con algo vencido, «Hola, Marta. Le escribimos de [negocio]. Tiene un saldo de $250.000; $80.000 están vencidos desde el 12 de diciembre.»; sin nada vencido, «… Tiene un saldo de $170.000; el próximo pago vence el 2 de enero.»; sin ningún vencimiento, solo el saldo. Las cifras son las que ve quien cobra: el administrador, solo su tienda. «Desde» es el vencimiento más viejo de lo vencido y «próximo pago» el más cercano de lo demás.
+- **Celular:** de 10 dígitos y que empiece por 3; se le quitan espacios y signos y lleva el indicativo 57 (`+57 300 482 1937` y `0057 300…` también valen). Sin un celular válido no hay botón y la cuenta pide agregarlo en la ficha (el propietario tiene el enlace «Editar cliente»). «Sin cliente» y un cliente sin saldo en lo que se ve no tienen botón.
+- **Advertencias, sin bloquear** (Ley 2300 de 2023): fuera de lunes a viernes de 7:00 a. m. a 7:00 p. m. (el 7:00 p. m. ya es tarde) y sábados de 8:00 a. m. a 3:00 p. m.; domingos; festivos de Colombia (`colombianHolidays`: fijos, los trasladados al lunes de la ley Emiliani y los de Semana Santa por la Pascua); y un segundo mensaje a ese cliente el mismo día de Colombia, con la hora y quién lo abrió. Pueden salir varias a la vez. El botón pasa a «Abrir de todos modos».
+- **Qué se guarda:** una fila en `customer_collection_contacts` por cada vez que se abre (organización, cliente, quién, cuándo y el día de Colombia). Nunca el texto ni si se envió. Cuenta por cliente y no por persona: lo que abrió el administrador advierte al propietario. Cada una queda en la Bitácora como `customer_collection.opened` (tema Ventas) sobre el cliente.
+
+### API (WhatsApp)
+
+- `GET /api/v1/accounts-receivable/customers/{id}/collection-message`, cualquier miembro: `{ customer, unavailable, phone, phoneLabel, message, url, warnings }`. `unavailable` es `NO_PHONE` o `NO_BALANCE` (entonces no hay mensaje); cada advertencia trae `kind` (`SUNDAY`, `HOLIDAY`, `OUT_OF_HOURS`, `ALREADY_OPENED`), `title` y `detail`. Es una lectura. 404 con un cliente de otro negocio.
+- `POST /api/v1/accounts-receivable/customers/{id}/collection-message/opened`: registra que se abrió; 201 con `openedAt`; 409 si no hay celular válido o saldo; 404 con un cliente ajeno. Sin `Idempotency-Key` ([ADR 0003](../../adr/0003-idempotencia-de-las-escrituras.md)): repetirlo solo suma otro registro del mismo día y no cambia ninguna cifra.
+
+### Web (WhatsApp)
+
+«Cobrar por WhatsApp» arriba a la derecha de la cuenta. El diálogo muestra las advertencias, «Para» con el celular, el mensaje y «Lo puedes cambiar en WhatsApp antes de enviarlo. POS no envía nada.». «Abrir WhatsApp» abre la pestaña y después anota que se abrió; si el anotado falla, avisa pero WhatsApp ya está abierto. La pantalla pide el mensaje al cargar (para saber si hay botón) y el diálogo lo vuelve a pedir al abrirse, para que la hora y el «ya se abrió» sean de ese momento.
+
 ### Pendiente en otros tickets del spec #893
 
 Los abonos de un saldo inicial, también en el abono repartido, y el bloqueo de editarlo o borrarlo si ya tiene abonos (#901), los saldos iniciales en el Aviso de vencimientos (#902), WhatsApp (#903), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908).
