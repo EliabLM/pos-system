@@ -11,6 +11,8 @@ import {
 import { coverInstallments, scheduleInstallments } from '../../src/features/purchases/payment-plan';
 import type {
   AccountsPayableSummary,
+  AccountsReceivable,
+  CustomerAccount,
   EmailConfirmation,
   AssistantConnection,
   AuditLogDetail,
@@ -304,6 +306,16 @@ export function fakeApi() {
     supplierAccounts: new Map<string, SupplierAccount>(),
     allocationOf: ((_supplierId: string, _amount: number) => []) as (supplierId: string, amount: number) => PaymentAllocation['lines'],
     failPayables: false,
+    receivable: {
+      store: null,
+      summary: { total: 0, overdue: 0, customers: 0, overdueCustomers: 0, withoutCustomer: null, openingBalances: null, upcoming: { amount: 0, count: 0, from: '2026-12-28', to: '2027-01-04' } },
+      customers: [],
+    } as AccountsReceivable,
+    receivableQueries: [] as URLSearchParams[],
+    customerAccounts: new Map<string, CustomerAccount>(),
+    accountReads: [] as string[],
+    failReceivable: null as number | null,
+    holdReceivable: null as Promise<void> | null,
     payablesExports: 0,
     loansExports: 0,
     failLoansSummary: false,
@@ -1101,6 +1113,30 @@ export function fakeApi() {
       if (balanceOf) {
         if (!valid) return problem(401, 'No autenticado');
         return Response.json(api.balances.get(decodeURIComponent(balanceOf)) ?? { balance: 0, sales: [], payments: [] });
+      }
+      if (pathname.startsWith('/api/v1/accounts-receivable')) {
+        if (!valid) return problem(401, 'No autenticado');
+        await api.holdReceivable;
+        if (api.failReceivable) return problem(api.failReceivable, 'Ocurrió un error inesperado');
+        const url = new URL(request.url);
+        if (pathname === '/api/v1/accounts-receivable') {
+          api.receivableQueries.push(url.searchParams);
+          return Response.json(api.receivable);
+        }
+        const target = decodeURIComponent(pathname.split('/').at(-1) ?? '');
+        api.accountReads.push(target);
+        const account = api.customerAccounts.get(target);
+        if (account) return Response.json(account);
+        const known = api.customers.find((item) => item.id === target);
+        if (!known) return problem(404, 'Cliente no encontrado');
+        const none = { amount: 0, count: 0, from: '2026-12-28', to: '2027-01-04' };
+        return Response.json({
+          customer: { ...known, createdAt: '2026-12-01T15:00:00.000Z' },
+          store: null,
+          summary: { balance: 0, overdue: 0, salesCount: 0, openingBalancesCount: 0, storesCount: 0, upcoming: none },
+          debts: [],
+          payments: [],
+        });
       }
       const [, buyer, reading] = /^\/api\/v1\/customers\/([^/]+)\/(statistics|purchases)$/.exec(pathname) ?? [];
       if (buyer) {

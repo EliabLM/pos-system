@@ -10,13 +10,6 @@ export function useCustomer(id: string) {
   });
 }
 
-export function useCustomerBalance(id: string) {
-  return useQuery({
-    queryKey: ['customer', id, 'balance'],
-    queryFn: () => unwrap(api.GET('/api/v1/customers/{id}/balance', { params: { path: { id } } })),
-  });
-}
-
 export function useCustomerStatistics(id: string) {
   return useQuery({
     queryKey: ['customer', id, 'statistics'],

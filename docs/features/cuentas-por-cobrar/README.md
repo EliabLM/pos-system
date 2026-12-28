@@ -114,6 +114,14 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 «Cobrar por WhatsApp» arriba a la derecha de la cuenta. El diálogo muestra las advertencias, «Para» con el celular, el mensaje y «Lo puedes cambiar en WhatsApp antes de enviarlo. POS no envía nada.». «Abrir WhatsApp» abre la pestaña y después anota que se abrió; si el anotado falla, avisa pero WhatsApp ya está abierto. La pantalla pide el mensaje al cargar (para saber si hay botón) y el diálogo lo vuelve a pedir al abrirse, para que la hora y el «ya se abrió» sean de ese momento.
 
+## Cuentas por cobrar en la app (#907)
+
+- **Dónde:** «Cuentas por cobrar» en Más, para el propietario y el administrador (`src/features/accounts-receivable/`, rutas `src/app/accounts-receivable/`). La app solo pinta lo que trae `GET /accounts-receivable`, `/customers/{id}` y `/without-customer`: no suma, no ordena y no decide qué está vencido ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md), [ADR 0053](../../adr/README.md)).
+- **Lista:** las tres cifras arriba, el buscador (la API busca por nombre, documento o teléfono; las cifras no cambian), el selector de tienda solo para el propietario, «Todos» y «Vencidos» (que solo deja las filas con algo vencido) y una fila por cliente en el orden de la API: nombre, saldo, «Desde el 12 dic · 3 ventas» y el chip «Vencido». «Sin cliente» y los desactivados con saldo salen igual que en la web. Al administrador le dice «Ves solo lo que deben en <tienda>» y no se le pide ninguna otra tienda.
+- **Cuenta:** el saldo con «Vencido» y «Próximos 7 días», lo que debe (ventas y saldos iniciales, con su estado) y los abonos. Una venta o un abono abre la venta; un saldo inicial aún no tiene detalle en la app (llega con #909). «Sin cliente» no tiene abono repartido: son personas distintas.
+- **Ficha del cliente:** la tarjeta «Saldo por cobrar» ya no viene de `GET /customers/{id}/balance`, que solo cuenta ventas, sino de la cuenta, así que suma los saldos iniciales como la ficha web; «Ver cuenta» abre la cuenta y las ventas y abonos se ven allí.
+- **Excel, la tarjeta de Inicio, WhatsApp y el abono repartido** de la app van en #908, #909 y #910; la pestaña «Perdidos» del Design es del spec #894.
+
 ### Pendiente en otros tickets del spec #893
 
 Los saldos iniciales en el Aviso de vencimientos (#902), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908 y los abonos de un saldo inicial en la app con #909).

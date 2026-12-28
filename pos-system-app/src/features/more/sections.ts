@@ -41,6 +41,15 @@ export const BUSINESS_SECTIONS: readonly MoreSection[] = [
     roles: ['OWNER'],
   },
   {
+    key: 'accounts-receivable',
+    title: 'Cuentas por cobrar',
+    description: 'Lo que te deben tus clientes',
+    icon: { ios: 'dollarsign.arrow.circlepath', android: 'currency_exchange' },
+    tone: 'accent',
+    href: '/accounts-receivable',
+    roles: ['OWNER', 'ADMIN'],
+  },
+  {
     key: 'accounts-payable',
     title: 'Cuentas por pagar',
     description: 'Lo que les debes a tus proveedores',

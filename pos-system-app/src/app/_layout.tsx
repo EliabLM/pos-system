@@ -359,6 +359,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="accounts-receivable/index"
+          options={{
+            headerShown: true,
+            title: 'Cuentas por cobrar',
+            headerBackTitle: 'Más',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="accounts-receivable/[target]"
+          options={{
+            headerShown: true,
+            title: 'Cliente',
+            headerBackTitle: 'Cuentas por cobrar',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="accounts-payable/index"
           options={{
             headerShown: true,
