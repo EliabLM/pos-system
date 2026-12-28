@@ -6,6 +6,7 @@ import {
   AccountsReceivableCard,
   AccountsReceivableCardError,
   AccountsReceivableCardLoading,
+  cardStateOf,
 } from './dashboard-accounts-receivable';
 
 Object.assign(globalThis, { React });
@@ -80,4 +81,13 @@ test('si no carga dice qué pasó y ofrece Reintentar', () => {
   assert.match(text(html), /No se pudo cargar lo que te deben/);
   assert.match(text(html), /Reintentar/);
   assert.doesNotMatch(text(html), /\$/);
+});
+
+test('al cambiar de tienda no muestra las cifras de la anterior: mientras llegan las nuevas carga', () => {
+  const base = { hasData: true, isError: false, isPlaceholderData: false };
+
+  assert.equal(cardStateOf(base), 'ready');
+  assert.equal(cardStateOf({ ...base, isPlaceholderData: true }), 'loading');
+  assert.equal(cardStateOf({ ...base, hasData: false }), 'loading');
+  assert.equal(cardStateOf({ ...base, isError: true, hasData: false }), 'error');
 });

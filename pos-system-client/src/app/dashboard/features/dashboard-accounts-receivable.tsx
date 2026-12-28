@@ -111,17 +111,32 @@ export const AccountsReceivableCardError = ({ onRetry }: { onRetry: () => void }
   </Card>
 );
 
+export type ReceivableCardState = 'loading' | 'error' | 'ready';
+
+export const cardStateOf = ({
+  hasData,
+  isError,
+  isPlaceholderData,
+}: {
+  hasData: boolean;
+  isError: boolean;
+  isPlaceholderData: boolean;
+}): ReceivableCardState => {
+  if (isError) return 'error';
+  return hasData && !isPlaceholderData ? 'ready' : 'loading';
+};
+
 export function DashboardAccountsReceivable({ selectedStoreId }: { selectedStoreId?: string | undefined }) {
   const user = useStore((state) => state.user);
   const isMember = user?.role === 'OWNER' || user?.role === 'ADMIN';
-  const { data, isError, isPending, refetch } = useAccountsReceivable({
+  const { data, isError, isPlaceholderData, refetch } = useAccountsReceivable({
     storeId: user?.role === 'OWNER' ? selectedStoreId : undefined,
     enabled: isMember,
   });
 
   if (!isMember) return null;
-  if (data) return <AccountsReceivableCard {...data.summary} />;
-  if (isError) return <AccountsReceivableCardError onRetry={() => void refetch()} />;
-  if (isPending) return <AccountsReceivableCardLoading />;
-  return null;
+  const state = cardStateOf({ hasData: !!data, isError, isPlaceholderData });
+  if (state === 'error') return <AccountsReceivableCardError onRetry={() => void refetch()} />;
+  if (state === 'loading' || !data) return <AccountsReceivableCardLoading />;
+  return <AccountsReceivableCard {...data.summary} />;
 }
