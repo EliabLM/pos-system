@@ -1,0 +1,9 @@
+Consulta: SELECT s.sale_number, s.status, s.total, s.due_date, (SELECT coalesce(sum(p.amount),0) FROM sale_payments p WHERE p.sale_id=s.id AND NOT p.is_deleted) AS paid FROM sales s WHERE s.status IN ('PENDING','OVERDUE') ORDER BY s.due_date
+
+ sale_number | status  |   total   |        due_date        |   paid   
+-------------+---------+-----------+------------------------+----------
+ SC-000002   | PENDING |  80000.00 | 2026-01-20 00:00:00-05 | 30000.00
+ SC-000003   | PENDING | 120000.00 | 2026-12-31 00:00:00-05 |        0
+ SC-000004   | PENDING |  50000.00 | 2027-01-27 00:00:00-05 |        0
+(3 rows)
+
