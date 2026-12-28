@@ -122,13 +122,13 @@ export async function loadReceivableSales(
 }
 
 export async function loadDueReceivables(
-  db: Pick<PrismaClient, 'sale'>,
+  db: Pick<PrismaClient, 'sale' | 'customerOpeningBalance'>,
   organizationId: string,
   now: Date = new Date(),
-): Promise<ReceivableSaleLine[]> {
-  const sales = await loadReceivableSales(db, { organizationId });
-  return sales.filter((sale) => {
-    const state = dueStateOf(sale.dueDate, now);
+): Promise<ReceivableLine[]> {
+  const debts = await loadReceivableDebts(db, { organizationId });
+  return debts.filter((debt) => {
+    const state = dueStateOf(debt.dueDate, now);
     return state === 'OVERDUE' || state === 'UPCOMING';
   });
 }

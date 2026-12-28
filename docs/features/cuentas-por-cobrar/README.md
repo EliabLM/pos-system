@@ -134,4 +134,4 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 ### Pendiente en otros tickets del spec #893
 
-Los saldos iniciales en el Aviso de vencimientos (#902), el asistente y el botón de Excel en la app (el abono repartido de la app va en #908, los abonos de un saldo inicial en la app con #909 y el Excel en la app con #910).
+El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Quedan el asistente y el botón de Excel en la app (el abono repartido de la app va en #908, los abonos de un saldo inicial en la app con #909 y el Excel en la app con #910).

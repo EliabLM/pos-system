@@ -30,7 +30,7 @@ import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage, deniedSignInMessage } from '@/lib/auth/auth-messages';
 import { fetchCurrentUser } from '@/lib/api/current-user';
 import { useStore } from '@/store';
-import { OVERDUE_SALES_PATH } from '@/lib/auth/return-path';
+import { ACCOUNTS_RECEIVABLE_PATH, OVERDUE_SALES_PATH } from '@/lib/auth/return-path';
 import { loginSchema, type LoginFormData } from './login-schema';
 
 export function LoginForm({
@@ -114,7 +114,9 @@ export function LoginForm({
           <CardDescription>
             {returnPath === OVERDUE_SALES_PATH
               ? 'Después de entrar verás tus ventas vencidas.'
-              : 'Inicia sesión con tu cuenta de google'}
+              : returnPath === ACCOUNTS_RECEIVABLE_PATH
+                ? 'Después de entrar verás tus cuentas por cobrar.'
+                : 'Inicia sesión con tu cuenta de google'}
           </CardDescription>
         </CardHeader>
         <CardContent>

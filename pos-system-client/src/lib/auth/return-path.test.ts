@@ -4,6 +4,7 @@ import { safeReturnPath } from './return-path';
 
 test('acepta una vista del panel con su filtro', () => {
   assert.equal(safeReturnPath('/dashboard/sales?status=OVERDUE'), '/dashboard/sales?status=OVERDUE');
+  assert.equal(safeReturnPath('/dashboard/accounts-receivable'), '/dashboard/accounts-receivable');
   assert.equal(safeReturnPath('/dashboard'), '/dashboard');
 });
 
