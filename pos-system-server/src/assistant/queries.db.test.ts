@@ -329,7 +329,9 @@ describe('asistente por MCP: herramientas de consulta (#333)', { timeout: 30_000
         {
           amount: 1_000,
           method: 'Efectivo centro',
+          kind: 'SALE',
           saleNumber: sales.credit,
+          store: expect.any(String),
           reference: null,
           date: expect.stringContaining('-05:00'),
         },

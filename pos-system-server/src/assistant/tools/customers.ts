@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { businessDayKey } from '@pos/core/business-day';
-import { getCustomerBalance } from '@pos/core/customer-balance';
+import { getCustomerAccount } from '@pos/core/customer-account';
 import { getCustomerDetail, listCustomers, type CustomerListItem } from '@pos/core/customers';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
@@ -10,6 +9,8 @@ import { moreResults, nextCursor, pageInput } from './paging.js';
 
 const CREDIT_SALES_SHOWN = 20;
 const PAYMENTS_SHOWN = 10;
+
+const asDay = (value: string) => new Date(`${value}T12:00:00.000Z`);
 
 const customer = z.object({
   id: z.string().describe('Para pedir su detalle con `detalle_cliente`'),
@@ -67,9 +68,10 @@ export const searchCustomersTool = defineTool({
 });
 
 const creditSale = z.object({
-  saleNumber: z.string(),
+  kind: z.enum(['SALE', 'OPENING_BALANCE']).describe('`OPENING_BALANCE` es un saldo inicial: lo que debía antes de usar POS'),
+  saleNumber: z.string().nullable().describe('Vacío en un saldo inicial'),
   store: z.string(),
-  date: z.string().describe('Fecha de la venta, hora de Bogotá (ISO 8601 con -05:00)'),
+  date: z.string().describe('Fecha de la venta o de cuando se anotó el saldo inicial, hora de Bogotá (ISO 8601 con -05:00)'),
   dueDate: z.string().nullable().describe('Vencimiento (AAAA-MM-DD)'),
   total: z.number().describe('COP'),
   balance: z.number().describe('Lo que falta por cobrar de esta venta, en COP'),
@@ -80,7 +82,9 @@ const payment = z.object({
   date: z.string().describe('Hora de Bogotá (ISO 8601 con -05:00)'),
   amount: z.number().describe('COP'),
   method: z.string().describe('Medio de pago'),
-  saleNumber: z.string(),
+  kind: z.enum(['SALE', 'OPENING_BALANCE']),
+  saleNumber: z.string().nullable().describe('Vacío si es un abono a un saldo inicial'),
+  store: z.string(),
   reference: z.string().nullable(),
 });
 
@@ -88,7 +92,7 @@ export const customerDetailTool = defineTool({
   name: 'detalle_cliente',
   title: 'Detalle y saldo de un cliente',
   description:
-    'Dice cuánto debe un cliente (saldo por cobrar), sus ventas a crédito con saldo, marcando las vencidas, y ' +
+    'Dice cuánto debe un cliente (saldo por cobrar), sus ventas a crédito y sus saldos iniciales con saldo, marcando lo vencido, y ' +
     'sus últimos abonos. Para el administrador cuenta solo lo de su tienda; para el propietario, todas. ' +
     'Necesita el `id` del cliente: búscalo antes con `buscar_clientes`.',
   access: 'read',
@@ -97,7 +101,7 @@ export const customerDetailTool = defineTool({
     customer,
     balance: z.number().describe('Saldo por cobrar en COP'),
     overdueBalance: z.number().describe('Cuánto de ese saldo está vencido, en COP'),
-    creditSalesCount: z.number().describe('Cuántas ventas a crédito tienen saldo'),
+    creditSalesCount: z.number().describe('Cuántas ventas a crédito y saldos iniciales tienen saldo'),
     creditSales: z
       .array(creditSale)
       .describe(`Hasta ${CREDIT_SALES_SHOWN}, de la que vence primero a la última`),
@@ -106,50 +110,50 @@ export const customerDetailTool = defineTool({
   run: async ({ actor }, { customerId }) => {
     const found = await getCustomerDetail(prisma, actor, customerId);
     if (!found) throw new RuleError('NOT_FOUND', 'No existe ese cliente');
-    const owed = await getCustomerBalance(prisma, actor, customerId);
+    const { summary, debts, payments: abonos } = await getCustomerAccount(prisma, actor, { customerId });
 
     const info = toCustomer(found);
-    const balance = owed.balance.toNumber();
-    const overdueBalance = owed.sales
-      .filter((sale) => sale.overdue)
-      .reduce((sum, sale) => sum.plus(sale.balance), owed.balance.minus(owed.balance))
-      .toNumber();
-    const shown = owed.sales.slice(0, CREDIT_SALES_SHOWN);
-    const latest = owed.payments.slice(0, PAYMENTS_SHOWN);
-    const creditSales = shown.map((sale) => ({
-      saleNumber: sale.saleNumber,
-      store: sale.store.name,
-      date: bogotaIso(sale.saleDate),
-      dueDate: sale.dueDate && businessDayKey(sale.dueDate),
-      total: sale.total.toNumber(),
-      balance: sale.balance.toNumber(),
-      overdue: sale.overdue,
+    const balance = summary.balance;
+    const overdueBalance = summary.overdue;
+    const shown = debts.slice(0, CREDIT_SALES_SHOWN);
+    const latest = abonos.slice(0, PAYMENTS_SHOWN);
+    const creditSales = shown.map((debt) => ({
+      kind: debt.kind,
+      saleNumber: debt.kind === 'SALE' ? debt.saleNumber : null,
+      store: debt.store.name,
+      date: bogotaIso(new Date(debt.kind === 'SALE' ? debt.saleAt : debt.createdAt)),
+      dueDate: debt.dueDate,
+      total: debt.total,
+      balance: debt.balance,
+      overdue: debt.state === 'OVERDUE',
     }));
     const payments = latest.map((abono) => ({
       date: bogotaIso(abono.paymentDate),
-      amount: abono.amount.toNumber(),
+      amount: abono.amount,
       method: abono.paymentMethod.name,
-      saleNumber: abono.sale.saleNumber,
+      kind: abono.sale ? ('SALE' as const) : ('OPENING_BALANCE' as const),
+      saleNumber: abono.sale?.saleNumber ?? null,
+      store: abono.store.name,
       reference: abono.reference,
     }));
 
     const lines = [`${info.name}${identity(info) ? ` (${identity(info)})` : ''}.`];
-    if (actor.role === 'ADMIN') lines.push('Solo se cuentan las ventas de tu tienda.');
-    if (owed.sales.length === 0) {
+    if (actor.role === 'ADMIN') lines.push('Solo se cuentan las ventas y los saldos iniciales de tu tienda.');
+    if (debts.length === 0) {
       lines.push('No debe nada.');
     } else {
       lines.push(
         `Saldo por cobrar: ${cop(balance)}${overdueBalance > 0 ? ` (vencido: ${cop(overdueBalance)})` : ''}.`,
-        'Ventas a crédito:',
+        'Ventas a crédito y saldos iniciales:',
         ...shown.map(
-          (sale) =>
-            `- ${sale.saleNumber} (${sale.store.name}): debe ${cop(sale.balance.toNumber())} de ` +
-            `${cop(sale.total.toNumber())}${sale.dueDate ? `, vence ${bogotaDay(sale.dueDate)}` : ''}` +
-            `${sale.overdue ? ' — VENCIDA' : ''}`,
+          (debt) =>
+            `- ${debt.kind === 'SALE' ? debt.saleNumber : 'Saldo inicial'} (${debt.store.name}): debe ` +
+            `${cop(debt.balance)} de ${cop(debt.total)}${debt.dueDate ? `, vence ${bogotaDay(asDay(debt.dueDate))}` : ''}` +
+            `${debt.state === 'OVERDUE' ? ' — VENCIDA' : ''}`,
         ),
       );
-      if (owed.sales.length > shown.length) {
-        lines.push(`Y ${owed.sales.length - shown.length} ventas más, que vencen después.`);
+      if (debts.length > shown.length) {
+        lines.push(`Y ${debts.length - shown.length} más, que vencen después.`);
       }
     }
     if (latest.length > 0) {
@@ -157,15 +161,15 @@ export const customerDetailTool = defineTool({
         'Últimos abonos:',
         ...latest.map(
           (abono) =>
-            `- ${bogota(abono.paymentDate)}: ${cop(abono.amount.toNumber())} en ${abono.paymentMethod.name} ` +
-            `a la venta ${abono.sale.saleNumber}`,
+            `- ${bogota(abono.paymentDate)}: ${cop(abono.amount)} en ${abono.paymentMethod.name} ` +
+            `${abono.sale ? `a la venta ${abono.sale.saleNumber}` : 'a un saldo inicial'}`,
         ),
       );
     }
 
     return {
       text: lines.join('\n'),
-      data: { customer: info, balance, overdueBalance, creditSalesCount: owed.sales.length, creditSales, payments },
+      data: { customer: info, balance, overdueBalance, creditSalesCount: debts.length, creditSales, payments },
     };
   },
 });
