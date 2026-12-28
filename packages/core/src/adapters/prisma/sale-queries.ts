@@ -4,6 +4,7 @@ import { businessDayBounds, businessDayKey, businessDayStart } from '../../domai
 import { isPastDue } from '../../domain/receivable-figures.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
 import { paymentLockReason } from '../../domain/sale-access.js';
+import { isBeforeRecoveryDay, isRecoveredPayment, recoveryDateMessage, writeOffFigures, type WriteOffFigures } from '../../domain/write-off-figures.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
 
 type SaleDb = Pick<PrismaClient, 'sale'>;
@@ -35,22 +36,34 @@ export const activeWriteOff = {
   take: 1,
 } satisfies Prisma.Sale$writeOffsArgs;
 
-export const WRITTEN_OFF_ABONO_MESSAGE =
-  'Este saldo se dio por perdido y no recibe abonos. Para cobrarlo, el propietario deshace la marca';
-
-export const WRITTEN_OFF_RAISE_MESSAGE =
-  'Este saldo se dio por perdido: el abono no puede subir. Para cobrarlo, el propietario deshace la marca';
-
-export async function assertNotWrittenOff(
+export async function assertRecoveryDate(
   db: Pick<PrismaClient, 'receivableWriteOff'>,
   target: { saleId: string } | { customerOpeningBalanceId: string },
-  message: string = WRITTEN_OFF_ABONO_MESSAGE,
+  payment: { paymentDate: Date | undefined; createdAt?: Date },
 ): Promise<void> {
-  const count = await db.receivableWriteOff.count({ where: { ...target, ...ACTIVE_WRITE_OFF } });
-  if (count > 0) throw new RuleError('CONFLICT', message);
+  if (!payment.paymentDate) return;
+  const active = await db.receivableWriteOff.findFirst({ where: { ...target, ...ACTIVE_WRITE_OFF }, select: { markedAt: true, undoneAt: true } });
+  if (!active) return;
+  if (payment.createdAt && !isRecoveredPayment({ createdAt: payment.createdAt }, active)) return;
+  if (isBeforeRecoveryDay(payment.paymentDate, active)) throw new RuleError('INVALID', recoveryDateMessage(active));
 }
 
 export type ActiveWriteOff = Prisma.ReceivableWriteOffGetPayload<{ select: typeof activeWriteOff.select }>;
+
+export type RecoveredWriteOff = ActiveWriteOff & WriteOffFigures;
+
+export const withFigures = (
+  writeOff: ActiveWriteOff,
+  total: Prisma.Decimal,
+  payments: { amount: Prisma.Decimal; createdAt: Date }[],
+): RecoveredWriteOff => ({
+  ...writeOff,
+  ...writeOffFigures(
+    total.toNumber(),
+    { markedAt: writeOff.markedAt, undoneAt: null },
+    payments.map((payment) => ({ amount: payment.amount.toNumber(), createdAt: payment.createdAt })),
+  ),
+});
 
 export function overdueWhere(now: Date = new Date()) {
   return {
@@ -341,9 +354,9 @@ export type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleDeta
 
 export type SaleDetail = Omit<SaleWithRelations, 'salePayments'> &
   SaleBalance & {
-    salePayments: (SaleWithRelations['salePayments'][number] & { lockReason: string | null })[];
     cashInClosedShifts: Prisma.Decimal;
-    writeOff: ActiveWriteOff | null;
+    salePayments: (SaleWithRelations['salePayments'][number] & { lockReason: string | null; recovered: boolean })[];
+    writeOff: RecoveredWriteOff | null;
   };
 
 export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<SaleDetail | null> {
@@ -356,10 +369,12 @@ export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<Sa
     )
     .reduce((sum, payment) => sum.plus(payment.amount), sale.total.minus(sale.total));
   const collected = sale.salePayments.filter((payment) => payment.paymentMethod.type !== 'CREDIT');
+  const active = sale.status === 'CANCELLED' ? null : (sale.writeOffs[0] ?? null);
+  const writeOff = active && withFigures(active, sale.total, collected);
   const salePayments = sale.salePayments.map((payment) => ({
     ...payment,
     lockReason: paymentLockReason(actor, payment.shift),
+    recovered: !!active && payment.paymentMethod.type !== 'CREDIT' && isRecoveredPayment(payment, { ...active, undoneAt: null }),
   }));
-  const writeOff = sale.status === 'CANCELLED' ? null : (sale.writeOffs[0] ?? null);
   return { ...sale, salePayments, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts, writeOff };
 }

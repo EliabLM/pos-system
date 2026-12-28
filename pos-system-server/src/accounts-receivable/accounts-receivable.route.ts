@@ -29,7 +29,7 @@ import { component } from '../contract/schemas.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
-import { money, optionalText, toWriteOff, writeOffRequest, writeOffSchema } from '../sales/sales.route.js';
+import { money, optionalText, recoveredField, toWriteOff, writeOffRequest, writeOffSchema } from '../sales/sales.route.js';
 import { undoOpeningBalanceWriteOff, writeOffOpeningBalance } from '@pos/core/receivable-write-offs';
 
 const receivableQuery = z.object({
@@ -492,6 +492,7 @@ const openingBalanceSchema = component(
             .string()
             .nullable()
             .describe('Por qué quien pregunta no puede corregir ni borrar este abono (turno en cierre, cerrado o de otra persona); `null` si puede'),
+          recovered: recoveredField,
         }),
       )
       .describe('Sus abonos, del más reciente al más antiguo. Se corrigen o se borran en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}`'),
