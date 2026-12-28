@@ -150,6 +150,12 @@ const useRefreshReceivable = () => {
   };
 };
 
+export const useRereadCustomerOpeningBalance = (id: string) => {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return () => queryClient.refetchQueries({ queryKey: openingBalanceKey(organizationId, id) }, { throwOnError: true });
+};
+
 export const useCreateCustomerOpeningBalance = () => {
   const refresh = useRefreshReceivable();
   return useIdempotentMutation(

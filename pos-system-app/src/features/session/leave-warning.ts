@@ -1,5 +1,5 @@
 import { usePreventRemove } from 'expo-router';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 const unresolved = new Set<string>();
@@ -20,9 +20,10 @@ export function warnBeforeLeaving(leave: () => void): void {
   else warn(leave);
 }
 
-export function useLeaveWarning(active: boolean): void {
+export function useLeaveWarning(active: boolean): () => void {
   const id = useId();
   const [leaving, setLeaving] = useState(false);
+  const allowed = useRef(false);
 
   useEffect(() => {
     if (!active) return;
@@ -30,10 +31,19 @@ export function useLeaveWarning(active: boolean): void {
     return () => void unresolved.delete(id);
   }, [active, id]);
 
-  usePreventRemove(active && !leaving, ({ repeat }) =>
+  usePreventRemove(active && !leaving, ({ repeat }) => {
+    if (allowed.current) {
+      repeat();
+      return;
+    }
     warn(() => {
       setLeaving(true);
       repeat();
-    }),
-  );
+    });
+  });
+
+  return () => {
+    allowed.current = true;
+    unresolved.delete(id);
+  };
 }

@@ -78,7 +78,7 @@ function Form({ balance: live }: { balance?: CustomerOpeningBalance }) {
   const update = useUpdateOpeningBalance(balance?.id ?? '');
   const stores = useStores(owner);
   const locked = create.locked || update.isPending;
-  useLeaveWarning(create.locked);
+  const allowLeaving = useLeaveWarning(create.locked || update.isPending);
 
   const [picked, setPicked] = useState<Picked | null>(balance ? { id: balance.customer.id, name: customerName(balance.customer) } : null);
   const [newCustomer, setNewCustomer] = useState<NewCustomerDraft | null>(null);
@@ -120,6 +120,7 @@ function Form({ balance: live }: { balance?: CustomerOpeningBalance }) {
       update.mutate(changes, {
         onSuccess: () => {
           announce('Saldo inicial actualizado.');
+          allowLeaving();
           close();
         },
       });

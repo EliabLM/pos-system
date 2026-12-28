@@ -11,7 +11,7 @@ export function useIdempotentMutation<Input, Data>(
   { keyOf, ...options }: IdempotentMutationOptions<Input, Data> = {},
 ) {
   const keys = useRef(new IdempotencyKeys());
-  return useMutation<Data, Error, Input>({
+  const mutation = useMutation<Data, Error, Input>({
     ...options,
     mutationFn: (input) => send(input, keys.current.keyFor(keyOf ? keyOf(input) : input)),
     onSuccess: (...args) => {
@@ -19,4 +19,11 @@ export function useIdempotentMutation<Input, Data>(
       return options.onSuccess?.(...args);
     },
   });
+  return {
+    ...mutation,
+    forget: () => {
+      keys.current.settle();
+      mutation.reset();
+    },
+  };
 }

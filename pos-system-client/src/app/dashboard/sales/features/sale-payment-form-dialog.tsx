@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { IconAlertTriangle, IconLoader2, IconRefresh } from '@tabler/icons-react';
 import { NumericFormat, type NumberFormatValues } from 'react-number-format';
 import { moneyInputProps } from '@/lib/money-input';
 import { toast } from 'sonner';
@@ -26,6 +28,9 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useAddSalePayment, useUpdateSalePayment } from '@/hooks/useSalePayments';
+import { ApiClientError } from '@pos/api-client';
+import { abonoFailureOf, bodyToSend, frozenAfter } from '../../accounts-receivable/features/split-abono';
+import { abonoAttemptOf, canCloseAbonoDialog, discardAfterReread, type AbonoAttempt } from './abono-attempt';
 
 export interface EditablePayment {
   id: string;
@@ -64,14 +69,22 @@ interface PaymentFormDialogProps {
   pending: boolean;
   onCreate: (abono: NewAbono) => Promise<unknown>;
   onUpdate: (paymentId: string, changes: AbonoChanges) => Promise<unknown>;
+  onReread: () => Promise<unknown>;
+  onForget: () => void;
 }
 
 export function SalePaymentFormDialog({ saleId, ...props }: SalePaymentFormDialogProps) {
+  const queryClient = useQueryClient();
   const addMutation = useAddSalePayment();
   const updateMutation = useUpdateSalePayment();
   return (
     <PaymentFormDialog
       {...props}
+      onReread={() => queryClient.refetchQueries({ queryKey: ['sale', saleId] }, { throwOnError: true })}
+      onForget={() => {
+        addMutation.forget();
+        updateMutation.forget();
+      }}
       pending={addMutation.isPending || updateMutation.isPending}
       onCreate={(paymentData) => addMutation.mutateAsync({ saleId, paymentData })}
       onUpdate={(paymentId, updateData) => updateMutation.mutateAsync({ saleId, paymentId, updateData })}
@@ -80,9 +93,14 @@ export function SalePaymentFormDialog({ saleId, ...props }: SalePaymentFormDialo
 }
 
 export function PaymentFormDialog(props: PaymentFormDialogProps) {
+  const [busy, setBusy] = useState({ frozen: false, pending: false });
+  const closing = (next: boolean) => {
+    if (!next && !canCloseAbonoDialog(busy)) return;
+    props.onOpenChange(next);
+  };
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      {props.open && <PaymentForm {...props} />}
+    <Dialog open={props.open} onOpenChange={closing}>
+      {props.open && <PaymentForm {...props} onBusyChange={setBusy} />}
     </Dialog>
   );
 }
@@ -94,7 +112,10 @@ function PaymentForm({
   pending: isPending,
   onCreate,
   onUpdate,
-}: PaymentFormDialogProps) {
+  onReread,
+  onForget,
+  onBusyChange,
+}: PaymentFormDialogProps & { onBusyChange: (busy: { frozen: boolean; pending: boolean }) => void }) {
   const isEdit = !!payment;
   const methods = useActivePaymentMethods();
 
@@ -103,6 +124,8 @@ function PaymentForm({
   const [reference, setReference] = useState(payment?.reference ?? '');
   const [notes, setNotes] = useState(payment?.notes ?? '');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [frozen, setFrozen] = useState<AbonoAttempt | null>(null);
+  const [discarding, setDiscarding] = useState(false);
 
   const selectableMethods = (methods.data ?? []).filter((m) => m.type !== 'CREDIT');
 
@@ -117,21 +140,45 @@ function PaymentForm({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!canSubmit || amount === undefined) return;
+    if (isPending) return;
+    const fresh = canSubmit ? abonoAttemptOf(payment, { methodId, amount, reference, notes }) : null;
+    const attempt = bodyToSend(frozen, fresh);
+    if (!attempt) return;
     setServerError(null);
     try {
-      if (payment) {
-        await onUpdate(payment.id, { amount, reference: reference || null, notes: notes || null });
+      if (attempt.kind === 'update') {
+        await onUpdate(attempt.paymentId, attempt.changes);
         toast.success('Abono actualizado');
       } else {
-        await onCreate({ paymentMethodId: methodId, amount, reference: reference || null, notes: notes || null });
+        await onCreate(attempt.abono);
         toast.success('Abono registrado');
       }
+      setFrozen(null);
       onOpenChange(false);
     } catch (error) {
+      const status = error instanceof ApiClientError ? error.status : null;
+      const detail = error instanceof ApiClientError ? (error.problem.detail ?? '') : '';
+      setFrozen(frozenAfter(abonoFailureOf(status, detail, frozen !== null), attempt));
       setServerError(error instanceof Error ? error.message : 'No se pudo guardar el abono');
     }
   };
+
+  const discardAttempt = async () => {
+    setDiscarding(true);
+    const discarded = await discardAfterReread(onReread, onForget);
+    setDiscarding(false);
+    if (discarded) {
+      setFrozen(null);
+      setServerError(null);
+    } else {
+      setServerError('No pudimos revisar si el abono quedó. Revisa tu conexión y vuelve a intentar descartarlo.');
+    }
+  };
+  useEffect(() => {
+    onBusyChange({ frozen: frozen !== null, pending: isPending || discarding });
+    return () => onBusyChange({ frozen: false, pending: false });
+  }, [frozen, isPending, discarding, onBusyChange]);
+  const locked = isPending || discarding || frozen !== null;
 
   return (
     <DialogContent className="sm:max-w-md">
@@ -150,10 +197,23 @@ function PaymentForm({
           </DialogDescription>
         </DialogHeader>
 
-        {serverError && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{serverError}</AlertDescription>
+        {frozen ? (
+          <Alert variant="destructive" role="alert" data-testid="abono-attempt-frozen">
+            <IconAlertTriangle className="size-4" aria-hidden="true" />
+            <AlertDescription>
+              <p>
+                <strong>No se pudo confirmar el abono.</strong> Revisa tu conexión y vuelve a intentarlo: si ya había
+                quedado, no se cobra dos veces. Para cambiar el monto o la referencia, descarta este intento.
+              </p>
+              {serverError && <p className="mt-2">{serverError}</p>}
+            </AlertDescription>
           </Alert>
+        ) : (
+          serverError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{serverError}</AlertDescription>
+            </Alert>
+          )
         )}
 
         <div className="space-y-2">
@@ -168,6 +228,7 @@ function PaymentForm({
             decimalScale={2}
             placeholder="$0"
             aria-invalid={!!amountError}
+            disabled={locked}
           />
           {amountError && <p className="text-destructive text-sm">{amountError}</p>}
         </div>
@@ -179,7 +240,7 @@ function PaymentForm({
               {payment.paymentMethodName}
             </p>
           ) : (
-            <Select value={methodId} onValueChange={setMethodId}>
+            <Select value={methodId} onValueChange={setMethodId} disabled={locked}>
               <SelectTrigger id="abono-method" className="w-full">
                 <SelectValue placeholder="Selecciona un método" />
               </SelectTrigger>
@@ -200,6 +261,7 @@ function PaymentForm({
             id="abono-reference"
             value={reference}
             maxLength={255}
+            disabled={locked}
             onChange={(e) => setReference(e.target.value)}
           />
         </div>
@@ -210,16 +272,37 @@ function PaymentForm({
             id="abono-notes"
             value={notes}
             maxLength={2000}
+            disabled={locked}
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={!canSubmit}>
-            {isPending ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Registrar abono'}
+          {frozen ? (
+            <Button type="button" variant="outline" disabled={isPending || discarding} onClick={() => void discardAttempt()}>
+              {discarding ? 'Revisando...' : 'Descartar intento'}
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+          )}
+          <Button type="submit" disabled={isPending || discarding || (!frozen && !canSubmit)}>
+            {isPending ? (
+              <>
+                <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+                Guardando...
+              </>
+            ) : frozen ? (
+              <>
+                <IconRefresh className="size-4" aria-hidden="true" />
+                Reintentar
+              </>
+            ) : isEdit ? (
+              'Guardar cambios'
+            ) : (
+              'Registrar abono'
+            )}
           </Button>
         </DialogFooter>
       </form>

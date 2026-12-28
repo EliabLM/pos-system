@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { CustomerOpeningBalance } from '@pos/dto-types';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
+import { watchLeaveWarning } from '../../../test/leaving';
 import { serveWith } from '../../../test/screens';
 import { customer, fakeApi, ME, PASSWORD, shop } from '../../../test/stubs/fake-api';
 
@@ -187,6 +189,22 @@ describe('Un saldo inicial', () => {
     expect(screen.getByRole('button', { name: 'Borrar saldo inicial' })).toBeTruthy();
   });
 
+  it('dice cuánto se ha abonado aunque sea $ 0 y marca Vencida el saldo que ya venció', async () => {
+    api.openingBalances.set('ob-9', carmen({ dueDate: '2026-12-10', state: 'OVERDUE' }));
+    await open('/accounts-receivable/opening/ob-9');
+
+    expect(await screen.findByLabelText(/^Abonado: \$\s?0$/)).toBeTruthy();
+    expect(screen.getByText('Vencida')).toBeTruthy();
+  });
+
+  it('un saldo que no ha vencido no lleva la marca Vencida', async () => {
+    api.openingBalances.set('ob-9', carmen());
+    await open('/accounts-receivable/opening/ob-9');
+
+    await screen.findByText('Saldo inicial de Carmen Ruiz');
+    expect(screen.queryByText('Vencida')).toBeNull();
+  });
+
   it('con abonos no se edita ni se borra y lo dice', async () => {
     api.openingBalances.set('ob-9', carmen({ paid: 50_000, balance: 100_000, payments: [payment], canChange: false }));
     await open('/accounts-receivable/opening/ob-9');
@@ -273,6 +291,41 @@ describe('Cuando algo falla al editar o borrar', () => {
 
     expect(await screen.findByText('Ya tiene abonos: no se puede cambiar ni borrar.')).toBeTruthy();
     expect(screen.getByLabelText('Monto').props.editable).toBe(true);
+  });
+
+  it('salir del formulario con el cambio en vuelo avisa; al guardar, cierra sin avisar', async () => {
+    const warning = watchLeaveWarning();
+    owned();
+    await open('/accounts-receivable/opening/ob-9');
+    await press('Editar');
+    await screen.findByDisplayValue('150.000');
+    await type('Monto', '120000');
+    api.delayMs = 400;
+    await press('Guardar cambios');
+
+    await act(async () => router.back());
+    expect(warning.times()).toBe(1);
+    await warning.choose('Quedarme');
+    expect(screen.getByLabelText('Monto')).toBeTruthy();
+
+    await waitFor(() => expect(api.openingBalances.get('ob-9')?.amount).toBe(120_000));
+    await waitFor(() => expect(screen.queryByLabelText('Monto')).toBeNull());
+    expect(screen.getByRole('header', { name: 'Saldo inicial de Carmen Ruiz' })).toBeTruthy();
+    expect(warning.times()).toBe(1);
+    api.delayMs = 0;
+  });
+
+  it('sin cambio en vuelo, salir del formulario no avisa', async () => {
+    const warning = watchLeaveWarning();
+    owned();
+    await open('/accounts-receivable/opening/ob-9');
+    await press('Editar');
+    await screen.findByDisplayValue('150.000');
+
+    await act(async () => router.back());
+
+    expect(warning.times()).toBe(0);
+    expect(screen.queryByLabelText('Monto')).toBeNull();
   });
 
   it('editar sin red avisa y conserva lo escrito', async () => {
