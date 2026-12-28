@@ -9,6 +9,7 @@
   "exports": {
     "./accounts-payable": "./dist/adapters/prisma/accounts-payable.js",
     "./accounts-receivable": "./dist/adapters/prisma/accounts-receivable.js",
+    "./customer-account": "./dist/adapters/prisma/customer-account.js",
     "./actor": "./dist/adapters/auth/actor.js",
     "./actor-error": "./dist/domain/actor.js",
     "./actor-profile": "./dist/adapters/prisma/actor-profile.js",

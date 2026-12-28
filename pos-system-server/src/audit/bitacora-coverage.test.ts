@@ -427,6 +427,7 @@ const READS_AND_LOCKS = new Set([
   'catalogs:listStores',
   'catalogs:listUnitMeasures',
   'customer-balance:getCustomerBalance',
+  'customer-account:getCustomerAccount',
   'customer-purchases:findCustomerPurchases',
   'customer-purchases:getCustomerStatistics',
   'customer-purchases:listCustomerPurchases',

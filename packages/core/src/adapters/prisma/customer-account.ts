@@ -1,0 +1,127 @@
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type { Actor } from '../../domain/actor.js';
+import { RuleError } from '../../domain/errors.js';
+import {
+  accountsReceivableOf,
+  dueStateOf,
+  type DueState,
+  type ReceivableCustomer,
+} from '../../domain/receivable-figures.js';
+import { loadReceivableSales, type ReceivableSaleLine } from './accounts-receivable.js';
+import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+
+export const RECEIVABLE_CUSTOMER_NOT_FOUND_MESSAGE = 'No existe ese cliente';
+export const ACCOUNT_PAYMENTS_LIMIT = 50;
+
+type Db = Pick<PrismaClient, 'sale' | 'salePayment' | 'store' | 'customer'>;
+
+const paymentSelect = {
+  id: true,
+  amount: true,
+  paymentDate: true,
+  paymentMethod: { select: { id: true, name: true, type: true } },
+  sale: { select: { id: true, saleNumber: true, store: { select: { id: true, name: true } } } },
+} satisfies Prisma.SalePaymentSelect;
+
+export interface CustomerAccountDebt extends ReceivableSaleLine {
+  state: DueState;
+}
+
+export interface CustomerAccountPayment {
+  id: string;
+  paymentDate: Date;
+  amount: number;
+  paymentMethod: { id: string; name: string; type: string };
+  sale: { id: string; saleNumber: string };
+  store: { id: string; name: string };
+}
+
+export interface CustomerAccount {
+  customer: (ReceivableCustomer & { createdAt: Date }) | null;
+  store: { id: string; name: string } | null;
+  summary: {
+    balance: number;
+    overdue: number;
+    salesCount: number;
+    storesCount: number;
+    upcoming: { from: string; to: string; amount: number; count: number };
+  };
+  debts: CustomerAccountDebt[];
+  payments: CustomerAccountPayment[];
+}
+
+export type AccountOwner = { customerId: string } | { withoutCustomer: true };
+
+export async function getCustomerAccount(
+  db: Db,
+  actor: Actor,
+  owner: AccountOwner,
+  now: Date = new Date(),
+): Promise<CustomerAccount> {
+  const scope = saleScope(actor);
+  const customerId = 'customerId' in owner ? owner.customerId : null;
+  let customer: CustomerAccount['customer'] = null;
+  if (customerId !== null) {
+    customer = /^[0-9a-f-]{36}$/i.test(customerId)
+      ? await db.customer.findFirst({
+          where: { id: customerId, organizationId: actor.organizationId, isDeleted: false },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            document: true,
+            documentType: true,
+            phone: true,
+            isActive: true,
+            createdAt: true,
+          },
+        })
+      : null;
+    if (!customer) throw new RuleError('NOT_FOUND', RECEIVABLE_CUSTOMER_NOT_FOUND_MESSAGE);
+  }
+  const store = scope.storeId
+    ? await db.store.findFirst({
+        where: { id: scope.storeId, organizationId: actor.organizationId, isDeleted: false },
+        select: { id: true, name: true },
+      })
+    : null;
+
+  const lines = await loadReceivableSales(db, { ...scope, customerId });
+  const { summary } = accountsReceivableOf(lines, now);
+  const payments = await db.salePayment.findMany({
+    where: {
+      ...COLLECTED_PAYMENT,
+      sale: {
+        ...scope,
+        customerId,
+        isDeleted: false,
+        status: { not: 'CANCELLED' },
+        OR: [{ status: { in: ['PENDING', 'OVERDUE'] } }, { dueDate: { not: null } }],
+      },
+    },
+    select: paymentSelect,
+    orderBy: [{ paymentDate: 'desc' }, { id: 'desc' }],
+    take: ACCOUNT_PAYMENTS_LIMIT,
+  });
+
+  return {
+    customer,
+    store,
+    summary: {
+      balance: summary.total,
+      overdue: summary.overdue,
+      salesCount: lines.length,
+      storesCount: new Set(lines.map((line) => line.store.id)).size,
+      upcoming: { from: summary.upcoming.from, to: summary.upcoming.to, amount: summary.upcoming.amount, count: summary.upcoming.count },
+    },
+    debts: lines.map((line) => ({ ...line, state: dueStateOf(line.dueDate, now) })),
+    payments: payments.map((payment) => ({
+      id: payment.id,
+      paymentDate: payment.paymentDate,
+      amount: payment.amount.toNumber(),
+      paymentMethod: payment.paymentMethod,
+      sale: { id: payment.sale.id, saleNumber: payment.sale.saleNumber },
+      store: payment.sale.store,
+    })),
+  };
+}
