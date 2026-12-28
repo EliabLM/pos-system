@@ -42,6 +42,7 @@ type Db = Pick<PrismaClient, 'sale' | 'store'>;
 export interface ReceivableSaleLine extends ReceivableDebt {
   saleId: string;
   saleNumber: string;
+  saleAt: string;
   store: { id: string; name: string };
   total: number;
   paid: number;
@@ -88,6 +89,7 @@ export async function loadReceivableSales(
       {
         saleId: sale.id,
         saleNumber: sale.saleNumber,
+        saleAt: sale.saleDate.toISOString(),
         store: sale.store,
         customer,
         total: sale.total.toNumber(),
