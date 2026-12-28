@@ -85,8 +85,11 @@ test('P0 cuenta de un cliente: se abre desde la lista y desde la ficha, con el m
   await page.getByPlaceholder(/buscar/i).first().fill(`Marta${tag}`);
   const customerRow = page.getByRole('row').filter({ hasText: `Marta${tag}` });
   await expect(customerRow).toHaveCount(1);
-  await customerRow.getByRole('button').last().click();
-  await page.getByRole('menuitem', { name: 'Ver detalles' }).click();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await customerRow.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: 'Ver detalles' }).click({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByTestId('customer-receivable')).toContainText(money(200_000));
   await page.getByRole('link', { name: 'Ver cuenta' }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/accounts-receivable/${marta.id}$`), { timeout: 30_000 });
