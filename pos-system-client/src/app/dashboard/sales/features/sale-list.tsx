@@ -32,6 +32,7 @@ import { useActiveStores } from '@/hooks/useStores';
 import { useActiveCustomers } from '@/hooks/useCustomers';
 import { DataTable } from './data-table';
 import { OverdueReceivable } from './overdue-receivable';
+import { overdueCardState } from './overdue-card-state';
 import { isAdmin } from '@/lib/rbac';
 import { useStore } from '@/store';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
@@ -332,8 +333,14 @@ export const SaleList = ({ initialStatus }: { initialStatus?: SaleStatus }) => {
               {filters.status === 'OVERDUE' && (
                 <OverdueReceivable
                   summary={overdue}
-                  loading={sales.isLoading || (sales.isFetching && !sales.isFetchingNextPage && overdue === undefined)}
-                  failed={sales.isError}
+                  state={overdueCardState({
+                    isLoading: sales.isLoading,
+                    isPlaceholderData: sales.isPlaceholderData,
+                    isError: sales.isError,
+                    isFetchNextPageError: sales.isFetchNextPageError,
+                    hasData: !!sales.data,
+                    overdue,
+                  })}
                   onRetry={() => sales.refetch()}
                   retrying={sales.isFetching}
                   storeName={shownStoreName}

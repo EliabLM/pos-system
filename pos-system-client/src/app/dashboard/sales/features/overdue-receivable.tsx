@@ -7,28 +7,28 @@ import { NumericFormat } from 'react-number-format';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { overdueCountsText, type OverdueSummary } from './overdue-summary';
+import type { OverdueCardState } from './overdue-card-state';
 
 const EXPLANATION =
   'Suma lo que falta por pagar de todas las ventas vencidas con estos filtros, no solo las de esta página. Es la misma cifra del aviso por correo.';
 
 export const OverdueReceivable = ({
   summary,
-  loading,
-  failed,
+  state,
   onRetry,
   retrying,
   storeName,
   ownStore,
 }: {
   summary: OverdueSummary | null | undefined;
-  loading: boolean;
-  failed: boolean;
+  state: OverdueCardState;
   onRetry: () => void;
   retrying: boolean;
   storeName?: string;
   ownStore: boolean;
 }) => {
-  if (failed || (!loading && !summary)) {
+  const loading = state === 'loading';
+  if (state === 'error-list-ok' || state === 'error-with-list-failed') {
     return (
       <div
         role="status"
@@ -36,7 +36,9 @@ export const OverdueReceivable = ({
       >
         <p className="flex items-center gap-2 text-sm">
           <IconInfoCircle className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          No se pudo calcular el total vencido. La lista sí está al día.
+          {state === 'error-list-ok'
+            ? 'No se pudo calcular el total vencido. La lista sí está al día.'
+            : 'No se pudo calcular el total vencido ni cargar la lista.'}
         </p>
         <Button variant="outline" size="sm" onClick={onRetry} disabled={retrying} className="gap-2 self-start sm:self-auto">
           <IconRefresh className="size-4" />
@@ -46,7 +48,7 @@ export const OverdueReceivable = ({
     );
   }
 
-  if (!loading && summary && summary.salesCount === 0) {
+  if (state === 'empty') {
     return (
       <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
         <IconCheck className="size-4 shrink-0" aria-hidden />
