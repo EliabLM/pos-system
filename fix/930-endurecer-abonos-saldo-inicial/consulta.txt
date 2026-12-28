@@ -1,0 +1,7 @@
+Consulta: SELECT p.amount, p.reference, p.is_deleted, (SELECT count(*) FROM audit_logs a WHERE a.target_id = p.id) AS eventos_bitacora FROM sale_payments p WHERE p.customer_opening_balance_id IS NOT NULL ORDER BY p.created_at DESC LIMIT 3
+
+  amount  | reference  | is_deleted | eventos_bitacora 
+----------+------------+------------+------------------
+ 50000.00 | Recibo 123 | t          |                2
+(1 row)
+
