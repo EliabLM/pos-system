@@ -355,6 +355,7 @@ export type SaleWhereInput = {
   tenantItems?: Prisma.SaleItemListRelationFilter
   tenantPayments?: Prisma.SalePaymentListRelationFilter
   pendingSale?: Prisma.XOR<Prisma.PendingSaleNullableScalarRelationFilter, Prisma.PendingSaleWhereInput> | null
+  writeOffs?: Prisma.ReceivableWriteOffListRelationFilter
 }
 
 export type SaleOrderByWithRelationInput = {
@@ -393,6 +394,7 @@ export type SaleOrderByWithRelationInput = {
   tenantItems?: Prisma.SaleItemOrderByRelationAggregateInput
   tenantPayments?: Prisma.SalePaymentOrderByRelationAggregateInput
   pendingSale?: Prisma.PendingSaleOrderByWithRelationInput
+  writeOffs?: Prisma.ReceivableWriteOffOrderByRelationAggregateInput
 }
 
 export type SaleWhereUniqueInput = Prisma.AtLeast<{
@@ -435,6 +437,7 @@ export type SaleWhereUniqueInput = Prisma.AtLeast<{
   tenantItems?: Prisma.SaleItemListRelationFilter
   tenantPayments?: Prisma.SalePaymentListRelationFilter
   pendingSale?: Prisma.XOR<Prisma.PendingSaleNullableScalarRelationFilter, Prisma.PendingSaleWhereInput> | null
+  writeOffs?: Prisma.ReceivableWriteOffListRelationFilter
 }, "id" | "organizationId_id">
 
 export type SaleOrderByWithAggregationInput = {
@@ -521,6 +524,7 @@ export type SaleCreateInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateInput = {
@@ -550,6 +554,7 @@ export type SaleUncheckedCreateInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUpdateInput = {
@@ -582,6 +587,7 @@ export type SaleUpdateInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateInput = {
@@ -611,6 +617,7 @@ export type SaleUncheckedUpdateInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleCreateManyInput = {
@@ -1254,6 +1261,22 @@ export type SaleUpdateOneWithoutCashMovementsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SaleUpdateToOneWithWhereWithoutCashMovementsInput, Prisma.SaleUpdateWithoutCashMovementsInput>, Prisma.SaleUncheckedUpdateWithoutCashMovementsInput>
 }
 
+export type SaleCreateNestedOneWithoutWriteOffsInput = {
+  create?: Prisma.XOR<Prisma.SaleCreateWithoutWriteOffsInput, Prisma.SaleUncheckedCreateWithoutWriteOffsInput>
+  connectOrCreate?: Prisma.SaleCreateOrConnectWithoutWriteOffsInput
+  connect?: Prisma.SaleWhereUniqueInput
+}
+
+export type SaleUpdateOneWithoutWriteOffsNestedInput = {
+  create?: Prisma.XOR<Prisma.SaleCreateWithoutWriteOffsInput, Prisma.SaleUncheckedCreateWithoutWriteOffsInput>
+  connectOrCreate?: Prisma.SaleCreateOrConnectWithoutWriteOffsInput
+  upsert?: Prisma.SaleUpsertWithoutWriteOffsInput
+  disconnect?: Prisma.SaleWhereInput | boolean
+  delete?: Prisma.SaleWhereInput | boolean
+  connect?: Prisma.SaleWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SaleUpdateToOneWithWhereWithoutWriteOffsInput, Prisma.SaleUpdateWithoutWriteOffsInput>, Prisma.SaleUncheckedUpdateWithoutWriteOffsInput>
+}
+
 export type SaleCreateWithoutStoreInput = {
   id?: string
   saleNumber: string
@@ -1283,6 +1306,7 @@ export type SaleCreateWithoutStoreInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutStoreInput = {
@@ -1311,6 +1335,7 @@ export type SaleUncheckedCreateWithoutStoreInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutStoreInput = {
@@ -1352,6 +1377,7 @@ export type SaleCreateWithoutTenantStoreInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantStoreInput = {
@@ -1379,6 +1405,7 @@ export type SaleUncheckedCreateWithoutTenantStoreInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantStoreInput = {
@@ -1478,6 +1505,7 @@ export type SaleCreateWithoutShiftInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutShiftInput = {
@@ -1506,6 +1534,7 @@ export type SaleUncheckedCreateWithoutShiftInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutShiftInput = {
@@ -1547,6 +1576,7 @@ export type SaleCreateWithoutTenantShiftInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantShiftInput = {
@@ -1574,6 +1604,7 @@ export type SaleUncheckedCreateWithoutTenantShiftInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantShiftInput = {
@@ -1647,6 +1678,7 @@ export type SaleCreateWithoutUserInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutUserInput = {
@@ -1675,6 +1707,7 @@ export type SaleUncheckedCreateWithoutUserInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutUserInput = {
@@ -1732,6 +1765,7 @@ export type SaleCreateWithoutCustomerInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutCustomerInput = {
@@ -1760,6 +1794,7 @@ export type SaleUncheckedCreateWithoutCustomerInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutCustomerInput = {
@@ -1801,6 +1836,7 @@ export type SaleCreateWithoutTenantCustomerInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantCustomerInput = {
@@ -1828,6 +1864,7 @@ export type SaleUncheckedCreateWithoutTenantCustomerInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantCustomerInput = {
@@ -1901,6 +1938,7 @@ export type SaleCreateWithoutSellerInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutSellerInput = {
@@ -1929,6 +1967,7 @@ export type SaleUncheckedCreateWithoutSellerInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutSellerInput = {
@@ -1970,6 +2009,7 @@ export type SaleCreateWithoutTenantSellerInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantSellerInput = {
@@ -1997,6 +2037,7 @@ export type SaleUncheckedCreateWithoutTenantSellerInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantSellerInput = {
@@ -2070,6 +2111,7 @@ export type SaleCreateWithoutSaleItemsInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutSaleItemsInput = {
@@ -2098,6 +2140,7 @@ export type SaleUncheckedCreateWithoutSaleItemsInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutSaleItemsInput = {
@@ -2134,6 +2177,7 @@ export type SaleCreateWithoutTenantItemsInput = {
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalesInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantItemsInput = {
@@ -2162,6 +2206,7 @@ export type SaleUncheckedCreateWithoutTenantItemsInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantItemsInput = {
@@ -2209,6 +2254,7 @@ export type SaleUpdateWithoutSaleItemsInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutSaleItemsInput = {
@@ -2237,6 +2283,7 @@ export type SaleUncheckedUpdateWithoutSaleItemsInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUpsertWithoutTenantItemsInput = {
@@ -2279,6 +2326,7 @@ export type SaleUpdateWithoutTenantItemsInput = {
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalesNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantItemsInput = {
@@ -2307,6 +2355,7 @@ export type SaleUncheckedUpdateWithoutTenantItemsInput = {
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleCreateWithoutSalePaymentsInput = {
@@ -2338,6 +2387,7 @@ export type SaleCreateWithoutSalePaymentsInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutSalePaymentsInput = {
@@ -2366,6 +2416,7 @@ export type SaleUncheckedCreateWithoutSalePaymentsInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutSalePaymentsInput = {
@@ -2402,6 +2453,7 @@ export type SaleCreateWithoutTenantPaymentsInput = {
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalesInput
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutTenantPaymentsInput = {
@@ -2430,6 +2482,7 @@ export type SaleUncheckedCreateWithoutTenantPaymentsInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleInput
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutTenantPaymentsInput = {
@@ -2477,6 +2530,7 @@ export type SaleUpdateWithoutSalePaymentsInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutSalePaymentsInput = {
@@ -2505,6 +2559,7 @@ export type SaleUncheckedUpdateWithoutSalePaymentsInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUpsertWithoutTenantPaymentsInput = {
@@ -2547,6 +2602,7 @@ export type SaleUpdateWithoutTenantPaymentsInput = {
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalesNestedInput
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantPaymentsInput = {
@@ -2575,6 +2631,7 @@ export type SaleUncheckedUpdateWithoutTenantPaymentsInput = {
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleCreateWithoutPendingSaleInput = {
@@ -2606,6 +2663,7 @@ export type SaleCreateWithoutPendingSaleInput = {
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalesInput
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutPendingSaleInput = {
@@ -2634,6 +2692,7 @@ export type SaleUncheckedCreateWithoutPendingSaleInput = {
   cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleInput
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutPendingSaleInput = {
@@ -2681,6 +2740,7 @@ export type SaleUpdateWithoutPendingSaleInput = {
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalesNestedInput
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutPendingSaleInput = {
@@ -2709,6 +2769,7 @@ export type SaleUncheckedUpdateWithoutPendingSaleInput = {
   cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleCreateWithoutCashMovementsInput = {
@@ -2740,6 +2801,7 @@ export type SaleCreateWithoutCashMovementsInput = {
   tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffCreateNestedManyWithoutSaleInput
 }
 
 export type SaleUncheckedCreateWithoutCashMovementsInput = {
@@ -2768,6 +2830,7 @@ export type SaleUncheckedCreateWithoutCashMovementsInput = {
   tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
   tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
   pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedCreateNestedManyWithoutSaleInput
 }
 
 export type SaleCreateOrConnectWithoutCashMovementsInput = {
@@ -2815,6 +2878,7 @@ export type SaleUpdateWithoutCashMovementsInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutCashMovementsInput = {
@@ -2840,6 +2904,145 @@ export type SaleUncheckedUpdateWithoutCashMovementsInput = {
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutSaleNestedInput
   salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+  tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
+  tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
+  pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
+}
+
+export type SaleCreateWithoutWriteOffsInput = {
+  id?: string
+  saleNumber: string
+  subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.SaleStatus
+  saleDate?: Date | string
+  dueDate?: Date | string | null
+  paidDate?: Date | string | null
+  notes?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  saleItems?: Prisma.SaleItemCreateNestedManyWithoutSaleInput
+  salePayments?: Prisma.SalePaymentCreateNestedManyWithoutSaleInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutSaleInput
+  customer?: Prisma.CustomerCreateNestedOneWithoutSalesInput
+  store: Prisma.StoreCreateNestedOneWithoutSalesInput
+  user: Prisma.UserCreateNestedOneWithoutSalesInput
+  seller: Prisma.SellerCreateNestedOneWithoutSalesInput
+  shift: Prisma.CashShiftCreateNestedOneWithoutSalesInput
+  tenantStore: Prisma.StoreCreateNestedOneWithoutTenantSalesInput
+  tenantCustomer?: Prisma.CustomerCreateNestedOneWithoutTenantSalesInput
+  tenantSeller: Prisma.SellerCreateNestedOneWithoutTenantSalesInput
+  tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalesInput
+  tenantItems?: Prisma.SaleItemCreateNestedManyWithoutTenantSaleInput
+  tenantPayments?: Prisma.SalePaymentCreateNestedManyWithoutTenantSaleInput
+  pendingSale?: Prisma.PendingSaleCreateNestedOneWithoutSaleInput
+}
+
+export type SaleUncheckedCreateWithoutWriteOffsInput = {
+  id?: string
+  organizationId: string
+  storeId: string
+  saleNumber: string
+  customerId?: string | null
+  userId: string
+  sellerId: string
+  shiftId: string
+  subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.SaleStatus
+  saleDate?: Date | string
+  dueDate?: Date | string | null
+  paidDate?: Date | string | null
+  notes?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  saleItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutSaleInput
+  salePayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutSaleInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutSaleInput
+  tenantItems?: Prisma.SaleItemUncheckedCreateNestedManyWithoutTenantSaleInput
+  tenantPayments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutTenantSaleInput
+  pendingSale?: Prisma.PendingSaleUncheckedCreateNestedOneWithoutSaleInput
+}
+
+export type SaleCreateOrConnectWithoutWriteOffsInput = {
+  where: Prisma.SaleWhereUniqueInput
+  create: Prisma.XOR<Prisma.SaleCreateWithoutWriteOffsInput, Prisma.SaleUncheckedCreateWithoutWriteOffsInput>
+}
+
+export type SaleUpsertWithoutWriteOffsInput = {
+  update: Prisma.XOR<Prisma.SaleUpdateWithoutWriteOffsInput, Prisma.SaleUncheckedUpdateWithoutWriteOffsInput>
+  create: Prisma.XOR<Prisma.SaleCreateWithoutWriteOffsInput, Prisma.SaleUncheckedCreateWithoutWriteOffsInput>
+  where?: Prisma.SaleWhereInput
+}
+
+export type SaleUpdateToOneWithWhereWithoutWriteOffsInput = {
+  where?: Prisma.SaleWhereInput
+  data: Prisma.XOR<Prisma.SaleUpdateWithoutWriteOffsInput, Prisma.SaleUncheckedUpdateWithoutWriteOffsInput>
+}
+
+export type SaleUpdateWithoutWriteOffsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  saleNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+  saleDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  saleItems?: Prisma.SaleItemUpdateManyWithoutSaleNestedInput
+  salePayments?: Prisma.SalePaymentUpdateManyWithoutSaleNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutSaleNestedInput
+  customer?: Prisma.CustomerUpdateOneWithoutSalesNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutSalesNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutSalesNestedInput
+  seller?: Prisma.SellerUpdateOneRequiredWithoutSalesNestedInput
+  shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalesNestedInput
+  tenantStore?: Prisma.StoreUpdateOneRequiredWithoutTenantSalesNestedInput
+  tenantCustomer?: Prisma.CustomerUpdateOneWithoutTenantSalesNestedInput
+  tenantSeller?: Prisma.SellerUpdateOneRequiredWithoutTenantSalesNestedInput
+  tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalesNestedInput
+  tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
+  tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
+  pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+}
+
+export type SaleUncheckedUpdateWithoutWriteOffsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  sellerId?: Prisma.StringFieldUpdateOperationsInput | string
+  shiftId?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumSaleStatusFieldUpdateOperationsInput | $Enums.SaleStatus
+  saleDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  saleItems?: Prisma.SaleItemUncheckedUpdateManyWithoutSaleNestedInput
+  salePayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutSaleNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutSaleNestedInput
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
@@ -2917,6 +3120,7 @@ export type SaleUpdateWithoutStoreInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutStoreInput = {
@@ -2945,6 +3149,7 @@ export type SaleUncheckedUpdateWithoutStoreInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutStoreInput = {
@@ -2998,6 +3203,7 @@ export type SaleUpdateWithoutTenantStoreInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantStoreInput = {
@@ -3025,6 +3231,7 @@ export type SaleUncheckedUpdateWithoutTenantStoreInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutTenantStoreInput = {
@@ -3120,6 +3327,7 @@ export type SaleUpdateWithoutShiftInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutShiftInput = {
@@ -3148,6 +3356,7 @@ export type SaleUncheckedUpdateWithoutShiftInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutShiftInput = {
@@ -3201,6 +3410,7 @@ export type SaleUpdateWithoutTenantShiftInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantShiftInput = {
@@ -3228,6 +3438,7 @@ export type SaleUncheckedUpdateWithoutTenantShiftInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutTenantShiftInput = {
@@ -3302,6 +3513,7 @@ export type SaleUpdateWithoutUserInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutUserInput = {
@@ -3330,6 +3542,7 @@ export type SaleUncheckedUpdateWithoutUserInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutUserInput = {
@@ -3426,6 +3639,7 @@ export type SaleUpdateWithoutCustomerInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutCustomerInput = {
@@ -3454,6 +3668,7 @@ export type SaleUncheckedUpdateWithoutCustomerInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutCustomerInput = {
@@ -3507,6 +3722,7 @@ export type SaleUpdateWithoutTenantCustomerInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantCustomerInput = {
@@ -3534,6 +3750,7 @@ export type SaleUncheckedUpdateWithoutTenantCustomerInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutTenantCustomerInput = {
@@ -3629,6 +3846,7 @@ export type SaleUpdateWithoutSellerInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutSellerInput = {
@@ -3657,6 +3875,7 @@ export type SaleUncheckedUpdateWithoutSellerInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutSellerInput = {
@@ -3710,6 +3929,7 @@ export type SaleUpdateWithoutTenantSellerInput = {
   tenantItems?: Prisma.SaleItemUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateWithoutTenantSellerInput = {
@@ -3737,6 +3957,7 @@ export type SaleUncheckedUpdateWithoutTenantSellerInput = {
   tenantItems?: Prisma.SaleItemUncheckedUpdateManyWithoutTenantSaleNestedInput
   tenantPayments?: Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput
   pendingSale?: Prisma.PendingSaleUncheckedUpdateOneWithoutSaleNestedInput
+  writeOffs?: Prisma.ReceivableWriteOffUncheckedUpdateManyWithoutSaleNestedInput
 }
 
 export type SaleUncheckedUpdateManyWithoutTenantSellerInput = {
@@ -3771,6 +3992,7 @@ export type SaleCountOutputType = {
   cashMovements: number
   tenantItems: number
   tenantPayments: number
+  writeOffs: number
 }
 
 export type SaleCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3779,6 +4001,7 @@ export type SaleCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   cashMovements?: boolean | SaleCountOutputTypeCountCashMovementsArgs
   tenantItems?: boolean | SaleCountOutputTypeCountTenantItemsArgs
   tenantPayments?: boolean | SaleCountOutputTypeCountTenantPaymentsArgs
+  writeOffs?: boolean | SaleCountOutputTypeCountWriteOffsArgs
 }
 
 /**
@@ -3826,6 +4049,13 @@ export type SaleCountOutputTypeCountTenantPaymentsArgs<ExtArgs extends runtime.T
   where?: Prisma.SalePaymentWhereInput
 }
 
+/**
+ * SaleCountOutputType without action
+ */
+export type SaleCountOutputTypeCountWriteOffsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReceivableWriteOffWhereInput
+}
+
 
 export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3863,6 +4093,7 @@ export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   tenantItems?: boolean | Prisma.Sale$tenantItemsArgs<ExtArgs>
   tenantPayments?: boolean | Prisma.Sale$tenantPaymentsArgs<ExtArgs>
   pendingSale?: boolean | Prisma.Sale$pendingSaleArgs<ExtArgs>
+  writeOffs?: boolean | Prisma.Sale$writeOffsArgs<ExtArgs>
   _count?: boolean | Prisma.SaleCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["sale"]>
 
@@ -3970,6 +4201,7 @@ export type SaleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   tenantItems?: boolean | Prisma.Sale$tenantItemsArgs<ExtArgs>
   tenantPayments?: boolean | Prisma.Sale$tenantPaymentsArgs<ExtArgs>
   pendingSale?: boolean | Prisma.Sale$pendingSaleArgs<ExtArgs>
+  writeOffs?: boolean | Prisma.Sale$writeOffsArgs<ExtArgs>
   _count?: boolean | Prisma.SaleCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SaleIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4013,6 +4245,7 @@ export type $SalePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     tenantItems: Prisma.$SaleItemPayload<ExtArgs>[]
     tenantPayments: Prisma.$SalePaymentPayload<ExtArgs>[]
     pendingSale: Prisma.$PendingSalePayload<ExtArgs> | null
+    writeOffs: Prisma.$ReceivableWriteOffPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4444,6 +4677,7 @@ export interface Prisma__SaleClient<T, Null = never, ExtArgs extends runtime.Typ
   tenantItems<T extends Prisma.Sale$tenantItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sale$tenantItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SaleItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenantPayments<T extends Prisma.Sale$tenantPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sale$tenantPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pendingSale<T extends Prisma.Sale$pendingSaleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sale$pendingSaleArgs<ExtArgs>>): Prisma.Prisma__PendingSaleClient<runtime.Types.Result.GetResult<Prisma.$PendingSalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  writeOffs<T extends Prisma.Sale$writeOffsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sale$writeOffsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReceivableWriteOffPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5068,6 +5302,30 @@ export type Sale$pendingSaleArgs<ExtArgs extends runtime.Types.Extensions.Intern
    */
   include?: Prisma.PendingSaleInclude<ExtArgs> | null
   where?: Prisma.PendingSaleWhereInput
+}
+
+/**
+ * Sale.writeOffs
+ */
+export type Sale$writeOffsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReceivableWriteOff
+   */
+  select?: Prisma.ReceivableWriteOffSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReceivableWriteOff
+   */
+  omit?: Prisma.ReceivableWriteOffOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReceivableWriteOffInclude<ExtArgs> | null
+  where?: Prisma.ReceivableWriteOffWhereInput
+  orderBy?: Prisma.ReceivableWriteOffOrderByWithRelationInput | Prisma.ReceivableWriteOffOrderByWithRelationInput[]
+  cursor?: Prisma.ReceivableWriteOffWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReceivableWriteOffScalarFieldEnum | Prisma.ReceivableWriteOffScalarFieldEnum[]
 }
 
 /**

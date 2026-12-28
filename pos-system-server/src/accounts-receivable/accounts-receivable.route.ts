@@ -29,7 +29,8 @@ import { component } from '../contract/schemas.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
-import { money, optionalText } from '../sales/sales.route.js';
+import { money, optionalText, toWriteOff, writeOffRequest, writeOffSchema } from '../sales/sales.route.js';
+import { undoOpeningBalanceWriteOff, writeOffOpeningBalance } from '@pos/core/receivable-write-offs';
 
 const receivableQuery = z.object({
   storeId: z
@@ -469,8 +470,8 @@ const openingBalanceSchema = component(
     balance: z.number().describe('Lo que falta'),
     dueDate: z.iso.date().describe('Vencimiento (AAAA-MM-DD, Colombia)'),
     state: z
-      .enum(['OVERDUE', 'UPCOMING', 'LATER', 'UNDATED'])
-      .describe('`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después'),
+      .enum(['OVERDUE', 'UPCOMING', 'LATER', 'UNDATED', 'WRITTEN_OFF'])
+      .describe('`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `WRITTEN_OFF` se dio por perdido y no está vencido'),
     notes: z.string().nullable(),
     createdAt: z.string().describe('ISO 8601: cuándo se anotó'),
     createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo anotó'),
@@ -494,7 +495,8 @@ const openingBalanceSchema = component(
         }),
       )
       .describe('Sus abonos, del más reciente al más antiguo. Se corrigen o se borran en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}`'),
-    canChange: z.boolean().describe('Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos'),
+    canChange: z.boolean().describe('Si quien pregunta puede editarlo o borrarlo: solo el propietario, mientras no tenga abonos ni esté perdido'),
+    writeOff: writeOffSchema.nullable().describe('Saldo perdido vigente; `null` si no está perdido'),
   }),
   'Un saldo inicial de un cliente: lo que debía antes de usar POS. No es una venta',
 );
@@ -506,6 +508,7 @@ type OpeningBalanceBody = z.output<typeof openingBalanceSchema>;
 const toOpeningBalance = (detail: CustomerOpeningBalanceDetail): OpeningBalanceBody => ({
   ...detail,
   createdAt: detail.createdAt.toISOString(),
+  writeOff: toWriteOff(detail.writeOff),
   payments: detail.payments.map((payment) => ({
     ...payment,
     paymentDate: payment.paymentDate.toISOString(),
@@ -703,6 +706,49 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     const { id } = validate(customerParams, req.params);
     const { openedAt } = await prisma.$transaction((tx) => recordCollectionOpened(tx, actor, id));
     return { status: 201, body: { openedAt: openedAt.toISOString() } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/accounts-receivable/opening-balances/:id/write-off',
+    operationId: 'writeOffCustomerOpeningBalance',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Dar por perdido todo lo que falta de un saldo inicial, vencido o no, con su motivo. Deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos; no recibe abonos ni se edita mientras siga perdido. Bloquea el saldo inicial antes de leer sus abonos. Queda en la Bitácora. 409 si ya está pagado o perdido. Solo el propietario (403)',
+    access: 'session',
+    params: openingBalanceParams,
+    body: writeOffRequest,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 201: { description: 'El saldo inicial perdido', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(openingBalanceParams, req.params);
+    const input = validate(writeOffRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'writeOffCustomerOpeningBalance', payload: { id, ...input } }, async (tx) => {
+      await writeOffOpeningBalance(tx, actor, id, input);
+      return { status: 201 as const, body: toOpeningBalance(await getCustomerOpeningBalance(tx, actor, id)) };
+    });
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/accounts-receivable/opening-balances/:id/write-off',
+    operationId: 'undoCustomerOpeningBalanceWriteOff',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Deshacer el saldo inicial perdido: lo que falta vuelve a deber con su vencimiento de siempre y se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403)',
+    access: 'session',
+    params: openingBalanceParams,
+    problems: [403, 409],
+    responses: { 200: { description: 'El saldo inicial otra vez por cobrar', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(openingBalanceParams, req.params);
+    const detail = await prisma.$transaction(async (tx) => {
+      await undoOpeningBalanceWriteOff(tx, actor, id);
+      return getCustomerOpeningBalance(tx, actor, id);
+    });
+    return { status: 200, body: toOpeningBalance(detail) };
   }),
   defineRoute({
     method: 'post',

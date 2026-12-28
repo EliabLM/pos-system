@@ -3,7 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertPaymentStore } from '../../domain/sale-access.js';
 import { audit, auditChange, auditValues } from './audit.js';
-import { COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
+import { assertNotWrittenOff, COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 
@@ -107,6 +107,7 @@ export async function addSalePayment(
     select: { id: true, status: true, total: true },
   });
   if (sale.status === 'CANCELLED') throw new RuleError('INVALID', CANCELLED_SALE_ABONO_MESSAGE);
+  await assertNotWrittenOff(tx, { saleId: sale.id });
 
   const shift = await lockOwnShift(tx, actor);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);

@@ -28,6 +28,7 @@ async function seed(prisma: Prisma.TransactionClient) {
   await prisma.stockMovement.deleteMany({});
   await prisma.cashMovement.deleteMany({});
   await prisma.salePayment.deleteMany({});
+  await prisma.receivableWriteOff.deleteMany({});
   await prisma.customerOpeningBalance.deleteMany({});
   await prisma.saleItem.deleteMany({});
   await prisma.sale.deleteMany({});

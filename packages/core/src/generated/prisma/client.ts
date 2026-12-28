@@ -306,3 +306,8 @@ export type LoanDiscount = Prisma.LoanDiscountModel
  * 
  */
 export type CustomerOpeningBalance = Prisma.CustomerOpeningBalanceModel
+/**
+ * Model ReceivableWriteOff
+ * 
+ */
+export type ReceivableWriteOff = Prisma.ReceivableWriteOffModel

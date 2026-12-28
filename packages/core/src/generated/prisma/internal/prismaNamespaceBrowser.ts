@@ -103,7 +103,8 @@ export const ModelName = {
   Loan: 'Loan',
   LoanPayment: 'LoanPayment',
   LoanDiscount: 'LoanDiscount',
-  CustomerOpeningBalance: 'CustomerOpeningBalance'
+  CustomerOpeningBalance: 'CustomerOpeningBalance',
+  ReceivableWriteOff: 'ReceivableWriteOff'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1096,6 +1097,21 @@ export const CustomerOpeningBalanceScalarFieldEnum = {
 } as const
 
 export type CustomerOpeningBalanceScalarFieldEnum = (typeof CustomerOpeningBalanceScalarFieldEnum)[keyof typeof CustomerOpeningBalanceScalarFieldEnum]
+
+
+export const ReceivableWriteOffScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  saleId: 'saleId',
+  customerOpeningBalanceId: 'customerOpeningBalanceId',
+  reason: 'reason',
+  markedById: 'markedById',
+  markedAt: 'markedAt',
+  undoneById: 'undoneById',
+  undoneAt: 'undoneAt'
+} as const
+
+export type ReceivableWriteOffScalarFieldEnum = (typeof ReceivableWriteOffScalarFieldEnum)[keyof typeof ReceivableWriteOffScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -12,7 +12,7 @@ import {
   type ReceivableDebt,
 } from '../../domain/receivable-figures.js';
 import { loadReceivableOpeningBalances, type ReceivableOpeningBalanceLine } from './customer-opening-balances.js';
-import { AS_CREDIT, balanceOf, COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+import { activeWriteOff, AS_CREDIT, balanceOf, COLLECTED_PAYMENT, NOT_WRITTEN_OFF, saleScope } from './sale-queries.js';
 
 export const RECEIVABLE_STORE_NOT_FOUND_MESSAGE = 'Tienda no encontrada';
 
@@ -36,6 +36,7 @@ const debtSelect = {
   store: { select: { id: true, name: true } },
   customer: { select: CUSTOMER_SELECT },
   salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+  writeOffs: activeWriteOff,
 } satisfies Prisma.SaleSelect;
 
 type Db = Pick<PrismaClient, 'sale' | 'store' | 'customerOpeningBalance'>;
@@ -96,7 +97,7 @@ export async function loadReceivableSales(
   scope: { organizationId: string; storeId?: string; customerId?: string | null },
 ): Promise<ReceivableSaleLine[]> {
   const sales = await db.sale.findMany({
-    where: { ...scope, isDeleted: false, status: { in: AS_CREDIT }, total: { gt: 0 } },
+    where: { ...scope, isDeleted: false, status: { in: AS_CREDIT }, total: { gt: 0 }, ...NOT_WRITTEN_OFF },
     select: debtSelect,
     orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { saleDate: 'asc' }, { id: 'asc' }],
   });

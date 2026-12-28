@@ -73,6 +73,7 @@ model Organization {
   paymentReceipts   PaymentReceipt[]
   paymentReceiptLinks PaymentReceiptLink[]
   customerCollectionContacts CustomerCollectionContact[]
+  receivableWriteOffs ReceivableWriteOff[]
   loans             Loan[]
   loanPayments      LoanPayment[]
   loanDiscounts     LoanDiscount[]
@@ -242,6 +243,8 @@ model User {
   createdPaymentReceipts PaymentReceipt[] @relation("payment_receipts_created_by")
   createdPaymentReceiptLinks PaymentReceiptLink[] @relation("payment_receipt_links_created_by")
   collectionContactsOpened CustomerCollectionContact[] @relation("customer_collection_contacts_opened_by")
+  writeOffsMarked ReceivableWriteOff[] @relation("receivable_write_offs_marked_by")
+  writeOffsUndone ReceivableWriteOff[] @relation("receivable_write_offs_undone_by")
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -602,6 +605,7 @@ model Sale {
   tenantPayments SalePayment[] @relation("sale_payments_org_sale_fkey")
   // The venta pendiente de aprobación it comes from, once approved.
   pendingSale PendingSale? @relation("pending_sales_org_sale_fkey")
+  writeOffs ReceivableWriteOff[] @relation("receivable_write_offs_org_sale_fkey")
 
   // unique (store_id, sale_number) WHERE deleted_at IS NULL — partial index in SQL
   @@index([organizationId, isDeleted, saleDate])
@@ -1741,6 +1745,7 @@ model CustomerOpeningBalance {
   store          Store        @relation("customer_opening_balances_org_store_fkey", fields: [organizationId, storeId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "customer_opening_balances_org_store_fkey")
   createdBy      User         @relation("customer_opening_balances_created_by", fields: [createdById], references: [id])
   payments       SalePayment[] @relation("sale_payments_org_opening_balance_fkey")
+  writeOffs      ReceivableWriteOff[] @relation("receivable_write_offs_org_opening_balance_fkey")
 
   @@unique([organizationId, id], map: "customer_opening_balances_organization_id_id_key")
   @@index([organizationId, isDeleted, dueDate])
@@ -1748,4 +1753,28 @@ model CustomerOpeningBalance {
   @@index([storeId])
   @@index([createdById])
   @@map("customer_opening_balances")
+}
+
+model ReceivableWriteOff {
+  id                       String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId           String                  @map("organization_id") @db.Uuid
+  saleId                   String?                 @map("sale_id") @db.Uuid
+  customerOpeningBalanceId String?                 @map("customer_opening_balance_id") @db.Uuid
+  reason                   String
+  markedById               String                  @map("marked_by_id") @db.Uuid
+  markedAt                 DateTime                @default(now()) @map("marked_at") @db.Timestamptz
+  undoneById               String?                 @map("undone_by_id") @db.Uuid
+  undoneAt                 DateTime?               @map("undone_at") @db.Timestamptz
+  organization             Organization            @relation(fields: [organizationId], references: [id])
+  sale                     Sale?                   @relation("receivable_write_offs_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "receivable_write_offs_org_sale_fkey")
+  openingBalance           CustomerOpeningBalance? @relation("receivable_write_offs_org_opening_balance_fkey", fields: [organizationId, customerOpeningBalanceId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "receivable_write_offs_org_opening_balance_fkey")
+  markedBy                 User                    @relation("receivable_write_offs_marked_by", fields: [markedById], references: [id])
+  undoneBy                 User?                   @relation("receivable_write_offs_undone_by", fields: [undoneById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, markedAt])
+  @@index([saleId])
+  @@index([customerOpeningBalanceId])
+  @@index([markedById])
+  @@index([undoneById])
+  @@map("receivable_write_offs")
 }

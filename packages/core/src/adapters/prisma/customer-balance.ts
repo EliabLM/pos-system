@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
-import { AS_CREDIT, balanceOf, COLLECTED_PAYMENT, listSelect, saleScope, type SaleListItem } from './sale-queries.js';
+import { AS_CREDIT, balanceOf, COLLECTED_PAYMENT, listSelect, NOT_WRITTEN_OFF, saleScope, type SaleListItem } from './sale-queries.js';
 
 const LATEST_PAYMENTS = 50;
 
@@ -31,7 +31,7 @@ export async function getCustomerBalance(
   const scope = { ...saleScope(actor), customerId, isDeleted: false };
   const [credit, payments] = await Promise.all([
     db.sale.findMany({
-      where: { ...scope, status: { in: AS_CREDIT } },
+      where: { ...scope, status: { in: AS_CREDIT }, ...NOT_WRITTEN_OFF },
       select: listSelect,
       orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { saleDate: 'asc' }, { id: 'asc' }],
     }),

@@ -16,7 +16,7 @@ import {
   type AbonoChange,
   type AbonoInput,
 } from './sale-payments.js';
-import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+import { assertNotWrittenOff, COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 
@@ -70,6 +70,7 @@ export async function addOpeningBalancePayment(
   const balanceRow = await lockOpeningBalance(tx, actor.organizationId, openingBalanceId);
   if (!balanceRow) throw new RuleError('NOT_FOUND', CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE);
   const found = await findVisible(tx, actor, openingBalanceId);
+  await assertNotWrittenOff(tx, { customerOpeningBalanceId: found.id });
 
   const shift = await lockOwnShift(tx, actor);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);

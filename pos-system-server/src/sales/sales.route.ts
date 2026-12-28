@@ -12,7 +12,16 @@ import {
 } from '@pos/core/cancel-reason';
 import { cancelSale } from '@pos/core/sale-cancel';
 import { createSaleApprovingShortages } from '@pos/core/pending-sales';
-import { findSale, listOverdueTotal, listSales, SALE_NOT_FOUND_MESSAGE, type SaleDetail, type SaleListItem } from '@pos/core/sale-queries';
+import {
+  findSale,
+  listOverdueTotal,
+  listSales,
+  SALE_NOT_FOUND_MESSAGE,
+  type ActiveWriteOff,
+  type SaleDetail,
+  type SaleListItem,
+} from '@pos/core/sale-queries';
+import { undoSaleWriteOff, writeOffSale } from '@pos/core/receivable-write-offs';
 import { createSale } from '@pos/core/sales';
 import { defineRoute } from '../contract/route.js';
 import { component, pageInfoSchema, pageQuerySchema } from '../contract/schemas.js';
@@ -111,6 +120,32 @@ const summaryFields = {
   itemsCount: z.int().describe('Cuántas líneas de producto tiene'),
 };
 
+export const writeOffSchema = component(
+  'ReceivableWriteOff',
+  z.object({
+    reason: z.string().describe('Por qué se dio por perdido'),
+    markedAt: z.string().describe('ISO 8601: cuándo se marcó'),
+    markedBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo marcó: siempre un propietario'),
+  }),
+  'Saldo perdido vigente: todo lo que falta ya no cuenta en Cuentas por cobrar, lo vencido ni el Aviso de vencimientos',
+);
+
+export const writeOffRequest = component(
+  'WriteOffRequest',
+  z.strictObject({
+    reason: z
+      .string('Escribe el motivo: te ayuda a recordar qué pasó')
+      .trim()
+      .min(1, 'Escribe el motivo: te ayuda a recordar qué pasó')
+      .max(500, 'El motivo admite hasta 500 caracteres')
+      .describe('Por qué no se va a cobrar; queda en la venta o el saldo inicial y en la Bitácora'),
+  }),
+  'Dar por perdido todo lo que falta',
+);
+
+export const toWriteOff = (writeOff: ActiveWriteOff | null): z.output<typeof writeOffSchema> | null =>
+  writeOff && { reason: writeOff.reason, markedAt: writeOff.markedAt.toISOString(), markedBy: writeOff.markedBy };
+
 export const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
 
 export const saleSchema = component(
@@ -176,6 +211,7 @@ export const saleSchema = component(
       }),
     ),
     createdAt: z.string().describe('ISO 8601'),
+    writeOff: writeOffSchema.nullable().describe('Saldo perdido vigente; `null` si no está perdido o si la venta está anulada'),
   }),
   'Una venta con sus productos y pagos',
 );
@@ -249,6 +285,7 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     paymentMethod: payment.paymentMethod,
   })),
   createdAt: sale.createdAt.toISOString(),
+  writeOff: toWriteOff(sale.writeOff),
 });
 
 const listFilters = z.object({
@@ -412,5 +449,51 @@ export const createSaleRoutes = (actors: ActorResolver) => [
       if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
       return { status: 200 as const, body: toSale(sale) };
     });
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/sales/:id/write-off',
+    operationId: 'writeOffSale',
+    tag: TAG,
+    summary:
+      'Dar por perdido todo lo que falta de una venta a crédito, vencida o no, con su motivo. No cambia el stock, los abonos, el turno ni el estado de la venta, y funciona aunque su turno esté cerrado: deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos, y no recibe abonos mientras siga perdido. Bloquea la venta antes de leer sus abonos. Queda en la Bitácora. 409 si está pagada, anulada o ya perdida. Solo el propietario (403)',
+    access: 'session',
+    params: saleParams,
+    body: writeOffRequest,
+    idempotent: true,
+    problems: [403, 409],
+    responses: { 201: { description: 'La venta con su saldo perdido', schema: saleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(saleParams, req.params);
+    const input = validate(writeOffRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'writeOffSale', payload: { id, ...input } }, async (tx) => {
+      await writeOffSale(tx, actor, id, input);
+      const sale = await findSale(tx, actor, id);
+      if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+      return { status: 201 as const, body: toSale(sale) };
+    });
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/sales/:id/write-off',
+    operationId: 'undoSaleWriteOff',
+    tag: TAG,
+    summary:
+      'Deshacer el saldo perdido: lo que falta vuelve a deber con su vencimiento de siempre. La marca queda en el historial y la venta se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403)',
+    access: 'session',
+    params: saleParams,
+    problems: [403, 409],
+    responses: { 200: { description: 'La venta otra vez por cobrar', schema: saleSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(saleParams, req.params);
+    const sale = await prisma.$transaction(async (tx) => {
+      await undoSaleWriteOff(tx, actor, id);
+      return findSale(tx, actor, id);
+    });
+    if (!sale) throw new RuleError('NOT_FOUND', SALE_NOT_FOUND_MESSAGE);
+    return { status: 200, body: toSale(sale) };
   }),
 ];

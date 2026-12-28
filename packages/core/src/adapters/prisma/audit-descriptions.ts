@@ -18,6 +18,10 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.created': 'Venta registrada',
   'sale.updated': 'Venta modificada',
   'sale.cancelled': 'Venta anulada',
+  'sale.written_off': 'Saldo de una venta dado por perdido',
+  'sale.write_off_undone': 'Saldo perdido de una venta deshecho',
+  'customer_opening_balance.written_off': 'Saldo inicial de cliente dado por perdido',
+  'customer_opening_balance.write_off_undone': 'Saldo inicial de cliente perdido deshecho',
   'sale.discount_applied': 'Descuento en venta',
   'sale.price_raised': 'Precio por encima del de lista',
   'sale.approval_requested': 'Venta enviada para aprobación',
@@ -438,6 +442,14 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         `${text(after.purchaseNumber)} por ${amount(after.total)}`,
         ...(typeof after.reason === 'string' ? [after.reason] : []),
       ].join(' · ');
+    case 'sale.written_off':
+      return [`${text(saleOf(entry, entry.targetId)?.saleNumber ?? target)} por ${amount(after.amount)}`, text(after.reason)].join(' · ');
+    case 'sale.write_off_undone':
+      return [`${text(saleOf(entry, entry.targetId)?.saleNumber ?? target)}: vuelve a deber ${amount(after.amount)}`, text(before.reason)].join(' · ');
+    case 'customer_opening_balance.written_off':
+      return [`${text(named(after, 'customerId', 'customer'))} por ${amount(after.amount)}`, text(after.reason)].join(' · ');
+    case 'customer_opening_balance.write_off_undone':
+      return [`${text(named(after, 'customerId', 'customer'))}: vuelve a deber ${amount(after.amount)}`, text(before.reason)].join(' · ');
     case 'sale.cancelled': {
       const sale = saleOf(entry, entry.targetId);
       return [
