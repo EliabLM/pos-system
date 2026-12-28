@@ -72,6 +72,7 @@ model Organization {
   noticeDeliveries  NoticeDelivery[]
   paymentReceipts   PaymentReceipt[]
   paymentReceiptLinks PaymentReceiptLink[]
+  customerCollectionContacts CustomerCollectionContact[]
   loans             Loan[]
   loanPayments      LoanPayment[]
   loanDiscounts     LoanDiscount[]
@@ -240,6 +241,7 @@ model User {
   noticeDeliveries    NoticeDelivery[]
   createdPaymentReceipts PaymentReceipt[] @relation("payment_receipts_created_by")
   createdPaymentReceiptLinks PaymentReceiptLink[] @relation("payment_receipt_links_created_by")
+  collectionContactsOpened CustomerCollectionContact[] @relation("customer_collection_contacts_opened_by")
 
   // unique (email) WHERE deleted_at IS NULL — partial index in SQL
   @@index([email, isDeleted])
@@ -463,6 +465,7 @@ model Customer {
   tenantSales Sale[] @relation("sales_org_customer_fkey")
   pendingSales PendingSale[] @relation("pending_sales_org_customer_fkey")
   openingBalances CustomerOpeningBalance[] @relation("customer_opening_balances_org_customer_fkey")
+  collectionContacts CustomerCollectionContact[] @relation("customer_collection_contacts_org_customer_fkey")
 
   // unique (organization_id, email) / (organization_id, document)
   // WHERE deleted_at IS NULL — partial indexes in SQL
@@ -1607,6 +1610,23 @@ model PaymentReceiptLink {
   @@index([organizationId, targetType, targetId])
   @@index([createdById])
   @@map("payment_receipt_links")
+}
+
+/// Cada vez que alguien abre WhatsApp para cobrarle a un cliente (#903): solo el día y quién, nunca el texto ni si se envió.
+model CustomerCollectionContact {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  customerId     String       @map("customer_id") @db.Uuid
+  openedById     String       @map("opened_by_id") @db.Uuid
+  openedAt       DateTime     @default(now()) @map("opened_at") @db.Timestamptz
+  openedOn       DateTime     @map("opened_on") @db.Date
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  openedBy       User         @relation("customer_collection_contacts_opened_by", fields: [openedById], references: [id])
+  customer       Customer     @relation("customer_collection_contacts_org_customer_fkey", fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "customer_collection_contacts_org_customer_fkey")
+
+  @@index([organizationId, customerId, openedOn], map: "customer_collection_contacts_org_customer_day_idx")
+  @@index([openedById])
+  @@map("customer_collection_contacts")
 }
 
 model Loan {

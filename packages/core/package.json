@@ -9,6 +9,8 @@
   "exports": {
     "./accounts-payable": "./dist/adapters/prisma/accounts-payable.js",
     "./accounts-receivable": "./dist/adapters/prisma/accounts-receivable.js",
+    "./collection-message": "./dist/domain/collection-message.js",
+    "./collection-contacts": "./dist/adapters/prisma/collection-contacts.js",
     "./customer-account": "./dist/adapters/prisma/customer-account.js",
     "./customer-payment-allocation": "./dist/adapters/prisma/customer-payment-allocation.js",
     "./customer-opening-balances": "./dist/adapters/prisma/customer-opening-balances.js",

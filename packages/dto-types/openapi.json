@@ -10250,6 +10250,214 @@
         }
       }
     },
+    "/api/v1/accounts-receivable/customers/{id}/collection-message": {
+      "get": {
+        "operationId": "getCollectionMessage",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "El mensaje de cobro por WhatsApp de un cliente: el texto con las cifras que ve quien lo pide (el administrador, solo su tienda), el celular con indicativo 57, el enlace y las advertencias que no bloquean (horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy). Sin celular válido o sin saldo no hay mensaje (`unavailable`). 404 si el cliente no es del negocio. POS no envía nada",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del cliente",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El mensaje y sus advertencias",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts-receivable/customers/{id}/collection-message/opened": {
+      "post": {
+        "operationId": "recordCollectionMessageOpened",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Registrar que se abrió WhatsApp con el mensaje de cobro de un cliente: guarda el día y quién, nunca el texto ni si se envió, y queda en la Bitácora. Sirve para advertir de un segundo mensaje el mismo día. Sin `Idempotency-Key`: repetirlo solo agrega otro registro del mismo día. 409 si no hay celular válido o saldo; 404 si el cliente no es del negocio",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del cliente",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionMessageOpened"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "operationId": "listExpenses",
@@ -17884,6 +18092,7 @@
                 "sale.approval_cancelled",
                 "sale.approval_approved",
                 "sale.approval_rejected",
+                "customer_collection.opened",
                 "sale_payment.created",
                 "sale_payment.updated",
                 "sale_payment.deleted",
@@ -32503,6 +32712,121 @@
           "summary",
           "debts",
           "payments"
+        ]
+      },
+      "CollectionMessage": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "firstName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "firstName"
+            ]
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_PHONE",
+                  "NO_BALANCE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por qué no hay mensaje: `NO_PHONE` sin un celular colombiano de 10 dígitos, `NO_BALANCE` sin saldo en lo que se ve. `null` si hay mensaje"
+          },
+          "phone": {
+            "description": "El celular para WhatsApp: indicativo 57 y 10 dígitos, sin espacios ni signos",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneLabel": {
+            "description": "El mismo celular para mostrar: +57 300 482 1937",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "description": "El texto de cobro, con las cifras que ve quien lo pide",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "Enlace wa.me que abre WhatsApp con `message` escrito; POS no envía nada",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "SUNDAY",
+                    "HOLIDAY",
+                    "OUT_OF_HOURS",
+                    "ALREADY_OPENED"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Lo principal de la advertencia, para ir en negrilla"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "El resto de la advertencia"
+                }
+              },
+              "required": [
+                "kind",
+                "title",
+                "detail"
+              ]
+            },
+            "description": "Advertencias que no bloquean: fuera del horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy a ese cliente"
+          }
+        },
+        "required": [
+          "customer",
+          "unavailable",
+          "phone",
+          "phoneLabel",
+          "message",
+          "url",
+          "warnings"
+        ]
+      },
+      "CollectionMessageOpened": {
+        "type": "object",
+        "properties": {
+          "openedAt": {
+            "type": "string",
+            "description": "ISO 8601"
+          }
+        },
+        "required": [
+          "openedAt"
         ]
       },
       "CustomerPaymentAllocation": {

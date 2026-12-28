@@ -275,6 +275,7 @@ export type CustomerWhereInput = {
   tenantSales?: Prisma.SaleListRelationFilter
   pendingSales?: Prisma.PendingSaleListRelationFilter
   openingBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
+  collectionContacts?: Prisma.CustomerCollectionContactListRelationFilter
 }
 
 export type CustomerOrderByWithRelationInput = {
@@ -299,6 +300,7 @@ export type CustomerOrderByWithRelationInput = {
   tenantSales?: Prisma.SaleOrderByRelationAggregateInput
   pendingSales?: Prisma.PendingSaleOrderByRelationAggregateInput
   openingBalances?: Prisma.CustomerOpeningBalanceOrderByRelationAggregateInput
+  collectionContacts?: Prisma.CustomerCollectionContactOrderByRelationAggregateInput
 }
 
 export type CustomerWhereUniqueInput = Prisma.AtLeast<{
@@ -327,6 +329,7 @@ export type CustomerWhereUniqueInput = Prisma.AtLeast<{
   tenantSales?: Prisma.SaleListRelationFilter
   pendingSales?: Prisma.PendingSaleListRelationFilter
   openingBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
+  collectionContacts?: Prisma.CustomerCollectionContactListRelationFilter
 }, "id" | "organizationId_id">
 
 export type CustomerOrderByWithAggregationInput = {
@@ -394,6 +397,7 @@ export type CustomerCreateInput = {
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateInput = {
@@ -417,6 +421,7 @@ export type CustomerUncheckedCreateInput = {
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUpdateInput = {
@@ -440,6 +445,7 @@ export type CustomerUpdateInput = {
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateInput = {
@@ -463,6 +469,7 @@ export type CustomerUncheckedUpdateInput = {
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerCreateManyInput = {
@@ -693,6 +700,20 @@ export type CustomerUpdateOneWithoutPendingSalesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CustomerUpdateToOneWithWhereWithoutPendingSalesInput, Prisma.CustomerUpdateWithoutPendingSalesInput>, Prisma.CustomerUncheckedUpdateWithoutPendingSalesInput>
 }
 
+export type CustomerCreateNestedOneWithoutCollectionContactsInput = {
+  create?: Prisma.XOR<Prisma.CustomerCreateWithoutCollectionContactsInput, Prisma.CustomerUncheckedCreateWithoutCollectionContactsInput>
+  connectOrCreate?: Prisma.CustomerCreateOrConnectWithoutCollectionContactsInput
+  connect?: Prisma.CustomerWhereUniqueInput
+}
+
+export type CustomerUpdateOneRequiredWithoutCollectionContactsNestedInput = {
+  create?: Prisma.XOR<Prisma.CustomerCreateWithoutCollectionContactsInput, Prisma.CustomerUncheckedCreateWithoutCollectionContactsInput>
+  connectOrCreate?: Prisma.CustomerCreateOrConnectWithoutCollectionContactsInput
+  upsert?: Prisma.CustomerUpsertWithoutCollectionContactsInput
+  connect?: Prisma.CustomerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CustomerUpdateToOneWithWhereWithoutCollectionContactsInput, Prisma.CustomerUpdateWithoutCollectionContactsInput>, Prisma.CustomerUncheckedUpdateWithoutCollectionContactsInput>
+}
+
 export type CustomerCreateNestedOneWithoutOpeningBalancesInput = {
   create?: Prisma.XOR<Prisma.CustomerCreateWithoutOpeningBalancesInput, Prisma.CustomerUncheckedCreateWithoutOpeningBalancesInput>
   connectOrCreate?: Prisma.CustomerCreateOrConnectWithoutOpeningBalancesInput
@@ -727,6 +748,7 @@ export type CustomerCreateWithoutOrganizationInput = {
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateWithoutOrganizationInput = {
@@ -749,6 +771,7 @@ export type CustomerUncheckedCreateWithoutOrganizationInput = {
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerCreateOrConnectWithoutOrganizationInput = {
@@ -819,6 +842,7 @@ export type CustomerCreateWithoutSalesInput = {
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateWithoutSalesInput = {
@@ -841,6 +865,7 @@ export type CustomerUncheckedCreateWithoutSalesInput = {
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerCreateOrConnectWithoutSalesInput = {
@@ -868,6 +893,7 @@ export type CustomerCreateWithoutTenantSalesInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutCustomerInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateWithoutTenantSalesInput = {
@@ -890,6 +916,7 @@ export type CustomerUncheckedCreateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutCustomerInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerCreateOrConnectWithoutTenantSalesInput = {
@@ -928,6 +955,7 @@ export type CustomerUpdateWithoutSalesInput = {
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateWithoutSalesInput = {
@@ -950,6 +978,7 @@ export type CustomerUncheckedUpdateWithoutSalesInput = {
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUpsertWithoutTenantSalesInput = {
@@ -983,6 +1012,7 @@ export type CustomerUpdateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUpdateManyWithoutCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateWithoutTenantSalesInput = {
@@ -1005,6 +1035,7 @@ export type CustomerUncheckedUpdateWithoutTenantSalesInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerCreateWithoutPendingSalesInput = {
@@ -1027,6 +1058,7 @@ export type CustomerCreateWithoutPendingSalesInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutCustomerInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateWithoutPendingSalesInput = {
@@ -1049,6 +1081,7 @@ export type CustomerUncheckedCreateWithoutPendingSalesInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutCustomerInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerCreateOrConnectWithoutPendingSalesInput = {
@@ -1087,6 +1120,7 @@ export type CustomerUpdateWithoutPendingSalesInput = {
   sales?: Prisma.SaleUpdateManyWithoutCustomerNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateWithoutPendingSalesInput = {
@@ -1108,6 +1142,115 @@ export type CustomerUncheckedUpdateWithoutPendingSalesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sales?: Prisma.SaleUncheckedUpdateManyWithoutCustomerNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
+  openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
+}
+
+export type CustomerCreateWithoutCollectionContactsInput = {
+  id?: string
+  firstName: string
+  lastName: string
+  email?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  document?: string | null
+  documentType?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  organization: Prisma.OrganizationCreateNestedOneWithoutCustomersInput
+  sales?: Prisma.SaleCreateNestedManyWithoutCustomerInput
+  tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
+  openingBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCustomerInput
+}
+
+export type CustomerUncheckedCreateWithoutCollectionContactsInput = {
+  id?: string
+  organizationId: string
+  firstName: string
+  lastName: string
+  email?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  document?: string | null
+  documentType?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutCustomerInput
+  tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
+  openingBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCustomerInput
+}
+
+export type CustomerCreateOrConnectWithoutCollectionContactsInput = {
+  where: Prisma.CustomerWhereUniqueInput
+  create: Prisma.XOR<Prisma.CustomerCreateWithoutCollectionContactsInput, Prisma.CustomerUncheckedCreateWithoutCollectionContactsInput>
+}
+
+export type CustomerUpsertWithoutCollectionContactsInput = {
+  update: Prisma.XOR<Prisma.CustomerUpdateWithoutCollectionContactsInput, Prisma.CustomerUncheckedUpdateWithoutCollectionContactsInput>
+  create: Prisma.XOR<Prisma.CustomerCreateWithoutCollectionContactsInput, Prisma.CustomerUncheckedCreateWithoutCollectionContactsInput>
+  where?: Prisma.CustomerWhereInput
+}
+
+export type CustomerUpdateToOneWithWhereWithoutCollectionContactsInput = {
+  where?: Prisma.CustomerWhereInput
+  data: Prisma.XOR<Prisma.CustomerUpdateWithoutCollectionContactsInput, Prisma.CustomerUncheckedUpdateWithoutCollectionContactsInput>
+}
+
+export type CustomerUpdateWithoutCollectionContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  documentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutCustomersNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutCustomerNestedInput
+  tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
+  openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+}
+
+export type CustomerUncheckedUpdateWithoutCollectionContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  documentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutCustomerNestedInput
+  tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
@@ -1131,6 +1274,7 @@ export type CustomerCreateWithoutOpeningBalancesInput = {
   sales?: Prisma.SaleCreateNestedManyWithoutCustomerInput
   tenantSales?: Prisma.SaleCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerUncheckedCreateWithoutOpeningBalancesInput = {
@@ -1153,6 +1297,7 @@ export type CustomerUncheckedCreateWithoutOpeningBalancesInput = {
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutCustomerInput
   tenantSales?: Prisma.SaleUncheckedCreateNestedManyWithoutTenantCustomerInput
   pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutCustomerInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type CustomerCreateOrConnectWithoutOpeningBalancesInput = {
@@ -1191,6 +1336,7 @@ export type CustomerUpdateWithoutOpeningBalancesInput = {
   sales?: Prisma.SaleUpdateManyWithoutCustomerNestedInput
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateWithoutOpeningBalancesInput = {
@@ -1213,6 +1359,7 @@ export type CustomerUncheckedUpdateWithoutOpeningBalancesInput = {
   sales?: Prisma.SaleUncheckedUpdateManyWithoutCustomerNestedInput
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerCreateManyOrganizationInput = {
@@ -1253,6 +1400,7 @@ export type CustomerUpdateWithoutOrganizationInput = {
   tenantSales?: Prisma.SaleUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateWithoutOrganizationInput = {
@@ -1275,6 +1423,7 @@ export type CustomerUncheckedUpdateWithoutOrganizationInput = {
   tenantSales?: Prisma.SaleUncheckedUpdateManyWithoutTenantCustomerNestedInput
   pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutCustomerNestedInput
   openingBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput
+  collectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type CustomerUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1305,6 +1454,7 @@ export type CustomerCountOutputType = {
   tenantSales: number
   pendingSales: number
   openingBalances: number
+  collectionContacts: number
 }
 
 export type CustomerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1312,6 +1462,7 @@ export type CustomerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensio
   tenantSales?: boolean | CustomerCountOutputTypeCountTenantSalesArgs
   pendingSales?: boolean | CustomerCountOutputTypeCountPendingSalesArgs
   openingBalances?: boolean | CustomerCountOutputTypeCountOpeningBalancesArgs
+  collectionContacts?: boolean | CustomerCountOutputTypeCountCollectionContactsArgs
 }
 
 /**
@@ -1352,6 +1503,13 @@ export type CustomerCountOutputTypeCountOpeningBalancesArgs<ExtArgs extends runt
   where?: Prisma.CustomerOpeningBalanceWhereInput
 }
 
+/**
+ * CustomerCountOutputType without action
+ */
+export type CustomerCountOutputTypeCountCollectionContactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerCollectionContactWhereInput
+}
+
 
 export type CustomerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1375,6 +1533,7 @@ export type CustomerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   tenantSales?: boolean | Prisma.Customer$tenantSalesArgs<ExtArgs>
   pendingSales?: boolean | Prisma.Customer$pendingSalesArgs<ExtArgs>
   openingBalances?: boolean | Prisma.Customer$openingBalancesArgs<ExtArgs>
+  collectionContacts?: boolean | Prisma.Customer$collectionContactsArgs<ExtArgs>
   _count?: boolean | Prisma.CustomerCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["customer"]>
 
@@ -1444,6 +1603,7 @@ export type CustomerInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   tenantSales?: boolean | Prisma.Customer$tenantSalesArgs<ExtArgs>
   pendingSales?: boolean | Prisma.Customer$pendingSalesArgs<ExtArgs>
   openingBalances?: boolean | Prisma.Customer$openingBalancesArgs<ExtArgs>
+  collectionContacts?: boolean | Prisma.Customer$collectionContactsArgs<ExtArgs>
   _count?: boolean | Prisma.CustomerCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CustomerIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1461,6 +1621,7 @@ export type $CustomerPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     tenantSales: Prisma.$SalePayload<ExtArgs>[]
     pendingSales: Prisma.$PendingSalePayload<ExtArgs>[]
     openingBalances: Prisma.$CustomerOpeningBalancePayload<ExtArgs>[]
+    collectionContacts: Prisma.$CustomerCollectionContactPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1878,6 +2039,7 @@ export interface Prisma__CustomerClient<T, Null = never, ExtArgs extends runtime
   tenantSales<T extends Prisma.Customer$tenantSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Customer$tenantSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pendingSales<T extends Prisma.Customer$pendingSalesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Customer$pendingSalesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendingSalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   openingBalances<T extends Prisma.Customer$openingBalancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Customer$openingBalancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerOpeningBalancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  collectionContacts<T extends Prisma.Customer$collectionContactsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Customer$collectionContactsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerCollectionContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2417,6 +2579,30 @@ export type Customer$openingBalancesArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.CustomerOpeningBalanceScalarFieldEnum | Prisma.CustomerOpeningBalanceScalarFieldEnum[]
+}
+
+/**
+ * Customer.collectionContacts
+ */
+export type Customer$collectionContactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerCollectionContact
+   */
+  select?: Prisma.CustomerCollectionContactSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerCollectionContact
+   */
+  omit?: Prisma.CustomerCollectionContactOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerCollectionContactInclude<ExtArgs> | null
+  where?: Prisma.CustomerCollectionContactWhereInput
+  orderBy?: Prisma.CustomerCollectionContactOrderByWithRelationInput | Prisma.CustomerCollectionContactOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerCollectionContactWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerCollectionContactScalarFieldEnum | Prisma.CustomerCollectionContactScalarFieldEnum[]
 }
 
 /**
