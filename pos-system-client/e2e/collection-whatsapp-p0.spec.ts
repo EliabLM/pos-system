@@ -123,8 +123,8 @@ test('P0 cobrar por WhatsApp: el mensaje con las cifras, el enlace con 57, el se
   await expect(failing.getByTestId('collection-open')).toBeEnabled();
 
   await page.route('**/collection-message/opened', (route) => route.fulfill({ status: 500, json: { title: 'Error' } }));
-  const popup = context.waitForEvent('page');
+  const failingPopup = context.waitForEvent('page');
   await failing.getByTestId('collection-open').click();
-  expect((await popup).url()).toMatch(/^https:\/\/wa\.me\/573201112233\?text=/);
+  expect((await failingPopup).url()).toMatch(/^https:\/\/wa\.me\/573201112233\?text=/);
   await expect(page.getByText('Se abrió WhatsApp, pero no se pudo anotar que se escribió hoy.')).toBeVisible();
 });
