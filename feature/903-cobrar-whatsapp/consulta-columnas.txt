@@ -1,0 +1,12 @@
+Consulta: SELECT column_name FROM information_schema.columns WHERE table_name = 'customer_collection_contacts' ORDER BY ordinal_position
+
+   column_name   
+-----------------
+ id
+ organization_id
+ customer_id
+ opened_by_id
+ opened_at
+ opened_on
+(6 rows)
+
