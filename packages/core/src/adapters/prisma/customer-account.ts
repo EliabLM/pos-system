@@ -21,6 +21,7 @@ const paymentSelect = {
   paymentDate: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
   sale: { select: { id: true, saleNumber: true, store: { select: { id: true, name: true } } } },
+  openingBalance: { select: { id: true, store: { select: { id: true, name: true } } } },
 } satisfies Prisma.SalePaymentSelect;
 
 export type CustomerAccountDebt = ReceivableLine & { state: DueState };
@@ -30,7 +31,8 @@ export interface CustomerAccountPayment {
   paymentDate: Date;
   amount: number;
   paymentMethod: { id: string; name: string; type: string };
-  sale: { id: string; saleNumber: string };
+  sale: { id: string; saleNumber: string } | null;
+  openingBalance: { id: string } | null;
   store: { id: string; name: string };
 }
 
@@ -90,13 +92,18 @@ export async function getCustomerAccount(
   const payments = await db.salePayment.findMany({
     where: {
       ...COLLECTED_PAYMENT,
-      sale: {
-        ...scope,
-        customerId,
-        isDeleted: false,
-        status: { not: 'CANCELLED' },
-        OR: [{ status: { in: ['PENDING', 'OVERDUE'] } }, { dueDate: { not: null } }],
-      },
+      OR: [
+        {
+          sale: {
+            ...scope,
+            customerId,
+            isDeleted: false,
+            status: { not: 'CANCELLED' },
+            OR: [{ status: { in: ['PENDING', 'OVERDUE'] } }, { dueDate: { not: null } }],
+          },
+        },
+        ...(customerId === null ? [] : [{ openingBalance: { ...scope, customerId, isDeleted: false } }]),
+      ],
     },
     select: paymentSelect,
     orderBy: [{ paymentDate: 'desc' }, { id: 'desc' }],
@@ -115,13 +122,20 @@ export async function getCustomerAccount(
       upcoming: { from: summary.upcoming.from, to: summary.upcoming.to, amount: summary.upcoming.amount, count: summary.upcoming.count },
     },
     debts: lines.map((line) => ({ ...line, state: dueStateOf(line.dueDate, now) })),
-    payments: payments.map((payment) => ({
-      id: payment.id,
-      paymentDate: payment.paymentDate,
-      amount: payment.amount.toNumber(),
-      paymentMethod: payment.paymentMethod,
-      sale: { id: payment.sale.id, saleNumber: payment.sale.saleNumber },
-      store: payment.sale.store,
-    })),
+    payments: payments.flatMap((payment) => {
+      const store = payment.sale?.store ?? payment.openingBalance?.store;
+      if (!store) return [];
+      return [
+        {
+          id: payment.id,
+          paymentDate: payment.paymentDate,
+          amount: payment.amount.toNumber(),
+          paymentMethod: payment.paymentMethod,
+          sale: payment.sale ? { id: payment.sale.id, saleNumber: payment.sale.saleNumber } : null,
+          openingBalance: payment.openingBalance ? { id: payment.openingBalance.id } : null,
+          store,
+        },
+      ];
+    }),
   };
 }

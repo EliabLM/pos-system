@@ -1202,18 +1202,22 @@ export type SaleCreateNestedOneWithoutTenantPaymentsInput = {
   connect?: Prisma.SaleWhereUniqueInput
 }
 
-export type SaleUpdateOneRequiredWithoutSalePaymentsNestedInput = {
+export type SaleUpdateOneWithoutSalePaymentsNestedInput = {
   create?: Prisma.XOR<Prisma.SaleCreateWithoutSalePaymentsInput, Prisma.SaleUncheckedCreateWithoutSalePaymentsInput>
   connectOrCreate?: Prisma.SaleCreateOrConnectWithoutSalePaymentsInput
   upsert?: Prisma.SaleUpsertWithoutSalePaymentsInput
+  disconnect?: Prisma.SaleWhereInput | boolean
+  delete?: Prisma.SaleWhereInput | boolean
   connect?: Prisma.SaleWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.SaleUpdateToOneWithWhereWithoutSalePaymentsInput, Prisma.SaleUpdateWithoutSalePaymentsInput>, Prisma.SaleUncheckedUpdateWithoutSalePaymentsInput>
 }
 
-export type SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput = {
+export type SaleUpdateOneWithoutTenantPaymentsNestedInput = {
   create?: Prisma.XOR<Prisma.SaleCreateWithoutTenantPaymentsInput, Prisma.SaleUncheckedCreateWithoutTenantPaymentsInput>
   connectOrCreate?: Prisma.SaleCreateOrConnectWithoutTenantPaymentsInput
   upsert?: Prisma.SaleUpsertWithoutTenantPaymentsInput
+  disconnect?: Prisma.SaleWhereInput | boolean
+  delete?: Prisma.SaleWhereInput | boolean
   connect?: Prisma.SaleWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.SaleUpdateToOneWithWhereWithoutTenantPaymentsInput, Prisma.SaleUpdateWithoutTenantPaymentsInput>, Prisma.SaleUncheckedUpdateWithoutTenantPaymentsInput>
 }

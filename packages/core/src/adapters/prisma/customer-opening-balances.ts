@@ -7,7 +7,8 @@ import { assertOwner } from '../../domain/owner-only.js';
 import { dueStateOf, type DueState, type ReceivableCustomer } from '../../domain/receivable-figures.js';
 import { audit, auditChanges } from './audit.js';
 import { createCustomer, type NewCustomer } from './customers.js';
-import { saleScope } from './sale-queries.js';
+import { paymentLockReason } from '../../domain/sale-access.js';
+import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
 
 export const CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE = 'Saldo inicial no encontrado';
 export const OPENING_BALANCE_CUSTOMER_MISSING_MESSAGE = 'El cliente no existe';
@@ -15,6 +16,7 @@ export const OPENING_BALANCE_STORE_MISSING_MESSAGE = 'La tienda no existe';
 export const OPENING_BALANCE_DUE_DATE_MESSAGE = 'La fecha de vencimiento no es válida';
 export const OPENING_BALANCE_ONE_CUSTOMER_MESSAGE = 'Escoge un cliente o crea uno nuevo, no las dos cosas';
 export const OPENING_BALANCE_NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
+export const OPENING_BALANCE_HAS_PAYMENTS_MESSAGE = 'Este saldo inicial ya tiene abonos: no se puede editar ni borrar';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -58,13 +60,29 @@ const detailSelect = {
   customer: { select: CUSTOMER_SELECT },
   store: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
+  payments: {
+    where: { isDeleted: false },
+    select: {
+      id: true,
+      amount: true,
+      reference: true,
+      notes: true,
+      paymentDate: true,
+      paymentMethod: { select: { id: true, name: true, type: true } },
+      shift: { select: { status: true, openedById: true } },
+    },
+    orderBy: [{ paymentDate: 'desc' }, { id: 'desc' }],
+  },
 } satisfies Prisma.CustomerOpeningBalanceSelect;
 
 export interface CustomerOpeningBalancePayment {
   id: string;
   paymentDate: Date;
   amount: number;
+  reference: string | null;
+  notes: string | null;
   paymentMethod: { id: string; name: string; type: string };
+  lockReason: string | null;
 }
 
 export interface CustomerOpeningBalanceDetail {
@@ -93,9 +111,15 @@ export interface ReceivableOpeningBalanceLine {
   balance: number;
   dueDate: string;
   date: string;
+  createdAt: string;
 }
 
 type ReadDb = Pick<PrismaClient, 'customerOpeningBalance'>;
+
+const centsOf = (amount: number) => Math.round(amount * 100);
+
+const collectedCents = (payments: { amount: Prisma.Decimal; paymentMethod: { type: string } }[]) =>
+  payments.reduce((sum, payment) => (payment.paymentMethod.type === 'CREDIT' ? sum : sum + centsOf(payment.amount.toNumber())), 0);
 
 function dueDayOf(value: string): string {
   if (!isBusinessDay(value) || new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) !== value) {
@@ -138,21 +162,30 @@ const toDetail = (
   now: Date,
 ): CustomerOpeningBalanceDetail => {
   const amount = row.amount.toNumber();
+  const paid = collectedCents(row.payments) / 100;
   const dueDate = dayOfDate(row.dueDate);
   return {
     id: row.id,
     customer: row.customer,
     store: row.store,
     amount,
-    paid: 0,
-    balance: amount,
+    paid,
+    balance: (centsOf(amount) - centsOf(paid)) / 100,
     dueDate,
     state: dueStateOf(dueDate, now),
     notes: row.notes,
     createdAt: row.createdAt,
     createdBy: row.createdBy,
-    payments: [],
-    canChange: actor.role === 'OWNER',
+    payments: row.payments.map((payment) => ({
+      id: payment.id,
+      paymentDate: payment.paymentDate,
+      amount: payment.amount.toNumber(),
+      reference: payment.reference,
+      notes: payment.notes,
+      paymentMethod: payment.paymentMethod,
+      lockReason: paymentLockReason(actor, payment.shift),
+    })),
+    canChange: actor.role === 'OWNER' && row.payments.length === 0,
   };
 };
 
@@ -184,22 +217,28 @@ export async function loadReceivableOpeningBalances(
       createdAt: true,
       customer: { select: CUSTOMER_SELECT },
       store: { select: { id: true, name: true } },
+      payments: { where: COLLECTED_PAYMENT, select: { amount: true, paymentMethod: { select: { type: true } } } },
     },
     orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   });
-  return rows.map((row) => {
-    const amount = row.amount.toNumber();
-    return {
-      kind: 'OPENING_BALANCE',
-      openingBalanceId: row.id,
-      customer: row.customer,
-      store: row.store,
-      total: amount,
-      paid: 0,
-      balance: amount,
-      dueDate: dayOfDate(row.dueDate),
-      date: businessDayKey(row.createdAt),
-    };
+  return rows.flatMap((row) => {
+    const totalCents = centsOf(row.amount.toNumber());
+    const paidCents = collectedCents(row.payments);
+    if (totalCents - paidCents <= 0) return [];
+    return [
+      {
+        kind: 'OPENING_BALANCE' as const,
+        openingBalanceId: row.id,
+        customer: row.customer,
+        store: row.store,
+        total: totalCents / 100,
+        paid: paidCents / 100,
+        balance: (totalCents - paidCents) / 100,
+        dueDate: dayOfDate(row.dueDate),
+        date: businessDayKey(row.createdAt),
+        createdAt: row.createdAt.toISOString(),
+      },
+    ];
   });
 }
 
@@ -244,6 +283,13 @@ interface LockedBalance {
 }
 
 async function lockBalance(tx: Prisma.TransactionClient, organizationId: string, id: string): Promise<LockedBalance> {
+  const row = await lockBalanceRow(tx, organizationId, id);
+  const paid = await tx.salePayment.count({ where: { customerOpeningBalanceId: row.id, isDeleted: false } });
+  if (paid > 0) throw new RuleError('CONFLICT', OPENING_BALANCE_HAS_PAYMENTS_MESSAGE);
+  return row;
+}
+
+async function lockBalanceRow(tx: Prisma.TransactionClient, organizationId: string, id: string): Promise<LockedBalance> {
   if (!UUID.test(id)) throw new RuleError('NOT_FOUND', CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE);
   const [row] = await tx.$queryRaw<LockedBalance[]>`
     SELECT id::text AS id, customer_id::text AS customer_id, store_id::text AS store_id, amount, due_date, notes

@@ -276,6 +276,7 @@ export type CustomerOpeningBalanceWhereInput = {
   customer?: Prisma.XOR<Prisma.CustomerScalarRelationFilter, Prisma.CustomerWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  payments?: Prisma.SalePaymentListRelationFilter
 }
 
 export type CustomerOpeningBalanceOrderByWithRelationInput = {
@@ -295,6 +296,7 @@ export type CustomerOpeningBalanceOrderByWithRelationInput = {
   customer?: Prisma.CustomerOrderByWithRelationInput
   store?: Prisma.StoreOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
+  payments?: Prisma.SalePaymentOrderByRelationAggregateInput
 }
 
 export type CustomerOpeningBalanceWhereUniqueInput = Prisma.AtLeast<{
@@ -318,6 +320,7 @@ export type CustomerOpeningBalanceWhereUniqueInput = Prisma.AtLeast<{
   customer?: Prisma.XOR<Prisma.CustomerScalarRelationFilter, Prisma.CustomerWhereInput>
   store?: Prisma.XOR<Prisma.StoreScalarRelationFilter, Prisma.StoreWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  payments?: Prisma.SalePaymentListRelationFilter
 }, "id" | "organizationId_id">
 
 export type CustomerOpeningBalanceOrderByWithAggregationInput = {
@@ -371,6 +374,7 @@ export type CustomerOpeningBalanceCreateInput = {
   customer: Prisma.CustomerCreateNestedOneWithoutOpeningBalancesInput
   store: Prisma.StoreCreateNestedOneWithoutCustomerOpeningBalancesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput
+  payments?: Prisma.SalePaymentCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUncheckedCreateInput = {
@@ -386,6 +390,7 @@ export type CustomerOpeningBalanceUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUpdateInput = {
@@ -401,6 +406,7 @@ export type CustomerOpeningBalanceUpdateInput = {
   customer?: Prisma.CustomerUpdateOneRequiredWithoutOpeningBalancesNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput
+  payments?: Prisma.SalePaymentUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateInput = {
@@ -416,6 +422,7 @@ export type CustomerOpeningBalanceUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceCreateManyInput = {
@@ -467,6 +474,11 @@ export type CustomerOpeningBalanceListRelationFilter = {
 
 export type CustomerOpeningBalanceOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type CustomerOpeningBalanceNullableScalarRelationFilter = {
+  is?: Prisma.CustomerOpeningBalanceWhereInput | null
+  isNot?: Prisma.CustomerOpeningBalanceWhereInput | null
 }
 
 export type CustomerOpeningBalanceOrganizationIdIdCompoundUniqueInput = {
@@ -695,6 +707,22 @@ export type CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerNestedInput 
   deleteMany?: Prisma.CustomerOpeningBalanceScalarWhereInput | Prisma.CustomerOpeningBalanceScalarWhereInput[]
 }
 
+export type CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.CustomerOpeningBalanceCreateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.CustomerOpeningBalanceCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.CustomerOpeningBalanceWhereUniqueInput
+}
+
+export type CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.CustomerOpeningBalanceCreateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.CustomerOpeningBalanceCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.CustomerOpeningBalanceUpsertWithoutPaymentsInput
+  disconnect?: Prisma.CustomerOpeningBalanceWhereInput | boolean
+  delete?: Prisma.CustomerOpeningBalanceWhereInput | boolean
+  connect?: Prisma.CustomerOpeningBalanceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CustomerOpeningBalanceUpdateToOneWithWhereWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUpdateWithoutPaymentsInput>, Prisma.CustomerOpeningBalanceUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type CustomerOpeningBalanceCreateWithoutOrganizationInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -707,6 +735,7 @@ export type CustomerOpeningBalanceCreateWithoutOrganizationInput = {
   customer: Prisma.CustomerCreateNestedOneWithoutOpeningBalancesInput
   store: Prisma.StoreCreateNestedOneWithoutCustomerOpeningBalancesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput
+  payments?: Prisma.SalePaymentCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUncheckedCreateWithoutOrganizationInput = {
@@ -721,6 +750,7 @@ export type CustomerOpeningBalanceUncheckedCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceCreateOrConnectWithoutOrganizationInput = {
@@ -779,6 +809,7 @@ export type CustomerOpeningBalanceCreateWithoutStoreInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutCustomerOpeningBalancesInput
   customer: Prisma.CustomerCreateNestedOneWithoutOpeningBalancesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput
+  payments?: Prisma.SalePaymentCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUncheckedCreateWithoutStoreInput = {
@@ -792,6 +823,7 @@ export type CustomerOpeningBalanceUncheckedCreateWithoutStoreInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceCreateOrConnectWithoutStoreInput = {
@@ -832,6 +864,7 @@ export type CustomerOpeningBalanceCreateWithoutCreatedByInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutCustomerOpeningBalancesInput
   customer: Prisma.CustomerCreateNestedOneWithoutOpeningBalancesInput
   store: Prisma.StoreCreateNestedOneWithoutCustomerOpeningBalancesInput
+  payments?: Prisma.SalePaymentCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUncheckedCreateWithoutCreatedByInput = {
@@ -846,6 +879,7 @@ export type CustomerOpeningBalanceUncheckedCreateWithoutCreatedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceCreateOrConnectWithoutCreatedByInput = {
@@ -886,6 +920,7 @@ export type CustomerOpeningBalanceCreateWithoutCustomerInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutCustomerOpeningBalancesInput
   store: Prisma.StoreCreateNestedOneWithoutCustomerOpeningBalancesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput
+  payments?: Prisma.SalePaymentCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceUncheckedCreateWithoutCustomerInput = {
@@ -899,6 +934,7 @@ export type CustomerOpeningBalanceUncheckedCreateWithoutCustomerInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  payments?: Prisma.SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput
 }
 
 export type CustomerOpeningBalanceCreateOrConnectWithoutCustomerInput = {
@@ -927,6 +963,82 @@ export type CustomerOpeningBalanceUpdateManyWithWhereWithoutCustomerInput = {
   data: Prisma.XOR<Prisma.CustomerOpeningBalanceUpdateManyMutationInput, Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerInput>
 }
 
+export type CustomerOpeningBalanceCreateWithoutPaymentsInput = {
+  id?: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueDate: Date | string
+  notes?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  organization: Prisma.OrganizationCreateNestedOneWithoutCustomerOpeningBalancesInput
+  customer: Prisma.CustomerCreateNestedOneWithoutOpeningBalancesInput
+  store: Prisma.StoreCreateNestedOneWithoutCustomerOpeningBalancesInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput
+}
+
+export type CustomerOpeningBalanceUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  organizationId: string
+  customerId: string
+  storeId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueDate: Date | string
+  notes?: string | null
+  createdById: string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+}
+
+export type CustomerOpeningBalanceCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.CustomerOpeningBalanceWhereUniqueInput
+  create: Prisma.XOR<Prisma.CustomerOpeningBalanceCreateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedCreateWithoutPaymentsInput>
+}
+
+export type CustomerOpeningBalanceUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.CustomerOpeningBalanceUpdateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.CustomerOpeningBalanceCreateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.CustomerOpeningBalanceWhereInput
+}
+
+export type CustomerOpeningBalanceUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.CustomerOpeningBalanceWhereInput
+  data: Prisma.XOR<Prisma.CustomerOpeningBalanceUpdateWithoutPaymentsInput, Prisma.CustomerOpeningBalanceUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type CustomerOpeningBalanceUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
+  customer?: Prisma.CustomerUpdateOneRequiredWithoutOpeningBalancesNestedInput
+  store?: Prisma.StoreUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput
+}
+
+export type CustomerOpeningBalanceUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  storeId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
 export type CustomerOpeningBalanceCreateManyOrganizationInput = {
   id?: string
   customerId: string
@@ -953,6 +1065,7 @@ export type CustomerOpeningBalanceUpdateWithoutOrganizationInput = {
   customer?: Prisma.CustomerUpdateOneRequiredWithoutOpeningBalancesNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput
+  payments?: Prisma.SalePaymentUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateWithoutOrganizationInput = {
@@ -967,6 +1080,7 @@ export type CustomerOpeningBalanceUncheckedUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1008,6 +1122,7 @@ export type CustomerOpeningBalanceUpdateWithoutStoreInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   customer?: Prisma.CustomerUpdateOneRequiredWithoutOpeningBalancesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput
+  payments?: Prisma.SalePaymentUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateWithoutStoreInput = {
@@ -1021,6 +1136,7 @@ export type CustomerOpeningBalanceUncheckedUpdateWithoutStoreInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateManyWithoutStoreInput = {
@@ -1062,6 +1178,7 @@ export type CustomerOpeningBalanceUpdateWithoutCreatedByInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   customer?: Prisma.CustomerUpdateOneRequiredWithoutOpeningBalancesNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
+  payments?: Prisma.SalePaymentUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateWithoutCreatedByInput = {
@@ -1076,6 +1193,7 @@ export type CustomerOpeningBalanceUncheckedUpdateWithoutCreatedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByInput = {
@@ -1117,6 +1235,7 @@ export type CustomerOpeningBalanceUpdateWithoutCustomerInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   store?: Prisma.StoreUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput
+  payments?: Prisma.SalePaymentUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateWithoutCustomerInput = {
@@ -1130,6 +1249,7 @@ export type CustomerOpeningBalanceUncheckedUpdateWithoutCustomerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput
 }
 
 export type CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerInput = {
@@ -1145,6 +1265,35 @@ export type CustomerOpeningBalanceUncheckedUpdateManyWithoutCustomerInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
+
+/**
+ * Count Type CustomerOpeningBalanceCountOutputType
+ */
+
+export type CustomerOpeningBalanceCountOutputType = {
+  payments: number
+}
+
+export type CustomerOpeningBalanceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  payments?: boolean | CustomerOpeningBalanceCountOutputTypeCountPaymentsArgs
+}
+
+/**
+ * CustomerOpeningBalanceCountOutputType without action
+ */
+export type CustomerOpeningBalanceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerOpeningBalanceCountOutputType
+   */
+  select?: Prisma.CustomerOpeningBalanceCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * CustomerOpeningBalanceCountOutputType without action
+ */
+export type CustomerOpeningBalanceCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SalePaymentWhereInput
+}
 
 
 export type CustomerOpeningBalanceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1164,6 +1313,8 @@ export type CustomerOpeningBalanceSelect<ExtArgs extends runtime.Types.Extension
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  payments?: boolean | Prisma.CustomerOpeningBalance$paymentsArgs<ExtArgs>
+  _count?: boolean | Prisma.CustomerOpeningBalanceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["customerOpeningBalance"]>
 
 export type CustomerOpeningBalanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1225,6 +1376,8 @@ export type CustomerOpeningBalanceInclude<ExtArgs extends runtime.Types.Extensio
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
   store?: boolean | Prisma.StoreDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  payments?: boolean | Prisma.CustomerOpeningBalance$paymentsArgs<ExtArgs>
+  _count?: boolean | Prisma.CustomerOpeningBalanceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CustomerOpeningBalanceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -1246,6 +1399,7 @@ export type $CustomerOpeningBalancePayload<ExtArgs extends runtime.Types.Extensi
     customer: Prisma.$CustomerPayload<ExtArgs>
     store: Prisma.$StorePayload<ExtArgs>
     createdBy: Prisma.$UserPayload<ExtArgs>
+    payments: Prisma.$SalePaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1658,6 +1812,7 @@ export interface Prisma__CustomerOpeningBalanceClient<T, Null = never, ExtArgs e
   customer<T extends Prisma.CustomerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CustomerDefaultArgs<ExtArgs>>): Prisma.Prisma__CustomerClient<runtime.Types.Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   store<T extends Prisma.StoreDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StoreDefaultArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  payments<T extends Prisma.CustomerOpeningBalance$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CustomerOpeningBalance$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2097,6 +2252,30 @@ export type CustomerOpeningBalanceDeleteManyArgs<ExtArgs extends runtime.Types.E
    * Limit how many CustomerOpeningBalances to delete.
    */
   limit?: number
+}
+
+/**
+ * CustomerOpeningBalance.payments
+ */
+export type CustomerOpeningBalance$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SalePayment
+   */
+  select?: Prisma.SalePaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SalePayment
+   */
+  omit?: Prisma.SalePaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SalePaymentInclude<ExtArgs> | null
+  where?: Prisma.SalePaymentWhereInput
+  orderBy?: Prisma.SalePaymentOrderByWithRelationInput | Prisma.SalePaymentOrderByWithRelationInput[]
+  cursor?: Prisma.SalePaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SalePaymentScalarFieldEnum | Prisma.SalePaymentScalarFieldEnum[]
 }
 
 /**

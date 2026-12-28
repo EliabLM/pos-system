@@ -470,6 +470,7 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
     case 'sale_payment.created':
     case 'sale_payment.deleted': {
       const values = entry.event === 'sale_payment.deleted' ? before : after;
+      if (idOf(values.customerOpeningBalanceId)) return `Saldo inicial: ${amount(values.amount)}`;
       return `${text(saleOf(entry, idOf(values.saleId))?.saleNumber)}: ${amount(values.amount)}`;
     }
     case 'sale_payment.updated':

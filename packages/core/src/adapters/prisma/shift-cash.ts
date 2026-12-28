@@ -10,7 +10,7 @@ export async function expectedCash(
         shiftId: shift.id,
         isDeleted: false,
         paymentMethod: { type: PaymentType.CASH },
-        sale: { isDeleted: false, status: { not: 'CANCELLED' } },
+        OR: [{ sale: { isDeleted: false, status: { not: 'CANCELLED' } } }, { customerOpeningBalanceId: { not: null } }],
       },
       select: { amount: true },
     }),

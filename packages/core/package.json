@@ -14,6 +14,7 @@
     "./customer-account": "./dist/adapters/prisma/customer-account.js",
     "./customer-payment-allocation": "./dist/adapters/prisma/customer-payment-allocation.js",
     "./customer-opening-balances": "./dist/adapters/prisma/customer-opening-balances.js",
+    "./opening-balance-payments": "./dist/adapters/prisma/opening-balance-payments.js",
     "./actor": "./dist/adapters/auth/actor.js",
     "./actor-error": "./dist/domain/actor.js",
     "./actor-profile": "./dist/adapters/prisma/actor-profile.js",

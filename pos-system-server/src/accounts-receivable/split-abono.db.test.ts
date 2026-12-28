@@ -230,8 +230,8 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
       amount: 150_000,
       balance: 100_000,
       payments: [
-        { id: expect.any(String), saleId: v1, saleNumber: expect.any(String), amount: 80_000, remaining: 0 },
-        { id: expect.any(String), saleId: v2, saleNumber: expect.any(String), amount: 70_000, remaining: 50_000 },
+        { id: expect.any(String), kind: 'SALE', saleId: v1, saleNumber: expect.any(String), openingBalanceId: null, amount: 80_000, remaining: 0 },
+        { id: expect.any(String), kind: 'SALE', saleId: v2, saleNumber: expect.any(String), openingBalanceId: null, amount: 70_000, remaining: 50_000 },
       ],
     });
     const rows = await db.salePayment.findMany({

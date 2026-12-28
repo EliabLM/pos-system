@@ -16,8 +16,12 @@ const paymentSelect = {
 export interface CustomerBalance {
   balance: Prisma.Decimal;
   sales: SaleListItem[];
-  payments: Prisma.SalePaymentGetPayload<{ select: typeof paymentSelect }>[];
+  payments: SaleAbono[];
 }
+
+type Abono = Prisma.SalePaymentGetPayload<{ select: typeof paymentSelect }>;
+
+export type SaleAbono = Omit<Abono, 'sale'> & { sale: NonNullable<Abono['sale']> };
 
 export async function getCustomerBalance(
   db: Pick<PrismaClient, 'sale' | 'salePayment'>,
@@ -43,5 +47,5 @@ export async function getCustomerBalance(
   ]);
   const sales = credit.map((sale) => ({ ...sale, ...balanceOf(sale) })).filter((sale) => !sale.balance.isZero());
   const balance = sales.reduce((sum, sale) => sum.plus(sale.balance), new Prisma.Decimal(0));
-  return { balance, sales, payments };
+  return { balance, sales, payments: payments.flatMap((payment) => (payment.sale ? [{ ...payment, sale: payment.sale }] : [])) };
 }

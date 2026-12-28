@@ -19,6 +19,11 @@ import {
 } from '@pos/core/customer-opening-balances';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
+import {
+  addOpeningBalancePayment,
+  deleteOpeningBalancePayment,
+  updateOpeningBalancePayment,
+} from '@pos/core/opening-balance-payments';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
 import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
@@ -175,11 +180,12 @@ const accountSchema = component(
             name: z.string(),
             type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
           }),
-          sale: z.object({ id: z.string(), saleNumber: z.string() }),
+          sale: z.object({ id: z.string(), saleNumber: z.string() }).nullable().describe('La venta del abono; `null` si es de un saldo inicial'),
+          openingBalance: z.object({ id: z.string() }).nullable().describe('El saldo inicial del abono; `null` si es de una venta'),
           store: storeRef,
         }),
       )
-      .describe(`Los últimos ${ACCOUNT_PAYMENTS_LIMIT} abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo`),
+      .describe(`Los últimos ${ACCOUNT_PAYMENTS_LIMIT} abonos a sus ventas a crédito y a sus saldos iniciales (también a los ya saldados), del más reciente al más antiguo`),
   }),
   'La cuenta de un cliente: lo que debe venta por venta y sus abonos',
 );
@@ -268,9 +274,11 @@ const allocationSchema = component(
     lines: z
       .array(
         z.object({
-          saleId: z.string(),
-          saleNumber: z.string(),
-          saleDate: z.iso.date().describe('Día de la venta en Colombia'),
+          kind: z.enum(['SALE', 'OPENING_BALANCE']).describe('`SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial'),
+          saleId: z.string().nullable().describe('La venta; `null` en un saldo inicial'),
+          saleNumber: z.string().nullable().describe('Número de la venta; `null` en un saldo inicial'),
+          openingBalanceId: z.string().nullable().describe('El saldo inicial; `null` en una venta'),
+          saleDate: z.iso.date().describe('Día de la venta en Colombia; en un saldo inicial, el día en que se anotó'),
           dueDate: z.iso.date().nullable().describe('Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene'),
           state: dueState,
           store: storeRef,
@@ -279,9 +287,9 @@ const allocationSchema = component(
           remaining: z.number().describe('Lo que queda después del abono'),
         }),
       )
-      .describe('Cada venta con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta'),
+      .describe('Cada venta y saldo inicial con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta o del saldo inicial'),
   }),
-  'Vista previa de un abono repartido: cómo quedaría cada venta',
+  'Vista previa de un abono repartido: cómo quedaría cada venta y cada saldo inicial',
 );
 
 const splitAbonoRequest = component(
@@ -292,11 +300,22 @@ const splitAbonoRequest = component(
     reference: optionalText(255),
     notes: optionalText(2000).describe('Va en cada abono del reparto'),
     allocation: z
-      .array(z.object({ saleId: z.uuid(), amount: abonoAmount }))
+      .array(
+        z
+          .strictObject({
+            saleId: z.uuid().optional().describe('La venta que recibe esta parte'),
+            openingBalanceId: z.uuid().optional().describe('El saldo inicial que recibe esta parte'),
+            amount: abonoAmount,
+          })
+          .refine((line) => (line.saleId === undefined) !== (line.openingBalanceId === undefined), {
+            message: 'Cada parte va a una venta o a un saldo inicial, no a las dos',
+            path: ['saleId'],
+          }),
+      )
       .max(500)
-      .describe('El reparto de la vista previa, solo las ventas que reciben algo y en su orden. Si ya no es el que calcula POS, 409 sin guardar nada'),
+      .describe('El reparto de la vista previa, solo lo que recibe algo y en su orden: cada parte lleva `saleId` o `openingBalanceId`. Si ya no es el que calcula POS, 409 sin guardar nada'),
   }),
-  'Recibir un abono que POS reparte entre las ventas del cliente',
+  'Recibir un abono que POS reparte entre las ventas y los saldos iniciales del cliente',
 );
 
 const splitAbonoResult = component(
@@ -309,14 +328,18 @@ const splitAbonoResult = component(
     payments: z
       .array(
         z.object({
-          id: z.string().describe('Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}`'),
-          saleId: z.string(),
-          saleNumber: z.string(),
+          id: z
+            .string()
+            .describe('Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}` o en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}`'),
+          kind: z.enum(['SALE', 'OPENING_BALANCE']),
+          saleId: z.string().nullable().describe('`null` en un saldo inicial'),
+          saleNumber: z.string().nullable().describe('`null` en un saldo inicial'),
+          openingBalanceId: z.string().nullable().describe('`null` en una venta'),
           amount: z.number(),
-          remaining: z.number().describe('Lo que le queda a la venta; 0 si quedó pagada'),
+          remaining: z.number().describe('Lo que le queda a la venta o al saldo inicial; 0 si quedó pagado'),
         }),
       )
-      .describe('Un abono por venta, en el orden del reparto'),
+      .describe('Un abono por venta o saldo inicial, en el orden del reparto'),
   }),
   'Los abonos que dejó el reparto',
 );
@@ -327,8 +350,10 @@ const toAllocation = (preview: CustomerPaymentPreview): z.output<typeof allocati
   balance: preview.balance,
   store: preview.store,
   lines: preview.lines.map((line) => ({
+    kind: line.kind,
     saleId: line.saleId,
     saleNumber: line.saleNumber,
+    openingBalanceId: line.openingBalanceId,
     saleDate: line.saleDate,
     dueDate: line.dueDate,
     state: line.state,
@@ -392,6 +417,35 @@ const updateOpeningBalanceRequest = component(
 
 const openingBalanceParams = z.object({ id: z.uuid().describe('Id del saldo inicial') });
 
+const openingPaymentParams = openingBalanceParams.extend({ paymentId: z.uuid().describe('Id del abono') });
+
+const openingAbonoRequest = component(
+  'CustomerOpeningBalancePaymentRequest',
+  z.strictObject({
+    paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
+    amount: abonoAmount.describe('No puede superar lo que falta del saldo inicial'),
+    reference: optionalText(255),
+    notes: optionalText(2000),
+  }),
+  'Un abono a un saldo inicial',
+);
+
+const openingAbonoChange = component(
+  'UpdateCustomerOpeningBalancePaymentRequest',
+  z
+    .strictObject({
+      amount: abonoAmount.optional().describe('No puede superar lo que falta del saldo inicial'),
+      reference: optionalText(255),
+      notes: optionalText(2000),
+      paymentDate: z.iso
+        .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
+        .optional()
+        .describe('Fecha en que se recibió el abono'),
+    })
+    .refine((change) => Object.values(change).some((value) => value !== undefined), 'Envía lo que quieres cambiar'),
+  'Lo que cambia de un abono a un saldo inicial; lo que no se envía se queda como está',
+);
+
 const openingBalanceSchema = component(
   'CustomerOpeningBalance',
   z.object({
@@ -427,9 +481,15 @@ const openingBalanceSchema = component(
             name: z.string(),
             type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
           }),
+          reference: z.string().nullable(),
+          notes: z.string().nullable(),
+          lockReason: z
+            .string()
+            .nullable()
+            .describe('Por qué quien pregunta no puede corregir ni borrar este abono (turno en cierre, cerrado o de otra persona); `null` si puede'),
         }),
       )
-      .describe('Sus abonos, del más reciente al más antiguo'),
+      .describe('Sus abonos, del más reciente al más antiguo. Se corrigen o se borran en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}`'),
     canChange: z.boolean().describe('Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos'),
   }),
   'Un saldo inicial de un cliente: lo que debía antes de usar POS. No es una venta',
@@ -499,7 +559,7 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     operationId: 'previewCustomerPayment',
     tag: 'Cuentas por cobrar',
     summary:
-      'Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta. No guarda nada. El administrador reparte solo entre las ventas de su tienda. 404 si el cliente no es del negocio',
+      'Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas y los saldos iniciales con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta o del saldo inicial. No guarda nada. El administrador reparte solo entre lo de su tienda. 404 si el cliente no es del negocio',
     access: 'session',
     params: customerParams,
     query: allocationQuery,
@@ -516,7 +576,7 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     operationId: 'recordSplitCustomerPayment',
     tag: 'Cuentas por cobrar',
     summary:
-      'Recibir un abono y repartirlo entre las ventas con saldo del cliente: queda un abono en cada venta, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta. Bloquea las ventas del cliente por id y luego el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda',
+      'Recibir un abono y repartirlo entre las ventas y los saldos iniciales con saldo del cliente: queda un abono en cada venta o saldo inicial, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta o su saldo inicial. Bloquea las ventas del cliente por id, después sus saldos iniciales por id y al final el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda',
     access: 'session',
     params: customerParams,
     body: splitAbonoRequest,
@@ -575,10 +635,11 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     operationId: 'updateCustomerOpeningBalance',
     tag: 'Cuentas por cobrar',
     summary:
-      'Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio. Solo el propietario',
+      'Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio; 409 si ya tiene abonos. Solo el propietario',
     access: 'session',
     params: openingBalanceParams,
     body: updateOpeningBalanceRequest,
+    problems: [409],
     responses: { 200: { description: 'El saldo inicial como quedó', schema: openingBalanceSchema } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
@@ -596,9 +657,10 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     operationId: 'deleteCustomerOpeningBalance',
     tag: 'Cuentas por cobrar',
     summary:
-      'Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario',
+      'Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. 409 si ya tiene abonos. Solo el propietario',
     access: 'session',
     params: openingBalanceParams,
+    problems: [409],
     responses: { 200: { description: 'El saldo inicial borrado', schema: openingBalanceRemoved } },
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
@@ -637,5 +699,80 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     const { id } = validate(customerParams, req.params);
     const { openedAt } = await prisma.$transaction((tx) => recordCollectionOpened(tx, actor, id));
     return { status: 201, body: { openedAt: openedAt.toISOString() } };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/accounts-receivable/opening-balances/:id/payments',
+    operationId: 'addCustomerOpeningBalancePayment',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Registrar un abono a un saldo inicial en el turno abierto propio, como el de una venta a crédito: el efectivo cuenta en el arqueo y cualquier medio sale en el reporte de cierre y en Entradas y salidas de dinero, pero no en los reportes de ventas ni en la ganancia. Bloquea el saldo inicial y luego el turno. Desde el primer abono el saldo inicial ya no se edita ni se borra. 404 si no es del negocio o, para el administrador, de otra tienda; 409 sin turno abierto o con el turno en cierre; 422 si supera lo que falta o si el medio de pago está inactivo o es Crédito',
+    access: 'session',
+    params: openingBalanceParams,
+    body: openingAbonoRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'El saldo inicial con el abono', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(openingBalanceParams, req.params);
+    const input = validate(openingAbonoRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'addCustomerOpeningBalancePayment', payload: { id, ...input } }, async (tx) => {
+      await addOpeningBalancePayment(tx, actor, id, input);
+      return { status: 201 as const, body: toOpeningBalance(await getCustomerOpeningBalance(tx, actor, id)) };
+    });
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/accounts-receivable/opening-balances/:id/payments/:paymentId',
+    operationId: 'updateCustomerOpeningBalancePayment',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Corregir un abono a un saldo inicial mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado; 422 si supera el saldo inicial',
+    access: 'session',
+    params: openingPaymentParams,
+    body: openingAbonoChange,
+    idempotent: true,
+    problems: [409],
+    responses: { 200: { description: 'El saldo inicial con el abono corregido', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id, paymentId } = validate(openingPaymentParams, req.params);
+    const input = validate(openingAbonoChange, req.body);
+    return runIdempotent(
+      prisma,
+      actor,
+      { key, operation: 'updateCustomerOpeningBalancePayment', payload: { id, paymentId, ...input } },
+      async (tx) => {
+        await updateOpeningBalancePayment(tx, actor, { openingBalanceId: id, paymentId }, {
+          ...input,
+          paymentDate: input.paymentDate === undefined ? undefined : new Date(input.paymentDate),
+        });
+        return { status: 200 as const, body: toOpeningBalance(await getCustomerOpeningBalance(tx, actor, id)) };
+      },
+    );
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/accounts-receivable/opening-balances/:id/payments/:paymentId',
+    operationId: 'deleteCustomerOpeningBalancePayment',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Borrar un abono a un saldo inicial mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado',
+    access: 'session',
+    params: openingPaymentParams,
+    idempotent: true,
+    problems: [409],
+    responses: { 200: { description: 'El saldo inicial sin el abono', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id, paymentId } = validate(openingPaymentParams, req.params);
+    return runIdempotent(prisma, actor, { key, operation: 'deleteCustomerOpeningBalancePayment', payload: { id, paymentId } }, async (tx) => {
+      await deleteOpeningBalancePayment(tx, actor, { openingBalanceId: id, paymentId });
+      return { status: 200 as const, body: toOpeningBalance(await getCustomerOpeningBalance(tx, actor, id)) };
+    });
   }),
 ];

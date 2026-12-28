@@ -38,6 +38,7 @@ export type SalePaymentMinAggregateOutputType = {
   id: string | null
   organizationId: string | null
   saleId: string | null
+  customerOpeningBalanceId: string | null
   paymentMethodId: string | null
   shiftId: string | null
   amount: runtime.Decimal | null
@@ -54,6 +55,7 @@ export type SalePaymentMaxAggregateOutputType = {
   id: string | null
   organizationId: string | null
   saleId: string | null
+  customerOpeningBalanceId: string | null
   paymentMethodId: string | null
   shiftId: string | null
   amount: runtime.Decimal | null
@@ -70,6 +72,7 @@ export type SalePaymentCountAggregateOutputType = {
   id: number
   organizationId: number
   saleId: number
+  customerOpeningBalanceId: number
   paymentMethodId: number
   shiftId: number
   amount: number
@@ -96,6 +99,7 @@ export type SalePaymentMinAggregateInputType = {
   id?: true
   organizationId?: true
   saleId?: true
+  customerOpeningBalanceId?: true
   paymentMethodId?: true
   shiftId?: true
   amount?: true
@@ -112,6 +116,7 @@ export type SalePaymentMaxAggregateInputType = {
   id?: true
   organizationId?: true
   saleId?: true
+  customerOpeningBalanceId?: true
   paymentMethodId?: true
   shiftId?: true
   amount?: true
@@ -128,6 +133,7 @@ export type SalePaymentCountAggregateInputType = {
   id?: true
   organizationId?: true
   saleId?: true
+  customerOpeningBalanceId?: true
   paymentMethodId?: true
   shiftId?: true
   amount?: true
@@ -230,7 +236,8 @@ export type SalePaymentGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type SalePaymentGroupByOutputType = {
   id: string
   organizationId: string
-  saleId: string
+  saleId: string | null
+  customerOpeningBalanceId: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal
@@ -269,7 +276,8 @@ export type SalePaymentWhereInput = {
   NOT?: Prisma.SalePaymentWhereInput | Prisma.SalePaymentWhereInput[]
   id?: Prisma.UuidFilter<"SalePayment"> | string
   organizationId?: Prisma.UuidFilter<"SalePayment"> | string
-  saleId?: Prisma.UuidFilter<"SalePayment"> | string
+  saleId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
+  customerOpeningBalanceId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
   paymentMethodId?: Prisma.UuidFilter<"SalePayment"> | string
   shiftId?: Prisma.UuidFilter<"SalePayment"> | string
   amount?: Prisma.DecimalFilter<"SalePayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -281,17 +289,19 @@ export type SalePaymentWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"SalePayment"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"SalePayment"> | Date | string | null
   paymentMethod?: Prisma.XOR<Prisma.PaymentMethodScalarRelationFilter, Prisma.PaymentMethodWhereInput>
-  sale?: Prisma.XOR<Prisma.SaleScalarRelationFilter, Prisma.SaleWhereInput>
+  sale?: Prisma.XOR<Prisma.SaleNullableScalarRelationFilter, Prisma.SaleWhereInput> | null
   shift?: Prisma.XOR<Prisma.CashShiftScalarRelationFilter, Prisma.CashShiftWhereInput>
-  tenantSale?: Prisma.XOR<Prisma.SaleScalarRelationFilter, Prisma.SaleWhereInput>
+  tenantSale?: Prisma.XOR<Prisma.SaleNullableScalarRelationFilter, Prisma.SaleWhereInput> | null
   tenantPaymentMethod?: Prisma.XOR<Prisma.PaymentMethodScalarRelationFilter, Prisma.PaymentMethodWhereInput>
   tenantShift?: Prisma.XOR<Prisma.CashShiftScalarRelationFilter, Prisma.CashShiftWhereInput>
+  openingBalance?: Prisma.XOR<Prisma.CustomerOpeningBalanceNullableScalarRelationFilter, Prisma.CustomerOpeningBalanceWhereInput> | null
 }
 
 export type SalePaymentOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
-  saleId?: Prisma.SortOrder
+  saleId?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerOpeningBalanceId?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   shiftId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -308,6 +318,7 @@ export type SalePaymentOrderByWithRelationInput = {
   tenantSale?: Prisma.SaleOrderByWithRelationInput
   tenantPaymentMethod?: Prisma.PaymentMethodOrderByWithRelationInput
   tenantShift?: Prisma.CashShiftOrderByWithRelationInput
+  openingBalance?: Prisma.CustomerOpeningBalanceOrderByWithRelationInput
 }
 
 export type SalePaymentWhereUniqueInput = Prisma.AtLeast<{
@@ -316,7 +327,8 @@ export type SalePaymentWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.SalePaymentWhereInput[]
   NOT?: Prisma.SalePaymentWhereInput | Prisma.SalePaymentWhereInput[]
   organizationId?: Prisma.UuidFilter<"SalePayment"> | string
-  saleId?: Prisma.UuidFilter<"SalePayment"> | string
+  saleId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
+  customerOpeningBalanceId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
   paymentMethodId?: Prisma.UuidFilter<"SalePayment"> | string
   shiftId?: Prisma.UuidFilter<"SalePayment"> | string
   amount?: Prisma.DecimalFilter<"SalePayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -328,17 +340,19 @@ export type SalePaymentWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"SalePayment"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"SalePayment"> | Date | string | null
   paymentMethod?: Prisma.XOR<Prisma.PaymentMethodScalarRelationFilter, Prisma.PaymentMethodWhereInput>
-  sale?: Prisma.XOR<Prisma.SaleScalarRelationFilter, Prisma.SaleWhereInput>
+  sale?: Prisma.XOR<Prisma.SaleNullableScalarRelationFilter, Prisma.SaleWhereInput> | null
   shift?: Prisma.XOR<Prisma.CashShiftScalarRelationFilter, Prisma.CashShiftWhereInput>
-  tenantSale?: Prisma.XOR<Prisma.SaleScalarRelationFilter, Prisma.SaleWhereInput>
+  tenantSale?: Prisma.XOR<Prisma.SaleNullableScalarRelationFilter, Prisma.SaleWhereInput> | null
   tenantPaymentMethod?: Prisma.XOR<Prisma.PaymentMethodScalarRelationFilter, Prisma.PaymentMethodWhereInput>
   tenantShift?: Prisma.XOR<Prisma.CashShiftScalarRelationFilter, Prisma.CashShiftWhereInput>
+  openingBalance?: Prisma.XOR<Prisma.CustomerOpeningBalanceNullableScalarRelationFilter, Prisma.CustomerOpeningBalanceWhereInput> | null
 }, "id">
 
 export type SalePaymentOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
-  saleId?: Prisma.SortOrder
+  saleId?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerOpeningBalanceId?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   shiftId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -362,7 +376,8 @@ export type SalePaymentScalarWhereWithAggregatesInput = {
   NOT?: Prisma.SalePaymentScalarWhereWithAggregatesInput | Prisma.SalePaymentScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"SalePayment"> | string
   organizationId?: Prisma.UuidWithAggregatesFilter<"SalePayment"> | string
-  saleId?: Prisma.UuidWithAggregatesFilter<"SalePayment"> | string
+  saleId?: Prisma.UuidNullableWithAggregatesFilter<"SalePayment"> | string | null
+  customerOpeningBalanceId?: Prisma.UuidNullableWithAggregatesFilter<"SalePayment"> | string | null
   paymentMethodId?: Prisma.UuidWithAggregatesFilter<"SalePayment"> | string
   shiftId?: Prisma.UuidWithAggregatesFilter<"SalePayment"> | string
   amount?: Prisma.DecimalWithAggregatesFilter<"SalePayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -386,17 +401,19 @@ export type SalePaymentCreateInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -420,17 +437,19 @@ export type SalePaymentUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -446,7 +465,8 @@ export type SalePaymentUncheckedUpdateInput = {
 export type SalePaymentCreateManyInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -474,7 +494,8 @@ export type SalePaymentUpdateManyMutationInput = {
 export type SalePaymentUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -501,6 +522,7 @@ export type SalePaymentCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   saleId?: Prisma.SortOrder
+  customerOpeningBalanceId?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   shiftId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -521,6 +543,7 @@ export type SalePaymentMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   saleId?: Prisma.SortOrder
+  customerOpeningBalanceId?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   shiftId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -537,6 +560,7 @@ export type SalePaymentMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   saleId?: Prisma.SortOrder
+  customerOpeningBalanceId?: Prisma.SortOrder
   paymentMethodId?: Prisma.SortOrder
   shiftId?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -805,6 +829,48 @@ export type SalePaymentUncheckedUpdateManyWithoutTenantSaleNestedInput = {
   deleteMany?: Prisma.SalePaymentScalarWhereInput | Prisma.SalePaymentScalarWhereInput[]
 }
 
+export type SalePaymentCreateNestedManyWithoutOpeningBalanceInput = {
+  create?: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput> | Prisma.SalePaymentCreateWithoutOpeningBalanceInput[] | Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput[]
+  connectOrCreate?: Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput | Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput[]
+  createMany?: Prisma.SalePaymentCreateManyOpeningBalanceInputEnvelope
+  connect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+}
+
+export type SalePaymentUncheckedCreateNestedManyWithoutOpeningBalanceInput = {
+  create?: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput> | Prisma.SalePaymentCreateWithoutOpeningBalanceInput[] | Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput[]
+  connectOrCreate?: Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput | Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput[]
+  createMany?: Prisma.SalePaymentCreateManyOpeningBalanceInputEnvelope
+  connect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+}
+
+export type SalePaymentUpdateManyWithoutOpeningBalanceNestedInput = {
+  create?: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput> | Prisma.SalePaymentCreateWithoutOpeningBalanceInput[] | Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput[]
+  connectOrCreate?: Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput | Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput[]
+  upsert?: Prisma.SalePaymentUpsertWithWhereUniqueWithoutOpeningBalanceInput | Prisma.SalePaymentUpsertWithWhereUniqueWithoutOpeningBalanceInput[]
+  createMany?: Prisma.SalePaymentCreateManyOpeningBalanceInputEnvelope
+  set?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  disconnect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  delete?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  connect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  update?: Prisma.SalePaymentUpdateWithWhereUniqueWithoutOpeningBalanceInput | Prisma.SalePaymentUpdateWithWhereUniqueWithoutOpeningBalanceInput[]
+  updateMany?: Prisma.SalePaymentUpdateManyWithWhereWithoutOpeningBalanceInput | Prisma.SalePaymentUpdateManyWithWhereWithoutOpeningBalanceInput[]
+  deleteMany?: Prisma.SalePaymentScalarWhereInput | Prisma.SalePaymentScalarWhereInput[]
+}
+
+export type SalePaymentUncheckedUpdateManyWithoutOpeningBalanceNestedInput = {
+  create?: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput> | Prisma.SalePaymentCreateWithoutOpeningBalanceInput[] | Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput[]
+  connectOrCreate?: Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput | Prisma.SalePaymentCreateOrConnectWithoutOpeningBalanceInput[]
+  upsert?: Prisma.SalePaymentUpsertWithWhereUniqueWithoutOpeningBalanceInput | Prisma.SalePaymentUpsertWithWhereUniqueWithoutOpeningBalanceInput[]
+  createMany?: Prisma.SalePaymentCreateManyOpeningBalanceInputEnvelope
+  set?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  disconnect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  delete?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  connect?: Prisma.SalePaymentWhereUniqueInput | Prisma.SalePaymentWhereUniqueInput[]
+  update?: Prisma.SalePaymentUpdateWithWhereUniqueWithoutOpeningBalanceInput | Prisma.SalePaymentUpdateWithWhereUniqueWithoutOpeningBalanceInput[]
+  updateMany?: Prisma.SalePaymentUpdateManyWithWhereWithoutOpeningBalanceInput | Prisma.SalePaymentUpdateManyWithWhereWithoutOpeningBalanceInput[]
+  deleteMany?: Prisma.SalePaymentScalarWhereInput | Prisma.SalePaymentScalarWhereInput[]
+}
+
 export type SalePaymentCreateWithoutShiftInput = {
   id?: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -816,16 +882,18 @@ export type SalePaymentCreateWithoutShiftInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutShiftInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -858,15 +926,17 @@ export type SalePaymentCreateWithoutTenantShiftInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutTenantShiftInput = {
   id?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -910,7 +980,8 @@ export type SalePaymentScalarWhereInput = {
   NOT?: Prisma.SalePaymentScalarWhereInput | Prisma.SalePaymentScalarWhereInput[]
   id?: Prisma.UuidFilter<"SalePayment"> | string
   organizationId?: Prisma.UuidFilter<"SalePayment"> | string
-  saleId?: Prisma.UuidFilter<"SalePayment"> | string
+  saleId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
+  customerOpeningBalanceId?: Prisma.UuidNullableFilter<"SalePayment"> | string | null
   paymentMethodId?: Prisma.UuidFilter<"SalePayment"> | string
   shiftId?: Prisma.UuidFilter<"SalePayment"> | string
   amount?: Prisma.DecimalFilter<"SalePayment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -949,17 +1020,19 @@ export type SalePaymentCreateWithoutPaymentMethodInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutPaymentMethodInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -992,15 +1065,17 @@ export type SalePaymentCreateWithoutTenantPaymentMethodInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutTenantPaymentMethodInput = {
   id?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -1066,14 +1141,16 @@ export type SalePaymentCreateWithoutSaleInput = {
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
-  tenantSale: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutSaleInput = {
   id?: string
   organizationId?: string
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1107,14 +1184,16 @@ export type SalePaymentCreateWithoutTenantSaleInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
-  sale: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
   shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
   tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
   tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+  openingBalance?: Prisma.CustomerOpeningBalanceCreateNestedOneWithoutPaymentsInput
 }
 
 export type SalePaymentUncheckedCreateWithoutTenantSaleInput = {
   id?: string
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1169,10 +1248,70 @@ export type SalePaymentUpdateManyWithWhereWithoutTenantSaleInput = {
   data: Prisma.XOR<Prisma.SalePaymentUpdateManyMutationInput, Prisma.SalePaymentUncheckedUpdateManyWithoutTenantSaleInput>
 }
 
+export type SalePaymentCreateWithoutOpeningBalanceInput = {
+  id?: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: string | null
+  notes?: string | null
+  paymentDate?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  paymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutSalePaymentsInput
+  sale?: Prisma.SaleCreateNestedOneWithoutSalePaymentsInput
+  shift: Prisma.CashShiftCreateNestedOneWithoutSalePaymentsInput
+  tenantSale?: Prisma.SaleCreateNestedOneWithoutTenantPaymentsInput
+  tenantPaymentMethod: Prisma.PaymentMethodCreateNestedOneWithoutTenantSalePaymentsInput
+  tenantShift: Prisma.CashShiftCreateNestedOneWithoutTenantSalePaymentsInput
+}
+
+export type SalePaymentUncheckedCreateWithoutOpeningBalanceInput = {
+  id?: string
+  saleId?: string | null
+  paymentMethodId: string
+  shiftId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: string | null
+  notes?: string | null
+  paymentDate?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+}
+
+export type SalePaymentCreateOrConnectWithoutOpeningBalanceInput = {
+  where: Prisma.SalePaymentWhereUniqueInput
+  create: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput>
+}
+
+export type SalePaymentCreateManyOpeningBalanceInputEnvelope = {
+  data: Prisma.SalePaymentCreateManyOpeningBalanceInput | Prisma.SalePaymentCreateManyOpeningBalanceInput[]
+  skipDuplicates?: boolean
+}
+
+export type SalePaymentUpsertWithWhereUniqueWithoutOpeningBalanceInput = {
+  where: Prisma.SalePaymentWhereUniqueInput
+  update: Prisma.XOR<Prisma.SalePaymentUpdateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedUpdateWithoutOpeningBalanceInput>
+  create: Prisma.XOR<Prisma.SalePaymentCreateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedCreateWithoutOpeningBalanceInput>
+}
+
+export type SalePaymentUpdateWithWhereUniqueWithoutOpeningBalanceInput = {
+  where: Prisma.SalePaymentWhereUniqueInput
+  data: Prisma.XOR<Prisma.SalePaymentUpdateWithoutOpeningBalanceInput, Prisma.SalePaymentUncheckedUpdateWithoutOpeningBalanceInput>
+}
+
+export type SalePaymentUpdateManyWithWhereWithoutOpeningBalanceInput = {
+  where: Prisma.SalePaymentScalarWhereInput
+  data: Prisma.XOR<Prisma.SalePaymentUpdateManyMutationInput, Prisma.SalePaymentUncheckedUpdateManyWithoutOpeningBalanceInput>
+}
+
 export type SalePaymentCreateManyShiftInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -1186,7 +1325,8 @@ export type SalePaymentCreateManyShiftInput = {
 
 export type SalePaymentCreateManyTenantShiftInput = {
   id?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -1209,16 +1349,18 @@ export type SalePaymentUpdateWithoutShiftInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutShiftInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1233,7 +1375,8 @@ export type SalePaymentUncheckedUpdateWithoutShiftInput = {
 export type SalePaymentUncheckedUpdateManyWithoutShiftInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1256,15 +1399,17 @@ export type SalePaymentUpdateWithoutTenantShiftInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutTenantShiftInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1278,7 +1423,8 @@ export type SalePaymentUncheckedUpdateWithoutTenantShiftInput = {
 
 export type SalePaymentUncheckedUpdateManyWithoutTenantShiftInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1293,7 +1439,8 @@ export type SalePaymentUncheckedUpdateManyWithoutTenantShiftInput = {
 export type SalePaymentCreateManyPaymentMethodInput = {
   id?: string
   organizationId?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -1307,7 +1454,8 @@ export type SalePaymentCreateManyPaymentMethodInput = {
 
 export type SalePaymentCreateManyTenantPaymentMethodInput = {
   id?: string
-  saleId: string
+  saleId?: string | null
+  customerOpeningBalanceId?: string | null
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: string | null
@@ -1329,17 +1477,19 @@ export type SalePaymentUpdateWithoutPaymentMethodInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutPaymentMethodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1354,7 +1504,8 @@ export type SalePaymentUncheckedUpdateWithoutPaymentMethodInput = {
 export type SalePaymentUncheckedUpdateManyWithoutPaymentMethodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1377,15 +1528,17 @@ export type SalePaymentUpdateWithoutTenantPaymentMethodInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutTenantPaymentMethodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1399,7 +1552,8 @@ export type SalePaymentUncheckedUpdateWithoutTenantPaymentMethodInput = {
 
 export type SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  saleId?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1414,6 +1568,7 @@ export type SalePaymentUncheckedUpdateManyWithoutTenantPaymentMethodInput = {
 export type SalePaymentCreateManySaleInput = {
   id?: string
   organizationId?: string
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1428,6 +1583,7 @@ export type SalePaymentCreateManySaleInput = {
 
 export type SalePaymentCreateManyTenantSaleInput = {
   id?: string
+  customerOpeningBalanceId?: string | null
   paymentMethodId: string
   shiftId: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1452,14 +1608,16 @@ export type SalePaymentUpdateWithoutSaleInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
-  tenantSale?: Prisma.SaleUpdateOneRequiredWithoutTenantPaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutSaleInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1475,6 +1633,7 @@ export type SalePaymentUncheckedUpdateWithoutSaleInput = {
 export type SalePaymentUncheckedUpdateManyWithoutSaleInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1498,14 +1657,16 @@ export type SalePaymentUpdateWithoutTenantSaleInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
-  sale?: Prisma.SaleUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
   shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
   tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
   tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  openingBalance?: Prisma.CustomerOpeningBalanceUpdateOneWithoutPaymentsNestedInput
 }
 
 export type SalePaymentUncheckedUpdateWithoutTenantSaleInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1520,6 +1681,70 @@ export type SalePaymentUncheckedUpdateWithoutTenantSaleInput = {
 
 export type SalePaymentUncheckedUpdateManyWithoutTenantSaleInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  customerOpeningBalanceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
+  shiftId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type SalePaymentCreateManyOpeningBalanceInput = {
+  id?: string
+  saleId?: string | null
+  paymentMethodId: string
+  shiftId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: string | null
+  notes?: string | null
+  paymentDate?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+}
+
+export type SalePaymentUpdateWithoutOpeningBalanceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutSalePaymentsNestedInput
+  sale?: Prisma.SaleUpdateOneWithoutSalePaymentsNestedInput
+  shift?: Prisma.CashShiftUpdateOneRequiredWithoutSalePaymentsNestedInput
+  tenantSale?: Prisma.SaleUpdateOneWithoutTenantPaymentsNestedInput
+  tenantPaymentMethod?: Prisma.PaymentMethodUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+  tenantShift?: Prisma.CashShiftUpdateOneRequiredWithoutTenantSalePaymentsNestedInput
+}
+
+export type SalePaymentUncheckedUpdateWithoutOpeningBalanceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
+  shiftId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type SalePaymentUncheckedUpdateManyWithoutOpeningBalanceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  saleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentMethodId?: Prisma.StringFieldUpdateOperationsInput | string
   shiftId?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1538,6 +1763,7 @@ export type SalePaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   id?: boolean
   organizationId?: boolean
   saleId?: boolean
+  customerOpeningBalanceId?: boolean
   paymentMethodId?: boolean
   shiftId?: boolean
   amount?: boolean
@@ -1549,17 +1775,19 @@ export type SalePaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   updatedAt?: boolean
   deletedAt?: boolean
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }, ExtArgs["result"]["salePayment"]>
 
 export type SalePaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   organizationId?: boolean
   saleId?: boolean
+  customerOpeningBalanceId?: boolean
   paymentMethodId?: boolean
   shiftId?: boolean
   amount?: boolean
@@ -1571,17 +1799,19 @@ export type SalePaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   updatedAt?: boolean
   deletedAt?: boolean
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }, ExtArgs["result"]["salePayment"]>
 
 export type SalePaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   organizationId?: boolean
   saleId?: boolean
+  customerOpeningBalanceId?: boolean
   paymentMethodId?: boolean
   shiftId?: boolean
   amount?: boolean
@@ -1593,17 +1823,19 @@ export type SalePaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   updatedAt?: boolean
   deletedAt?: boolean
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }, ExtArgs["result"]["salePayment"]>
 
 export type SalePaymentSelectScalar = {
   id?: boolean
   organizationId?: boolean
   saleId?: boolean
+  customerOpeningBalanceId?: boolean
   paymentMethodId?: boolean
   shiftId?: boolean
   amount?: boolean
@@ -1616,46 +1848,51 @@ export type SalePaymentSelectScalar = {
   deletedAt?: boolean
 }
 
-export type SalePaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "saleId" | "paymentMethodId" | "shiftId" | "amount" | "reference" | "notes" | "paymentDate" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["salePayment"]>
+export type SalePaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "saleId" | "customerOpeningBalanceId" | "paymentMethodId" | "shiftId" | "amount" | "reference" | "notes" | "paymentDate" | "isDeleted" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["salePayment"]>
 export type SalePaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }
 export type SalePaymentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }
 export type SalePaymentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   paymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
-  sale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  sale?: boolean | Prisma.SalePayment$saleArgs<ExtArgs>
   shift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
-  tenantSale?: boolean | Prisma.SaleDefaultArgs<ExtArgs>
+  tenantSale?: boolean | Prisma.SalePayment$tenantSaleArgs<ExtArgs>
   tenantPaymentMethod?: boolean | Prisma.PaymentMethodDefaultArgs<ExtArgs>
   tenantShift?: boolean | Prisma.CashShiftDefaultArgs<ExtArgs>
+  openingBalance?: boolean | Prisma.SalePayment$openingBalanceArgs<ExtArgs>
 }
 
 export type $SalePaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SalePayment"
   objects: {
     paymentMethod: Prisma.$PaymentMethodPayload<ExtArgs>
-    sale: Prisma.$SalePayload<ExtArgs>
+    sale: Prisma.$SalePayload<ExtArgs> | null
     shift: Prisma.$CashShiftPayload<ExtArgs>
-    tenantSale: Prisma.$SalePayload<ExtArgs>
+    tenantSale: Prisma.$SalePayload<ExtArgs> | null
     tenantPaymentMethod: Prisma.$PaymentMethodPayload<ExtArgs>
     tenantShift: Prisma.$CashShiftPayload<ExtArgs>
+    openingBalance: Prisma.$CustomerOpeningBalancePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     organizationId: string
-    saleId: string
+    saleId: string | null
+    customerOpeningBalanceId: string | null
     paymentMethodId: string
     shiftId: string
     amount: runtime.Decimal
@@ -2061,11 +2298,12 @@ readonly fields: SalePaymentFieldRefs;
 export interface Prisma__SalePaymentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   paymentMethod<T extends Prisma.PaymentMethodDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethodDefaultArgs<ExtArgs>>): Prisma.Prisma__PaymentMethodClient<runtime.Types.Result.GetResult<Prisma.$PaymentMethodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  sale<T extends Prisma.SaleDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleDefaultArgs<ExtArgs>>): Prisma.Prisma__SaleClient<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  sale<T extends Prisma.SalePayment$saleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SalePayment$saleArgs<ExtArgs>>): Prisma.Prisma__SaleClient<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   shift<T extends Prisma.CashShiftDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShiftDefaultArgs<ExtArgs>>): Prisma.Prisma__CashShiftClient<runtime.Types.Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  tenantSale<T extends Prisma.SaleDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SaleDefaultArgs<ExtArgs>>): Prisma.Prisma__SaleClient<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  tenantSale<T extends Prisma.SalePayment$tenantSaleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SalePayment$tenantSaleArgs<ExtArgs>>): Prisma.Prisma__SaleClient<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   tenantPaymentMethod<T extends Prisma.PaymentMethodDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethodDefaultArgs<ExtArgs>>): Prisma.Prisma__PaymentMethodClient<runtime.Types.Result.GetResult<Prisma.$PaymentMethodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   tenantShift<T extends Prisma.CashShiftDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CashShiftDefaultArgs<ExtArgs>>): Prisma.Prisma__CashShiftClient<runtime.Types.Result.GetResult<Prisma.$CashShiftPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  openingBalance<T extends Prisma.SalePayment$openingBalanceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SalePayment$openingBalanceArgs<ExtArgs>>): Prisma.Prisma__CustomerOpeningBalanceClient<runtime.Types.Result.GetResult<Prisma.$CustomerOpeningBalancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2098,6 +2336,7 @@ export interface SalePaymentFieldRefs {
   readonly id: Prisma.FieldRef<"SalePayment", 'String'>
   readonly organizationId: Prisma.FieldRef<"SalePayment", 'String'>
   readonly saleId: Prisma.FieldRef<"SalePayment", 'String'>
+  readonly customerOpeningBalanceId: Prisma.FieldRef<"SalePayment", 'String'>
   readonly paymentMethodId: Prisma.FieldRef<"SalePayment", 'String'>
   readonly shiftId: Prisma.FieldRef<"SalePayment", 'String'>
   readonly amount: Prisma.FieldRef<"SalePayment", 'Decimal'>
@@ -2506,6 +2745,63 @@ export type SalePaymentDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many SalePayments to delete.
    */
   limit?: number
+}
+
+/**
+ * SalePayment.sale
+ */
+export type SalePayment$saleArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Sale
+   */
+  select?: Prisma.SaleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Sale
+   */
+  omit?: Prisma.SaleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SaleInclude<ExtArgs> | null
+  where?: Prisma.SaleWhereInput
+}
+
+/**
+ * SalePayment.tenantSale
+ */
+export type SalePayment$tenantSaleArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Sale
+   */
+  select?: Prisma.SaleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Sale
+   */
+  omit?: Prisma.SaleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SaleInclude<ExtArgs> | null
+  where?: Prisma.SaleWhereInput
+}
+
+/**
+ * SalePayment.openingBalance
+ */
+export type SalePayment$openingBalanceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerOpeningBalance
+   */
+  select?: Prisma.CustomerOpeningBalanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerOpeningBalance
+   */
+  omit?: Prisma.CustomerOpeningBalanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerOpeningBalanceInclude<ExtArgs> | null
+  where?: Prisma.CustomerOpeningBalanceWhereInput
 }
 
 /**

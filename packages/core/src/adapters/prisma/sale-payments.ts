@@ -141,9 +141,17 @@ export async function addSalePayment(
   return { id: payment.id, saleId: sale.id };
 }
 
+export function assertChangeableShift(actor: Actor, shift: { status: CashShiftStatus; openedById: string }): void {
+  if (shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
+  if (shift.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', PAYMENT_CLOSED_SHIFT_MESSAGE);
+  if (actor.role === 'ADMIN' && shift.openedById !== actor.userId) {
+    throw new RuleError('FORBIDDEN', PAYMENT_OTHER_SHIFT_MESSAGE);
+  }
+}
+
 async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor, ref: AbonoRef) {
-  const load = () =>
-    tx.salePayment.findFirst({
+  const load = async () => {
+    const found = await tx.salePayment.findFirst({
       where: {
         id: ref.paymentId,
         ...(ref.saleId ? { saleId: ref.saleId } : {}),
@@ -156,6 +164,8 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
         paymentMethod: { select: { type: true } },
       },
     });
+    return found?.sale ? { ...found, sale: found.sale } : null;
+  };
   const found = await load();
   if (!found) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
   assertPaymentStore(actor, found.sale.storeId);
@@ -165,11 +175,7 @@ async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor,
   const payment = await load();
   if (!payment) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
 
-  if (payment.shift.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
-  if (payment.shift.status !== CashShiftStatus.OPEN) throw new RuleError('CONFLICT', PAYMENT_CLOSED_SHIFT_MESSAGE);
-  if (actor.role === 'ADMIN' && payment.shift.openedById !== actor.userId) {
-    throw new RuleError('FORBIDDEN', PAYMENT_OTHER_SHIFT_MESSAGE);
-  }
+  assertChangeableShift(actor, payment.shift);
   if (payment.sale.status === 'CANCELLED') throw new RuleError('INVALID', CANCELLED_SALE_PAYMENT_MESSAGE);
   return payment;
 }

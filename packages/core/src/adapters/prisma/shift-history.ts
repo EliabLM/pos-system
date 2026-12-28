@@ -67,7 +67,11 @@ export async function buildShiftReport(db: ReportDb, shift: ShiftWithRelations):
   const [groupedPayments, salesCount, cancelled, movements] = await Promise.all([
     db.salePayment.groupBy({
       by: ['paymentMethodId'],
-      where: { shiftId: shift.id, isDeleted: false, sale: countedSale(closedAt) },
+      where: {
+        shiftId: shift.id,
+        isDeleted: false,
+        OR: [{ sale: countedSale(closedAt) }, { customerOpeningBalanceId: { not: null } }],
+      },
       _sum: { amount: true },
     }),
     db.sale.count({ where: { shiftId: shift.id, ...countedSale(closedAt) } }),
