@@ -99,8 +99,8 @@ const bogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', ye
 export const paymentTitle = (payment: { paymentDate: string; paymentMethod: { name: string } }): string =>
   `${dayText(bogota.format(new Date(payment.paymentDate)))} · ${payment.paymentMethod.name}`;
 
-export const paymentSubtitle = (payment: { sale: { saleNumber: string }; store: { name: string } }): string =>
-  `${payment.sale.saleNumber} · ${payment.store.name}`;
+export const paymentSubtitle = (payment: { sale: { saleNumber: string } | null; store: { name: string } }): string =>
+  `${payment.sale ? payment.sale.saleNumber : 'Saldo inicial'} · ${payment.store.name}`;
 
 export function noDebtsText(customer: Pick<Person, 'firstName' | 'lastName'> | null, store: StoreRef | null): string {
   if (!customer) return 'No hay ventas sin cliente con saldo.';

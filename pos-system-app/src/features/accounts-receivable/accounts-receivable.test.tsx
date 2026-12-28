@@ -66,7 +66,7 @@ const martaAccount = (fields: Partial<CustomerAccount> = {}): CustomerAccount =>
     { kind: 'SALE', saleId: 'v-V-1031', saleNumber: 'V-1031', openingBalanceId: null, saleDate: '2026-12-22', dueDate: '2027-01-20', total: 50_000, paid: 0, balance: 50_000, state: 'LATER', store: centro },
   ],
   payments: [
-    { id: 'ab-1', paymentDate: '2026-12-05T15:00:00.000Z', amount: 100_000, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, store: centro },
+    { id: 'ab-1', paymentDate: '2026-12-05T15:00:00.000Z', amount: 100_000, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, openingBalance: null, store: centro },
   ],
   ...fields,
 });
@@ -78,7 +78,9 @@ const carmenAccount = (): CustomerAccount => ({
   debts: [
     { kind: 'OPENING_BALANCE', saleId: null, saleNumber: null, openingBalanceId: 'ob-1', saleDate: '2026-12-01', dueDate: '2027-01-15', total: 150_000, paid: 0, balance: 150_000, state: 'LATER', store: centro },
   ],
-  payments: [],
+  payments: [
+    { id: 'ab-9', paymentDate: '2026-12-10T15:00:00.000Z', amount: 50_000, paymentMethod: { id: 'pm-1', name: 'Transferencia', type: 'TRANSFER' }, sale: null, openingBalance: { id: 'ob-1' }, store: centro },
+  ],
 });
 
 const withoutCustomerAccount = (): CustomerAccount => ({
@@ -402,7 +404,10 @@ describe('Cuenta de un cliente', () => {
     const opening = within(screen.getByLabelText(/^Saldo inicial,/));
     expect(opening.getByText('Saldo inicial · Tienda Centro')).toBeTruthy();
     expect(opening.getByText(/^Vence el 15 ene · de \$\s?150\.000$/)).toBeTruthy();
-    expect(screen.getByText('Todavía no hay abonos.')).toBeTruthy();
+    const payment = within(screen.getByLabelText(/^Abono de .* al saldo inicial/));
+    expect(payment.getByText('10 dic · Transferencia')).toBeTruthy();
+    expect(payment.getByText('Saldo inicial · Tienda Centro')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Abono de .* al saldo inicial/ })).toBeNull();
   });
 
   it('Sin cliente explica que son personas distintas', async () => {

@@ -195,17 +195,33 @@ function DebtRow({ debt, first }: { debt: CustomerAccount['debts'][number]; firs
 
 function PaymentRow({ payment, first }: { payment: CustomerAccount['payments'][number]; first: boolean }) {
   const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Abono de ${purchaseMoney(payment.amount)} a la venta ${payment.sale.saleNumber}, ${paymentTitle(payment).replace(' · ', ', ')}, ${payment.store.name}`}
-      onPress={() => router.push({ pathname: '/sales/[id]', params: { id: payment.sale.id } })}
-      style={[styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+  const saleId = payment.sale?.id;
+  const target = payment.sale ? `a la venta ${payment.sale.saleNumber}` : 'al saldo inicial';
+  const body = (
+    <>
       <View style={styles.line}>
         <Text style={[styles.strong, styles.shrink, { color: colors.text }]}>{paymentTitle(payment)}</Text>
         <Text style={[styles.strong, { color: colors.text }]}>{purchaseMoney(payment.amount)}</Text>
       </View>
       <Text style={[styles.small, { color: colors.textMuted }]}>{paymentSubtitle(payment)}</Text>
+    </>
+  );
+  const rowStyle = [styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }];
+  const label = `Abono de ${purchaseMoney(payment.amount)} ${target}, ${paymentTitle(payment).replace(' · ', ', ')}, ${payment.store.name}`;
+  if (!saleId) {
+    return (
+      <View accessible accessibilityLabel={label} style={rowStyle}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => router.push({ pathname: '/sales/[id]', params: { id: saleId } })}
+      style={rowStyle}>
+      {body}
     </Pressable>
   );
 }
