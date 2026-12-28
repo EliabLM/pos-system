@@ -1,0 +1,13 @@
+Consulta: SELECT s.sale_number, w.reason, w.marked_at::date AS marcado, w.undone_at::date AS deshecho, (w.customer_opening_balance_id IS NOT NULL) AS saldo_inicial FROM receivable_write_offs w LEFT JOIN sales s ON s.id = w.sale_id ORDER BY w.marked_at
+
+ sale_number |                     reason                     |  marcado   |  deshecho  | saldo_inicial 
+-------------+------------------------------------------------+------------+------------+---------------
+ SC-000002   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 | 2026-12-28 | f
+ SC-000003   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
+             | No se encontró al cliente                      | 2026-12-28 |            | t
+ SC-000004   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
+ SC-000005   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
+ SC-000006   | Cerró el negocio y no responde                 | 2026-12-28 |            | f
+             | No se encontró al cliente                      | 2026-12-28 |            | t
+(7 rows)
+
