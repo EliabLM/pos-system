@@ -88,6 +88,7 @@
     "./purchases": "./dist/adapters/prisma/purchases.js",
     "./rate-limit": "./dist/domain/window-limiter.js",
     "./receivable-figures": "./dist/domain/receivable-figures.js",
+    "./write-off-figures": "./dist/domain/write-off-figures.js",
     "./receivable-allocation": "./dist/domain/receivable-allocation.js",
     "./receivable-write-offs": "./dist/adapters/prisma/receivable-write-offs.js",
     "./report-columns": "./dist/domain/report-columns.js",

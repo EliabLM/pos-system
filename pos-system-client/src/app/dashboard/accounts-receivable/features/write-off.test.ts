@@ -9,10 +9,18 @@ import {
   writeOffReasonError,
   writeOffToast,
   undoWriteOffToast,
-  WRITTEN_OFF_ABONO_NOTICE,
-  WRITTEN_OFF_RAISE_NOTICE,
   writeOffOutcome,
+  recoveryNotice,
+  recoveryOverMax,
+  recoveryToast,
+  recoveryShiftLine,
+  lastRecoveredAt,
+  lostWhenSent,
+  recoveredWriteOffNotice,
 } from './write-off';
+
+const LUISA = { id: 'u', name: 'Luisa' };
+const figures = (lost: number, recovered: number) => ({ lost, recovered, stillLost: lost - recovered });
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
@@ -28,7 +36,7 @@ test('la confirmación de una venta dice cuánto se pierde, lo abonado y que el 
     [
       ['El stock no vuelve.', 'Si te devolvió la mercancía, anula la venta.'],
       [null, 'Deja de sumar en Cuentas por cobrar y en lo vencido, y no sale en el Aviso de vencimientos.'],
-      [null, 'Si después paga, deshaces la marca y recibes el abono. Puedes deshacerlo cuando quieras.'],
+      [null, 'Si después paga, recibes el abono como siempre. Puedes deshacerlo cuando quieras.'],
     ],
   );
   assert.equal(prompt.hint, 'Queda en la venta y en la Bitácora.');
@@ -46,7 +54,7 @@ test('la de un saldo inicial avisa que no resta en Pérdidas y ganancias', () =>
       'Si te devolvió la mercancía, anula la venta.',
       'Deja de sumar en Cuentas por cobrar y en lo vencido, y no sale en el Aviso de vencimientos.',
       'Es un saldo inicial: POS nunca lo contó como venta, así que no resta en Pérdidas y ganancias.',
-      'Si después paga, deshaces la marca y recibes el abono. Puedes deshacerlo cuando quieras.',
+      'Si después paga, recibes el abono como siempre. Puedes deshacerlo cuando quieras.',
     ],
   );
   assert.equal(prompt.hint, 'Queda en el saldo inicial y en la Bitácora.');
@@ -62,19 +70,59 @@ test('el motivo es obligatorio', () => {
 
 test('el aviso de saldo perdido dice desde cuándo, cuánto, quién y por qué', () => {
   const banner = writeOffBanner({
-    writeOff: { reason: 'Se fue de la ciudad y no contesta el teléfono.', markedAt: '2026-12-15T15:00:00.000Z', markedBy: { id: 'u', name: 'Luisa' } },
-    balance: 80_000,
+    writeOff: { reason: 'Se fue de la ciudad y no contesta el teléfono.', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(80_000, 0) },
   });
 
   assert.equal(banner.title, 'Saldo perdido desde el 15 dic 2026');
   assert.equal(plain(banner.amount), '$ 80.000');
+  assert.equal(banner.recovery, null);
   assert.equal(banner.detail, 'Lo marcó Luisa: «Se fue de la ciudad y no contesta el teléfono.»');
+});
+
+test('con un abono, el aviso dice lo recuperado y lo que sigue perdido', () => {
+  const banner = writeOffBanner({
+    writeOff: { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(80_000, 50_000) },
+  });
+
+  assert.equal(plain(banner.amount), '$ 80.000');
+  assert.equal(plain(banner.recovery ?? ''), 'recuperado $ 50.000, siguen perdidos $ 30.000');
+});
+
+test('pagado del todo: cuándo estuvo perdido y cuánto se recuperó', () => {
+  const writeOff = { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(80_000, 80_000) };
+
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'SALE', writeOff, lastRecoveredAt: '2027-02-03T21:00:00.000Z' })),
+    'Estuvo perdida del 15 dic 2026 al 3 feb 2027. Se recuperaron $ 80.000.',
+  );
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'OPENING_BALANCE', writeOff, lastRecoveredAt: '2027-02-03T21:00:00.000Z' })),
+    'Estuvo perdido del 15 dic 2026 al 3 feb 2027. Se recuperaron $ 80.000.',
+  );
+});
+
+test('recibir un abono de un saldo perdido explica que cuenta como recuperado', () => {
+  const writeOff = { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(80_000, 0) };
+  const notice = recoveryNotice(writeOff);
+
+  assert.equal(plain(notice.lead), 'Faltan $ 80.000, perdidos desde el 15 dic. Lo que pague cuenta como');
+  assert.equal(notice.strong, 'recuperado');
+  assert.equal(notice.tail, '; el resto sigue perdido.');
+  assert.equal(plain(recoveryOverMax(80_000)), 'Faltan $ 80.000. Escribe $ 80.000 o menos.');
+});
+
+test('el aviso al recibirlo dice lo recuperado y lo que sigue perdido, o que quedó pagado', () => {
+  assert.equal(plain(recoveryToast({ kind: 'SALE', amount: 50_000, stillLost: 80_000 })), 'Abono recibido: $ 50.000 recuperados. Siguen perdidos $ 30.000.');
+  assert.equal(plain(recoveryToast({ kind: 'SALE', amount: 80_000, stillLost: 80_000 })), 'Abono recibido: $ 80.000 recuperados. La venta quedó pagada.');
+  assert.equal(
+    plain(recoveryToast({ kind: 'OPENING_BALANCE', amount: 400_000, stillLost: 400_000 })),
+    'Abono recibido: $ 400.000 recuperados. El saldo inicial quedó pagado.',
+  );
 });
 
 test('el día del aviso es el de Colombia', () => {
   const banner = writeOffBanner({
-    writeOff: { reason: 'x', markedAt: '2026-12-16T03:00:00.000Z', markedBy: { id: 'u', name: 'Luisa' } },
-    balance: 1,
+    writeOff: { reason: 'x', markedAt: '2026-12-16T03:00:00.000Z', markedBy: LUISA, ...figures(1, 0) },
   });
 
   assert.equal(banner.title, 'Saldo perdido desde el 15 dic 2026');
@@ -118,7 +166,7 @@ test('solo el propietario da por perdida una venta a crédito con saldo que no e
   assert.equal(canWriteOffSale({ ...sale, status: 'CANCELLED' }, 'OWNER'), false);
   assert.equal(canWriteOffSale({ ...sale, balance: 0 }, 'OWNER'), false);
   assert.equal(
-    canWriteOffSale({ ...sale, writeOff: { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: { id: 'u', name: 'L' } } }, 'OWNER'),
+    canWriteOffSale({ ...sale, writeOff: { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(1, 0) } }, 'OWNER'),
     false,
   );
 });
@@ -130,7 +178,6 @@ test('los avisos al terminar', () => {
     'Saldo inicial de Ferretería El Clavo dado por perdido: $ 400.000.',
   );
   assert.equal(plain(undoWriteOffToast({ kind: 'SALE', saleNumber: 'V-0874', customerName: 'Luis', balance: 80_000 })), 'V-0874 vuelve a deber $ 80.000.');
-  assert.equal(WRITTEN_OFF_ABONO_NOTICE, 'Mientras siga perdido no recibe abonos. Para cobrarlo, el propietario deshace la marca.');
 });
 
 test('vencida es antes de hoy en Colombia', () => {
@@ -145,5 +192,43 @@ test('una marca sin respuesta queda congelada; un rechazo con motivo no', () => 
   assert.equal(writeOffOutcome(502), 'UNKNOWN');
   assert.equal(writeOffOutcome(409), 'REJECTED');
   assert.equal(writeOffOutcome(422), 'REJECTED');
-  assert.equal(WRITTEN_OFF_RAISE_NOTICE, 'Mientras siga perdido, el abono puede bajar pero no subir.');
+});
+
+test('el abono entra hoy en el turno abierto de quien cobra', () => {
+  assert.equal(
+    recoveryShiftLine({ cashRegister: { name: 'Caja 1', store: { name: 'Tienda Centro' } } }),
+    'Entra hoy en tu turno: Caja 1 · Tienda Centro.',
+  );
+  assert.equal(recoveryShiftLine(null), null);
+});
+
+test('el último abono recuperado marca hasta cuándo estuvo perdido', () => {
+  assert.equal(
+    lastRecoveredAt([
+      { paymentDate: '2026-10-20T15:00:00.000Z', recovered: false },
+      { paymentDate: '2027-02-03T21:00:00.000Z', recovered: true },
+      { paymentDate: '2027-01-10T21:00:00.000Z', recovered: true },
+    ]),
+    '2027-02-03T21:00:00.000Z',
+  );
+  assert.equal(lastRecoveredAt([{ paymentDate: '2026-10-20T15:00:00.000Z', recovered: false }]), null);
+});
+
+test('reintentar un abono usa lo que faltaba al mandarlo, no lo releído después', () => {
+  assert.equal(lostWhenSent(null, 80_000), 80_000);
+  assert.equal(lostWhenSent(80_000, 30_000), 80_000);
+  assert.equal(plain(recoveryToast({ kind: 'SALE', amount: 50_000, stillLost: lostWhenSent(80_000, 30_000) })), 'Abono recibido: $ 50.000 recuperados. Siguen perdidos $ 30.000.');
+});
+
+test('pagada con abonos de antes de la marca, sin nada recuperado, no dice que se recuperaron $ 0', () => {
+  const writeOff = { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(0, 0) };
+
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'SALE', writeOff, lastRecoveredAt: null })),
+    'Se dio por perdida el 15 dic 2026, pero los abonos de antes de la marca ya la cubren: no quedó nada perdido.',
+  );
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'OPENING_BALANCE', writeOff, lastRecoveredAt: null })),
+    'Se dio por perdido el 15 dic 2026, pero los abonos de antes de la marca ya lo cubren: no quedó nada perdido.',
+  );
 });

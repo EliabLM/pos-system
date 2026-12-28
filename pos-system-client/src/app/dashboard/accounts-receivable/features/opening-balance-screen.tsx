@@ -35,8 +35,8 @@ import { PaymentFormDialog, type EditablePayment } from '../../sales/features/sa
 import { accountPathOf, debtDueText, debtStateOf, paymentDay } from './customer-account'
 import { abonoShiftNotice, deleteText, notedText } from './opening-balance'
 import OpeningBalanceDialog from './opening-balance-dialog'
-import { isPastDueDay, WRITTEN_OFF_ABONO_NOTICE, WRITTEN_OFF_MAX_LABEL, WRITTEN_OFF_RAISE_NOTICE } from './write-off'
-import { UndoWriteOffDialog, WriteOffDialog, WrittenOffBanner, type WriteOffSubject } from './write-off-dialogs'
+import { isPastDueDay, lastRecoveredAt, recoveryShiftLine } from './write-off'
+import { RecoveredWriteOffNotice, UndoWriteOffDialog, WriteOffDialog, WrittenOffBanner, type WriteOffSubject } from './write-off-dialogs'
 
 const nameOf = (balance: CustomerOpeningBalanceView) => `${balance.customer.firstName} ${balance.customer.lastName}`.trim()
 
@@ -124,8 +124,7 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
   const [editing, setEditing] = useState<EditablePayment | undefined>()
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const notice = abonoShiftNotice(shift.isSuccess ? (shift.data?.shift.status ?? null) : 'OPEN')
-  const writtenOff = balance.writeOff !== null
-  const canReceive = balance.balance > 0 && !writtenOff
+  const canReceive = balance.balance > 0
 
   const openCreate = () => {
     setEditing(undefined)
@@ -169,12 +168,6 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        {writtenOff && balance.balance > 0 && (
-          <p data-testid="written-off-abono-notice" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
-            <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{WRITTEN_OFF_ABONO_NOTICE}</span>
-          </p>
-        )}
         {canReceive && notice && (
           <p data-testid="opening-balance-shift-notice" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
             <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -202,10 +195,17 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
               >
                 <span className="min-w-0">
                   {paymentDay(payment.paymentDate)}
-                  <span className="text-muted-foreground md:hidden"> · {payment.paymentMethod.name}</span>
+                  <span className="text-muted-foreground md:hidden">
+                    {' '}
+                    · {payment.paymentMethod.name}
+                    {payment.recovered ? ' · recuperado' : ''}
+                  </span>
                 </span>
                 <span className="hidden md:inline">{payment.paymentMethod.name}</span>
-                <span className="hidden md:inline">{balance.store.name}</span>
+                <span className="hidden md:inline">
+                  {balance.store.name}
+                  {payment.recovered && <span data-testid="recovered-payment"> · recuperado</span>}
+                </span>
                 <span className="text-right tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
                 <span className="col-span-2 flex items-center justify-end gap-1 md:col-span-1">
                   {payment.lockReason ? (
@@ -256,10 +256,17 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
       <PaymentFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
-        maxAmount={writtenOff ? (editing?.amount ?? 0) : balance.balance + (editing?.amount ?? 0)}
-        overMaxMessage={writtenOff ? WRITTEN_OFF_RAISE_NOTICE : undefined}
-        maxLabel={writtenOff ? WRITTEN_OFF_MAX_LABEL : undefined}
+        maxAmount={balance.balance + (editing?.amount ?? 0)}
         payment={editing}
+        recovery={
+          balance.writeOff && {
+            kind: 'OPENING_BALANCE',
+            title: 'Recibir abono del saldo inicial',
+            subtitle: nameOf(balance),
+            writeOff: balance.writeOff,
+            shiftLine: recoveryShiftLine(shift.data?.shift ?? null),
+          }
+        }
         pending={add.isPending || update.isPending}
         onCreate={(abono) => add.mutateAsync(abono)}
         onUpdate={(paymentId, changes) => update.mutateAsync({ paymentId, changes })}
@@ -365,8 +372,11 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
         )}
       </div>
 
-      {balance.writeOff && (
-        <WrittenOffBanner writeOff={balance.writeOff} balance={balance.balance} onUndo={isOwner ? () => setUndoing(true) : undefined} />
+      {balance.writeOff && balance.balance > 0 && (
+        <WrittenOffBanner writeOff={balance.writeOff} onUndo={isOwner ? () => setUndoing(true) : undefined} />
+      )}
+      {balance.writeOff && balance.balance === 0 && (
+        <RecoveredWriteOffNotice kind="OPENING_BALANCE" writeOff={balance.writeOff} lastRecoveredAt={lastRecoveredAt(balance.payments)} />
       )}
 
       {!isOwner && (
@@ -393,7 +403,7 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
               <span className={cn(balance.state === 'OVERDUE' && 'font-semibold text-red-600 dark:text-red-400')}>
                 {debtDueText(balance)}
               </span>
-              {(balance.state === 'OVERDUE' || balance.state === 'WRITTEN_OFF') && (
+              {(balance.state === 'OVERDUE' || (balance.state === 'WRITTEN_OFF' && balance.balance > 0)) && (
                 <Badge variant="outline" className={state.className}>
                   {state.label}
                 </Badge>

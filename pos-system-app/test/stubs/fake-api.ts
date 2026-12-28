@@ -792,6 +792,7 @@ export function fakeApi() {
               shiftStatus: shift.status,
               lockReason: null,
               paymentMethod: { id: method.id, name: method.name, type: method.type },
+              recovered: found.writeOff !== null,
             },
           ],
         };
@@ -1013,6 +1014,7 @@ export function fakeApi() {
             shiftStatus: shift.status,
             lockReason: null,
             paymentMethod: methodOf(payment.paymentMethodId),
+            recovered: false,
           })),
           createdAt: '2026-12-09T15:00:00.000Z',
         };
@@ -2850,6 +2852,7 @@ export function fakeApi() {
               reference: sent?.reference ?? null,
               notes: sent?.notes ?? null,
               lockReason: null,
+              recovered: found.writeOff !== null,
             },
             ...found.payments,
           ]
@@ -3506,6 +3509,7 @@ export const sale = (saleNumber: string, { customer, items, ...fields }: SaleFie
       shiftStatus: 'OPEN',
       lockReason: null,
       paymentMethod: { id: 'm1', name: 'Efectivo', type: 'CASH' },
+      recovered: false,
     },
   ],
   createdAt: '2026-12-09T15:00:00.000Z',

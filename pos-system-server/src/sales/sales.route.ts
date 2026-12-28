@@ -17,7 +17,7 @@ import {
   listOverdueTotal,
   listSales,
   SALE_NOT_FOUND_MESSAGE,
-  type ActiveWriteOff,
+  type RecoveredWriteOff,
   type SaleDetail,
   type SaleListItem,
 } from '@pos/core/sale-queries';
@@ -126,8 +126,13 @@ export const writeOffSchema = component(
     reason: z.string().describe('Por qué se dio por perdido'),
     markedAt: z.string().describe('ISO 8601: cuándo se marcó'),
     markedBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo marcó: siempre un propietario'),
+    lost: z
+      .number()
+      .describe('Lo que se dio por perdido: lo que faltaba al marcarlo, con los abonos de antes de la marca como están hoy'),
+    recovered: z.number().describe('Lo que suman los abonos recibidos después de la marca'),
+    stillLost: z.number().describe('Lo que sigue perdido: lo perdido menos lo recuperado'),
   }),
-  'Saldo perdido vigente: todo lo que falta ya no cuenta en Cuentas por cobrar, lo vencido ni el Aviso de vencimientos',
+  'Saldo perdido vigente: lo que falta ya no cuenta en Cuentas por cobrar, lo vencido ni el Aviso de vencimientos. Sigue recibiendo abonos, que cuentan como recuperados',
 );
 
 export const writeOffRequest = component(
@@ -143,8 +148,17 @@ export const writeOffRequest = component(
   'Dar por perdido todo lo que falta',
 );
 
-export const toWriteOff = (writeOff: ActiveWriteOff | null): z.output<typeof writeOffSchema> | null =>
-  writeOff && { reason: writeOff.reason, markedAt: writeOff.markedAt.toISOString(), markedBy: writeOff.markedBy };
+export const toWriteOff = (writeOff: RecoveredWriteOff | null): z.output<typeof writeOffSchema> | null =>
+  writeOff && {
+    reason: writeOff.reason,
+    markedAt: writeOff.markedAt.toISOString(),
+    markedBy: writeOff.markedBy,
+    lost: writeOff.lost,
+    recovered: writeOff.recovered,
+    stillLost: writeOff.stillLost,
+  };
+
+export const recoveredField = z.boolean().describe('Entró después de dar el saldo por perdido: cuenta como recuperado');
 
 export const saleSummary = component('SaleSummary', z.object(summaryFields), 'Venta de la lista');
 
@@ -208,6 +222,7 @@ export const saleSchema = component(
           name: z.string(),
           type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
         }),
+        recovered: recoveredField,
       }),
     ),
     createdAt: z.string().describe('ISO 8601'),
@@ -283,6 +298,7 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     shiftStatus: payment.shift.status,
     lockReason: payment.lockReason,
     paymentMethod: payment.paymentMethod,
+    recovered: payment.recovered,
   })),
   createdAt: sale.createdAt.toISOString(),
   writeOff: toWriteOff(sale.writeOff),

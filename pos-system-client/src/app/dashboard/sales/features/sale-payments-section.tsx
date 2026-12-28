@@ -14,7 +14,7 @@ import { useStore } from '@/store';
 import { canManageSalePayments } from '@/lib/rbac';
 import { SalePaymentFormDialog, type EditablePayment } from './sale-payment-form-dialog';
 import { formatBusinessDateTime } from '@/lib/date-utils';
-import { WRITTEN_OFF_ABONO_NOTICE, WRITTEN_OFF_MAX_LABEL, WRITTEN_OFF_RAISE_NOTICE } from '../../accounts-receivable/features/write-off';
+import { recoveryShiftLine, type WriteOffView } from '../../accounts-receivable/features/write-off';
 
 type SectionPayment = Sale['payments'][number];
 
@@ -23,7 +23,9 @@ interface SalePaymentsSectionProps {
   saleStatus: string;
   saleTotal: number;
   payments: SectionPayment[];
-  writtenOff?: boolean;
+  saleNumber?: string;
+  customerName?: string;
+  writeOff?: WriteOffView | null;
 }
 
 const money = (value: number) => (
@@ -41,7 +43,9 @@ export function SalePaymentsSection({
   saleStatus,
   saleTotal,
   payments,
-  writtenOff = false,
+  saleNumber = '',
+  customerName = 'Sin cliente',
+  writeOff = null,
 }: SalePaymentsSectionProps) {
   const user = useStore((state) => state.user);
   const role = user?.role || '';
@@ -56,7 +60,7 @@ export function SalePaymentsSection({
     .filter((payment) => payment.paymentMethod.type !== 'CREDIT')
     .reduce((sum, payment) => sum + payment.amount, 0);
   const balance = Math.max(0, Math.round((saleTotal - paid) * 100) / 100);
-  const canReceive = canManage && balance > 0 && !writtenOff;
+  const canReceive = canManage && balance > 0;
   const noShift = openShift.isSuccess && !openShift.data;
   const inClosing = openShift.data?.shift.status === 'CLOSING';
 
@@ -106,12 +110,6 @@ export function SalePaymentsSection({
         )}
       </div>
 
-      {writtenOff && balance > 0 && (
-        <Alert data-testid="written-off-abono-notice">
-          <AlertDescription>{WRITTEN_OFF_ABONO_NOTICE}</AlertDescription>
-        </Alert>
-      )}
-
       {canReceive && noShift && (
         <Alert>
           <AlertDescription>
@@ -144,6 +142,7 @@ export function SalePaymentsSection({
                   <p className="text-xs text-muted-foreground">
                     {formatBusinessDateTime(payment.paymentDate, 'shortDay')}
                     {payment.reference ? ` · Ref. ${payment.reference}` : ''}
+                    {payment.recovered && <span data-testid="recovered-payment"> · recuperado</span>}
                   </p>
                   {canManage && lock && (
                     <p className="text-xs text-muted-foreground">{lock}</p>
@@ -215,10 +214,17 @@ export function SalePaymentsSection({
           open={formOpen}
           onOpenChange={setFormOpen}
           saleId={saleId}
-          maxAmount={writtenOff ? (editing?.amount ?? 0) : balance + (editing?.amount ?? 0)}
-          overMaxMessage={writtenOff ? WRITTEN_OFF_RAISE_NOTICE : undefined}
-          maxLabel={writtenOff ? WRITTEN_OFF_MAX_LABEL : undefined}
+          maxAmount={balance + (editing?.amount ?? 0)}
           payment={editing}
+          recovery={
+            writeOff && {
+              kind: 'SALE',
+              title: `Recibir abono de ${saleNumber}`,
+              subtitle: customerName,
+              writeOff,
+              shiftLine: recoveryShiftLine(openShift.data?.shift ?? null),
+            }
+          }
         />
       )}
     </section>

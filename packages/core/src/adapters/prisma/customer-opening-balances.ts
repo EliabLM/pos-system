@@ -8,7 +8,8 @@ import { dueStateOf, type DueState, type ReceivableCustomer } from '../../domain
 import { audit, auditChanges } from './audit.js';
 import { createCustomer, type NewCustomer } from './customers.js';
 import { paymentLockReason } from '../../domain/sale-access.js';
-import { ACTIVE_WRITE_OFF, activeWriteOff, COLLECTED_PAYMENT, saleScope, type ActiveWriteOff } from './sale-queries.js';
+import { isRecoveredPayment } from '../../domain/write-off-figures.js';
+import { ACTIVE_WRITE_OFF, activeWriteOff, COLLECTED_PAYMENT, saleScope, withFigures, type RecoveredWriteOff } from './sale-queries.js';
 
 export const CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE = 'Saldo inicial no encontrado';
 export const OPENING_BALANCE_CUSTOMER_MISSING_MESSAGE = 'El cliente no existe';
@@ -70,6 +71,7 @@ const detailSelect = {
       reference: true,
       notes: true,
       paymentDate: true,
+      createdAt: true,
       paymentMethod: { select: { id: true, name: true, type: true } },
       shift: { select: { status: true, openedById: true } },
     },
@@ -86,6 +88,7 @@ export interface CustomerOpeningBalancePayment {
   notes: string | null;
   paymentMethod: { id: string; name: string; type: string };
   lockReason: string | null;
+  recovered: boolean;
 }
 
 export interface CustomerOpeningBalanceDetail {
@@ -102,7 +105,7 @@ export interface CustomerOpeningBalanceDetail {
   createdBy: { id: string; name: string };
   payments: CustomerOpeningBalancePayment[];
   canChange: boolean;
-  writeOff: ActiveWriteOff | null;
+  writeOff: RecoveredWriteOff | null;
 }
 
 export interface ReceivableOpeningBalanceLine {
@@ -168,7 +171,9 @@ const toDetail = (
   const amount = row.amount.toNumber();
   const paid = collectedCents(row.payments) / 100;
   const dueDate = dayOfDate(row.dueDate);
-  const writeOff = row.writeOffs[0] ?? null;
+  const active = row.writeOffs[0] ?? null;
+  const collected = row.payments.filter((payment) => payment.paymentMethod.type !== 'CREDIT');
+  const writeOff = active && withFigures(active, row.amount, collected);
   return {
     id: row.id,
     customer: row.customer,
@@ -189,6 +194,8 @@ const toDetail = (
       notes: payment.notes,
       paymentMethod: payment.paymentMethod,
       lockReason: paymentLockReason(actor, payment.shift),
+      recovered:
+        !!active && payment.paymentMethod.type !== 'CREDIT' && isRecoveredPayment(payment, { ...active, undoneAt: null }),
     })),
     canChange: actor.role === 'OWNER' && row.payments.length === 0 && !writeOff,
     writeOff,

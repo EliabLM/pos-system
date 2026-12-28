@@ -31,6 +31,7 @@ const payment = (id: string, method: Payment['paymentMethod']['type'], fields: P
     name: method === 'CASH' ? 'Efectivo' : method === 'CREDIT' ? 'Crédito' : 'Transferencia',
     type: method,
   },
+  recovered: false,
   ...fields,
 });
 

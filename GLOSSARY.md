@@ -176,6 +176,10 @@ _Evitar_: anular (devuelve el stock), castigar, condonar
 Saldo que se dio por perdido. No suma en Cuentas por cobrar, no está vencido ni sale en los avisos. En Pérdidas y ganancias, el de una venta resta el día en que se marcó; el de un saldo inicial de cliente no resta, porque nunca se contó como venta. Si el cliente paga después, su abono cuenta como **recuperado** en la fecha en que paga.
 _Evitar_: pérdida (a secas), cuenta incobrable, cartera castigada
 
+**Recuperado**:
+Lo que suman los abonos registrados después de dar un saldo por perdido. Entran en el turno de quien cobra como cualquier abono; lo que sigue perdido es lo perdido menos lo recuperado, y si llega a cero la venta queda pagada.
+_Evitar_: cobro de cartera, reintegro
+
 ### Cuentas por pagar
 
 **Cuentas por pagar**:

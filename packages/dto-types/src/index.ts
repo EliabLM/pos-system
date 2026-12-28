@@ -3370,6 +3370,12 @@ export interface components {
                 id: string;
                 name: string;
             };
+            /** @description Lo que se dio por perdido: lo que faltaba al marcarlo, con los abonos de antes de la marca como están hoy */
+            lost: number;
+            /** @description Lo que suman los abonos recibidos después de la marca */
+            recovered: number;
+            /** @description Lo que sigue perdido: lo perdido menos lo recuperado */
+            stillLost: number;
         };
         WriteOffRequest: {
             /** @description Por qué no se va a cobrar; queda en la venta o el saldo inicial y en la Bitácora */
@@ -3508,6 +3514,8 @@ export interface components {
                     /** @enum {string} */
                     type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
                 };
+                /** @description Entró después de dar el saldo por perdido: cuenta como recuperado */
+                recovered: boolean;
             }[];
             /** @description ISO 8601 */
             createdAt: string;
@@ -5944,6 +5952,8 @@ export interface components {
                 notes: string | null;
                 /** @description Por qué quien pregunta no puede corregir ni borrar este abono (turno en cierre, cerrado o de otra persona); `null` si puede */
                 lockReason: string | null;
+                /** @description Entró después de dar el saldo por perdido: cuenta como recuperado */
+                recovered: boolean;
             }[];
             /** @description Si quien pregunta puede editarlo o borrarlo: solo el propietario, mientras no tenga abonos ni esté perdido */
             canChange: boolean;
