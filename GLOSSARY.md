@@ -160,7 +160,7 @@ Lo que un cliente debe, venta por venta, y sus abonos: cada venta con saldo con 
 _Evitar_: estado de cuenta, cuenta corriente (el saldo es de cada venta)
 
 **Saldo inicial de cliente**:
-Lo que un cliente ya debía antes de que el negocio usara POS. Tiene tienda, monto y fecha de vencimiento, sin productos. No es una venta, no mueve el stock ni suma a la ganancia, pero sus abonos entran en el turno como los demás. Solo lo registra el propietario, y se edita o se borra mientras no tenga abonos.
+Lo que un cliente ya debía antes de que el negocio usara POS. Tiene tienda, monto y fecha de vencimiento, sin productos. No es una venta, no mueve el stock ni suma a la ganancia, pero sus abonos entran en el turno como los demás. Solo lo registra el propietario, y se edita o se borra mientras no tenga abonos. Un cliente con saldos iniciales no se borra, se desactiva.
 _Evitar_: venta vieja, base (es de la caja), saldo inicial a secas (es el de un proveedor)
 
 **Dar por perdido**:

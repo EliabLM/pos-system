@@ -58,6 +58,23 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 «Recibir abono» en la cuenta de un cliente con saldo abre el diálogo: monto que entregó, medio de pago (Efectivo por defecto, sin Crédito), nota, el turno donde entra y «Así se reparte» con lo que se abona y lo que queda en cada venta. Si el monto pasa de lo que debe, el campo dice el máximo, el reparto se ve con el máximo y el botón queda deshabilitado. Si la vista previa falla, lo dice con «Reintentar». Si el reparto cambió, dice qué abono entró mientras tanto y pide confirmar; sin turno ofrece «Abrir turno». Si se cae la conexión al guardar, el diálogo congela el monto, el medio, la nota y el reparto que se enviaron, y «Reintentar» reenvía ese mismo cuerpo con la misma clave aunque la vista previa cambie: si el abono ya había quedado, el servidor devuelve la misma respuesta y no cobra dos veces. Al guardar, un aviso dice cuántos abonos quedaron, cuánto sigue debiendo y qué ventas quedaron pagadas.
 
+## Anotar lo que un cliente ya debía (#900)
+
+- **Núcleo:** `@pos/core/customer-opening-balances` guarda el saldo inicial en su propia tabla, `customer_opening_balances` (cliente, tienda, monto, vencimiento y nota), aparte de las ventas ([ADR 0074](../../adr/0074-el-saldo-inicial-de-un-cliente-no-es-una-venta.md)). No entra en los reportes de ventas, el stock, la ganancia ni el Panel.
+- **Cifras:** `loadReceivableDebts` junta las ventas con saldo y los saldos iniciales, y `receivable-figures` los suma igual en el total, lo vencido y los próximos 7 días. Cada fila de cliente trae `openingBalancesCount` aparte de `salesCount` (que solo cuenta ventas) y el resumen trae `openingBalances` (saldo, vencido y cuántos).
+- **Quién:** solo el propietario anota, edita o borra; el administrador ve los de su tienda (404 si es de otra). El cliente puede crearse en el mismo paso (`customer` en vez de `customerId`), en la misma transacción: si el documento ya existe, no queda nada guardado.
+- **Vencimiento:** obligatorio y puede ser una fecha pasada; entonces sale vencido desde ese día.
+- **Borrar:** es un borrado lógico. Un cliente con saldos iniciales no se borra, solo se desactiva (422), y desactivado sigue en Cuentas por cobrar mientras deba.
+- **Bitácora:** «Saldo inicial de cliente anotado», «modificado» (con lo que cambió) y «borrado».
+
+### API (saldos iniciales)
+
+`POST /api/v1/accounts-receivable/opening-balances` (propietario, con `Idempotency-Key`), `GET /{id}` (cualquier miembro, el administrador solo su tienda), `PATCH /{id}` y `DELETE /{id}` (propietario, sin `Idempotency-Key`). La ruta va bajo Cuentas por cobrar porque `/opening-balances` ya es el saldo inicial de un proveedor. En las deudas de la cuenta, cada una trae `kind` (`SALE` u `OPENING_BALANCE`), `openingBalanceId` y `saleId`/`saleNumber` en `null` si es un saldo inicial.
+
+### Web (saldos iniciales)
+
+«Anotar saldo inicial» en Cuentas por cobrar (propietario): buscar el cliente o crearlo ahí mismo, tienda, monto, vencimiento (avisa si ya pasó) y nota. La lista dice «3 (1 saldo inicial)» y el total «incluye saldos iniciales»; en la cuenta del cliente cada saldo inicial abre `/dashboard/accounts-receivable/saldos-iniciales/{id}`, con Editar y Borrar para el propietario. Al borrar un cliente con saldos iniciales, la ficha ofrece desactivarlo.
+
 ### Pendiente en otros tickets del spec #893
 
-Los saldos iniciales en el reparto y en la cuenta (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908).
+Los abonos de un saldo inicial, también en el abono repartido, y el bloqueo de editarlo o borrarlo si ya tiene abonos (#901), los saldos iniciales en el Aviso de vencimientos (#902), WhatsApp (#903), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908).
