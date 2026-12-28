@@ -133,3 +133,9 @@ export const notedText = ({ createdAt, createdBy }: { createdAt: string; created
   `${shortDay(bogota.format(new Date(createdAt)), true)} · ${createdBy.name}`;
 
 export const OPENING_BALANCE_NOTICE = 'No es una venta: no mueve el stock ni cuenta como ganancia. Sus abonos sí entran en el turno de quien los recibe.';
+
+export function abonoShiftNotice(status: string | null): string | null {
+  if (status === 'OPEN') return null;
+  if (status === 'CLOSING') return 'Tu turno está en cierre. Termina de cerrarlo en Turnos y abre otro para recibir abonos.';
+  return 'Necesitas un turno abierto para recibir abonos: el abono entra en tu turno. Ábrelo en Turnos.';
+}

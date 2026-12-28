@@ -24,11 +24,13 @@ import { apiErrorMessage } from "@/lib/api/errors"
 import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { formatPurchaseMoney } from "../../purchases/features/purchase-payments"
 import {
+  abonoAllocationOf,
   abonoAmountError,
   abonoFailureOf,
   bodyToSend,
   frozenAfter,
   abonoChangedText,
+  abonoLineKey,
   abonoLineSubtitle,
   abonoLineTitle,
   abonoSavedText,
@@ -118,13 +120,13 @@ function Allocation({
       ) : (
         <div className="pt-2 text-sm">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b px-1 py-2 text-muted-foreground sm:gap-x-6 sm:px-3">
-            <span>Venta</span>
+            <span>Venta o saldo inicial</span>
             <span className="text-right">Se abona</span>
             <span className="min-w-16 text-right">Queda</span>
           </div>
           {lines.map((line) => (
             <div
-              key={line.saleId}
+              key={abonoLineKey(line)}
               data-testid="abono-line"
               className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b px-1 py-2.5 last:border-b-0 sm:gap-x-6 sm:px-3"
             >
@@ -245,9 +247,7 @@ function SplitAbonoForm({
               amount,
               paymentMethodId,
               notes: notes.trim() || null,
-              allocation: preview.lines
-                .filter((line) => line.amount > 0)
-                .map((line) => ({ saleId: line.saleId, amount: line.amount })),
+              allocation: abonoAllocationOf(preview.lines),
             },
           }
         : null

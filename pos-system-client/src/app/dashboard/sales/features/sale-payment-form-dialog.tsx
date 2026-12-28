@@ -35,6 +35,19 @@ export interface EditablePayment {
   paymentMethodName: string;
 }
 
+export interface NewAbono {
+  paymentMethodId: string;
+  amount: number;
+  reference: string | null;
+  notes: string | null;
+}
+
+export interface AbonoChanges {
+  amount: number;
+  reference: string | null;
+  notes: string | null;
+}
+
 interface SalePaymentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -43,25 +56,47 @@ interface SalePaymentFormDialogProps {
   payment?: EditablePayment;
 }
 
-export function SalePaymentFormDialog(props: SalePaymentFormDialogProps) {
+interface PaymentFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  maxAmount: number;
+  payment?: EditablePayment;
+  pending: boolean;
+  onCreate: (abono: NewAbono) => Promise<unknown>;
+  onUpdate: (paymentId: string, changes: AbonoChanges) => Promise<unknown>;
+}
+
+export function SalePaymentFormDialog({ saleId, ...props }: SalePaymentFormDialogProps) {
+  const addMutation = useAddSalePayment();
+  const updateMutation = useUpdateSalePayment();
+  return (
+    <PaymentFormDialog
+      {...props}
+      pending={addMutation.isPending || updateMutation.isPending}
+      onCreate={(paymentData) => addMutation.mutateAsync({ saleId, paymentData })}
+      onUpdate={(paymentId, updateData) => updateMutation.mutateAsync({ saleId, paymentId, updateData })}
+    />
+  );
+}
+
+export function PaymentFormDialog(props: PaymentFormDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      {props.open && <SalePaymentForm {...props} />}
+      {props.open && <PaymentForm {...props} />}
     </Dialog>
   );
 }
 
-function SalePaymentForm({
+function PaymentForm({
   onOpenChange,
-  saleId,
   maxAmount,
   payment,
-}: SalePaymentFormDialogProps) {
+  pending: isPending,
+  onCreate,
+  onUpdate,
+}: PaymentFormDialogProps) {
   const isEdit = !!payment;
   const methods = useActivePaymentMethods();
-  const addMutation = useAddSalePayment();
-  const updateMutation = useUpdateSalePayment();
-  const isPending = addMutation.isPending || updateMutation.isPending;
 
   const [amount, setAmount] = useState<number | undefined>(payment?.amount ?? maxAmount);
   const [methodId, setMethodId] = useState('');
@@ -86,22 +121,10 @@ function SalePaymentForm({
     setServerError(null);
     try {
       if (payment) {
-        await updateMutation.mutateAsync({
-          saleId,
-          paymentId: payment.id,
-          updateData: { amount, reference: reference || null, notes: notes || null },
-        });
+        await onUpdate(payment.id, { amount, reference: reference || null, notes: notes || null });
         toast.success('Abono actualizado');
       } else {
-        await addMutation.mutateAsync({
-          saleId,
-          paymentData: {
-            paymentMethodId: methodId,
-            amount,
-            reference: reference || null,
-            notes: notes || null,
-          },
-        });
+        await onCreate({ paymentMethodId: methodId, amount, reference: reference || null, notes: notes || null });
         toast.success('Abono registrado');
       }
       onOpenChange(false);

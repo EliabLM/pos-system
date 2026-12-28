@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  abonoAllocationOf,
   abonoAmountError,
   abonoChangedText,
   abonoLineSubtitle,
@@ -22,8 +23,10 @@ const centro = { id: 's1', name: 'Tienda Centro' };
 const norte = { id: 's2', name: 'Tienda Norte' };
 
 const line = (saleNumber: string, overrides: Partial<AbonoLine> = {}): AbonoLine => ({
+  kind: 'SALE',
   saleId: saleNumber,
   saleNumber,
+  openingBalanceId: null,
   dueDate: '2026-12-12',
   state: 'OVERDUE',
   store: centro,
@@ -33,11 +36,26 @@ const line = (saleNumber: string, overrides: Partial<AbonoLine> = {}): AbonoLine
   ...overrides,
 });
 
+const opening = (id: string, overrides: Partial<AbonoLine> = {}): AbonoLine =>
+  line('', { kind: 'OPENING_BALANCE', saleId: null, saleNumber: null, openingBalanceId: id, dueDate: '2027-01-15', ...overrides });
+
 test('cada línea del reparto dice la venta, su vencimiento, la tienda y si está vencida', () => {
   assert.equal(abonoLineTitle(line('V-0961')), 'V-0961 · vence 12 dic 2026');
   assert.equal(abonoLineTitle(line('V-0970', { dueDate: null })), 'V-0970 · sin vencimiento');
   assert.equal(abonoLineSubtitle(line('V-0961')), 'Tienda Centro · vencida');
   assert.equal(abonoLineSubtitle(line('V-1002', { state: 'UPCOMING', store: norte })), 'Tienda Norte');
+});
+
+test('un saldo inicial se reparte como una venta y se nombra como saldo inicial', () => {
+  assert.equal(abonoLineTitle(opening('si1')), 'Saldo inicial · vence 15 ene 2027');
+  assert.equal(abonoLineSubtitle(opening('si1', { state: 'OVERDUE' })), 'Tienda Centro · vencido');
+  assert.deepEqual(
+    abonoAllocationOf([opening('si1', { amount: 80_000 }), line('V-1002', { amount: 70_000 }), line('V-1031', { amount: 0 })]),
+    [
+      { openingBalanceId: 'si1', amount: 80_000 },
+      { saleId: 'V-1002', amount: 70_000 },
+    ],
+  );
 });
 
 test('el monto no pasa de lo que el cliente debe en lo que ve quien cobra', () => {
@@ -54,7 +72,10 @@ test('el monto no pasa de lo que el cliente debe en lo que ve quien cobra', () =
 test('debajo del monto dice cuánto debe, y el reparto explica el tope', () => {
   assert.equal(plain(owedHint('Marta', 250_000, null)), 'Marta te debe $ 250.000');
   assert.equal(plain(owedHint('Marta', 130_000, centro)), 'Marta te debe $ 130.000 en Tienda Centro');
-  assert.equal(allocationHint(false, null), 'Primero lo que vence antes; lo que no tiene vencimiento va al final. Queda un abono en cada venta.');
+  assert.equal(
+    allocationHint(false, null),
+    'Primero lo que vence antes; lo que no tiene vencimiento va al final. Queda un abono en cada venta o saldo inicial.',
+  );
   assert.equal(allocationHint(true, centro), 'Con lo máximo que puedes recibir. Lo de otras tiendas lo cobra cada tienda.');
   assert.equal(allocationHint(true, null), 'Con lo máximo que puedes recibir.');
 });
@@ -79,6 +100,10 @@ test('si el reparto cambió, dice qué abono entró mientras tanto cuando se pue
   assert.equal(plain(abonoChangedText(before, after)), 'Alguien registró un abono de $ 30.000 a V-0961 mientras tanto.');
   assert.equal(abonoChangedText(before, [line('V-1002', { balance: 120_000 })]), 'Alguien registró otro abono mientras tanto.');
   assert.equal(abonoChangedText([], after), 'Alguien registró otro abono mientras tanto.');
+  assert.equal(
+    plain(abonoChangedText([opening('si1', { balance: 80_000 })], [opening('si1', { balance: 60_000 })])),
+    'Alguien registró un abono de $ 20.000 al saldo inicial mientras tanto.',
+  );
 });
 
 test('al guardar dice cuántos abonos quedaron, cuánto sigue debiendo y qué ventas quedaron pagadas', () => {
@@ -109,6 +134,24 @@ test('al guardar dice cuántos abonos quedaron, cuánto sigue debiendo y qué ve
       ),
     ),
     'Abono recibido: 2 abonos, uno en cada venta. Marta quedó al día. V-0961 y V-1031 quedaron pagadas.',
+  );
+});
+
+test('al guardar un reparto con un saldo inicial dice que quedó pagado', () => {
+  const saved = {
+    balance: 50_000,
+    payments: [
+      { kind: 'OPENING_BALANCE' as const, saleNumber: null, remaining: 0 },
+      { kind: 'SALE' as const, saleNumber: 'V-1002', remaining: 50_000 },
+    ],
+  };
+  assert.equal(
+    plain(abonoSavedText(saved, 'Marta')),
+    'Abono recibido: 2 abonos, uno en cada venta o saldo inicial. Marta queda debiendo $ 50.000. El saldo inicial quedó pagado.',
+  );
+  assert.equal(
+    plain(abonoSavedText({ balance: 100_000, payments: [{ kind: 'OPENING_BALANCE' as const, saleNumber: null, remaining: 100_000 }] }, 'Carmen')),
+    'Abono recibido. Carmen queda debiendo $ 100.000.',
   );
 });
 

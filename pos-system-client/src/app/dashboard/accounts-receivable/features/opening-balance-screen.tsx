@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { IconAlertTriangle, IconArrowLeft, IconEdit, IconInfoCircle, IconRefresh, IconTrash } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowLeft, IconEdit, IconInfoCircle, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,15 +19,20 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  useAddOpeningBalancePayment,
   useCustomerOpeningBalance,
   useDeleteCustomerOpeningBalance,
+  useDeleteOpeningBalancePayment,
+  useUpdateOpeningBalancePayment,
   type CustomerOpeningBalanceView,
 } from '@/hooks/useAccountsReceivable'
+import { useMyOpenShift } from '@/hooks/useShifts'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
+import { PaymentFormDialog, type EditablePayment } from '../../sales/features/sale-payment-form-dialog'
 import { accountPathOf, debtDueText, debtStateOf, paymentDay } from './customer-account'
-import { deleteText, notedText } from './opening-balance'
+import { abonoShiftNotice, deleteText, notedText } from './opening-balance'
 import OpeningBalanceDialog from './opening-balance-dialog'
 
 const nameOf = (balance: CustomerOpeningBalanceView) => `${balance.customer.firstName} ${balance.customer.lastName}`.trim()
@@ -104,6 +109,152 @@ function DeleteDialog({
   )
 }
 
+type OpeningPayment = CustomerOpeningBalanceView['payments'][number]
+
+function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
+  const shift = useMyOpenShift()
+  const add = useAddOpeningBalancePayment(balance.id)
+  const update = useUpdateOpeningBalancePayment(balance.id)
+  const remove = useDeleteOpeningBalancePayment(balance.id)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<EditablePayment | undefined>()
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const notice = abonoShiftNotice(shift.isSuccess ? (shift.data?.shift.status ?? null) : 'OPEN')
+  const canReceive = balance.balance > 0
+
+  const openCreate = () => {
+    setEditing(undefined)
+    setFormOpen(true)
+  }
+  const openEdit = (payment: OpeningPayment) => {
+    setEditing({
+      id: payment.id,
+      amount: payment.amount,
+      reference: payment.reference,
+      notes: payment.notes,
+      paymentMethodName: payment.paymentMethod.name,
+    })
+    setFormOpen(true)
+  }
+  const confirmDelete = async (payment: OpeningPayment) => {
+    try {
+      await remove.mutateAsync(payment.id)
+      toast.success('Abono eliminado')
+    } catch (failure) {
+      toast.error(failure instanceof Error && failure.message ? failure.message : 'No se pudo eliminar el abono')
+    } finally {
+      setConfirmingId(null)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1.5">
+          <CardTitle>Abonos</CardTitle>
+          <CardDescription>
+            Entran en tu turno abierto. Cada abono se corrige o se borra mientras su turno siga abierto.
+          </CardDescription>
+        </div>
+        {canReceive && (
+          <Button size="sm" className="w-full shrink-0 sm:w-auto" onClick={openCreate} disabled={notice !== null}>
+            <IconPlus className="size-4" aria-hidden="true" />
+            Recibir abono
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {canReceive && notice && (
+          <p data-testid="opening-balance-shift-notice" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
+            <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{notice}</span>
+          </p>
+        )}
+        <div className="text-sm">
+          <div className="hidden grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_8rem_5rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
+            <span>Fecha</span>
+            <span>Medio de pago</span>
+            <span>Tienda</span>
+            <span className="text-right">Monto</span>
+            <span className="sr-only">Acciones</span>
+          </div>
+          {balance.payments.length === 0 ? (
+            <p className="px-3 py-6 text-muted-foreground" data-testid="opening-balance-no-payments">
+              Todavía no hay abonos.
+            </p>
+          ) : (
+            balance.payments.map((payment) => (
+              <div
+                key={payment.id}
+                data-testid="opening-balance-payment"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b px-3 py-3 md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_8rem_5rem]"
+              >
+                <span className="min-w-0">
+                  {paymentDay(payment.paymentDate)}
+                  <span className="text-muted-foreground md:hidden"> · {payment.paymentMethod.name}</span>
+                </span>
+                <span className="hidden md:inline">{payment.paymentMethod.name}</span>
+                <span className="hidden md:inline">{balance.store.name}</span>
+                <span className="text-right tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
+                <span className="col-span-2 flex items-center justify-end gap-1 md:col-span-1">
+                  {payment.lockReason ? (
+                    <span className="text-left text-xs text-muted-foreground md:sr-only">{payment.lockReason}</span>
+                  ) : confirmingId === payment.id ? (
+                    <>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        aria-label="Confirmar eliminación del abono"
+                        disabled={remove.isPending}
+                        onClick={() => void confirmDelete(payment)}
+                      >
+                        Eliminar
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setConfirmingId(null)}>
+                        No
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label={`Editar abono de ${payment.paymentMethod.name}`}
+                        onClick={() => openEdit(payment)}
+                      >
+                        <IconEdit className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-destructive"
+                        aria-label={`Eliminar abono de ${payment.paymentMethod.name}`}
+                        onClick={() => setConfirmingId(payment.id)}
+                      >
+                        <IconTrash className="size-4" aria-hidden="true" />
+                      </Button>
+                    </>
+                  )}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </CardContent>
+      <PaymentFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        maxAmount={balance.balance + (editing?.amount ?? 0)}
+        payment={editing}
+        pending={add.isPending || update.isPending}
+        onCreate={(abono) => add.mutateAsync(abono)}
+        onUpdate={(paymentId, changes) => update.mutateAsync({ paymentId, changes })}
+      />
+    </Card>
+  )
+}
+
 export default function OpeningBalanceScreen({ id }: { id: string }) {
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const { data: balance, isLoading, error, refetch } = useCustomerOpeningBalance(id)
@@ -161,18 +312,13 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
           </h1>
           <p className="text-sm text-muted-foreground">Lo que debía antes de usar POS Ágil · no es una venta</p>
         </div>
-        {isOwner && (
+        {isOwner && balance.canChange && (
           <div className="flex shrink-0 gap-2">
-            <Button variant="outline" disabled={!balance.canChange} onClick={() => setEditing(true)}>
+            <Button variant="outline" onClick={() => setEditing(true)}>
               <IconEdit className="size-4" aria-hidden="true" />
               Editar
             </Button>
-            <Button
-              variant="outline"
-              disabled={!balance.canChange}
-              onClick={() => setDeleting(true)}
-              className={cn(balance.canChange && 'text-red-600 hover:text-red-700 dark:text-red-400')}
-            >
+            <Button variant="outline" onClick={() => setDeleting(true)} className="text-red-600 hover:text-red-700 dark:text-red-400">
               <IconTrash className="size-4" aria-hidden="true" />
               Borrar
             </Button>
@@ -232,39 +378,7 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Abonos</CardTitle>
-          <CardDescription>Se reciben desde la cuenta del cliente, con «Recibir abono».</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="text-sm">
-            <div className="hidden grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_8rem] gap-4 border-b px-3 py-2 text-muted-foreground md:grid">
-              <span>Fecha</span>
-              <span>Medio de pago</span>
-              <span>Tienda</span>
-              <span className="text-right">Monto</span>
-            </div>
-            {balance.payments.length === 0 ? (
-              <p className="px-3 py-6 text-muted-foreground" data-testid="opening-balance-no-payments">
-                Todavía no hay abonos.
-              </p>
-            ) : (
-              balance.payments.map((payment) => (
-                <div
-                  key={payment.id}
-                  className="grid grid-cols-[1fr_auto] gap-x-4 border-b px-3 py-3 md:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_8rem]"
-                >
-                  <span>{paymentDay(payment.paymentDate)}</span>
-                  <span className="hidden md:inline">{payment.paymentMethod.name}</span>
-                  <span className="hidden md:inline">{balance.store.name}</span>
-                  <span className="text-right tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <Payments balance={balance} />
 
       {isOwner && balance.canChange && (
         <>

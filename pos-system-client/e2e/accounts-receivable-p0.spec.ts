@@ -14,10 +14,14 @@ const customersIn = async (page: Page, storeId: string) => {
   return (await response.json()).summary.customers as number;
 };
 
-const overdueOfSales = async (page: Page, storeId?: string) => {
-  const response = await page.request.get(`/api/v1/sales?status=OVERDUE&limit=1${storeId ? `&storeId=${storeId}` : ''}`);
+const overdueOfDebts = async (page: Page, storeId?: string) => {
+  const store = storeId ? `&storeId=${storeId}` : '';
+  const response = await page.request.get(`/api/v1/sales?status=OVERDUE&limit=1${store}`);
   expect(response.status()).toBe(200);
-  return (await response.json()).overdue.total as number;
+  const receivable = await page.request.get(`/api/v1/accounts-receivable${storeId ? `?storeId=${storeId}` : ''}`);
+  expect(receivable.status()).toBe(200);
+  const openingBalances = (await receivable.json()).summary.openingBalances as { overdue: number } | null;
+  return ((await response.json()).overdue.total as number) + (openingBalances?.overdue ?? 0);
 };
 
 test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo vencido; el administrador ve solo su tienda', async ({
@@ -83,7 +87,7 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await page.getByRole('link', { name: 'Cuentas por cobrar', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/accounts-receivable$/);
   await expect(page.getByRole('heading', { name: 'Cuentas por cobrar' })).toBeVisible();
-  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page)));
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfDebts(page)));
 
   await page.getByLabel('Buscar cliente').fill(`marta${tag}`);
   const row = page.getByTestId('receivable-customer');
@@ -115,11 +119,11 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await expect(page.getByTestId('receivable-count')).toHaveText(
     `${inStore === 2 ? '2' : `2 de ${inStore}`} clientes en ${store.name}`,
   );
-  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, store.id)));
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfDebts(page, store.id)));
   await expect(row).toHaveCount(2);
   await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
   await page.getByRole('option', { name: otherStore.name, exact: true }).click();
-  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, otherStore.id)));
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfDebts(page, otherStore.id)));
   await expect(page.getByTestId('receivable-no-rows')).toHaveText(`Ningún cliente coincide con «${tag}».`);
   await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
   await page.getByRole('option', { name: 'Todas las tiendas' }).click();
@@ -140,7 +144,7 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await page.goto('/dashboard/accounts-receivable');
   await expect(page.getByTestId('receivable-store-notice')).toContainText('Ves solo lo que deben en');
   await expect(page.getByRole('combobox', { name: 'Tienda', exact: true })).toHaveCount(0);
-  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page)));
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfDebts(page)));
 });
 
 test('P0 cuentas por cobrar: la tarjeta del Panel trae las cifras de la pantalla y la abre; el administrador ve su tienda', async ({

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   IconAlertTriangle,
   IconArrowLeft,
@@ -30,9 +31,9 @@ import {
   debtDueText,
   debtStateOf,
   debtSubtitle,
-  salesBalanceOf,
   noDebtsText,
   paymentDay,
+  paymentDebtLabel,
   salesInStoresText,
   summaryBadges,
 } from './customer-account'
@@ -168,18 +169,21 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
 }
 
 function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: string) => void }) {
+  const router = useRouter()
   return (
     <Card>
       <CardHeader>
         <CardTitle>Abonos</CardTitle>
-        <CardDescription>Cada abono se corrige o se borra desde su venta, mientras su turno siga abierto.</CardDescription>
+        <CardDescription>
+          Cada abono se corrige o se borra desde su venta o su saldo inicial, mientras su turno siga abierto.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="text-sm">
           <div className={cn('hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid', PAYMENT_GRID)}>
             <span>Fecha</span>
             <span>Medio de pago</span>
-            <span>Venta</span>
+            <span>Venta o saldo inicial</span>
             <span>Tienda</span>
             <span className="text-right">Monto</span>
           </div>
@@ -193,7 +197,9 @@ function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: stri
                 key={payment.id}
                 type="button"
                 data-testid="account-payment"
-                onClick={() => onOpen(payment.sale.id)}
+                onClick={() =>
+                  payment.sale ? onOpen(payment.sale.id) : router.push(openingBalancePath(payment.openingBalance?.id ?? ''))
+                }
                 className={cn(
                   'grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 border-b px-3 py-3 text-left hover:bg-muted/50',
                   PAYMENT_GRID,
@@ -202,9 +208,9 @@ function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: stri
                 <span className="font-medium md:font-normal">{paymentDay(payment.paymentDate)}</span>
                 <span className="order-last col-span-2 text-muted-foreground md:order-none md:col-span-1 md:text-foreground">
                   {payment.paymentMethod.name}
-                  <span className="md:hidden"> · {payment.sale.saleNumber} · {payment.store.name}</span>
+                  <span className="md:hidden"> · {paymentDebtLabel(payment)} · {payment.store.name}</span>
                 </span>
-                <span className="hidden md:inline">{payment.sale.saleNumber}</span>
+                <span className="hidden md:inline">{paymentDebtLabel(payment)}</span>
                 <span className="hidden md:inline">{payment.store.name}</span>
                 <span className="text-right tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
               </button>
@@ -262,7 +268,6 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   }
 
   const { customer, store, summary } = account
-  const salesBalance = salesBalanceOf(account.debts)
   const withoutCustomer = target === WITHOUT_CUSTOMER_TARGET
   const hint = salesInStoresText(summary, store)
 
@@ -286,7 +291,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
               Cobrar por WhatsApp
             </Button>
           )}
-          {customer && salesBalance > 0 && (
+          {customer && summary.balance > 0 && (
             <Button className="flex-1 shrink-0 sm:flex-none" onClick={() => setReceiving(true)}>
               Recibir abono
             </Button>
@@ -381,7 +386,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           open
           onOpenChange={setReceiving}
           customer={customer}
-          balance={salesBalance}
+          balance={summary.balance}
           store={store}
         />
       )}

@@ -13,7 +13,7 @@ import {
   summaryBadges,
   WITHOUT_CUSTOMER_PATH,
   accountPathOf,
-  salesBalanceOf,
+  paymentDebtLabel,
 } from './customer-account';
 import { formatPurchaseMoney as money } from '../../purchases/features/purchase-payments';
 
@@ -93,14 +93,7 @@ test('los textos de error', () => {
   assert.equal(accountErrorTextOf(new Error('x')).title, 'No se pudo cargar la cuenta');
 });
 
-test('Recibir abono reparte solo lo que se debe en ventas: los saldos iniciales llegan en #901', () => {
-  assert.equal(
-    salesBalanceOf([
-      { kind: 'SALE', balance: 0.1 },
-      { kind: 'OPENING_BALANCE', balance: 150_000 },
-      { kind: 'SALE', balance: 0.2 },
-    ]),
-    0.3,
-  );
-  assert.equal(salesBalanceOf([{ kind: 'OPENING_BALANCE', balance: 150_000 }]), 0);
+test('un abono dice a qué se aplicó: la venta o el saldo inicial', () => {
+  assert.equal(paymentDebtLabel({ sale: { saleNumber: 'V-0961' }, openingBalance: null }), 'V-0961');
+  assert.equal(paymentDebtLabel({ sale: null, openingBalance: { id: 'b1' } }), 'Saldo inicial');
 });
