@@ -1,0 +1,327 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { IconAlertTriangle, IconBuildingStore, IconCheck, IconRefresh, IconSearch } from "@tabler/icons-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useAccountsReceivable } from "@/hooks/useAccountsReceivable"
+import { useActiveStores } from "@/hooks/useStores"
+import { cn } from "@/lib/utils"
+import { SEARCH_MAX_LENGTH } from "@/lib/search-limit"
+import { useStore } from "@/store"
+import { upcomingText } from "../../accounts-payable/features/accounts-payable"
+import { formatPurchaseMoney } from "../../purchases/features/purchase-payments"
+import {
+  customerDetail,
+  customerName,
+  dueText,
+  footerText,
+  overdueHint,
+  totalHint,
+  visibleRows,
+  type ReceivableFilter,
+} from "./accounts-receivable"
+
+const ALL_STORES = "all"
+const GRID = "md:grid-cols-[minmax(0,2.2fr)_8rem_8rem_minmax(0,1fr)_minmax(0,1.2fr)]"
+
+function SummaryCard({
+  label,
+  value,
+  hint,
+  testId,
+  danger,
+}: {
+  label: string
+  value: string
+  hint: string
+  testId: string
+  danger?: boolean
+}) {
+  return (
+    <Card className={cn("gap-0 py-0", danger && "border-red-300 bg-red-50 dark:border-red-500/40 dark:bg-red-500/10")}>
+      <CardContent className="space-y-1 p-4 sm:p-6">
+        <p className={cn("text-sm", danger ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>{label}</p>
+        <p
+          data-testid={testId}
+          className={cn("text-2xl font-bold tabular-nums sm:text-3xl", danger && "text-red-600 dark:text-red-400")}
+        >
+          {value}
+        </p>
+        <p className="text-xs text-muted-foreground sm:text-sm">{hint}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Cargando cuentas por cobrar">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+      </div>
+      <Skeleton className="h-80 w-full" />
+    </div>
+  )
+}
+
+function Failed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+        <IconAlertTriangle className="size-7 text-red-600 dark:text-red-400" aria-hidden="true" />
+        <div className="space-y-1" role="alert">
+          <h2 className="font-semibold">No se pudo cargar lo que te deben</h2>
+          <p className="text-sm text-muted-foreground">Revisa tu conexión e inténtalo de nuevo.</p>
+        </div>
+        <Button variant="outline" onClick={onRetry}>
+          <IconRefresh className="h-4 w-4" aria-hidden="true" />
+          Reintentar
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Empty() {
+  return (
+    <Card data-testid="receivable-empty">
+      <CardContent className="flex flex-col items-center gap-4 px-4 py-10 text-center sm:py-14">
+        <div className="flex size-14 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+          <IconCheck className="size-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Ningún cliente te debe</h2>
+          <p className="text-sm text-muted-foreground">Cuando vendas a crédito y quede saldo, aparece aquí.</p>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function useDebounced(value: string, delay = 300): string {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
+
+export default function AccountsReceivableScreen() {
+  const isOwner = useStore((state) => state.user?.role) === "OWNER"
+  const [storeId, setStoreId] = useState<string>(ALL_STORES)
+  const [search, setSearch] = useState("")
+  const [filter, setFilter] = useState<ReceivableFilter>("ALL")
+  const debouncedSearch = useDebounced(search)
+  const stores = useActiveStores({ enabled: isOwner })
+  const receivable = useAccountsReceivable({
+    storeId: isOwner && storeId !== ALL_STORES ? storeId : undefined,
+    search: debouncedSearch,
+  })
+
+  const data = receivable.data
+  const loading = receivable.isLoading && !data
+  const failed = receivable.isError && !data
+  const owesNothing = !!data && data.summary.customers === 0 && !(isOwner && storeId !== ALL_STORES)
+  const rows = data ? visibleRows(data.customers, filter) : []
+  const searching = debouncedSearch.trim() !== ""
+  const total = data ? (filter === "OVERDUE" ? data.summary.overdueCustomers : data.summary.customers) : 0
+
+  return (
+    <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cuentas por cobrar</h1>
+        <p className="text-sm text-muted-foreground">Lo que te deben tus clientes por ventas a crédito.</p>
+      </div>
+
+      {loading ? (
+        <Loading />
+      ) : failed || !data ? (
+        <Failed onRetry={() => void receivable.refetch()} />
+      ) : owesNothing ? (
+        <Empty />
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-3">
+            <SummaryCard
+              testId="receivable-total"
+              label="Total por cobrar"
+              value={formatPurchaseMoney(data.summary.total)}
+              hint={totalHint(data.summary, data.store)}
+            />
+            <SummaryCard
+              testId="receivable-overdue"
+              label="Vencido"
+              value={formatPurchaseMoney(data.summary.overdue)}
+              hint={overdueHint(data.summary)}
+              danger={data.summary.overdue > 0}
+            />
+            <SummaryCard
+              testId="receivable-upcoming"
+              label="Próximos 7 días"
+              value={formatPurchaseMoney(data.summary.upcoming.amount)}
+              hint={upcomingText(data.summary.upcoming)}
+            />
+          </div>
+
+          {!isOwner && data.store && (
+            <p
+              data-testid="receivable-store-notice"
+              className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm"
+            >
+              <IconBuildingStore className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Ves solo lo que deben en <strong>{data.store.name}</strong>. Si un cliente también debe en otra tienda,
+                aquí ves solo tu parte.
+              </span>
+            </p>
+          )}
+
+          <Card className="gap-0 py-0">
+            <CardContent className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <div className="relative sm:w-96">
+                    <IconSearch
+                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      type="search"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="Buscar por nombre, documento o teléfono"
+                      aria-label="Buscar cliente"
+                      className="pl-9"
+                      maxLength={SEARCH_MAX_LENGTH}
+                    />
+                  </div>
+                  {isOwner && (
+                    <Select value={storeId} onValueChange={setStoreId}>
+                      <SelectTrigger className="sm:w-56" aria-label="Tienda">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <IconBuildingStore className="size-4 shrink-0" aria-hidden="true" />
+                          <SelectValue placeholder="Todas las tiendas" />
+                        </span>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_STORES}>Todas las tiendas</SelectItem>
+                        {(stores.data ?? []).map((store) => (
+                          <SelectItem key={store.id} value={store.id}>
+                            {store.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                <div className="flex gap-2" role="group" aria-label="Qué clientes ver">
+                  {(
+                    [
+                      ["ALL", "Todos"],
+                      ["OVERDUE", "Vencidos"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <Button
+                      key={value}
+                      size="sm"
+                      variant={filter === value ? "default" : "outline"}
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-sm" aria-busy={receivable.isFetching}>
+                <div className={cn("hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid", GRID)}>
+                  <span>Cliente</span>
+                  <span className="text-right">Saldo</span>
+                  <span>Vencido</span>
+                  <span>Ventas</span>
+                  <span>Vence la más vieja</span>
+                </div>
+                {rows.length === 0 ? (
+                  <p className="px-3 py-8 text-center text-muted-foreground" data-testid="receivable-no-rows">
+                    {searching
+                      ? `Ningún cliente coincide con «${debouncedSearch.trim()}».`
+                      : filter === "OVERDUE"
+                        ? "Nadie tiene algo vencido."
+                        : data.store
+                          ? `Nadie te debe en ${data.store.name}.`
+                          : "Nadie te debe."}
+                  </p>
+                ) : (
+                  rows.map((row) => (
+                    <div
+                      key={row.customer?.id ?? "sin-cliente"}
+                      data-testid="receivable-customer"
+                      className={cn(
+                        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b px-3 py-3",
+                        GRID,
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <p
+                          className={cn(
+                            "flex flex-wrap items-center gap-2 font-medium",
+                            !row.customer && "text-muted-foreground",
+                          )}
+                        >
+                          <span className="truncate">{customerName(row)}</span>
+                          {row.customer && !row.customer.isActive && <Badge variant="secondary">Desactivado</Badge>}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">{customerDetail(row.customer)}</p>
+                      </div>
+                      <p className="text-right font-bold tabular-nums">{formatPurchaseMoney(row.balance)}</p>
+                      <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:col-span-1 md:contents">
+                        <span>
+                          {row.overdue > 0 ? (
+                            <Badge
+                              variant="outline"
+                              className="border-transparent bg-red-500/10 text-red-600 tabular-nums dark:text-red-400"
+                            >
+                              {formatPurchaseMoney(row.overdue)}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </span>
+                        <span className="text-muted-foreground md:text-foreground">
+                          <span className="md:hidden">{row.salesCount === 1 ? "1 venta" : `${row.salesCount} ventas`}</span>
+                          <span className="hidden md:inline">{row.salesCount}</span>
+                        </span>
+                        <span
+                          className={cn(
+                            row.overdue > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
+                          )}
+                        >
+                          {dueText(row)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                <span data-testid="receivable-count">
+                  {footerText({ shown: rows.length, total, store: isOwner ? data.store : null })}
+                </span>
+                <span>Primero lo vencido, de lo más viejo a lo más nuevo.</span>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  )
+}

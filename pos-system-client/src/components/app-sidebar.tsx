@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   IconDashboard,
   IconCash,
+  IconCoins,
   IconClock,
   IconInnerShadowTop,
   IconAB2,
@@ -78,6 +79,11 @@ const data = {
       title: 'Compras',
       url: '/dashboard/purchases',
       icon: IconShoppingCart,
+    },
+    {
+      title: 'Cuentas por cobrar',
+      url: '/dashboard/accounts-receivable',
+      icon: IconCoins,
     },
     {
       title: 'Cuentas por pagar',
@@ -170,7 +176,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const filteredNavMain = isAdmin
     ? data.navMain.filter((item) =>
-        ['/dashboard', '/dashboard/sales', '/dashboard/shifts', '/dashboard/cash-registers'].includes(item.url)
+        ['/dashboard', '/dashboard/sales', '/dashboard/accounts-receivable', '/dashboard/shifts', '/dashboard/cash-registers'].includes(item.url)
       )
     : data.navMain.map((item) =>
         item.url === '/dashboard/pending-sales' ? { ...item, badge: toApprove } : item

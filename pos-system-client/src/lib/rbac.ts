@@ -1,6 +1,7 @@
 export const ROLE_ROUTES = {
   OWNER: [
     '/dashboard',
+    '/dashboard/accounts-receivable',
     '/dashboard/audit',
     '/dashboard/brands',
     '/dashboard/categories',
@@ -22,6 +23,7 @@ export const ROLE_ROUTES = {
   ADMIN: [
     '/dashboard',
     '/dashboard/sales',
+    '/dashboard/accounts-receivable',
     '/dashboard/shifts',
     '/dashboard/cash-registers',
     '/dashboard/profile',
