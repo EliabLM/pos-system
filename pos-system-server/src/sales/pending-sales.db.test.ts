@@ -168,12 +168,46 @@ describe('venta pendiente de aprobación', { timeout: 20_000 }, () => {
 
   it('guarda una venta a crédito con su vencimiento y su pago inicial', async () => {
     const { cashier } = await cashierWithShift(alpha, 'alfa-credito');
+    const customer = await db.customer.create({
+      data: { organizationId: alpha.organization.id, firstName: 'Ana', lastName: 'Pérez' },
+    });
     const res = await send(
       cashier,
-      shortSale(alphaShop, { status: 'CREDIT', dueDate: '2027-01-15', payments: [{ paymentMethodId: alphaShop.cash, amount: 2_000 }] }),
+      shortSale(alphaShop, {
+        status: 'CREDIT',
+        customerId: customer.id,
+        dueDate: '2027-01-15',
+        payments: [{ paymentMethodId: alphaShop.cash, amount: 2_000 }],
+      }),
     );
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ saleStatus: 'CREDIT', dueDate: '2027-01-15', total: 12_000 });
+    expect(res.body).toMatchObject({
+      saleStatus: 'CREDIT',
+      dueDate: '2027-01-15',
+      total: 12_000,
+      customer: { id: customer.id },
+    });
+  });
+
+  it('a crédito sin cliente no se envía a aprobación (422) y no guarda nada', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-credito-sin-cliente');
+    const before = await db.pendingSale.count({ where: { shiftId } });
+
+    const res = await send(cashier, shortSale(alphaShop, { status: 'CREDIT', dueDate: '2027-01-15', payments: [] }));
+
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toBe('La venta a crédito necesita un cliente: escoge a quién se le vende');
+    expect(await db.pendingSale.count({ where: { shiftId } })).toBe(before);
+    expect(await stockOf(alphaShop.scarce.id)).toBe(2);
+  });
+
+  it('una venta pagada sin cliente se envía a aprobación como siempre', async () => {
+    const { cashier } = await cashierWithShift(alpha, 'alfa-pagada-sin-cliente');
+
+    const res = await send(cashier, shortSale(alphaShop));
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ saleStatus: 'PAID', customer: null });
   });
 
   it('guarda la unidad de medida de cada línea, como la venta de la web', async () => {

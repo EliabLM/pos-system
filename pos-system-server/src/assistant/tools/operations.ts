@@ -141,8 +141,9 @@ export const prepareSaleTool = defineTool({
     'y devuelve el resumen y una clave. Muestra el resumen y, solo si la persona acepta, llama a `confirmar` con la ' +
     'clave. Por defecto: el vendedor propio de la persona, la tienda y la caja de su turno, y pago en efectivo por el ' +
     'total. Cada producto se dice por nombre, SKU, código de barras o id; si hay varios parecidos devuelve hasta 3 ' +
-    'para preguntar cuál: nunca elijas uno por tu cuenta. A crédito exige `dueDate`: si la persona no la dijo, ' +
-    'pregúntala. Solo el propietario cambia el precio de una línea. Sin turno abierto, ofrece `preparar_apertura`.',
+    'para preguntar cuál: nunca elijas uno por tu cuenta. A crédito exige `customer` y `dueDate`: si la persona no dijo ' +
+    'el cliente o la fecha, pregúntalos antes de preparar; una venta pagada no necesita cliente. Solo el ' +
+    'propietario cambia el precio de una línea. Sin turno abierto, ofrece `preparar_apertura`.',
   access: 'prepare',
   input: z.object({
     items: z
@@ -158,7 +159,7 @@ export const prepareSaleTool = defineTool({
       )
       .min(1, 'La venta debe tener al menos un producto')
       .max(50),
-    customer: text(200).optional().describe('Cliente por nombre, documento, teléfono o id (opcional)'),
+    customer: text(200).optional().describe('Cliente por nombre, documento, teléfono o id (obligatorio a crédito)'),
     seller: text(200).optional().describe('Otro vendedor activo, por nombre; sin él, el de la persona'),
     credit: z.boolean().optional().describe('Venta a crédito: lo que no se pague queda como saldo por cobrar'),
     dueDate: z.iso.date('Usa el formato AAAA-MM-DD').optional().describe('Vencimiento de la venta a crédito (AAAA-MM-DD)'),

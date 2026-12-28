@@ -74,7 +74,7 @@ _Evitar_: diferencia de caja, desfase
 ### Ventas
 
 **Venta a crédito**:
-Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige cliente y fecha de vencimiento, y puede llevar un pago inicial; las anteriores al spec #882 pueden no tener cliente. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
+Venta que queda con saldo por cobrar: el cliente se lleva los productos y paga después. Exige cliente y fecha de vencimiento (también al enviarla a aprobación y en el asistente) y puede llevar un pago inicial. Las ventas a crédito anteriores a esta regla pueden no tener cliente: se siguen viendo, reciben abonos y se anulan, y una venta a crédito sin cliente que ya esperaba aprobación se aprueba como estaba. El crédito se expresa con el estado de la venta, no con un medio de pago: el medio «Crédito» ya no se acepta. Está **vencida** si pasó su fecha de vencimiento y aún tiene saldo.
 _Evitar_: venta pendiente (reservado para la venta pendiente de aprobación), fiado
 
 **Venta pendiente de aprobación**:

@@ -158,6 +158,7 @@ function SaleForm() {
     };
     if (cart.length === 0) return fail('Agrega al menos un producto');
     if (!sellerId) return fail('Elige el vendedor');
+    if (mode === 'CREDIT' && !buyer) return fail('Elige el cliente: una venta a crédito necesita saber a quién cobrarle');
     const dueDate = mode === 'CREDIT' ? parseDay(dueText) : null;
     if (mode === 'CREDIT' && !dueDate) return fail('Escribe la fecha de vencimiento (DD/MM/AAAA)');
     const drafts = payments.map((row) => ({
@@ -263,7 +264,7 @@ function SaleForm() {
             {!locked && <Button title="Quitar cliente" variant="outline" onPress={() => edit(() => setBuyer(null))} />}
           </View>
         ) : (
-          <CustomerPicker disabled={locked} onSelect={(customer) => edit(() => setBuyer(customer))} />
+          <CustomerPicker required={mode === 'CREDIT'} disabled={locked} onSelect={(customer) => edit(() => setBuyer(customer))} />
         )}
       </Card>
 

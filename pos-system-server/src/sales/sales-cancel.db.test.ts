@@ -14,6 +14,7 @@ interface Shop {
   cash: string;
   transfer: string;
   seller: string;
+  customer: string;
 }
 
 describe('ventas: anular', { timeout: 30_000 }, () => {
@@ -55,6 +56,7 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
       cash: await method('Efectivo', 'CASH'),
       transfer: await method('Transferencia', 'TRANSFER'),
       seller: (await db.seller.create({ data: { organizationId, name: 'Vendedora' } })).id,
+      customer: (await db.customer.create({ data: { organizationId, firstName: 'Clara', lastName: 'Gil' } })).id,
     };
   };
 
@@ -111,6 +113,7 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
   const sellOnCredit = async (member: Member, shop: Shop, total: number) => {
     const res = await write(member, SALES, {
       sellerId: shop.seller,
+      customerId: shop.customer,
       status: 'CREDIT',
       dueDate: '2027-01-15',
       items: [{ productId: shop.productId, quantity: total / 1_000 }],
@@ -215,6 +218,19 @@ describe('ventas: anular', { timeout: 30_000 }, () => {
     expect(res.status).toBe(200);
     expect(await refundsOf(sale.id)).toEqual([]);
     expect(await expectedCashOf(cashier.member, cashier.shiftId)).toBe(100_000);
+  });
+
+  it('una venta a crédito vieja sin cliente se anula como cualquier otra', async () => {
+    const seller = await withShift(alpha);
+    const sale = await sellOnCredit(seller.member, alphaShop, 2_000);
+    await db.sale.update({ where: { id: sale.id }, data: { customerId: null } });
+    const stock = await stockOf(alphaShop.productId);
+
+    const res = await cancel(alpha.owner, sale.id);
+
+    expect(res.status).toBe(200);
+    expect(await statusOf(sale.id)).toBe('CANCELLED');
+    expect(await stockOf(alphaShop.productId)).toBe(stock + 2);
   });
 
   it('un campo desconocido responde 422 y la venta no se anula', async () => {

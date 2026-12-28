@@ -43,8 +43,12 @@ Reglas nuevas (#325), en la web y en la API:
 - Una venta pagada lleva pagos que suman exactamente el total. Se rechaza la
   pagada sin pagos, que antes se aceptaba (la venta rápida ya envía su pago en
   efectivo).
-- Una venta a crédito (`PENDING` en la base, `CREDIT` en la API) exige fecha de
-  vencimiento. Puede llevar un pago inicial, nunca más que el total. Si el pago
+- Una venta a crédito (`PENDING` en la base, `CREDIT` en la API) exige cliente y
+  fecha de vencimiento (#885: también al enviarla a aprobación, al aprobar la
+  propia sin stock y desde el asistente; 422 «La venta a crédito necesita un
+  cliente: escoge a quién se le vende»). Las anteriores sin cliente se ven,
+  reciben abonos y se anulan, y la pendiente vieja sin cliente se aprueba como
+  estaba. Puede llevar un pago inicial, nunca más que el total. Si el pago
   cubre el total, se guarda pagada: una venta a crédito siempre tiene saldo (#366).
 - El medio de pago «Crédito» se rechaza con 422: el crédito se expresa con el estado
   de la venta. La nueva venta de la web ya no lo ofrece. Las ventas antiguas con ese

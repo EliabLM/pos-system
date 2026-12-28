@@ -73,13 +73,26 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
     }: { dueDate?: string; paid?: number; customerId?: string; notes?: string; quantity?: number } = {},
   ) => {
     const amount = paid ?? (dueDate ? 0 : 2_500 * quantity);
+    const buyer =
+      customerId ??
+      (dueDate
+        ? (
+            await db.customer.create({
+              data: {
+                organizationId: (await db.store.findUniqueOrThrow({ where: { id: counter.storeId } })).organizationId,
+                firstName: 'Deudor',
+                lastName: randomUUID().slice(0, 8),
+              },
+            })
+          ).id
+        : undefined);
     const res = await request(app)
       .post(SALES)
       .set('cookie', await as(counter.cashier))
       .set('idempotency-key', randomUUID())
       .send({
         sellerId: counter.sellerId,
-        customerId,
+        customerId: buyer,
         status: dueDate ? 'CREDIT' : 'PAID',
         dueDate,
         notes,

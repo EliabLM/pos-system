@@ -252,7 +252,42 @@ describe('cobrar', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'A crédito' }));
     await press('Dejar a crédito');
+    expect(
+      await screen.findByText('Elige el cliente: una venta a crédito necesita saber a quién cobrarle'),
+    ).toBeTruthy();
+    expect(screen.getByText('Cliente (obligatorio a crédito)')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), 'ana');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir Ana Pérez' }));
+    await press('Dejar a crédito');
     expect(await screen.findByText('Escribe la fecha de vencimiento (DD/MM/AAAA)')).toBeTruthy();
+    expect(api.saleRequests).toEqual([]);
+  });
+
+  it('una venta pagada no pide cliente y a crédito sin cliente no pierde lo escrito', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    expect(screen.getByText('Cliente (opcional)')).toBeTruthy();
+    await press('Cobrar');
+    await screen.findByText('Venta A-000001');
+    expect(api.saleRequests[0]?.body).not.toHaveProperty('customerId');
+  });
+
+  it('a crédito sin cliente deja el carrito, el vendedor y el vencimiento como estaban', async () => {
+    await openSell();
+    await add('arr', 'Arroz');
+    await chooseSeller('Laura');
+    await fireEvent.press(screen.getByRole('radio', { name: 'A crédito' }));
+    await fireEvent.changeText(screen.getByLabelText('Vencimiento'), '15/01/2027');
+    await press('Dejar a crédito');
+
+    expect(
+      await screen.findByText('Elige el cliente: una venta a crédito necesita saber a quién cobrarle'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Cantidad de Arroz: 1')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Laura' })).toBeChecked();
+    expect(screen.getByLabelText('Vencimiento').props.value).toBe('15/01/2027');
     expect(api.saleRequests).toEqual([]);
   });
 

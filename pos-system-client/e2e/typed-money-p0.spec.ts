@@ -54,6 +54,8 @@ test('P0 dinero abono: «25.000» abona 25.000 y la coma abre decimales', async 
   await pick(page, page.getByRole('combobox', { name: 'Seleccionar estado de la venta' }), 'Pendiente');
   const due = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   await page.getByLabel('Seleccionar fecha de vencimiento').fill(due);
+  await page.getByRole('combobox', { name: 'Buscar cliente' }).fill('Juan');
+  await page.getByRole('listbox', { name: 'Lista de clientes' }).getByRole('option', { name: /Juan/ }).first().click();
   await page.getByRole('button', { name: 'Crear Factura' }).click();
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
   const sale = await db.sale.findFirstOrThrow({

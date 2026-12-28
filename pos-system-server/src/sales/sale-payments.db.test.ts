@@ -15,6 +15,7 @@ interface Shop {
   transfer: string;
   credit: string;
   seller: string;
+  customer: string;
 }
 
 describe('ventas: abonos', { timeout: 20_000 }, () => {
@@ -50,6 +51,7 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       transfer: await method('Transferencia', 'TRANSFER'),
       credit: await method('Crédito', 'CREDIT'),
       seller: (await db.seller.create({ data: { organizationId, name: 'Vendedora' } })).id,
+      customer: (await db.customer.create({ data: { organizationId, firstName: 'Clara', lastName: 'Gil' } })).id,
     };
   };
 
@@ -90,7 +92,7 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
       .set('idempotency-key', randomUUID())
       .send({
         sellerId: shop.seller,
-        customerId,
+        customerId: customerId ?? shop.customer,
         status: 'CREDIT',
         dueDate,
         items: [{ productId: shop.product, quantity }],
@@ -159,6 +161,19 @@ describe('ventas: abonos', { timeout: 20_000 }, () => {
   });
   afterAll(async () => {
     await fixtures.cleanUp();
+  });
+
+  describe('ventas viejas sin cliente', () => {
+    it('siguen recibiendo abonos y bajan su saldo', async () => {
+      const { cashier } = await cashierWithShift(alpha, 'alfa-abona-vieja');
+      const saleId = await sellOnCredit(cashier, alphaShop);
+      await db.sale.update({ where: { id: saleId }, data: { customerId: null } });
+
+      const res = await pay(cashier, saleId, { paymentMethodId: alphaShop.cash, amount: 3_000 });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ id: saleId, customer: null, status: 'CREDIT', paid: 3_000, balance: 7_000 });
+    });
   });
 
   describe('registrar', () => {

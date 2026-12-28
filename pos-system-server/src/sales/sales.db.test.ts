@@ -214,9 +214,33 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       paid: 2_000.5,
       balance: 15_000,
     });
-    const unpaid = await sell(cashier, paidSale(alphaShop, { status: 'CREDIT', dueDate: '2027-01-15', payments: [] }));
+    const unpaid = await sell(
+      cashier,
+      paidSale(alphaShop, { status: 'CREDIT', customerId: customer.id, dueDate: '2027-01-15', payments: [] }),
+    );
     expect(unpaid.status).toBe(201);
     expect(unpaid.body).toMatchObject({ paid: 0, balance: 17_000.5 });
+  });
+
+  it('una venta pagada sin cliente se registra como siempre', async () => {
+    const { cashier } = await cashierWithShift(alpha, 'alfa-pagada-sin-cliente');
+
+    const res = await sell(cashier, paidSale(alphaShop));
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ status: 'PAID', customer: null, balance: 0 });
+  });
+
+  it('a crédito sin cliente dice qué falta y no deja nada guardado', async () => {
+    const { cashier, shiftId } = await cashierWithShift(alpha, 'alfa-credito-sin-cliente');
+    const rice = await stockOf(alphaShop.rice.id);
+
+    const res = await sell(cashier, paidSale(alphaShop, { status: 'CREDIT', dueDate: '2027-01-15', payments: [] }));
+
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toBe('La venta a crédito necesita un cliente: escoge a quién se le vende');
+    expect(await salesOf(shiftId)).toBe(0);
+    expect(await stockOf(alphaShop.rice.id)).toBe(rice);
   });
 
   it('un campo desconocido, en el cuerpo, en un ítem o en un pago, responde 422 y no vende nada', async () => {
@@ -246,8 +270,18 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
       ],
       ['a crédito sin vencimiento', { status: 'CREDIT', payments: [] }, 'La venta a crédito necesita la fecha de vencimiento'],
       [
+        'a crédito sin cliente',
+        { status: 'CREDIT', dueDate: '2027-01-15', payments: [] },
+        'La venta a crédito necesita un cliente: escoge a quién se le vende',
+      ],
+      [
+        'a crédito con cliente nulo y pago inicial',
+        { status: 'CREDIT', dueDate: '2027-01-15', customerId: null, payments: [{ paymentMethodId: 'cash', amount: 1_000 }] },
+        'La venta a crédito necesita un cliente: escoge a quién se le vende',
+      ],
+      [
         'con el medio de pago Crédito',
-        { status: 'CREDIT', dueDate: '2027-01-15', payments: [{ paymentMethodId: 'credit', amount: 1_000 }] },
+        { status: 'CREDIT', customerId: 'ana', dueDate: '2027-01-15', payments: [{ paymentMethodId: 'credit', amount: 1_000 }] },
         'El medio de pago Crédito ya no se usa: deja la venta a crédito y registra solo lo que el cliente pagó',
       ],
     ])('rechaza la venta %s (422) sin guardar nada', async (_label, overrides, detail) => {
@@ -257,8 +291,10 @@ describe('ventas: crear venta', { timeout: 20_000 }, () => {
         (payment) => ({ ...payment, paymentMethodId: methodIds[payment.paymentMethodId] }),
       );
       const rice = await stockOf(alphaShop.rice.id);
+      const ana = await db.customer.create({ data: { organizationId: alpha.organization.id, firstName: 'Ana', lastName: 'Ruiz' } });
+      const withCustomer = { ...overrides, ...((overrides as { customerId?: string }).customerId === 'ana' ? { customerId: ana.id } : {}) };
 
-      const res = await sell(cashier, paidSale(alphaShop, { ...overrides, ...(payments ? { payments } : {}) }));
+      const res = await sell(cashier, paidSale(alphaShop, { ...withCustomer, ...(payments ? { payments } : {}) }));
 
       expect(res.status).toBe(422);
       expect(res.body.detail).toBe(detail);
