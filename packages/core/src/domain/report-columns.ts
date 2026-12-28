@@ -93,6 +93,7 @@ export const REPORT_COLUMNS = {
     ganancia_bruta: 'Ganancia Bruta',
     gastos_operacion: 'Gastos de operación',
     intereses_prestamos: 'Intereses y otros cobros',
+    saldos_perdidos: 'Saldos perdidos',
     ganancia_neta: 'Ganancia Neta',
   },
   financialCashFlow: {

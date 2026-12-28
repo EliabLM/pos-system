@@ -44,3 +44,19 @@ export function recoveryDateMessage(writeOff: Pick<WriteOffWindow, 'markedAt'>):
 
 export const isBeforeRecoveryDay = (paymentDate: Date, writeOff: Pick<WriteOffWindow, 'markedAt'>): boolean =>
   paymentDate.getTime() < earliestRecoveryDate(writeOff).getTime();
+
+export interface WriteOffMovement {
+  at: Date;
+  writtenOff: number;
+  recovered: number;
+}
+
+export function writeOffMovements(total: number, writeOff: WriteOffWindow, payments: WriteOffPayment[]): WriteOffMovement[] {
+  const figures = writeOffFigures(total, writeOff, payments);
+  const movements: WriteOffMovement[] = [{ at: writeOff.markedAt, writtenOff: figures.lost, recovered: 0 }];
+  for (const payment of payments) {
+    if (isRecoveredPayment(payment, writeOff)) movements.push({ at: payment.createdAt, writtenOff: 0, recovered: payment.amount });
+  }
+  if (writeOff.undoneAt) movements.push({ at: writeOff.undoneAt, writtenOff: 0, recovered: figures.stillLost });
+  return movements;
+}

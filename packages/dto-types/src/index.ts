@@ -6600,12 +6600,18 @@ export interface components {
                 }[];
                 /** @description Intereses y otros cobros de préstamos: la parte de intereses de cada pago, por la fecha del pago, más lo descontado al desembolsar, en la fecha del préstamo. Con `storeId` es 0. El capital que se recibe o se devuelve no cuenta, en pesos colombianos (COP) */
                 loanInterest: number;
-                /** @description Ganancia neta: ganancia bruta menos gastos de operación y menos intereses y otros cobros, en pesos colombianos (COP) */
+                /** @description Dados por perdidos: lo que faltaba de cada venta a crédito el día en que se dio por perdido. Los saldos iniciales y las ventas anuladas no cuentan. Con `storeId`, solo los de esa tienda, en pesos colombianos (COP) */
+                writtenOff: number;
+                /** @description Recuperados: cada abono a un saldo perdido, el día en que se registró, y lo que seguía perdido al deshacer la marca, el día en que se deshizo, en pesos colombianos (COP) */
+                recovered: number;
+                /** @description Saldos perdidos: recuperados menos dados por perdidos. Negativo resta de la ganancia neta; positivo suma, en pesos colombianos (COP) */
+                lostBalances: number;
+                /** @description Ganancia neta: ganancia bruta menos gastos de operación, menos intereses y otros cobros, más saldos perdidos (que pueden restar), en pesos colombianos (COP) */
                 netProfit: number;
                 /** @description Ganancia neta sobre lo vendido, en porcentaje con dos decimales */
                 netMargin: number;
             };
-            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, gastos o intereses, del más antiguo al más reciente */
+            /** @description Una fila por periodo según el largo del rango: por día hasta 8 días, por semana (de lunes a domingo) hasta 61 y por mes hasta 366; por año con 367. Solo los periodos con ventas, gastos, intereses o saldos perdidos, del más antiguo al más reciente */
             data: {
                 /**
                  * Format: date
@@ -6622,6 +6628,8 @@ export interface components {
                 operatingExpenses: number;
                 /** @description Intereses y otros cobros de préstamos, en pesos colombianos (COP) */
                 loanInterest: number;
+                /** @description Saldos perdidos: recuperados menos dados por perdidos, en pesos colombianos (COP) */
+                lostBalances: number;
                 /** @description Ganancia neta, en pesos colombianos (COP) */
                 netProfit: number;
             }[];

@@ -1,7 +1,8 @@
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
-import { toBusinessDay, type BusinessPeriod } from '../../domain/business-day.js';
+import { businessDayKey, toBusinessDay, type BusinessPeriod } from '../../domain/business-day.js';
 import { assertOwner } from '../../domain/owner-only.js';
+import { writeOffMovements } from '../../domain/write-off-figures.js';
 import {
   dailyExpensesByCategory,
   dailyExpensesByMethod,
@@ -14,8 +15,10 @@ import {
   periodOfDay,
   saleWhere,
   salesPerProduct,
+  scopeBounds,
   type SaleScope,
 } from './report-queries.js';
+import { COLLECTED_PAYMENT } from './sale-queries.js';
 
 export interface FinancialReportFilters {
   startDate: Date | string;
@@ -23,7 +26,7 @@ export interface FinancialReportFilters {
   storeId?: string | undefined;
 }
 
-export type FinancialReportDb = Pick<PrismaClient, '$queryRaw' | 'saleItem' | 'product'>;
+export type FinancialReportDb = Pick<PrismaClient, '$queryRaw' | 'saleItem' | 'product' | 'receivableWriteOff'>;
 
 const round2 = (value: number): number => Number(value.toFixed(2));
 const percentOf = (part: number, whole: number): number => (whole > 0 ? (part / whole) * 100 : 0);
@@ -177,6 +180,9 @@ export interface ProfitLossReport {
     operatingExpenses: number;
     expensesByCategory: ExpenseCategoryTotal[];
     loanInterest: number;
+    writtenOff: number;
+    recovered: number;
+    lostBalances: number;
     netProfit: number;
     netMargin: number;
   };
@@ -187,8 +193,50 @@ export interface ProfitLossReport {
     grossProfit: number;
     operatingExpenses: number;
     loanInterest: number;
+    lostBalances: number;
     netProfit: number;
   }>;
+}
+
+interface DailyLostBalanceRow {
+  day: string;
+  writtenOff: number;
+  recovered: number;
+}
+
+async function dailyLostBalances(db: Pick<PrismaClient, 'receivableWriteOff'>, scope: SaleScope): Promise<DailyLostBalanceRow[]> {
+  const { gte, lt } = scopeBounds(scope);
+  const marks = await db.receivableWriteOff.findMany({
+    where: {
+      organizationId: scope.organizationId,
+      markedAt: { lt },
+      OR: [{ undoneAt: null }, { undoneAt: { gte } }],
+      sale: {
+        isDeleted: false,
+        status: { not: 'CANCELLED' },
+        ...(scope.storeId ? { storeId: scope.storeId } : {}),
+      },
+    },
+    select: {
+      markedAt: true,
+      undoneAt: true,
+      sale: { select: { total: true, salePayments: { where: COLLECTED_PAYMENT, select: { amount: true, createdAt: true } } } },
+    },
+  });
+  const days = new Map<string, DailyLostBalanceRow>();
+  for (const mark of marks) {
+    if (!mark.sale) continue;
+    const payments = mark.sale.salePayments.map((payment) => ({ amount: payment.amount.toNumber(), createdAt: payment.createdAt }));
+    for (const movement of writeOffMovements(mark.sale.total.toNumber(), mark, payments)) {
+      if (movement.at < gte || movement.at >= lt) continue;
+      const day = businessDayKey(movement.at);
+      const row = days.get(day) ?? { day, writtenOff: 0, recovered: 0 };
+      row.writtenOff += movement.writtenOff;
+      row.recovered += movement.recovered;
+      days.set(day, row);
+    }
+  }
+  return [...days.values()];
 }
 
 export async function getProfitLossReport(
@@ -199,20 +247,23 @@ export async function getProfitLossReport(
   assertOwner(actor);
   const period = periodFor(filters);
   const scope = scopeOf(actor, filters);
-  const [days, expenses, charges] = await Promise.all([
+  const [days, expenses, charges, lostBalances] = await Promise.all([
     dailySales(db, scope),
     dailyExpensesByCategory(db, scope),
     filters.storeId ? Promise.resolve([]) : dailyLoanInterest(db, scope),
+    dailyLostBalances(db, scope),
   ]);
 
   let revenue = 0;
   let cogs = 0;
   let spent = 0;
   let interest = 0;
-  const periods = new Map<string, { revenue: number; cogs: number; expenses: number; interest: number }>();
+  let writtenOff = 0;
+  let recovered = 0;
+  const periods = new Map<string, { revenue: number; cogs: number; expenses: number; interest: number; lostBalances: number }>();
   const rowOf = (day: string) => {
     const key = periodOfDay(day, period);
-    const row = periods.get(key) ?? { revenue: 0, cogs: 0, expenses: 0, interest: 0 };
+    const row = periods.get(key) ?? { revenue: 0, cogs: 0, expenses: 0, interest: 0, lostBalances: 0 };
     periods.set(key, row);
     return row;
   };
@@ -241,8 +292,15 @@ export async function getProfitLossReport(
     rowOf(charge.day).interest += charge.amount;
   }
 
+  for (const day of lostBalances) {
+    writtenOff += day.writtenOff;
+    recovered += day.recovered;
+    rowOf(day.day).lostBalances += day.recovered - day.writtenOff;
+  }
+
   const profit = revenue - cogs;
-  const net = profit - spent - interest;
+  const lost = recovered - writtenOff;
+  const net = profit - spent - interest + lost;
   return {
     summary: {
       totalRevenue: round2(revenue),
@@ -254,6 +312,9 @@ export async function getProfitLossReport(
         .map((category) => ({ ...category, amount: round2(category.amount) }))
         .sort((a, b) => b.amount - a.amount || a.categoryName.localeCompare(b.categoryName, 'es')),
       loanInterest: round2(interest),
+      writtenOff: round2(writtenOff),
+      recovered: round2(recovered),
+      lostBalances: round2(lost),
       netProfit: round2(net),
       netMargin: round2(percentOf(net, revenue)),
     },
@@ -266,7 +327,8 @@ export async function getProfitLossReport(
         grossProfit: round2(row.revenue - row.cogs),
         operatingExpenses: round2(row.expenses),
         loanInterest: round2(row.interest),
-        netProfit: round2(row.revenue - row.cogs - row.expenses - row.interest),
+        lostBalances: round2(row.lostBalances),
+        netProfit: round2(row.revenue - row.cogs - row.expenses - row.interest + row.lostBalances),
       })),
   };
 }
