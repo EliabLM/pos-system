@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { AccountsPayableSummary } from '@pos/dto-types';
@@ -25,6 +25,8 @@ const summary = (overdue: number, overdueSuppliers: number, amount: number, coun
 
 const payableRequests = () => api.requests.filter((request) => request.includes('/api/v1/accounts-payable'));
 
+const payablesCard = () => screen.getByRole('button', { name: /^Cuentas por pagar\. / });
+
 beforeEach(async () => {
   api = fakeApi();
   serveWith(api);
@@ -39,7 +41,7 @@ describe('la tarjeta Cuentas por pagar de Inicio', () => {
     await openApp();
 
     expect(await screen.findByRole('button', { name: 'Cuentas por pagar. Vencido $ 880.000, 2 proveedores. Próximos 7 días $ 1.100.000, 2 cuotas' })).toBeTruthy();
-    expect(screen.getByText('Vencido')).toBeTruthy();
+    expect(within(payablesCard()).getByText('Vencido')).toBeTruthy();
     expect(screen.getByText('2 proveedores')).toBeTruthy();
     expect(screen.getByText('Próximos 7 días')).toBeTruthy();
     expect(screen.getByText('2 cuotas')).toBeTruthy();
@@ -61,8 +63,8 @@ describe('la tarjeta Cuentas por pagar de Inicio', () => {
     await openApp();
 
     expect(await screen.findByRole('button', { name: 'Cuentas por pagar. Próximos 7 días $ 1.100.000, nada vencido' })).toBeTruthy();
-    expect(screen.queryByText('Vencido')).toBeNull();
-    expect(screen.getByText('Nada vencido')).toBeTruthy();
+    expect(within(payablesCard()).queryByText('Vencido')).toBeNull();
+    expect(within(payablesCard()).getByText('Nada vencido')).toBeTruthy();
   });
 
   it('con solo lo vencido y nada por vencer en 7 días muestra ambas cifras', async () => {
@@ -119,7 +121,8 @@ describe('la tarjeta Cuentas por pagar de Inicio', () => {
     await screen.findByLabelText(/^Total por pagar: /);
     await act(async () => router.back());
 
-    expect(await screen.findByText('Nada vencido')).toBeTruthy();
+    await screen.findByRole('button', { name: /^Cuentas por pagar\. / });
+    await waitFor(() => expect(within(payablesCard()).getByText('Nada vencido')).toBeTruthy());
   });
 
   it('el administrador no la ve ni la pide', async () => {
