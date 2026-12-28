@@ -1,0 +1,2 @@
+ambos: Comercializadora Andrés: 2 cuotas vencidas, 2 por vencer y 5 clientes con pagos vencidos
+solo: Comercializadora Andrés: 1 cliente con pagos vencidos
