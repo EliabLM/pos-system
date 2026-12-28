@@ -222,7 +222,7 @@ export default function AccountsReceivableScreen() {
   const rows = data ? visibleRows(data.customers, filter) : []
   const searching = debouncedSearch.trim() !== ''
   const showExcel = lostView
-    ? lostState !== 'error' && hasWrittenOff
+    ? lostState !== 'error' && (hasWrittenOff || (receivable.data?.summary.customers ?? 0) > 0)
     : state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0
   const excelNote = showExcel
     ? excelScopeNote({
