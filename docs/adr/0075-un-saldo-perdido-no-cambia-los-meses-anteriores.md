@@ -8,7 +8,7 @@ Una venta a crédito cuenta como ingreso el día en que se vende. Si el cliente 
 ## Decisión
 
 - **La pérdida resta el día en que se marca**, en la línea "Saldos perdidos" de Pérdidas y ganancias. El mes de la venta no cambia.
-- **Lo que se recupera suma en esa misma línea** en la fecha del abono, y deshacer la marca cuenta como recuperado el día en que se deshace.
+- **Lo que se recupera suma en esa misma línea** el día en que se registra el abono (`created_at`), y deshacer la marca cuenta como recuperado, el día en que se deshace, lo que seguía perdido.
 - **Se guarda el hecho, no los montos.** Lo perdido y lo recuperado se calculan con los abonos ([0015](./0015-una-cifra-se-calcula-en-un-solo-lugar.md)), para que corregir un abono no deje cifras viejas.
 - **La venta sigue a crédito, sin un estado nuevo.** La marca vigente la saca de lo vencido y de lo que se debe.
 - **Un saldo inicial perdido no resta**, porque POS nunca lo contó como ingreso ([0074](./0074-el-saldo-inicial-de-un-cliente-no-es-una-venta.md)).
@@ -28,3 +28,4 @@ Una venta a crédito cuenta como ingreso el día en que se vende. Si el cliente 
 - Un abono a un saldo perdido no puede tener una fecha anterior al día en que se marcó.
 - Desde #913, un abono a un saldo perdido entra como cualquier otro, en el turno abierto de quien cobra, y cuenta como recuperado. Pagar todo deja la venta pagada y la marca sigue, para saber que se recuperó.
 - **Qué abono es recuperado** lo decide el momento en que se registró (`created_at`) frente al de la marca, no su fecha de pago: un abono anotado después de marcar es recuperado; los de antes fijan lo perdido. Así lo perdido es lo que faltaba al marcar con los abonos anteriores como están hoy (corregir o borrar uno con su turno abierto lo ajusta) y lo que sigue perdido es lo perdido menos lo recuperado. Las tres cifras salen de `@pos/core/write-off-figures`, la misma función para el detalle y para Pérdidas y ganancias (#914). Se descartó comparar la fecha de pago, porque se puede corregir y un abono anotado el mismo día pero antes de marcar quedaría como recuperado.
+- **En Pérdidas y ganancias (#914)** cada marca, también una ya deshecha, deja movimientos por día (`writeOffMovements`): lo perdido el día de la marca, cada abono recuperado el día en que se registró y lo que seguía perdido el día en que se deshizo. Las marcas de una venta anulada o borrada no cuentan en ningún periodo.
