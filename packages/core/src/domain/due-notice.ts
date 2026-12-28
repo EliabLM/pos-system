@@ -2,6 +2,7 @@ import { addDaysToBusinessDay, businessDayKey } from './business-day.js';
 import { upcomingWindow, type PayableSupplier, type UpcomingWindow } from './payable-figures.js';
 import { loansDue, type DueLoan, type LoansDue } from './loan-due.js';
 import type { PurchasePayable } from './purchase-payable.js';
+import { receivablesDue, receivableTriggers, type DueReceivable, type ReceivablesDue } from './receivables-due.js';
 
 export const DUE_NOTICE_LEAD_DAYS = 3;
 export const DUE_NOTICE_BLOCK_LIMIT = 10;
@@ -42,6 +43,7 @@ export interface DueNotice {
   overdue: DueNoticeBlock;
   upcoming: DueNoticeBlock & UpcomingWindow;
   loans?: LoansDue;
+  receivables?: ReceivablesDue;
 }
 
 interface PendingInstallment extends DueNoticeItem {
@@ -104,6 +106,7 @@ function blockOf(installments: PendingInstallment[]): DueNoticeBlock {
 export interface DueNoticeOptions {
   firstMorning?: boolean;
   loans?: readonly DueLoan[];
+  receivables?: readonly DueReceivable[];
 }
 
 interface LoanTriggers {
@@ -132,7 +135,7 @@ function loanTriggers(loans: readonly DueLoan[], window: UpcomingWindow): LoanTr
 export function dueNoticeOf(
   debts: DueNoticeDebt[],
   now: Date = new Date(),
-  { firstMorning = false, loans = [] }: DueNoticeOptions = {},
+  { firstMorning = false, loans = [], receivables = [] }: DueNoticeOptions = {},
 ): DueNotice | null {
   const day = businessDayKey(now);
   const window = upcomingWindow(now);
@@ -144,15 +147,18 @@ export function dueNoticeOf(
   const loanCount = loanFigures ? loanFigures.overdue.count + loanFigures.upcoming.count : 0;
   const dueOn = (date: string) => installments.some((installment) => installment.dueDate === date) || scheduled.has(date);
   const overdueLoans = loanFigures !== null && loanFigures.overdue.count > 0;
+  const fromSales = receivableTriggers(receivables, now);
 
   const yesterday = addDaysToBusinessDay(day, -1);
   const reasons: DueNoticeReason[] = [];
   if (dueOn(addDaysToBusinessDay(day, DUE_NOTICE_LEAD_DAYS))) reasons.push('DUE_SOON');
   if (dueOn(day)) reasons.push('DUE_TODAY');
-  if (dueOn(yesterday) || dailyOldest.has(yesterday)) reasons.push('DUE_YESTERDAY');
-  if (isMonday(day) && (overdue.length > 0 || overdueLoans)) reasons.push('MONDAY_OVERDUE');
-  if (firstMorning && installments.length + loanCount > 0) reasons.push('FIRST_MORNING');
+  if (dueOn(yesterday) || dailyOldest.has(yesterday) || fromSales.dueYesterday) reasons.push('DUE_YESTERDAY');
+  if (isMonday(day) && (overdue.length > 0 || overdueLoans || fromSales.recentOverdue)) reasons.push('MONDAY_OVERDUE');
+  if (firstMorning && (installments.length + loanCount > 0 || fromSales.any)) reasons.push('FIRST_MORNING');
   if (reasons.length === 0) return null;
+  const receivableFigures = receivablesDue(receivables, now);
+  const owed = receivableFigures.overdue.customers + receivableFigures.upcoming.customers > 0;
 
   return {
     day,
@@ -161,5 +167,6 @@ export function dueNoticeOf(
     overdue: blockOf(overdue),
     upcoming: { ...window, ...blockOf(upcoming) },
     ...(loanFigures ? { loans: loanFigures } : {}),
+    ...(owed ? { receivables: receivableFigures } : {}),
   };
 }
