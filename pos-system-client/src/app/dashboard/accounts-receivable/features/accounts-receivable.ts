@@ -21,7 +21,7 @@ export interface ReceivableRowView {
   oldestDueDate: string | null;
 }
 
-export type ReceivableFilter = 'ALL' | 'OVERDUE';
+export type ReceivableFilter = 'ALL' | 'OVERDUE' | 'LOST';
 
 export const customerName = ({ customer }: { customer: ReceivableCustomerView | null }): string =>
   customer ? `${customer.firstName} ${customer.lastName}`.trim() : WITHOUT_CUSTOMER;

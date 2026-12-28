@@ -53,6 +53,11 @@ test('las etiquetas del saldo: vencido y próximos 7 días solo si hay monto', (
   const summary = { overdue: 80_000, upcoming: { amount: 120_000 } };
   assert.deepEqual(summaryBadges(summary).map((badge) => badge.text), [`Vencido ${money(80_000)}`, `Próximos 7 días: ${money(120_000)}`]);
   assert.deepEqual(summaryBadges({ overdue: 80_000, upcoming: { amount: 0 } }).map((badge) => badge.text), [`Vencido ${money(80_000)}`]);
+  assert.deepEqual(summaryBadges({ overdue: 120_000, upcoming: { amount: 0 } }, 80_000), [
+    { text: `Vencido ${money(120_000)}`, tone: 'danger' },
+    { text: `Perdido ${money(80_000)}`, tone: 'muted' },
+  ]);
+  assert.deepEqual(summaryBadges({ overdue: 0, upcoming: { amount: 0 } }, 0), []);
   assert.deepEqual(summaryBadges({ overdue: 0, upcoming: { amount: 0 } }), []);
 });
 

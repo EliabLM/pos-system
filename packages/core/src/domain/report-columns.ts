@@ -151,6 +151,16 @@ export const REPORT_COLUMNS = {
     saldo: 'Saldo',
     vencido: 'Vencido',
   },
+  writtenOffReceivables: {
+    cliente: 'Cliente',
+    tipo: 'Tipo',
+    numero: 'Número',
+    tienda: 'Tienda',
+    fecha: 'Fecha',
+    motivo: 'Motivo',
+    perdido: 'Perdido',
+    recuperado: 'Recuperado',
+  },
   loans: {
     prestamista: 'Prestamista',
     fecha: 'Fecha',

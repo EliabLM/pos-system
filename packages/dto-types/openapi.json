@@ -9448,6 +9448,115 @@
         }
       }
     },
+    "/api/v1/accounts-receivable/written-off": {
+      "get": {
+        "operationId": "getWrittenOffReceivables",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Los saldos perdidos vigentes (el filtro «Perdidos»): una fila por venta o saldo inicial con cliente, fecha, motivo, lo perdido y lo recuperado, y las tarjetas con sus sumas. Cualquier miembro: el propietario ve todas las tiendas o una; el administrador, solo la suya. `search` solo filtra las filas. 404 si la tienda pedida no es del negocio",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Busca el cliente por nombre, documento o teléfono, sin distinguir mayúsculas ni tildes; los números se comparan sin espacios ni signos. Solo filtra las filas: el resumen no cambia",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Los saldos perdidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrittenOffReceivables"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts-receivable/customers/{id}": {
       "get": {
         "operationId": "getCustomerAccount",
@@ -12038,6 +12147,106 @@
         "responses": {
           "200": {
             "description": "El archivo .xlsx de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts-receivable/written-off/export": {
+      "get": {
+        "operationId": "exportWrittenOffReceivables",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "El Excel de saldos perdidos: una fila por venta o saldo inicial perdido, con cliente, fecha, motivo, lo perdido y lo recuperado, y una fila Total, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo .xlsx de saldos perdidos: una fila por venta o saldo inicial perdido, con cliente, fecha, motivo, lo perdido y lo recuperado, y una fila Total, con las mismas cifras de la pantalla",
             "content": {
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
@@ -25964,6 +26173,17 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Cuántas líneas de producto tiene"
+          },
+          "writeOff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableWriteOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida"
           }
         },
         "required": [
@@ -25980,7 +26200,8 @@
           "seller",
           "customer",
           "createdBy",
-          "itemsCount"
+          "itemsCount",
+          "writeOff"
         ]
       },
       "Sale": {
@@ -26129,6 +26350,17 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Cuántas líneas de producto tiene"
+          },
+          "writeOff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableWriteOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida"
           },
           "subtotal": {
             "type": "number",
@@ -26353,17 +26585,6 @@
           "createdAt": {
             "type": "string",
             "description": "ISO 8601"
-          },
-          "writeOff": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReceivableWriteOff"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Saldo perdido vigente; `null` si no está perdido o si la venta está anulada"
           }
         },
         "required": [
@@ -26381,6 +26602,7 @@
           "customer",
           "createdBy",
           "itemsCount",
+          "writeOff",
           "subtotal",
           "notes",
           "paid",
@@ -26388,8 +26610,7 @@
           "cashInClosedShifts",
           "items",
           "payments",
-          "createdAt",
-          "writeOff"
+          "createdAt"
         ]
       },
       "CancelSaleRequest": {
@@ -33400,6 +33621,216 @@
           "customers"
         ]
       },
+      "WrittenOffSummary": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos saldos perdidos vigentes"
+          },
+          "salesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos son ventas a crédito"
+          },
+          "openingBalancesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántos son saldos iniciales"
+          },
+          "lost": {
+            "type": "number",
+            "description": "Lo que se perdió al marcarlos: el saldo de cada uno ese día"
+          },
+          "recovered": {
+            "type": "number",
+            "description": "Lo abonado después de la marca"
+          },
+          "stillLost": {
+            "type": "number",
+            "description": "Lo que sigue perdido: `lost` menos `recovered`; no suma en lo que se debe"
+          }
+        },
+        "required": [
+          "count",
+          "salesCount",
+          "openingBalancesCount",
+          "lost",
+          "recovered",
+          "stillLost"
+        ]
+      },
+      "WrittenOffReceivable": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALE",
+              "OPENING_BALANCE"
+            ],
+            "description": "`SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial"
+          },
+          "id": {
+            "type": "string",
+            "description": "El id de la venta o del saldo inicial, según `kind`"
+          },
+          "number": {
+            "description": "Número de la venta; `null` en un saldo inicial",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` en una venta vieja sin cliente"
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El vencimiento de siempre (AAAA-MM-DD, Colombia): el que vuelve si se deshace la marca; `null` si no tiene"
+          },
+          "markedAt": {
+            "type": "string",
+            "description": "ISO 8601: cuándo se dio por perdido"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "markedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo marcó: siempre un propietario"
+          },
+          "lost": {
+            "type": "number",
+            "description": "Lo que se perdió: el saldo del día de la marca, sin los abonos anteriores"
+          },
+          "recovered": {
+            "type": "number",
+            "description": "Lo abonado después de la marca"
+          },
+          "stillLost": {
+            "type": "number",
+            "description": "Lo que sigue perdido: `lost` menos `recovered`"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "customer",
+          "store",
+          "dueDate",
+          "markedAt",
+          "reason",
+          "markedBy",
+          "lost",
+          "recovered",
+          "stillLost"
+        ]
+      },
+      "WrittenOffReceivables": {
+        "type": "object",
+        "properties": {
+          "store": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La tienda que se ve: la pedida por el propietario o la del administrador; `null` si son todas"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/WrittenOffSummary"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrittenOffReceivable"
+            },
+            "description": "Los saldos perdidos vigentes, el más reciente primero"
+          }
+        },
+        "required": [
+          "store",
+          "summary",
+          "rows"
+        ]
+      },
       "CustomerAccount": {
         "type": "object",
         "properties": {
@@ -33659,6 +34090,25 @@
             },
             "description": "Las ventas y los saldos iniciales con saldo, lo que vence primero a lo último y lo que no tiene fecha al final"
           },
+          "writtenOff": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "$ref": "#/components/schemas/WrittenOffSummary"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WrittenOffReceivable"
+                }
+              }
+            },
+            "required": [
+              "summary",
+              "rows"
+            ],
+            "description": "Lo que se dio por perdido de este cliente, aparte: no suma en `summary` ni en `debts`"
+          },
           "payments": {
             "type": "array",
             "items": {
@@ -33785,6 +34235,7 @@
           "store",
           "summary",
           "debts",
+          "writtenOff",
           "payments"
         ]
       },
@@ -35959,7 +36410,8 @@
               "customers.retention",
               "payables.debts",
               "loans.list",
-              "receivables.debts"
+              "receivables.debts",
+              "receivables.written_off"
             ],
             "description": "El reporte que se exporta a Excel"
           },
@@ -36026,7 +36478,8 @@
               "customers.retention",
               "payables.debts",
               "loans.list",
-              "receivables.debts"
+              "receivables.debts",
+              "receivables.written_off"
             ]
           },
           "filters": {

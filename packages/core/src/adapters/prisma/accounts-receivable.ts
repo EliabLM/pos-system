@@ -79,7 +79,7 @@ export interface AccountsReceivable {
   customers: CustomerReceivable[];
 }
 
-async function scopedStore(db: Db, actor: Actor, storeId: string | undefined) {
+export async function scopedReceivableStore(db: Db, actor: Actor, storeId: string | undefined) {
   const scope = saleScope(actor, storeId);
   if (!scope.storeId) return { scope, store: null };
   const store = /^[0-9a-f-]{36}$/i.test(scope.storeId)
@@ -140,7 +140,7 @@ export async function getAccountsReceivable(
   filters: AccountsReceivableFilters = {},
   now: Date = new Date(),
 ): Promise<AccountsReceivable> {
-  const { scope, store } = await scopedStore(db, actor, filters.storeId);
+  const { scope, store } = await scopedReceivableStore(db, actor, filters.storeId);
   const debts = await loadReceivableDebts(db, scope);
   const { summary, customers } = accountsReceivableOf(debts, now);
   const search = filters.search?.trim() ?? '';
@@ -174,7 +174,7 @@ export async function getReceivableExportRows(
   filters: Pick<AccountsReceivableFilters, 'storeId'> = {},
   now: Date = new Date(),
 ): Promise<ReceivableExport> {
-  const { scope } = await scopedStore(db, actor, filters.storeId);
+  const { scope } = await scopedReceivableStore(db, actor, filters.storeId);
   const debts = await loadReceivableDebts(db, scope);
   const { summary, customers } = accountsReceivableOf(debts, now);
   const position = new Map(customers.map((row, index) => [row.customer?.id ?? '', index]));

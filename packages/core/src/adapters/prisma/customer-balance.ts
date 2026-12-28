@@ -45,7 +45,7 @@ export async function getCustomerBalance(
       take: LATEST_PAYMENTS,
     }),
   ]);
-  const sales = credit.map((sale) => ({ ...sale, ...balanceOf(sale) })).filter((sale) => !sale.balance.isZero());
+  const sales = credit.map((sale) => ({ ...sale, ...balanceOf(sale), writeOff: null })).filter((sale) => !sale.balance.isZero());
   const balance = sales.reduce((sum, sale) => sum.plus(sale.balance), new Prisma.Decimal(0));
   return { balance, sales, payments: payments.flatMap((payment) => (payment.sale ? [{ ...payment, sale: payment.sale }] : [])) };
 }

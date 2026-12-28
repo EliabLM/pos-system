@@ -93,6 +93,8 @@
     "./receivable-write-offs": "./dist/adapters/prisma/receivable-write-offs.js",
     "./report-columns": "./dist/domain/report-columns.js",
     "./report-export": "./dist/domain/report-export.js",
+    "./written-off-figures": "./dist/domain/written-off-figures.js",
+    "./written-off-receivables": "./dist/adapters/prisma/written-off-receivables.js",
     "./report-exports": "./dist/adapters/prisma/report-exports.js",
     "./report-queries": "./dist/adapters/prisma/report-queries.js",
     "./sale-access": "./dist/domain/sale-access.js",

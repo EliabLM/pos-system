@@ -180,6 +180,7 @@ describe('ventas: lista y detalle', { timeout: 20_000 }, () => {
         customer: { id: customerId, name: 'Ana Pérez' },
         createdBy: { id: main.cashier.id, name: main.cashier.name },
         itemsCount: 1,
+        writeOff: null,
       });
     });
 

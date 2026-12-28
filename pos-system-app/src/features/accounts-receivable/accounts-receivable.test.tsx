@@ -65,6 +65,7 @@ const martaAccount = (fields: Partial<CustomerAccount> = {}): CustomerAccount =>
     { kind: 'SALE', saleId: 'v-V-1002', saleNumber: 'V-1002', openingBalanceId: null, saleDate: '2026-12-20', dueDate: '2027-01-02', total: 120_000, paid: 0, balance: 120_000, state: 'UPCOMING', store: norte },
     { kind: 'SALE', saleId: 'v-V-1031', saleNumber: 'V-1031', openingBalanceId: null, saleDate: '2026-12-22', dueDate: '2027-01-20', total: 50_000, paid: 0, balance: 50_000, state: 'LATER', store: centro },
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [
     { id: 'ab-1', paymentDate: '2026-12-05T15:00:00.000Z', amount: 100_000, allocationId: null, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, openingBalance: null, store: centro },
   ],
@@ -78,6 +79,7 @@ const carmenAccount = (): CustomerAccount => ({
   debts: [
     { kind: 'OPENING_BALANCE', saleId: null, saleNumber: null, openingBalanceId: 'ob-1', saleDate: '2026-12-01', dueDate: '2027-01-15', total: 150_000, paid: 0, balance: 150_000, state: 'LATER', store: centro },
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [
     { id: 'ab-9', paymentDate: '2026-12-10T15:00:00.000Z', amount: 50_000, allocationId: null, paymentMethod: { id: 'pm-1', name: 'Transferencia', type: 'TRANSFER' }, sale: null, openingBalance: { id: 'ob-1' }, store: centro },
   ],
@@ -91,6 +93,7 @@ const withoutCustomerAccount = (): CustomerAccount => ({
     { kind: 'SALE', saleId: 'v-V-0944', saleNumber: 'V-0944', openingBalanceId: null, saleDate: '2026-11-18', dueDate: '2026-12-18', total: 180_000, paid: 0, balance: 180_000, state: 'OVERDUE', store: centro },
     { kind: 'SALE', saleId: 'v-V-0957', saleNumber: 'V-0957', openingBalanceId: null, saleDate: '2026-11-25', dueDate: '2026-12-25', total: 80_000, paid: 0, balance: 80_000, state: 'OVERDUE', store: norte },
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [],
 });
 

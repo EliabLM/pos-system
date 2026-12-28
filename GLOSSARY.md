@@ -173,7 +173,7 @@ Decisión del propietario, con su motivo, de no contar más con el saldo por cob
 _Evitar_: anular (devuelve el stock), castigar, condonar
 
 **Saldo perdido**:
-Saldo que se dio por perdido. No suma en Cuentas por cobrar, no está vencido ni sale en los avisos. En Pérdidas y ganancias, el de una venta resta el día en que se marcó; el de un saldo inicial de cliente no resta, porque nunca se contó como venta. Si el cliente paga después, su abono cuenta como **recuperado** en la fecha en que paga.
+Saldo que se dio por perdido (el filtro «Perdidos» de Cuentas por cobrar lo lista con lo **perdido**, lo **recuperado** y lo que **sigue perdido**). No suma en Cuentas por cobrar, no está vencido ni sale en los avisos. En Pérdidas y ganancias, el de una venta resta el día en que se marcó; el de un saldo inicial de cliente no resta, porque nunca se contó como venta. Si el cliente paga después, su abono cuenta como **recuperado** en la fecha en que paga.
 _Evitar_: pérdida (a secas), cuenta incobrable, cartera castigada
 
 **Recuperado**:

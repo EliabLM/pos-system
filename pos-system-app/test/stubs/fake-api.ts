@@ -3453,8 +3453,8 @@ export const closeReport = (
 export const closingShift = (cashRegister: string, count: NonNullable<Shift['count']>): Shift =>
   openShift(cashRegister, { status: 'CLOSING', count });
 
-const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer, createdBy, itemsCount }: Sale): SaleSummary =>
-  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer: customer && { id: customer.id, name: customer.name }, createdBy, itemsCount });
+const toSummary = ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer, createdBy, itemsCount, writeOff }: Sale): SaleSummary =>
+  ({ id, saleNumber, status, overdue, saleDate, dueDate, total, balance, approvedWithoutStock, store, seller, customer: customer && { id: customer.id, name: customer.name }, createdBy, itemsCount, writeOff });
 
 type SaleCustomer = NonNullable<Sale['customer']>;
 type SaleLine = Sale['items'][number];

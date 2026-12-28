@@ -3,6 +3,7 @@ import type { Actor } from '@pos/core/actor-error';
 import { getPayableDebtRows } from '@pos/core/accounts-payable';
 import { getReceivableExportRows } from '@pos/core/accounts-receivable';
 import { receivableName, WITHOUT_CUSTOMER } from '@pos/core/receivable-figures';
+import { getWrittenOffReceivables } from '@pos/core/written-off-receivables';
 import { getLoanExportData, type LoanMovementKind, type LoanView } from '@pos/core/loans';
 import { getBusinessType } from '@pos/core/business-config';
 import { getCustomerActivityReport, getCustomerSegmentsReport, getTopCustomersReport } from '@pos/core/customer-reports';
@@ -517,6 +518,37 @@ export async function receivablesDebts({ tx, actor }: SheetContext, storeId?: st
         abonado: sumOf(rows.map((row) => row.paid)),
         saldo: summary.total,
         vencido: summary.overdue,
+      },
+    ],
+  });
+}
+
+export async function writtenOffDebts({ tx, actor }: SheetContext, storeId?: string) {
+  const { summary, rows } = await getWrittenOffReceivables(tx, actor, { storeId });
+  return sheet('receivables.written_off', 'writtenOffReceivables', {
+    sheetName: 'Saldos perdidos',
+    fileSlug: 'saldos-perdidos',
+    formats: { fecha: 'date', perdido: 'cop', recuperado: 'cop' },
+    rows: [
+      ...rows.map((row) => ({
+        cliente: receivableName(row.customer) ?? WITHOUT_CUSTOMER,
+        tipo: row.kind === 'OPENING_BALANCE' ? 'Saldo inicial' : 'Venta',
+        numero: row.number,
+        tienda: row.store.name,
+        fecha: calendarDay(toBusinessDay(row.markedAt)),
+        motivo: row.reason,
+        perdido: row.lost,
+        recuperado: row.recovered,
+      })),
+      {
+        cliente: 'Total',
+        tipo: null,
+        numero: null,
+        tienda: null,
+        fecha: null,
+        motivo: null,
+        perdido: summary.lost,
+        recuperado: summary.recovered,
       },
     ],
   });

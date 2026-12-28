@@ -1071,6 +1071,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/written-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los saldos perdidos vigentes (el filtro «Perdidos»): una fila por venta o saldo inicial con cliente, fecha, motivo, lo perdido y lo recuperado, y las tarjetas con sus sumas. Cualquier miembro: el propietario ve todas las tiendas o una; el administrador, solo la suya. `search` solo filtra las filas. 404 si la tienda pedida no es del negocio */
+        get: operations["getWrittenOffReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts-receivable/customers/{id}": {
         parameters: {
             query?: never;
@@ -1360,6 +1377,23 @@ export interface paths {
         };
         /** El Excel de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra */
         get: operations["exportAccountsReceivable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/written-off/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de saldos perdidos: una fila por venta o saldo inicial perdido, con cliente, fecha, motivo, lo perdido y lo recuperado, y una fila Total, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra */
+        get: operations["exportWrittenOffReceivables"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3420,6 +3454,8 @@ export interface components {
             };
             /** @description Cuántas líneas de producto tiene */
             itemsCount: number;
+            /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida */
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
         };
         Sale: {
             id: string;
@@ -3464,6 +3500,8 @@ export interface components {
             };
             /** @description Cuántas líneas de producto tiene */
             itemsCount: number;
+            /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida */
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
             /** @description Suma de las líneas antes de ajustes */
             subtotal: number;
             notes: string | null;
@@ -3519,8 +3557,6 @@ export interface components {
             }[];
             /** @description ISO 8601 */
             createdAt: string;
-            /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada */
-            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
         };
         CancelSaleRequest: {
             /** @description Por qué se anula; queda en las notas de la venta y en la auditoría */
@@ -5593,6 +5629,66 @@ export interface components {
             /** @description Una fila por cliente: primero lo vencido, del vencimiento más viejo al más nuevo; después lo demás por vencimiento */
             customers: components["schemas"]["CustomerReceivable"][];
         };
+        WrittenOffSummary: {
+            /** @description Cuántos saldos perdidos vigentes */
+            count: number;
+            /** @description Cuántos son ventas a crédito */
+            salesCount: number;
+            /** @description Cuántos son saldos iniciales */
+            openingBalancesCount: number;
+            /** @description Lo que se perdió al marcarlos: el saldo de cada uno ese día */
+            lost: number;
+            /** @description Lo abonado después de la marca */
+            recovered: number;
+            /** @description Lo que sigue perdido: `lost` menos `recovered`; no suma en lo que se debe */
+            stillLost: number;
+        };
+        WrittenOffReceivable: {
+            /**
+             * @description `SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial
+             * @enum {string}
+             */
+            kind: "SALE" | "OPENING_BALANCE";
+            /** @description El id de la venta o del saldo inicial, según `kind` */
+            id: string;
+            /** @description Número de la venta; `null` en un saldo inicial */
+            number: string | null;
+            /** @description `null` en una venta vieja sin cliente */
+            customer: {
+                id: string;
+                name: string;
+            } | null;
+            store: {
+                id: string;
+                name: string;
+            };
+            /** @description El vencimiento de siempre (AAAA-MM-DD, Colombia): el que vuelve si se deshace la marca; `null` si no tiene */
+            dueDate: string | null;
+            /** @description ISO 8601: cuándo se dio por perdido */
+            markedAt: string;
+            reason: string;
+            /** @description Quién lo marcó: siempre un propietario */
+            markedBy: {
+                id: string;
+                name: string;
+            };
+            /** @description Lo que se perdió: el saldo del día de la marca, sin los abonos anteriores */
+            lost: number;
+            /** @description Lo abonado después de la marca */
+            recovered: number;
+            /** @description Lo que sigue perdido: `lost` menos `recovered` */
+            stillLost: number;
+        };
+        WrittenOffReceivables: {
+            /** @description La tienda que se ve: la pedida por el propietario o la del administrador; `null` si son todas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            summary: components["schemas"]["WrittenOffSummary"];
+            /** @description Los saldos perdidos vigentes, el más reciente primero */
+            rows: components["schemas"]["WrittenOffReceivable"][];
+        };
         CustomerAccount: {
             /** @description `null` en la cuenta «Sin cliente» */
             customer: {
@@ -5668,6 +5764,11 @@ export interface components {
                     name: string;
                 };
             }[];
+            /** @description Lo que se dio por perdido de este cliente, aparte: no suma en `summary` ni en `debts` */
+            writtenOff: {
+                summary: components["schemas"]["WrittenOffSummary"];
+                rows: components["schemas"]["WrittenOffReceivable"][];
+            };
             /** @description Los últimos 50 abonos a sus ventas a crédito y a sus saldos iniciales (también a los ya saldados), del más reciente al más antiguo */
             payments: {
                 id: string;
@@ -6338,7 +6439,7 @@ export interface components {
              * @description El reporte que se exporta a Excel
              * @enum {string}
              */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts" | "receivables.written_off";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -6365,7 +6466,7 @@ export interface components {
         };
         ReportExport: {
             /** @enum {string} */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts" | "receivables.written_off";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -14550,6 +14651,85 @@ export interface operations {
             };
         };
     };
+    getWrittenOffReceivables: {
+        parameters: {
+            query?: {
+                /** @description Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda */
+                storeId?: string;
+                /** @description Busca el cliente por nombre, documento o teléfono, sin distinguir mayúsculas ni tildes; los números se comparan sin espacios ni signos. Solo filtra las filas: el resumen no cambia */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los saldos perdidos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrittenOffReceivables"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCustomerAccount: {
         parameters: {
             query?: never;
@@ -16523,6 +16703,83 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description El archivo .xlsx de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportWrittenOffReceivables: {
+        parameters: {
+            query?: {
+                /** @description Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de saldos perdidos: una fila por venta o saldo inicial perdido, con cliente, fecha, motivo, lo perdido y lo recuperado, y una fila Total, con las mismas cifras de la pantalla */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -25528,3 +25785,6 @@ export type UpdateSupplierPaymentRequest = components['schemas']['UpdateSupplier
 export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];
 export type UpdateUnitMeasureRequest = components['schemas']['UpdateUnitMeasureRequest'];
 export type WriteOffRequest = components['schemas']['WriteOffRequest'];
+export type WrittenOffReceivable = components['schemas']['WrittenOffReceivable'];
+export type WrittenOffReceivables = components['schemas']['WrittenOffReceivables'];
+export type WrittenOffSummary = components['schemas']['WrittenOffSummary'];

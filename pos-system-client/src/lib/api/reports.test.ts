@@ -37,11 +37,12 @@ test('toExportQuery: el reporte de hoy no manda rango y el detallado manda su pe
 });
 
 test('cada reporte con Excel tiene su ruta de exportación en la API', () => {
-  assert.equal(Object.keys(REPORT_EXPORT_PATHS).length, 18);
+  assert.equal(Object.keys(REPORT_EXPORT_PATHS).length, 19);
   assert.ok(Object.values(REPORT_EXPORT_PATHS).every((path) => path.startsWith('/api/v1/') && path.endsWith('/export')));
   assert.equal(REPORT_EXPORT_PATHS['payables.debts'], '/api/v1/accounts-payable/export');
   assert.equal(REPORT_EXPORT_PATHS['loans.list'], '/api/v1/loans/export');
   assert.equal(REPORT_EXPORT_PATHS['receivables.debts'], '/api/v1/accounts-receivable/export');
+  assert.equal(REPORT_EXPORT_PATHS['receivables.written_off'], '/api/v1/accounts-receivable/written-off/export');
 });
 
 test('exportFileName: usa el nombre del archivo que manda la API', () => {

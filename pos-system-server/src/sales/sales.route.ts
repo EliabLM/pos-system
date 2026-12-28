@@ -101,6 +101,21 @@ const saleRequest = component(
 
 const reference = z.object({ id: z.string(), name: z.string() });
 
+export const writeOffSchema = component(
+  'ReceivableWriteOff',
+  z.object({
+    reason: z.string().describe('Por qué se dio por perdido'),
+    markedAt: z.string().describe('ISO 8601: cuándo se marcó'),
+    markedBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo marcó: siempre un propietario'),
+    lost: z
+      .number()
+      .describe('Lo que se dio por perdido: lo que faltaba al marcarlo, con los abonos de antes de la marca como están hoy'),
+    recovered: z.number().describe('Lo que suman los abonos recibidos después de la marca'),
+    stillLost: z.number().describe('Lo que sigue perdido: lo perdido menos lo recuperado'),
+  }),
+  'Saldo perdido vigente: lo que falta ya no cuenta en Cuentas por cobrar, lo vencido ni el Aviso de vencimientos. Sigue recibiendo abonos, que cuentan como recuperados',
+);
+
 const summaryFields = {
   id: z.string(),
   saleNumber: z.string().describe('Consecutivo de la tienda, como `A-000123`'),
@@ -118,22 +133,10 @@ const summaryFields = {
   customer: reference.nullable(),
   createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
   itemsCount: z.int().describe('Cuántas líneas de producto tiene'),
+  writeOff: writeOffSchema
+    .nullable()
+    .describe('Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida'),
 };
-
-export const writeOffSchema = component(
-  'ReceivableWriteOff',
-  z.object({
-    reason: z.string().describe('Por qué se dio por perdido'),
-    markedAt: z.string().describe('ISO 8601: cuándo se marcó'),
-    markedBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo marcó: siempre un propietario'),
-    lost: z
-      .number()
-      .describe('Lo que se dio por perdido: lo que faltaba al marcarlo, con los abonos de antes de la marca como están hoy'),
-    recovered: z.number().describe('Lo que suman los abonos recibidos después de la marca'),
-    stillLost: z.number().describe('Lo que sigue perdido: lo perdido menos lo recuperado'),
-  }),
-  'Saldo perdido vigente: lo que falta ya no cuenta en Cuentas por cobrar, lo vencido ni el Aviso de vencimientos. Sigue recibiendo abonos, que cuentan como recuperados',
-);
 
 export const writeOffRequest = component(
   'WriteOffRequest',
@@ -226,7 +229,6 @@ export const saleSchema = component(
       }),
     ),
     createdAt: z.string().describe('ISO 8601'),
-    writeOff: writeOffSchema.nullable().describe('Saldo perdido vigente; `null` si no está perdido o si la venta está anulada'),
   }),
   'Una venta con sus productos y pagos',
 );
@@ -254,6 +256,7 @@ export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof sale
   },
   createdBy: sale.user,
   itemsCount: '_count' in sale ? sale._count.saleItems : sale.saleItems.length,
+  writeOff: toWriteOff(sale.writeOff),
 });
 
 export const toSale = (sale: SaleDetail): SaleBody => ({
@@ -301,7 +304,6 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     recovered: payment.recovered,
   })),
   createdAt: sale.createdAt.toISOString(),
-  writeOff: toWriteOff(sale.writeOff),
 });
 
 const listFilters = z.object({
