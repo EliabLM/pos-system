@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { loadDueReceivables } from '@pos/core/accounts-receivable';
+import { receivablesDue } from '@pos/core/receivables-due';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import { assertMatchesContract, readContract } from '../test/contract.js';
@@ -27,6 +29,9 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
   let example: Tenant;
   let alpha: Tenant;
   let beta: Tenant;
+  let edges: Tenant;
+  let edgesCounter: Counter;
+  const edgeSales = {} as Record<'today' | 'week' | 'eighth' | 'yesterday', string>;
   let contract: OpenApiDocument;
   let centro: Counter;
   let norte: Counter;
@@ -120,6 +125,7 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
     example = await fixtures.createTenant('ejemplo-cxc');
     alpha = await fixtures.createTenant('alfa-cxc');
     beta = await fixtures.createTenant('beta-cxc');
+    edges = await fixtures.createTenant('bordes-cxc');
 
     const norteStore = await db.store.create({
       data: { organizationId: example.organization.id, name: 'Norte', address: 'Calle 2', saleNumberPrefix: 'N' },
@@ -155,7 +161,14 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
     await db.sale.update({ where: { id: cancelled }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
     const deleted = await sellOn(alphaCentro, { units: 50, dueDate: '2026-12-03', customerId: ids.rosa });
     await db.sale.update({ where: { id: deleted }, data: { isDeleted: true, deletedAt: new Date() } });
-  }, 120_000);
+
+    edgesCounter = await counterIn(edges, edges.store.id, 'bordes-cxc-caja', edges.admin);
+    const nora = await customerIn(edges, 'Nora', 'Bordes');
+    edgeSales.today = await sellOn(edgesCounter, { units: 1, dueDate: '2026-12-28', customerId: nora });
+    edgeSales.week = await sellOn(edgesCounter, { units: 2, dueDate: '2027-01-04', customerId: nora });
+    edgeSales.eighth = await sellOn(edgesCounter, { units: 4, dueDate: '2027-01-05', customerId: nora });
+    edgeSales.yesterday = await sellOn(edgesCounter, { units: 8, dueDate: '2026-12-27', customerId: nora });
+  }, 150_000);
 
   afterAll(async () => {
     vi.useRealTimers();
@@ -260,6 +273,50 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
     const body = await receivable(beta.owner);
     expect(body.summary).toMatchObject({ total: 0, overdue: 0, customers: 0, overdueCustomers: 0, upcoming: { amount: 0, count: 0 } });
     expect(body.customers).toEqual([]);
+  });
+
+  describe('bordes de los días de Colombia', () => {
+    const at = (iso: string) => vi.setSystemTime(new Date(iso));
+    afterAll(() => vi.setSystemTime(NOW));
+
+    it('lo que vence hoy no está vencido; hoy+7 entra en los próximos 7 días y hoy+8 no', async () => {
+      at('2026-12-28T10:00:00-05:00');
+      const { summary } = await receivable(edges.owner);
+      expect(summary).toMatchObject({ total: 150_000, overdue: 80_000, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 30_000, count: 2 } });
+    });
+
+    it('a las 11:30 p. m. de Colombia, cuando en UTC ya es el 29, sigue siendo el 28', async () => {
+      at('2026-12-28T23:30:00-05:00');
+      const { summary } = await receivable(edges.owner);
+      expect(summary).toMatchObject({ overdue: 80_000, upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 30_000, count: 2 } });
+    });
+
+    it('a las 12:30 a. m. del 29 lo de ayer pasa a vencido y entra el día 8', async () => {
+      at('2026-12-29T00:30:00-05:00');
+      const { summary } = await receivable(edges.owner);
+      expect(summary).toMatchObject({ overdue: 90_000, upcoming: { from: '2026-12-29', to: '2027-01-05', amount: 60_000, count: 2 } });
+    });
+
+    it('un abono borrado vuelve a sumar al saldo', async () => {
+      at('2026-12-28T10:00:00-05:00');
+      const payment = await db.salePayment.create({
+        data: { saleId: edgeSales.yesterday, paymentMethodId: edgesCounter.cashId, shiftId: edgesCounter.shiftId, amount: 30_000 },
+      });
+      expect((await receivable(edges.owner)).summary).toMatchObject({ total: 120_000, overdue: 50_000 });
+      await db.salePayment.update({ where: { id: payment.id }, data: { isDeleted: true, deletedAt: new Date() } });
+      expect((await receivable(edges.owner)).summary).toMatchObject({ total: 150_000, overdue: 80_000 });
+    });
+
+    it('el Aviso de vencimientos saca sus montos del mismo cálculo', async () => {
+      for (const iso of ['2026-12-28T10:00:00-05:00', '2026-12-29T00:30:00-05:00']) {
+        at(iso);
+        const { summary } = await receivable(edges.owner);
+        const notice = receivablesDue(await loadDueReceivables(db, edges.organization.id, new Date()), new Date());
+        expect(notice.overdue.total).toBe(summary.overdue);
+        expect(notice.upcoming.total).toBe(summary.upcoming.amount);
+        expect(notice.upcoming.sales).toBe(summary.upcoming.count);
+      }
+    });
   });
 
   it('sin sesión responde 401', async () => {

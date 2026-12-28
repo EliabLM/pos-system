@@ -8,8 +8,15 @@ const at7 = (value: string) => new Date(`${value}T07:00:00.000-05:00`);
 const days = (from: string, count: number) =>
   Array.from({ length: count }, (_, index) => new Date(Date.parse(`${from}T00:00:00.000Z`) + index * 86_400_000).toISOString().slice(0, 10));
 
-const marta: DueReceivable = { customerId: 'c-marta', customerName: 'Marta Gómez', dueDate: '2027-01-05', balance: 100_000 };
-const luis: DueReceivable = { customerId: 'c-luis', customerName: 'Luis Herrera', dueDate: '2027-01-07', balance: 80_000 };
+const debtOf = (id: string, firstName: string, lastName: string, dueDate: string, balance: number): DueReceivable => ({
+  customer: { id, firstName, lastName, document: null, documentType: null, phone: null, isActive: true },
+  dueDate,
+  balance,
+  date: '2026-12-01',
+});
+
+const marta = debtOf('c-marta', 'Marta', 'Gómez', '2027-01-05', 100_000);
+const luis = debtOf('c-luis', 'Luis', 'Herrera', '2027-01-07', 80_000);
 
 const noticeOn = (value: string, receivables: DueReceivable[] = [marta, luis]) => dueNoticeOf([], at7(value), { receivables });
 

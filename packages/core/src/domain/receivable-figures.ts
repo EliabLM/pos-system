@@ -47,8 +47,20 @@ interface Entry {
   oldestDueDate: string | null;
 }
 
-const nameOf = (customer: ReceivableCustomer | null) =>
-  customer ? `${customer.firstName} ${customer.lastName}`.trim() : WITHOUT_CUSTOMER;
+const nameOf = (customer: ReceivableCustomer | null) => receivableName(customer) ?? WITHOUT_CUSTOMER;
+
+export type DueState = 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED';
+
+export const isPastDue = (dueDate: string, now: Date = new Date()): boolean => dueDate < businessDayKey(now);
+
+export function dueStateOf(dueDate: string | null, now: Date = new Date()): DueState {
+  if (dueDate === null) return 'UNDATED';
+  if (isPastDue(dueDate, now)) return 'OVERDUE';
+  return dueDate <= upcomingWindow(now).to ? 'UPCOMING' : 'LATER';
+}
+
+export const receivableName = (customer: Pick<ReceivableCustomer, 'firstName' | 'lastName'> | null): string | null =>
+  customer ? `${customer.firstName} ${customer.lastName}`.trim() : null;
 
 function byDueDate(a: string | null, b: string | null): number {
   if (a === b) return 0;
@@ -61,7 +73,6 @@ export function accountsReceivableOf(
   debts: ReceivableDebt[],
   now: Date = new Date(),
 ): { summary: AccountsReceivableSummary; customers: CustomerReceivable[] } {
-  const today = businessDayKey(now);
   const window = upcomingWindow(now);
   const byCustomer = new Map<string, Entry>();
   let upcomingCents = 0;
@@ -70,8 +81,9 @@ export function accountsReceivableOf(
   for (const debt of debts) {
     const balance = cents(debt.balance);
     if (balance <= 0) continue;
-    const overdue = debt.dueDate !== null && debt.dueDate < today;
-    if (!overdue && debt.dueDate !== null && debt.dueDate <= window.to) {
+    const state = dueStateOf(debt.dueDate, now);
+    const overdue = state === 'OVERDUE';
+    if (state === 'UPCOMING') {
       upcomingCents += balance;
       upcomingCount += 1;
     }
@@ -88,8 +100,6 @@ export function accountsReceivableOf(
     (a, b) =>
       Number(b.overdue > 0) - Number(a.overdue > 0) ||
       byDueDate(a.oldestDueDate, b.oldestDueDate) ||
-      b.balance - a.balance ||
-      Number(a.customer === null) - Number(b.customer === null) ||
       nameOf(a.customer).localeCompare(nameOf(b.customer), 'es') ||
       (a.customer?.id ?? '').localeCompare(b.customer?.id ?? ''),
   );

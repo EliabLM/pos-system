@@ -4,6 +4,7 @@ import { businessDayKey } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import {
   accountsReceivableOf,
+  dueStateOf,
   matchesReceivableSearch,
   type AccountsReceivableSummary,
   type CustomerReceivable,
@@ -96,6 +97,18 @@ export async function loadReceivableSales(
         date: businessDayKey(sale.saleDate),
       },
     ];
+  });
+}
+
+export async function loadDueReceivables(
+  db: Pick<PrismaClient, 'sale'>,
+  organizationId: string,
+  now: Date = new Date(),
+): Promise<ReceivableSaleLine[]> {
+  const sales = await loadReceivableSales(db, { organizationId });
+  return sales.filter((sale) => {
+    const state = dueStateOf(sale.dueDate, now);
+    return state === 'OVERDUE' || state === 'UPCOMING';
   });
 }
 

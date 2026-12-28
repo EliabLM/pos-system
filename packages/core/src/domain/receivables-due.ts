@@ -1,15 +1,11 @@
 import { addDaysToBusinessDay } from './business-day.js';
 import { upcomingWindow, type UpcomingWindow } from './payable-figures.js';
+import { accountsReceivableOf, dueStateOf, receivableName, type ReceivableDebt } from './receivable-figures.js';
 
 export const RECEIVABLE_TRIGGER_DAYS = 90;
 export const RECEIVABLE_BLOCK_LIMIT = 10;
 
-export interface DueReceivable {
-  customerId: string | null;
-  customerName: string | null;
-  dueDate: string;
-  balance: number;
-}
+export type DueReceivable = ReceivableDebt;
 
 export interface ReceivableLine {
   customerName: string | null;
@@ -33,56 +29,27 @@ export interface ReceivablesDue {
 
 const cents = (amount: number) => Math.round(amount * 100);
 
-interface Group {
-  customerName: string | null;
-  sales: number;
-  oldestDueDate: string;
-  cents: number;
-}
-
-const WITHOUT_CUSTOMER = 'Sin cliente';
-
-function blockOf(sales: readonly DueReceivable[]): ReceivableBlock {
-  const groups = new Map<string, Group>();
-  for (const sale of sales) {
-    const key = sale.customerId ?? '';
-    const group = groups.get(key);
-    if (group) {
-      group.sales += 1;
-      group.cents += cents(sale.balance);
-      if (sale.dueDate < group.oldestDueDate) group.oldestDueDate = sale.dueDate;
-    } else {
-      groups.set(key, { customerName: sale.customerId ? sale.customerName : null, sales: 1, oldestDueDate: sale.dueDate, cents: cents(sale.balance) });
-    }
-  }
-  const lines = [...groups.entries()]
-    .sort(
-      ([keyA, a], [keyB, b]) =>
-        a.oldestDueDate.localeCompare(b.oldestDueDate) ||
-        (a.customerName ?? WITHOUT_CUSTOMER).localeCompare(b.customerName ?? WITHOUT_CUSTOMER, 'es') ||
-        keyA.localeCompare(keyB),
-    )
-    .map(([, group]) => ({
-      customerName: group.customerName,
-      sales: group.sales,
-      oldestDueDate: group.oldestDueDate,
-      balance: group.cents / 100,
-    }));
+function blockOf(debts: readonly DueReceivable[], now: Date): ReceivableBlock {
+  const { summary, customers } = accountsReceivableOf([...debts], now);
+  const lines = customers.flatMap((row) =>
+    row.oldestDueDate === null
+      ? []
+      : [{ customerName: receivableName(row.customer), sales: row.salesCount, oldestDueDate: row.oldestDueDate, balance: row.balance }],
+  );
   return {
-    total: lines.reduce((sum, line) => sum + cents(line.balance), 0) / 100,
-    customers: lines.length,
-    sales: sales.length,
+    total: summary.total,
+    customers: summary.customers,
+    sales: debts.filter((debt) => cents(debt.balance) > 0).length,
     lines: lines.slice(0, RECEIVABLE_BLOCK_LIMIT),
     more: Math.max(lines.length - RECEIVABLE_BLOCK_LIMIT, 0),
   };
 }
 
-export function receivablesDue(sales: readonly DueReceivable[], now: Date = new Date()): ReceivablesDue {
-  const window = upcomingWindow(now);
-  const owing = sales.filter((sale) => cents(sale.balance) > 0);
+export function receivablesDue(debts: readonly DueReceivable[], now: Date = new Date()): ReceivablesDue {
+  const inState = (state: 'OVERDUE' | 'UPCOMING') => debts.filter((debt) => dueStateOf(debt.dueDate, now) === state);
   return {
-    overdue: blockOf(owing.filter((sale) => sale.dueDate < window.from)),
-    upcoming: { ...window, ...blockOf(owing.filter((sale) => sale.dueDate >= window.from && sale.dueDate <= window.to)) },
+    overdue: blockOf(inState('OVERDUE'), now),
+    upcoming: { ...upcomingWindow(now), ...blockOf(inState('UPCOMING'), now) },
   };
 }
 
@@ -92,14 +59,16 @@ export interface ReceivableTriggers {
   any: boolean;
 }
 
-export function receivableTriggers(sales: readonly DueReceivable[], now: Date = new Date()): ReceivableTriggers {
-  const { from: today, to } = upcomingWindow(now);
-  const owing = sales.filter((sale) => cents(sale.balance) > 0);
+export function receivableTriggers(debts: readonly DueReceivable[], now: Date = new Date()): ReceivableTriggers {
+  const { from: today } = upcomingWindow(now);
+  const owing = debts.flatMap((debt) =>
+    debt.dueDate !== null && cents(debt.balance) > 0 ? [{ dueDate: debt.dueDate, state: dueStateOf(debt.dueDate, now) }] : [],
+  );
   const yesterday = addDaysToBusinessDay(today, -1);
   const oldestCounted = addDaysToBusinessDay(today, -RECEIVABLE_TRIGGER_DAYS);
   return {
-    dueYesterday: owing.some((sale) => sale.dueDate === yesterday),
-    recentOverdue: owing.some((sale) => sale.dueDate < today && sale.dueDate >= oldestCounted),
-    any: owing.some((sale) => sale.dueDate <= to),
+    dueYesterday: owing.some((debt) => debt.dueDate === yesterday),
+    recentOverdue: owing.some((debt) => debt.state === 'OVERDUE' && debt.dueDate >= oldestCounted),
+    any: owing.some((debt) => debt.state === 'OVERDUE' || debt.state === 'UPCOMING'),
   };
 }
