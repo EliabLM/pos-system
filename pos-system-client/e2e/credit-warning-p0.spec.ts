@@ -13,6 +13,22 @@ async function pickCustomer(page: Page, name: string): Promise<void> {
 async function creditSale(page: Page): Promise<void> {
   await page.getByRole('combobox', { name: 'Seleccionar estado de la venta' }).click();
   await page.getByRole('option', { name: 'Pendiente' }).click();
+  const due = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await page.getByLabel('Seleccionar fecha de vencimiento').fill(due);
+}
+
+async function fillSale(page: Page, productName: string, chooseStore = true): Promise<void> {
+  await page.goto('/dashboard/sales/new');
+  await expect(page.getByRole('heading', { name: 'Crear Nueva Factura' })).toBeVisible();
+  if (chooseStore) {
+    await page.getByRole('combobox', { name: 'Seleccionar tienda' }).click();
+    await page.getByRole('option', { name: 'Store Central' }).click();
+  }
+  await page.getByRole('combobox', { name: 'Seleccionar vendedor' }).click();
+  await page.getByRole('option', { name: 'Vendedor Demo' }).click();
+  await page.getByRole('textbox', { name: 'Buscar productos' }).fill(productName);
+  await page.getByRole('listitem', { name: `Agregar ${productName} a la venta` }).click();
+  await expect(page.getByRole('spinbutton', { name: `Cantidad de ${productName}` })).toBeVisible();
 }
 
 test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administrador ve solo su tienda', async ({ page }) => {
@@ -58,8 +74,7 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
   await call('POST', `/sales/${lost.id}/write-off`, { reason: 'Se fue de la ciudad' }, true);
   await sell(alDia.id, 20, 0, '2099-01-20');
 
-  await page.goto('/dashboard/sales/new');
-  await expect(page.getByRole('heading', { name: 'Crear Nueva Factura' })).toBeVisible();
+  await fillSale(page, `Cemento aviso ${tag}`);
   await pickCustomer(page, `Luis${tag}`);
   await expect(page.getByTestId('credit-warning')).toHaveCount(0);
 
@@ -92,6 +107,11 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
   await expect(page.getByTestId('credit-warning-error')).toContainText('No se pudo revisar si debe algo. Puedes vender igual.');
   await expect(page.getByRole('button', { name: 'Crear Factura' })).toBeEnabled();
   await page.unroute('**/api/v1/customers/*/credit-warning');
+  await page.getByRole('button', { name: 'Limpiar selección de cliente' }).click();
+  await pickCustomer(page, `Luis${tag}`);
+  await expect(notice).toContainText(`Debe ${money(120_000)} vencidos`);
+  await page.getByRole('button', { name: 'Crear Factura' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/, { timeout: 30_000 });
 
   await page.context().clearCookies();
   await loginUI(page, ADMIN);
@@ -101,14 +121,14 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
     store: { name: string } | null;
   };
   expect(adminView.store).not.toBeNull();
-  await page.goto('/dashboard/sales/new');
+  expect(adminView.overdue + adminView.lost).toBeGreaterThan(0);
+  expect(adminView.overdue).toBeLessThanOrEqual(120_000);
+  expect(adminView.lost).toBeLessThanOrEqual(80_000);
+  await fillSale(page, `Cemento aviso ${tag}`, false);
   await pickCustomer(page, `Luis${tag}`);
   await creditSale(page);
   const adminNotice = page.getByTestId('credit-warning');
-  if (adminView.overdue > 0 || adminView.lost > 0) {
-    await expect(adminNotice).toContainText(`en ${adminView.store?.name}`);
-    await expect(adminNotice).not.toContainText(money(120_000 + 80_000));
-  } else {
-    await expect(adminNotice).toHaveCount(0);
-  }
+  await expect(adminNotice).toContainText(`en ${adminView.store?.name}`);
+  if (adminView.overdue > 0) await expect(adminNotice).toContainText(`${money(adminView.overdue)} vencidos`);
+  if (adminView.lost > 0) await expect(adminNotice).toContainText(`${money(adminView.lost)} perdidos`);
 });

@@ -5,7 +5,7 @@ import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react';
 import { useCreditWarning } from '@/hooks/useCreditWarning';
 import { CREDIT_WARNING_ERROR, creditWarningOf, creditWarningState, creditWarningText } from './credit-warning';
 
-export function CreditWarningNotice({
+function CreditWarningBody({
   customerId,
   credit,
   forApproval,
@@ -26,7 +26,7 @@ export function CreditWarningNotice({
   if (state === 'none') return null;
   if (state === 'checking') {
     return (
-      <p className="text-xs text-muted-foreground" role="status" data-testid="credit-warning-checking">
+      <p className="text-xs text-muted-foreground" data-testid="credit-warning-checking">
         Revisando si debe algo...
       </p>
     );
@@ -35,7 +35,6 @@ export function CreditWarningNotice({
     return (
       <p
         className="flex items-start gap-2 text-xs text-muted-foreground"
-        role="status"
         data-testid="credit-warning-error"
       >
         <IconInfoCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
@@ -48,7 +47,6 @@ export function CreditWarningNotice({
   const { title, hint } = creditWarningText(warning, forApproval);
   return (
     <div
-      role="status"
       data-testid="credit-warning"
       className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
     >
@@ -63,10 +61,18 @@ export function CreditWarningNotice({
             rel="noopener noreferrer"
             className="underline underline-offset-2"
           >
-            Ver cuenta
+            Ver cuenta<span className="sr-only"> (se abre en otra pestaña)</span>
           </Link>
         </p>
       </div>
+    </div>
+  );
+}
+
+export function CreditWarningNotice(props: { customerId: string | null; credit: boolean; forApproval: boolean }) {
+  return (
+    <div role="status" aria-live="polite">
+      <CreditWarningBody {...props} />
     </div>
   );
 }

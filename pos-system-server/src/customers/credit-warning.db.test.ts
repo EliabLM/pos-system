@@ -264,7 +264,8 @@ describe('aviso al volver a fiarle a quien quedó mal (#915)', { timeout: 120_00
     it('el cliente de otro negocio responde 404, sea quien sea quien pregunta', async () => {
       const ajeno = await customer('Ajeno');
 
-      for (const member of [beta.owner, beta.owner]) {
+      const betaAdmin = (await counterIn(beta, beta.store.id, 'beta-aviso-caja')).member;
+      for (const member of [beta.owner, betaAdmin]) {
         const res = await send('get', WARNING, member, { id: ajeno });
         expect(res.status).toBe(404);
         expect(res.body.detail).toBe('No existe ese cliente');
