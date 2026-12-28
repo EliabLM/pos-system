@@ -7,13 +7,18 @@ import { cop } from '../format.js';
 import { defineTool } from '../tool.js';
 import { moreResults, nextCursor, pageInput } from './paging.js';
 
-const CURSOR_PREFIX = 'cxc:';
+const cursorKey = z.object({
+  o: z.boolean(),
+  d: z.string().nullable(),
+  n: z.string(),
+  i: z.string(),
+});
+
+type CursorKey = z.output<typeof cursorKey>;
 
 const row = z.object({
   id: z.string().nullable().describe('Para pedir su detalle con `detalle_cliente`; vacío en «Sin cliente»'),
   name: z.string().describe('Nombre del cliente, un dato del negocio'),
-  document: z.string().nullable(),
-  phone: z.string().nullable(),
   isActive: z.boolean().describe('Un cliente desactivado sigue saliendo mientras deba'),
   balance: z.number().describe('Lo que debe, COP'),
   overdue: z.number().describe('Lo vencido, COP'),
@@ -22,11 +27,32 @@ const row = z.object({
   oldestDueDate: z.string().nullable().describe('El vencimiento más viejo (AAAA-MM-DD, Colombia)'),
 });
 
-const offsetOf = (cursor: string | undefined): number => {
-  if (cursor === undefined) return 0;
-  const offset = cursor.startsWith(CURSOR_PREFIX) ? Number(cursor.slice(CURSOR_PREFIX.length)) : Number.NaN;
-  if (!Number.isInteger(offset) || offset < 0) throw new RuleError('INVALID', 'El cursor no es válido: pide la primera página otra vez.');
-  return offset;
+const keyOf = (entry: { id: string | null; name: string; overdue: number; oldestDueDate: string | null }): CursorKey => ({
+  o: entry.overdue > 0,
+  d: entry.oldestDueDate,
+  n: entry.name,
+  i: entry.id ?? '',
+});
+
+const byDueDate = (a: string | null, b: string | null): number => {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a.localeCompare(b);
+};
+
+const compareKeys = (a: CursorKey, b: CursorKey): number =>
+  Number(b.o) - Number(a.o) || byDueDate(a.d, b.d) || a.n.localeCompare(b.n, 'es') || a.i.localeCompare(b.i);
+
+const encodeCursor = (key: CursorKey): string => Buffer.from(JSON.stringify(key)).toString('base64url');
+
+const decodeCursor = (cursor: string | undefined): CursorKey | null => {
+  if (cursor === undefined) return null;
+  try {
+    return cursorKey.parse(JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')));
+  } catch {
+    throw new RuleError('INVALID', 'El cursor no es válido: pide la primera página otra vez.');
+  }
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -78,15 +104,21 @@ export const accountsReceivableTool = defineTool({
     nextCursor,
   }),
   run: async ({ actor }, { search, limit, cursor }) => {
-    const offset = offsetOf(cursor);
+    const after = decodeCursor(cursor);
     const view = await getAccountsReceivable(prisma, actor, { search });
     const { summary } = view;
-    const page = view.customers.slice(offset, offset + limit);
+    const all = view.customers.map((entry) => ({
+      id: entry.customer?.id ?? null,
+      name: receivableName(entry.customer) ?? WITHOUT_CUSTOMER,
+      entry,
+    }));
+    const remaining = after
+      ? all.filter((item) => compareKeys(keyOf({ ...item, overdue: item.entry.overdue, oldestDueDate: item.entry.oldestDueDate }), after) > 0)
+      : all;
+    const page = remaining.slice(0, limit).map((item) => item.entry);
     const rows = page.map((entry) => ({
       id: entry.customer?.id ?? null,
       name: receivableName(entry.customer) ?? WITHOUT_CUSTOMER,
-      document: entry.customer?.document ?? null,
-      phone: entry.customer?.phone ?? null,
       isActive: entry.customer?.isActive ?? true,
       balance: entry.balance,
       overdue: entry.overdue,
@@ -94,7 +126,8 @@ export const accountsReceivableTool = defineTool({
       openingBalancesCount: entry.openingBalancesCount,
       oldestDueDate: entry.oldestDueDate,
     }));
-    const next = offset + limit < view.customers.length ? `${CURSOR_PREFIX}${offset + limit}` : null;
+    const last = rows.at(-1);
+    const next = last && remaining.length > limit ? encodeCursor(keyOf(last)) : null;
     const data = {
       total: summary.total,
       overdue: summary.overdue,
@@ -123,7 +156,9 @@ export const accountsReceivableTool = defineTool({
         ? [`Incluye ${cop(summary.openingBalances.balance)} de ${plural(summary.openingBalances.count, 'saldo inicial', 'saldos iniciales')}.`]
         : []),
       search ? `Clientes con «${search}» (${view.customers.length}):` : `Clientes con saldo (${summary.customers}):`,
-      ...(rows.length === 0 ? [`No hay clientes con saldo que coincidan con «${search}».`] : rows.map(lineOf)),
+      ...(rows.length === 0
+        ? [search ? `No hay clientes con saldo que coincidan con «${search}».` : 'No hay más clientes con saldo.']
+        : rows.map(lineOf)),
       ...moreResults(next),
       readOnly,
     ];

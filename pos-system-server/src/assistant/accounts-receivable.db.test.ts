@@ -216,6 +216,9 @@ describe('asistente por MCP: cuentas por cobrar (#906)', { timeout: 90_000 }, ()
       { name: 'Sin cliente', balance: 5_000, overdue: 5_000, salesCount: 1, openingBalancesCount: 0, oldestDueDate: day(-1) },
     ]);
     expect(rows[2]?.id).toBeNull();
+    expect(rows[0]).not.toHaveProperty('document');
+    expect(rows[0]).not.toHaveProperty('phone');
+    expect(answer.text).not.toContain('52111222');
     expect(answer.text).toContain('$115.000');
     expect(answer.text).toContain('$45.000');
     expect(answer.text).toContain('$15.000');
@@ -380,6 +383,40 @@ describe('asistente por MCP: cuentas por cobrar (#906)', { timeout: 90_000 }, ()
       const one = await detail(alpha.owner, id);
       expect(one.data.balance).toBe(row?.balance);
       expect(one.data.overdueBalance).toBe(row?.overdue);
+    });
+  });
+
+  describe('el cursor sigue al último cliente y no a una posición', () => {
+    it('si un cliente de la primera página termina de pagar, la segunda no pierde ni repite a nadie', async () => {
+      const owner = await as(alpha.owner);
+      const first = await call(owner, 'cuentas_por_cobrar', { limit: 1 });
+      expect((first.data.rows as Row[]).map((row) => row.name)).toEqual(['Marta Gómez']);
+      expect(first.data.nextCursor).toEqual(expect.any(String));
+
+      await db().sale.updateMany({ where: { customerId: ids.marta }, data: { status: 'PAID' } });
+      await db().customerOpeningBalance.updateMany({ where: { customerId: ids.marta }, data: { isDeleted: true, deletedAt: new Date() } });
+
+      const second = await call(owner, 'cuentas_por_cobrar', { limit: 5, cursor: cursorIn(first.text) });
+      expect((second.data.rows as Row[]).map((row) => [row.name, row.balance])).toEqual([
+        ['Pedro Ruiz', 45_000],
+        ['Sin cliente', 5_000],
+      ]);
+      expect(second.data).toMatchObject({ total: 50_000, customers: 2, nextCursor: null });
+    });
+
+    it('una página vacía sin búsqueda dice que no hay más, sin «undefined»', async () => {
+      const owner = await as(alpha.owner);
+      const list = await call(owner, 'cuentas_por_cobrar', { limit: 1 });
+      expect((list.data.rows as Row[]).map((row) => row.name)).toEqual(['Pedro Ruiz']);
+      const last = await call(owner, 'cuentas_por_cobrar', { limit: 1, cursor: cursorIn(list.text) });
+      expect((last.data.rows as Row[]).map((row) => row.name)).toEqual(['Sin cliente']);
+      expect(last.data.nextCursor).toBeNull();
+      const none = await call(owner, 'cuentas_por_cobrar', {
+        cursor: Buffer.from(JSON.stringify({ o: false, d: null, n: 'Zzz', i: 'zzz' })).toString('base64url'),
+      });
+      expect(none.data.rows).toEqual([]);
+      expect(none.text).toContain('No hay más clientes con saldo');
+      expect(none.text).not.toContain('undefined');
     });
   });
 });

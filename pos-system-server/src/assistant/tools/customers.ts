@@ -74,8 +74,8 @@ const creditSale = z.object({
   date: z.string().describe('Fecha de la venta o de cuando se anotó el saldo inicial, hora de Bogotá (ISO 8601 con -05:00)'),
   dueDate: z.string().nullable().describe('Vencimiento (AAAA-MM-DD)'),
   total: z.number().describe('COP'),
-  balance: z.number().describe('Lo que falta por cobrar de esta venta, en COP'),
-  overdue: z.boolean().describe('Vencida'),
+  balance: z.number().describe('Lo que falta por cobrar de esta venta o de este saldo inicial, en COP'),
+  overdue: z.boolean().describe('Vencida (su vencimiento ya pasó)'),
 });
 
 const payment = z.object({
@@ -104,7 +104,7 @@ export const customerDetailTool = defineTool({
     creditSalesCount: z.number().describe('Cuántas ventas a crédito y saldos iniciales tienen saldo'),
     creditSales: z
       .array(creditSale)
-      .describe(`Hasta ${CREDIT_SALES_SHOWN}, de la que vence primero a la última`),
+      .describe(`Ventas a crédito y saldos iniciales con saldo (mira \`kind\`): hasta ${CREDIT_SALES_SHOWN}, de la que vence primero a la última`),
     payments: z.array(payment).describe(`Los últimos ${PAYMENTS_SHOWN} abonos, del más reciente al más antiguo`),
   }),
   run: async ({ actor }, { customerId }) => {
