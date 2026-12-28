@@ -1209,6 +1209,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/opening-balances/{id}/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por perdido todo lo que falta de un saldo inicial, vencido o no, con su motivo. Deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos; no recibe abonos ni se edita mientras siga perdido. Bloquea el saldo inicial antes de leer sus abonos. Queda en la Bitácora. 409 si ya está pagado o perdido. Solo el propietario (403) */
+        post: operations["writeOffCustomerOpeningBalance"];
+        /** Deshacer el saldo inicial perdido: lo que falta vuelve a deber con su vencimiento de siempre y se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403) */
+        delete: operations["undoCustomerOpeningBalanceWriteOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts-receivable/opening-balances/{id}/payments": {
         parameters: {
             query?: never;
@@ -1950,6 +1968,24 @@ export interface paths {
         /** Anular la venta completa: vuelve el stock y el efectivo de turnos abiertos deja de contar; el de turnos cerrados sale como devolución del turno abierto de quien anula. El propietario anula cualquiera; el administrador, solo las de su turno abierto (403). 409 si ya está anulada, si falta el turno para la devolución o si el turno de la venta o el de un cobro está en cierre */
         post: operations["cancelSale"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{id}/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por perdido todo lo que falta de una venta a crédito, vencida o no, con su motivo. No cambia el stock, los abonos, el turno ni el estado de la venta, y funciona aunque su turno esté cerrado: deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos, y no recibe abonos mientras siga perdido. Bloquea la venta antes de leer sus abonos. Queda en la Bitácora. 409 si está pagada, anulada o ya perdida. Solo el propietario (403) */
+        post: operations["writeOffSale"];
+        /** Deshacer el saldo perdido: lo que falta vuelve a deber con su vencimiento de siempre. La marca queda en el historial y la venta se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403) */
+        delete: operations["undoSaleWriteOff"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3324,6 +3360,21 @@ export interface components {
             /** @description Solo el propietario: aprueba vender lo que falte. Se crea una Entrada automática por venta sin stock y la venta queda «Aprobada sin stock». Sin ella, un faltante es 409 con `shortages` */
             approveWithoutStock?: boolean;
         };
+        ReceivableWriteOff: {
+            /** @description Por qué se dio por perdido */
+            reason: string;
+            /** @description ISO 8601: cuándo se marcó */
+            markedAt: string;
+            /** @description Quién lo marcó: siempre un propietario */
+            markedBy: {
+                id: string;
+                name: string;
+            };
+        };
+        WriteOffRequest: {
+            /** @description Por qué no se va a cobrar; queda en la venta o el saldo inicial y en la Bitácora */
+            reason: string;
+        };
         SaleSummary: {
             id: string;
             /** @description Consecutivo de la tienda, como `A-000123` */
@@ -3460,6 +3511,8 @@ export interface components {
             }[];
             /** @description ISO 8601 */
             createdAt: string;
+            /** @description Saldo perdido vigente; `null` si no está perdido o si la venta está anulada */
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
         };
         CancelSaleRequest: {
             /** @description Por qué se anula; queda en las notas de la venta y en la auditoría */
@@ -5863,10 +5916,10 @@ export interface components {
              */
             dueDate: string;
             /**
-             * @description `OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después
+             * @description `OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `WRITTEN_OFF` se dio por perdido y no está vencido
              * @enum {string}
              */
-            state: "OVERDUE" | "UPCOMING" | "LATER" | "UNDATED";
+            state: "OVERDUE" | "UPCOMING" | "LATER" | "UNDATED" | "WRITTEN_OFF";
             notes: string | null;
             /** @description ISO 8601: cuándo se anotó */
             createdAt: string;
@@ -5892,8 +5945,10 @@ export interface components {
                 /** @description Por qué quien pregunta no puede corregir ni borrar este abono (turno en cierre, cerrado o de otra persona); `null` si puede */
                 lockReason: string | null;
             }[];
-            /** @description Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos */
+            /** @description Si quien pregunta puede editarlo o borrarlo: solo el propietario, mientras no tenga abonos ni esté perdido */
             canChange: boolean;
+            /** @description Saldo perdido vigente; `null` si no está perdido */
+            writeOff: components["schemas"]["ReceivableWriteOff"] | null;
         };
         CustomerOpeningBalanceRemoved: {
             id: string;
@@ -15288,6 +15343,185 @@ export interface operations {
             };
         };
     };
+    writeOffCustomerOpeningBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Id del saldo inicial */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteOffRequest"];
+            };
+        };
+        responses: {
+            /** @description El saldo inicial perdido */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOpeningBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoCustomerOpeningBalanceWriteOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id del saldo inicial */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El saldo inicial otra vez por cobrar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOpeningBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     addCustomerOpeningBalancePayment: {
         parameters: {
             query?: never;
@@ -19916,6 +20150,185 @@ export interface operations {
             };
         };
     };
+    writeOffSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteOffRequest"];
+            };
+        };
+        responses: {
+            /** @description La venta con su saldo perdido */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoSaleWriteOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador de la venta */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La venta otra vez por cobrar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     addSalePayment: {
         parameters: {
             query?: never;
@@ -21397,7 +21810,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "customer_collection.opened" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "customer_opening_balance.created" | "customer_opening_balance.updated" | "customer_opening_balance.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan.receipt_added" | "loan.receipt_removed" | "loan_plan.created" | "loan_plan.updated" | "loan_plan.removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "loan_payment.receipt_added" | "loan_payment.receipt_removed" | "loan_plan.replaced" | "loan_plan.restored" | "loan_prepayment.created" | "loan_prepayment.updated" | "loan_prepayment.deleted" | "loan_discount.created" | "loan_discount.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "customer_collection.opened" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "customer_opening_balance.created" | "customer_opening_balance.updated" | "customer_opening_balance.deleted" | "sale.written_off" | "sale.write_off_undone" | "customer_opening_balance.written_off" | "customer_opening_balance.write_off_undone" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan.receipt_added" | "loan.receipt_removed" | "loan_plan.created" | "loan_plan.updated" | "loan_plan.removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "loan_payment.receipt_added" | "loan_payment.receipt_removed" | "loan_plan.replaced" | "loan_plan.restored" | "loan_prepayment.created" | "loan_prepayment.updated" | "loan_prepayment.deleted" | "loan_discount.created" | "loan_discount.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -24999,6 +25412,7 @@ export type PurchaseSummary = components['schemas']['PurchaseSummary'];
 export type PurchaseSupplier = components['schemas']['PurchaseSupplier'];
 export type PurchaseSupplierDetail = components['schemas']['PurchaseSupplierDetail'];
 export type Ready = components['schemas']['Ready'];
+export type ReceivableWriteOff = components['schemas']['ReceivableWriteOff'];
 export type ReceivePurchaseRequest = components['schemas']['ReceivePurchaseRequest'];
 export type ReceivedPurchase = components['schemas']['ReceivedPurchase'];
 export type RecordExpenseRequest = components['schemas']['RecordExpenseRequest'];
@@ -25103,3 +25517,4 @@ export type UpdateSupplierDiscountRequest = components['schemas']['UpdateSupplie
 export type UpdateSupplierPaymentRequest = components['schemas']['UpdateSupplierPaymentRequest'];
 export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];
 export type UpdateUnitMeasureRequest = components['schemas']['UpdateUnitMeasureRequest'];
+export type WriteOffRequest = components['schemas']['WriteOffRequest'];
