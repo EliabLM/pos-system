@@ -109,7 +109,7 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await page.getByRole('button', { name: 'Todos' }).click();
   await expect(row).toHaveCount(2);
 
-  await page.getByLabel('Tienda').click();
+  await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
   await page.getByRole('option', { name: store.name, exact: true }).click();
   const inStore = await customersIn(page, store.id);
   await expect(page.getByTestId('receivable-count')).toHaveText(
@@ -117,11 +117,11 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   );
   await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, store.id)));
   await expect(row).toHaveCount(2);
-  await page.getByLabel('Tienda').click();
+  await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
   await page.getByRole('option', { name: otherStore.name, exact: true }).click();
   await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, otherStore.id)));
   await expect(page.getByTestId('receivable-no-rows')).toHaveText(`Ningún cliente coincide con «${tag}».`);
-  await page.getByLabel('Tienda').click();
+  await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
   await page.getByRole('option', { name: 'Todas las tiendas' }).click();
   await expect(row).toHaveCount(2);
 
@@ -139,6 +139,6 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await loginUI(page, ADMIN);
   await page.goto('/dashboard/accounts-receivable');
   await expect(page.getByTestId('receivable-store-notice')).toContainText('Ves solo lo que deben en');
-  await expect(page.getByLabel('Tienda')).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Tienda', exact: true })).toHaveCount(0);
   await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page)));
 });
