@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import type { Prisma } from '@pos/core/prisma/client';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import type { HttpMethod } from '../contract/route.js';
@@ -111,6 +112,27 @@ describe('cuentas por cobrar: abonos de un saldo inicial (#901)', { timeout: 60_
     const res = await send('get', OPENING_BALANCE, member, { id });
     expect(res.status).toBe(200);
     return res.body;
+  };
+
+  const holdBalance = (id: string, moveTo: string) => {
+    let release: () => void = () => undefined;
+    let markReady: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const ready = new Promise<void>((resolve) => {
+      markReady = resolve;
+    });
+    const done = db.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        await tx.$queryRaw`SELECT id FROM customer_opening_balances WHERE id = ${id}::uuid FOR UPDATE`;
+        markReady();
+        await gate;
+        await tx.$executeRaw`UPDATE customer_opening_balances SET store_id = ${moveTo}::uuid WHERE id = ${id}::uuid`;
+      },
+      { timeout: 30_000 },
+    );
+    return { ready, release: () => release(), done };
   };
 
   const sumOf = (rows: { amount: number }[]) => rows.reduce((sum, row) => sum + row.amount, 0);
@@ -260,6 +282,69 @@ describe('cuentas por cobrar: abonos de un saldo inicial (#901)', { timeout: 60_
       expect((await detail(id)).balance).toBe(40_000);
     });
 
+    it('un cambio de tienda a la vez deja en la Bitácora la tienda con la que quedó el saldo', async () => {
+      const owner = alpha.owner;
+      await openShift(owner, alpha.store.id, 'tienda-cambia');
+      const id = await openingBalance(await customer('Rosa'));
+      const hold = holdBalance(id, norteId);
+      await hold.ready;
+
+      const pending = abonar(owner, id, { paymentMethodId: cashId, amount: 20_000 });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      hold.release();
+      await hold.done;
+      const res = await pending;
+      const created = await db.auditLog.findFirstOrThrow({
+        where: {
+          organizationId: alpha.organization.id,
+          metadata: { path: ['event'], equals: 'sale_payment.created' },
+          newValues: { path: ['customerOpeningBalanceId'], equals: id },
+        },
+      });
+
+      expect(res.status).toBe(201);
+      expect(created.storeId).toBe(norteId);
+    });
+
+    it('si el saldo pasa a otra tienda mientras el administrador abona, ya no lo ve y no guarda nada', async () => {
+      const cashier = await newAdmin(alpha.store.id, 'tienda-sale-si');
+      await openShift(cashier, alpha.store.id, 'tienda-sale');
+      const id = await openingBalance(await customer('Dora'));
+      const hold = holdBalance(id, norteId);
+      await hold.ready;
+
+      const pending = abonar(cashier, id, { paymentMethodId: cashId, amount: 20_000 });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      hold.release();
+      await hold.done;
+      const res = await pending;
+
+      expect(res.status).toBe(404);
+      expect((await detail(id)).payments).toEqual([]);
+    });
+
+    it('un abono repartido a la vez que un abono suelto al mismo saldo nunca cobra de más', async () => {
+      const cashier = await newAdmin(alpha.store.id, 'carrera-si');
+      const partner = await newAdmin(alpha.store.id, 'carrera-si-2');
+      await openShift(cashier, alpha.store.id, 'carrera');
+      await openShift(partner, alpha.store.id, 'carrera-2');
+      const marta = await customer('Marta');
+      const id = await openingBalance(marta, { amount: 100_000 });
+
+      const [splitRes, single] = await Promise.all([
+        send('post', SPLIT, cashier, {
+          id: marta,
+          key: randomUUID(),
+          body: { amount: 70_000, paymentMethodId: cashId, allocation: [{ openingBalanceId: id, amount: 70_000 }] },
+        }),
+        abonar(partner, id, { paymentMethodId: cashId, amount: 60_000 }),
+      ]);
+
+      const outcome = [splitRes.status, single.status];
+      expect([[201, 422], [409, 201], [422, 201]]).toContainEqual(outcome);
+      expect((await detail(id)).balance).toBe(outcome[0] === 201 ? 30_000 : 40_000);
+    });
+
     it('sin turno abierto responde 409 y no guarda nada; Crédito se rechaza', async () => {
       const cashier = await newAdmin(alpha.store.id, 'sinturno-si');
       const id = await openingBalance(await customer('Óscar'));
@@ -318,6 +403,37 @@ describe('cuentas por cobrar: abonos de un saldo inicial (#901)', { timeout: 60_
       ]);
       expect(events[0]?.newValues).toMatchObject({ customerOpeningBalanceId: id, amount: 50_000 });
       expect(events[0]?.storeId).toBe(alpha.store.id);
+    });
+
+    it('corregir o borrar con la misma clave no repite el cambio ni la Bitácora; con otro cuerpo se rechaza', async () => {
+      const cashier = await newAdmin(alpha.store.id, 'clave-corr-si');
+      await openShift(cashier, alpha.store.id, 'clave-corr');
+      const id = await openingBalance(await customer('Lucía'));
+      const paymentId = (await abonar(cashier, id, { paymentMethodId: cashId, amount: 50_000 })).body.payments[0].id as string;
+      const fixKey = randomUUID();
+      const removeKey = randomUUID();
+
+      const fixed = await send('patch', PAYMENT, cashier, { id, paymentId, key: fixKey, body: { amount: 40_000 } });
+      const fixedAgain = await send('patch', PAYMENT, cashier, { id, paymentId, key: fixKey, body: { amount: 40_000 } });
+      const otherBody = await send('patch', PAYMENT, cashier, { id, paymentId, key: fixKey, body: { amount: 30_000 } });
+      const removed = await send('delete', PAYMENT, cashier, { id, paymentId, key: removeKey });
+      const removedAgain = await send('delete', PAYMENT, cashier, { id, paymentId, key: removeKey });
+      const removedNew = await send('delete', PAYMENT, cashier, { id, paymentId, key: randomUUID() });
+      const events = await db.auditLog.findMany({ where: { organizationId: alpha.organization.id, targetId: paymentId }, orderBy: { createdAt: 'asc' } });
+
+      expect([fixed.status, fixedAgain.status]).toEqual([200, 200]);
+      expect(fixedAgain.body).toEqual(fixed.body);
+      expect(fixed.body).toMatchObject({ paid: 40_000, balance: 110_000 });
+      expect(otherBody.status).toBe(422);
+      expect(otherBody.body.detail).toBe('Esta Idempotency-Key ya se usó con otra petición');
+      expect([removed.status, removedAgain.status]).toEqual([200, 200]);
+      expect(removedAgain.body).toEqual(removed.body);
+      expect(removedNew.status).toBe(404);
+      expect(events.map((event) => (event.metadata as { event: string }).event)).toEqual([
+        'sale_payment.created',
+        'sale_payment.updated',
+        'sale_payment.deleted',
+      ]);
     });
 
     it('con el turno cerrado no se corrige ni se borra, tampoco directo en la base', async () => {

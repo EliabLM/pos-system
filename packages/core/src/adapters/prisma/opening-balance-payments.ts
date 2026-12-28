@@ -58,7 +58,7 @@ export async function addOpeningBalancePayment(
 ): Promise<{ id: string; openingBalanceId: string }> {
   const amount = toMoney(input.amount);
   if (!amount.greaterThan(0)) throw new RuleError('INVALID', AMOUNT_NOT_POSITIVE_MESSAGE);
-  const found = await findVisible(tx, actor, openingBalanceId);
+  await findVisible(tx, actor, openingBalanceId);
 
   const method = await tx.paymentMethod.findFirst({
     where: { id: input.paymentMethodId, organizationId: actor.organizationId, isDeleted: false, isActive: true },
@@ -67,8 +67,9 @@ export async function addOpeningBalancePayment(
   if (!method) throw new RuleError('INVALID', INVALID_METHOD_MESSAGE);
   if (method.type === PaymentType.CREDIT) throw new RuleError('INVALID', CREDIT_ABONO_MESSAGE);
 
-  const balanceRow = await lockOpeningBalance(tx, actor.organizationId, found.id);
+  const balanceRow = await lockOpeningBalance(tx, actor.organizationId, openingBalanceId);
   if (!balanceRow) throw new RuleError('NOT_FOUND', CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE);
+  const found = await findVisible(tx, actor, openingBalanceId);
 
   const shift = await lockOwnShift(tx, actor);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
@@ -104,19 +105,20 @@ export interface OpeningBalancePaymentRef {
 }
 
 async function lockChangeablePayment(tx: Prisma.TransactionClient, actor: Actor, ref: OpeningBalancePaymentRef) {
-  const found = await findVisible(tx, actor, ref.openingBalanceId);
+  await findVisible(tx, actor, ref.openingBalanceId);
   const load = () =>
     UUID.test(ref.paymentId)
       ? tx.salePayment.findFirst({
-          where: { id: ref.paymentId, customerOpeningBalanceId: found.id, isDeleted: false },
+          where: { id: ref.paymentId, customerOpeningBalanceId: ref.openingBalanceId, isDeleted: false },
           include: { shift: { select: { status: true, openedById: true } }, paymentMethod: { select: { type: true } } },
         })
       : Promise.resolve(null);
   const first = await load();
   if (!first) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
 
-  const balanceRow = await lockOpeningBalance(tx, actor.organizationId, found.id);
+  const balanceRow = await lockOpeningBalance(tx, actor.organizationId, ref.openingBalanceId);
   if (!balanceRow) throw new RuleError('NOT_FOUND', CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE);
+  const found = await findVisible(tx, actor, ref.openingBalanceId);
   await tx.$queryRaw`SELECT "id" FROM "cash_shifts" WHERE "id" = ${first.shiftId}::uuid FOR SHARE`;
   const payment = await load();
   if (!payment) throw new RuleError('NOT_FOUND', PAYMENT_NOT_FOUND_MESSAGE);
