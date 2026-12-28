@@ -1,0 +1,70 @@
+# Propietario: venta a crédito de Ana López vencida (vence ayer)
+
+$ POST /api/v1/sales {"sellerId":"01a2bd81-15c5-7ca4-8771-d8fa4f2430e5","customerId":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","status":"CREDIT","dueDate":"2026-12-20","items":[{"productId":"01a2bd81-1644-7fe9-9c7a-a3109cf7243c","quantity":2}],"payments":[]}
+-> 201
+Content-Type: application/json; charset=utf-8
+Content-Length: 1134
+{"id":"01a2bd82-bbe0-7d0e-ad4a-76675efdb587","saleNumber":"SC-000002","status":"CREDIT","overdue":true,"saleDate":"2026-12-28T16:36:31.326Z","dueDate":"2026-12-20","total":15000,"balance":15000,"approvedWithoutStock":false,"store":{"id":"01a2bd81-0f73-7ff1-b978-9544e62110d4","name":"Store Central"},"seller":{"id":"01a2bd81-15c5-7ca4-8771-d8fa4f2430e5","name":"Ada Administradora"},"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","name":"Ana López","email":"ana.lopez@pos.test","phone":"3102222222","document":"87654321","documentType":"CC"},"createdBy":{"id":"01a2bd81-15b5-746d-8085-730c7fdd52d8","name":"Olga Propietaria"},"itemsCount":1,"subtotal":15000,"notes":null,"paid":0,"shiftId":"01a2bd81-16fb-7801-a612-1776bd7fab5d","cashInClosedShifts":0,"items":[{"id":"01a2bd82-bbe5-78bb-94c7-13f81b137b90","productId":"01a2bd81-1644-7fe9-9c7a-a3109cf7243c","productName":"Producto A","quantity":2,"unitPrice":7500,"subtotal":15000,"product":{"image":null,"description":null,"unitMeasure":{"abbreviation":"u"},"volume":null,"alcoholGrade":null,"size":null,"color":null}}],"payments":[],"createdAt":"2026-12-28T16:36:31.328Z"}
+# Propietario: la tarjeta de Inicio y la lista usan la misma llamada
+
+$ GET /api/v1/accounts-receivable 
+-> 200
+Content-Type: application/json; charset=utf-8
+Content-Length: 500
+{"store":null,"summary":{"total":15000,"overdue":15000,"customers":1,"overdueCustomers":1,"withoutCustomer":null,"openingBalances":null,"upcoming":{"from":"2026-12-28","to":"2027-01-04","amount":0,"count":0}},"customers":[{"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","firstName":"Ana","lastName":"López","document":"87654321","documentType":"CC","phone":"3102222222","isActive":true},"balance":15000,"overdue":15000,"salesCount":1,"openingBalancesCount":0,"oldestDueDate":"2026-12-20"}]}
+# Propietario: Excel del servidor (el que comparte la app)
+
+$ GET /api/v1/accounts-receivable/export 
+-> 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="cuentas-por-cobrar-28-dic-2026.xlsx"
+Content-Length: 6861
+(archivo .xlsx, 6861 bytes)
+# Propietario: mensaje de WhatsApp de Ana
+
+$ GET /api/v1/accounts-receivable/customers/01a2bd81-1621-7ab2-85f5-56a9f6dfc15f/collection-message 
+-> 200
+Content-Type: application/json; charset=utf-8
+Content-Length: 506
+{"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","firstName":"Ana"},"phone":"573102222222","phoneLabel":"+57 310 222 2222","message":"Hola, Ana. Le escribimos de Pos Demo Org. Tiene un saldo de $15.000; $15.000 están vencidos desde el 20 de diciembre.","url":"https://wa.me/573102222222?text=Hola%2C%20Ana.%20Le%20escribimos%20de%20Pos%20Demo%20Org.%20Tiene%20un%20saldo%20de%20%2415.000%3B%20%2415.000%20est%C3%A1n%20vencidos%20desde%20el%2020%20de%20diciembre.","unavailable":null,"warnings":[]}
+# Propietario: anotar que se abrió WhatsApp
+
+$ POST /api/v1/accounts-receivable/customers/01a2bd81-1621-7ab2-85f5-56a9f6dfc15f/collection-message/opened 
+-> 201
+Content-Type: application/json; charset=utf-8
+Content-Length: 39
+{"openedAt":"2026-12-28T16:36:31.782Z"}
+# Propietario: el segundo del día sale advertido
+
+$ GET /api/v1/accounts-receivable/customers/01a2bd81-1621-7ab2-85f5-56a9f6dfc15f/collection-message 
+-> 200
+Content-Type: application/json; charset=utf-8
+Content-Length: 667
+{"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","firstName":"Ana"},"phone":"573102222222","phoneLabel":"+57 310 222 2222","message":"Hola, Ana. Le escribimos de Pos Demo Org. Tiene un saldo de $15.000; $15.000 están vencidos desde el 20 de diciembre.","url":"https://wa.me/573102222222?text=Hola%2C%20Ana.%20Le%20escribimos%20de%20Pos%20Demo%20Org.%20Tiene%20un%20saldo%20de%20%2415.000%3B%20%2415.000%20est%C3%A1n%20vencidos%20desde%20el%2020%20de%20diciembre.","unavailable":null,"warnings":[{"kind":"ALREADY_OPENED","title":"Hoy ya se abrió un mensaje para Ana.","detail":"A las 11:36 a. m. (Olga Propietaria). La ley permite cobrar una vez al día."}]}
+# Administrador de la Tienda Central: su tienda, sin tienda en la consulta
+
+$ GET /api/v1/accounts-receivable 
+-> 200
+Content-Type: application/json; charset=utf-8
+Content-Length: 564
+{"store":{"id":"01a2bd81-0f73-7ff1-b978-9544e62110d4","name":"Store Central"},"summary":{"total":15000,"overdue":15000,"customers":1,"overdueCustomers":1,"withoutCustomer":null,"openingBalances":null,"upcoming":{"from":"2026-12-28","to":"2027-01-04","amount":0,"count":0}},"customers":[{"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","firstName":"Ana","lastName":"López","document":"87654321","documentType":"CC","phone":"3102222222","isActive":true},"balance":15000,"overdue":15000,"salesCount":1,"openingBalancesCount":0,"oldestDueDate":"2026-12-20"}]}
+
+$ GET /api/v1/accounts-receivable/export 
+-> 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="cuentas-por-cobrar-28-dic-2026.xlsx"
+Content-Length: 6861
+(archivo .xlsx, 6861 bytes)
+
+$ GET /api/v1/accounts-receivable/customers/01a2bd81-1621-7ab2-85f5-56a9f6dfc15f/collection-message 
+-> 200
+Content-Type: application/json; charset=utf-8
+Content-Length: 667
+{"customer":{"id":"01a2bd81-1621-7ab2-85f5-56a9f6dfc15f","firstName":"Ana"},"phone":"573102222222","phoneLabel":"+57 310 222 2222","message":"Hola, Ana. Le escribimos de Pos Demo Org. Tiene un saldo de $15.000; $15.000 están vencidos desde el 20 de diciembre.","url":"https://wa.me/573102222222?text=Hola%2C%20Ana.%20Le%20escribimos%20de%20Pos%20Demo%20Org.%20Tiene%20un%20saldo%20de%20%2415.000%3B%20%2415.000%20est%C3%A1n%20vencidos%20desde%20el%2020%20de%20diciembre.","unavailable":null,"warnings":[{"kind":"ALREADY_OPENED","title":"Hoy ya se abrió un mensaje para Ana.","detail":"A las 11:36 a. m. (Olga Propietaria). La ley permite cobrar una vez al día."}]}
+# Sin sesión: 401
+
+$ GET /api/v1/accounts-receivable/export 
+-> 401
+Content-Type: application/problem+json; charset=utf-8
+Content-Length: 111
+{"type":"urn:pos-agil:problem:unauthenticated","title":"No autenticado","status":401,"detail":"No autenticado"}
