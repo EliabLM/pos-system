@@ -1,0 +1,854 @@
+### POST /api/auth/sign-in/email
+{"email":"propietario@pos.test","password":"***"}
+=> 200
+{
+ "redirect": false,
+ "token": "***",
+ "user": {
+  "name": "Olga Propietaria",
+  "email": "propietario@pos.test",
+  "emailVerified": true,
+  "image": null,
+  "createdAt": "2026-12-28T15:17:14.396Z",
+  "updatedAt": "2026-12-28T15:17:14.396Z",
+  "isActive": true,
+  "isDeleted": false,
+  "lastLoginAt": null,
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f"
+ }
+}
+
+### GET /api/v1/stores
+=> 200
+{
+ "data": [
+  {
+   "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+   "name": "Store Central",
+   "address": "Av. Caracas # 1-99",
+   "city": "Bogotá",
+   "department": "Cundinamarca",
+   "phone": "+57 301 111 1111",
+   "isActive": true,
+   "description": "Tienda principal",
+   "saleNumberPrefix": "SC",
+   "lastSaleNumber": 1
+  },
+  {
+   "id": "01a2bd3a-1ff8-7a03-ba16-f49300ff005e",
+   "name": "Store Sucursal Norte",
+   "address": "Calle 200 # 50-25",
+   "city": "Bogotá",
+   "department": "Cundinamarca",
+   "phone": "+57 301 222 2222",
+   "isActive": true,
+   "description": "Sucursal norte",
+   "saleNumberPrefix": "SN",
+   "lastSaleNumber": 0
+  }
+ ],
+ "pageInfo": {
+  "nextCursor": null
+ }
+}
+
+### GET /api/v1/payment-methods
+=> 200
+{
+ "data": [
+  {
+   "id": "01a2bd3a-2664-75ef-b44d-a9d3b469c075",
+   "name": "Efectivo",
+   "type": "CASH",
+   "isActive": true
+  },
+  {
+   "id": "01a2bd3a-2666-73ee-9bee-df6a6f9a96dd",
+   "name": "Tarjeta",
+   "type": "CARD",
+   "isActive": true
+  },
+  {
+   "id": "01a2bd3a-2667-766a-9395-34f8d0dad66e",
+   "name": "Transferencia",
+   "type": "TRANSFER",
+   "isActive": true
+  }
+ ],
+ "pageInfo": {
+  "nextCursor": null
+ }
+}
+
+### GET /api/v1/shifts/options
+=> 200
+{
+ "data": [
+  {
+   "id": "01a2bd3a-2000-7e49-879c-0aadac4d4926",
+   "name": "Caja 2",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "lastCountedCash": null,
+   "openShift": {
+    "id": "01a2bd3a-270d-7ea0-84e5-b388f149da5d",
+    "openedAt": "2026-12-28T15:17:14.636Z",
+    "openedBy": {
+     "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+     "name": "Olga Propietaria"
+    }
+   }
+  },
+  {
+   "id": "01a2bd3a-2004-7c92-ad08-ddaa9c432e23",
+   "name": "Caja 3",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "lastCountedCash": null,
+   "openShift": {
+    "id": "01a2bd3a-2714-7697-8081-0844303a7b9e",
+    "openedAt": "2026-12-28T15:17:14.643Z",
+    "openedBy": {
+     "id": "01a2bd3a-2632-7eea-b67e-dfb63eebf48c",
+     "name": "Connor Conflicto"
+    }
+   }
+  },
+  {
+   "id": "01a2bd3a-1ffc-7ff4-ad2b-d0b46f36b8cb",
+   "name": "Caja principal",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "lastCountedCash": 130000,
+   "openShift": {
+    "id": "01a2bd3a-270a-7986-9882-f3f16a5131d3",
+    "openedAt": "2026-12-28T15:17:14.633Z",
+    "openedBy": {
+     "id": "01a2bd3a-2628-74f0-96e6-1f1b106809de",
+     "name": "Ada Administradora"
+    }
+   }
+  },
+  {
+   "id": "01a2bd3a-2006-77a1-b192-14077ec88c58",
+   "name": "Caja turnos",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "lastCountedCash": null,
+   "openShift": null
+  },
+  {
+   "id": "01a2bd3a-2009-7e7f-b9d5-7e371807a16c",
+   "name": "Caja principal",
+   "store": {
+    "id": "01a2bd3a-1ff8-7a03-ba16-f49300ff005e",
+    "name": "Store Sucursal Norte"
+   },
+   "lastCountedCash": null,
+   "openShift": null
+  }
+ ]
+}
+
+### GET /api/v1/shifts/current
+=> 200
+{
+ "shift": {
+  "id": "01a2bd3a-270d-7ea0-84e5-b388f149da5d",
+  "status": "OPEN",
+  "openedAt": "2026-12-28T15:17:14.636Z",
+  "base": 50000,
+  "lastCountedCash": null,
+  "baseDifference": null,
+  "cashRegister": {
+   "id": "01a2bd3a-2000-7e49-879c-0aadac4d4926",
+   "name": "Caja 2"
+  },
+  "store": {
+   "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+   "name": "Store Central"
+  },
+  "openedBy": {
+   "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+   "name": "Olga Propietaria"
+  },
+  "count": null
+ },
+ "lastSellerId": null,
+ "movements": []
+}
+
+### GET /api/v1/shifts/current
+=> 200
+{
+ "shift": {
+  "id": "01a2bd3a-270d-7ea0-84e5-b388f149da5d",
+  "status": "OPEN",
+  "openedAt": "2026-12-28T15:17:14.636Z",
+  "base": 50000,
+  "lastCountedCash": null,
+  "baseDifference": null,
+  "cashRegister": {
+   "id": "01a2bd3a-2000-7e49-879c-0aadac4d4926",
+   "name": "Caja 2"
+  },
+  "store": {
+   "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+   "name": "Store Central"
+  },
+  "openedBy": {
+   "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+   "name": "Olga Propietaria"
+  },
+  "count": null
+ },
+ "lastSellerId": null,
+ "movements": []
+}
+
+### POST /api/v1/customers
+{"firstName":"Marta","lastName":"Gómez","phone":"3004821937"}
+=> 201
+{
+ "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "firstName": "Marta",
+ "lastName": "Gómez",
+ "email": null,
+ "phone": "3004821937",
+ "document": null,
+ "documentType": null,
+ "isActive": true,
+ "address": null,
+ "city": null,
+ "department": null,
+ "createdAt": "2026-12-28T15:17:51.210Z",
+ "updatedAt": "2026-12-28T15:17:51.210Z"
+}
+
+### POST /api/v1/accounts-receivable/opening-balances
+{"customerId":"01a2bd3a-b5eb-745e-ab39-cb420090c222","storeId":"01a2bd3a-1ff3-7097-816f-a8eb5c544c05","amount":80000,"dueDate":"2026-12-12"}
+=> 201
+{
+ "id": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 80000,
+ "paid": 0,
+ "balance": 80000,
+ "dueDate": "2026-12-12",
+ "state": "OVERDUE",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.266Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [],
+ "canChange": true
+}
+
+### POST /api/v1/accounts-receivable/opening-balances
+{"customerId":"01a2bd3a-b5eb-745e-ab39-cb420090c222","storeId":"01a2bd3a-1ff3-7097-816f-a8eb5c544c05","amount":120000,"dueDate":"2027-01-02"}
+=> 201
+{
+ "id": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 120000,
+ "paid": 0,
+ "balance": 120000,
+ "dueDate": "2027-01-02",
+ "state": "UPCOMING",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.316Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [],
+ "canChange": true
+}
+
+### POST /api/v1/accounts-receivable/opening-balances
+{"customerId":"01a2bd3a-b5eb-745e-ab39-cb420090c222","storeId":"01a2bd3a-1ff3-7097-816f-a8eb5c544c05","amount":50000,"dueDate":"2027-01-20"}
+=> 201
+{
+ "id": "01a2bd3a-b681-754c-a102-2c57d641e430",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 50000,
+ "paid": 0,
+ "balance": 50000,
+ "dueDate": "2027-01-20",
+ "state": "LATER",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.361Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [],
+ "canChange": true
+}
+
+### GET /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222
+=> 200
+{
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true,
+  "createdAt": "2026-12-28T15:17:51.210Z"
+ },
+ "store": null,
+ "summary": {
+  "balance": 250000,
+  "overdue": 80000,
+  "salesCount": 0,
+  "openingBalancesCount": 3,
+  "storesCount": 1,
+  "upcoming": {
+   "from": "2026-12-28",
+   "to": "2027-01-04",
+   "amount": 120000,
+   "count": 1
+  }
+ },
+ "debts": [
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+   "saleDate": "2026-12-28",
+   "dueDate": "2026-12-12",
+   "total": 80000,
+   "paid": 0,
+   "balance": 80000,
+   "state": "OVERDUE",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-02",
+   "total": 120000,
+   "paid": 0,
+   "balance": 120000,
+   "state": "UPCOMING",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b681-754c-a102-2c57d641e430",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-20",
+   "total": 50000,
+   "paid": 0,
+   "balance": 50000,
+   "state": "LATER",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  }
+ ],
+ "payments": []
+}
+
+### GET /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payment-allocation?amount=150000
+=> 200
+{
+ "customerId": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "amount": 150000,
+ "balance": 250000,
+ "store": null,
+ "lines": [
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+   "saleDate": "2026-12-28",
+   "dueDate": "2026-12-12",
+   "state": "OVERDUE",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 80000,
+   "amount": 80000,
+   "remaining": 0
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-02",
+   "state": "UPCOMING",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 120000,
+   "amount": 70000,
+   "remaining": 50000
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b681-754c-a102-2c57d641e430",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-20",
+   "state": "LATER",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 50000,
+   "amount": 0,
+   "remaining": 50000
+  }
+ ]
+}
+
+### GET /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payment-allocation?amount=150000
+=> 200
+{
+ "customerId": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "amount": 150000,
+ "balance": 250000,
+ "store": null,
+ "lines": [
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+   "saleDate": "2026-12-28",
+   "dueDate": "2026-12-12",
+   "state": "OVERDUE",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 80000,
+   "amount": 80000,
+   "remaining": 0
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-02",
+   "state": "UPCOMING",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 120000,
+   "amount": 70000,
+   "remaining": 50000
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b681-754c-a102-2c57d641e430",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-20",
+   "state": "LATER",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 50000,
+   "amount": 0,
+   "remaining": 50000
+  }
+ ]
+}
+
+### POST /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payments
+{"amount":150000,"paymentMethodId":"01a2bd3a-2664-75ef-b44d-a9d3b469c075","allocation":[{"openingBalanceId":"01a2bd3a-b622-7106-8796-a02987fb43eb","amount":80000},{"openingBalanceId":"01a2bd3a-b655-7c9d-8739-07bdb96dc21a","amount":70000}]}
+=> 201
+{
+ "allocationId": "dd5c8b8a-6c71-4cc8-9b9a-948804ff763a",
+ "customerId": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "amount": 150000,
+ "balance": 100000,
+ "payments": [
+  {
+   "id": "01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a",
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+   "amount": 80000,
+   "remaining": 0
+  },
+  {
+   "id": "01a2bd3a-b7db-7548-8cfe-c689be78f1c0",
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "amount": 70000,
+   "remaining": 50000
+  }
+ ]
+}
+
+### POST /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payments
+{"amount":150000,"paymentMethodId":"01a2bd3a-2664-75ef-b44d-a9d3b469c075","allocation":[{"openingBalanceId":"01a2bd3a-b622-7106-8796-a02987fb43eb","amount":80000},{"openingBalanceId":"01a2bd3a-b655-7c9d-8739-07bdb96dc21a","amount":70000}]}
+=> 201
+{
+ "amount": 150000,
+ "balance": 100000,
+ "payments": [
+  {
+   "id": "01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a",
+   "kind": "OPENING_BALANCE",
+   "amount": 80000,
+   "saleId": null,
+   "remaining": 0,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb"
+  },
+  {
+   "id": "01a2bd3a-b7db-7548-8cfe-c689be78f1c0",
+   "kind": "OPENING_BALANCE",
+   "amount": 70000,
+   "saleId": null,
+   "remaining": 50000,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a"
+  }
+ ],
+ "customerId": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "allocationId": "dd5c8b8a-6c71-4cc8-9b9a-948804ff763a"
+}
+
+### POST /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payments
+{"amount":150000,"paymentMethodId":"01a2bd3a-2664-75ef-b44d-a9d3b469c075","allocation":[{"openingBalanceId":"01a2bd3a-b622-7106-8796-a02987fb43eb","amount":80000},{"openingBalanceId":"01a2bd3a-b655-7c9d-8739-07bdb96dc21a","amount":70000}]}
+=> 422
+{
+ "type": "urn:pos-agil:problem:validation",
+ "title": "Datos inválidos",
+ "status": 422,
+ "detail": "El abono supera lo que debe el cliente: $ 100.000"
+}
+
+### GET /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222/payment-allocation?amount=999999
+=> 200
+{
+ "customerId": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+ "amount": 999999,
+ "balance": 100000,
+ "store": null,
+ "lines": [
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-02",
+   "state": "UPCOMING",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 50000,
+   "amount": 50000,
+   "remaining": 0
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b681-754c-a102-2c57d641e430",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-20",
+   "state": "LATER",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   },
+   "balance": 50000,
+   "amount": 50000,
+   "remaining": 0
+  }
+ ]
+}
+
+### GET /api/v1/accounts-receivable/opening-balances/01a2bd3a-b622-7106-8796-a02987fb43eb
+=> 200
+{
+ "id": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 80000,
+ "paid": 80000,
+ "balance": 0,
+ "dueDate": "2026-12-12",
+ "state": "OVERDUE",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.266Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [
+  {
+   "id": "01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a",
+   "paymentDate": "2026-12-28T15:17:51.635Z",
+   "amount": 80000,
+   "reference": null,
+   "notes": null,
+   "paymentMethod": {
+    "id": "01a2bd3a-2664-75ef-b44d-a9d3b469c075",
+    "name": "Efectivo",
+    "type": "CASH"
+   },
+   "lockReason": null
+  }
+ ],
+ "canChange": false
+}
+
+### PATCH /api/v1/accounts-receivable/opening-balances/01a2bd3a-b622-7106-8796-a02987fb43eb/payments/01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a
+{"amount":10000}
+=> 200
+{
+ "id": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 80000,
+ "paid": 10000,
+ "balance": 70000,
+ "dueDate": "2026-12-12",
+ "state": "OVERDUE",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.266Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [
+  {
+   "id": "01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a",
+   "paymentDate": "2026-12-28T15:17:51.635Z",
+   "amount": 10000,
+   "reference": null,
+   "notes": null,
+   "paymentMethod": {
+    "id": "01a2bd3a-2664-75ef-b44d-a9d3b469c075",
+    "name": "Efectivo",
+    "type": "CASH"
+   },
+   "lockReason": null
+  }
+ ],
+ "canChange": false
+}
+
+### DELETE /api/v1/accounts-receivable/opening-balances/01a2bd3a-b622-7106-8796-a02987fb43eb/payments/01a2bd3a-b7c9-7fc9-b843-5f17d2772b7a
+=> 200
+{
+ "id": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true
+ },
+ "store": {
+  "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+  "name": "Store Central"
+ },
+ "amount": 80000,
+ "paid": 0,
+ "balance": 80000,
+ "dueDate": "2026-12-12",
+ "state": "OVERDUE",
+ "notes": null,
+ "createdAt": "2026-12-28T15:17:51.266Z",
+ "createdBy": {
+  "id": "01a2bd3a-261d-799a-ac2f-ff101f263c4f",
+  "name": "Olga Propietaria"
+ },
+ "payments": [],
+ "canChange": true
+}
+
+### GET /api/v1/accounts-receivable/customers/01a2bd3a-b5eb-745e-ab39-cb420090c222
+=> 200
+{
+ "customer": {
+  "id": "01a2bd3a-b5eb-745e-ab39-cb420090c222",
+  "firstName": "Marta",
+  "lastName": "Gómez",
+  "document": null,
+  "documentType": null,
+  "phone": "3004821937",
+  "isActive": true,
+  "createdAt": "2026-12-28T15:17:51.210Z"
+ },
+ "store": null,
+ "summary": {
+  "balance": 180000,
+  "overdue": 80000,
+  "salesCount": 0,
+  "openingBalancesCount": 3,
+  "storesCount": 1,
+  "upcoming": {
+   "from": "2026-12-28",
+   "to": "2027-01-04",
+   "amount": 50000,
+   "count": 1
+  }
+ },
+ "debts": [
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b622-7106-8796-a02987fb43eb",
+   "saleDate": "2026-12-28",
+   "dueDate": "2026-12-12",
+   "total": 80000,
+   "paid": 0,
+   "balance": 80000,
+   "state": "OVERDUE",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b655-7c9d-8739-07bdb96dc21a",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-02",
+   "total": 120000,
+   "paid": 70000,
+   "balance": 50000,
+   "state": "UPCOMING",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  },
+  {
+   "kind": "OPENING_BALANCE",
+   "saleId": null,
+   "saleNumber": null,
+   "openingBalanceId": "01a2bd3a-b681-754c-a102-2c57d641e430",
+   "saleDate": "2026-12-28",
+   "dueDate": "2027-01-20",
+   "total": 50000,
+   "paid": 0,
+   "balance": 50000,
+   "state": "LATER",
+   "store": {
+    "id": "01a2bd3a-1ff3-7097-816f-a8eb5c544c05",
+    "name": "Store Central"
+   }
+  }
+ ],
+ "payments": [
+  {
+   "id": "01a2bd3a-b7db-7548-8cfe-c689be78f1c0",
+   "paymentDate": "2026-12-28T15:17:51.635Z",
+   "amount": 70000,
+   "paymentMethod": {
+    "id"
