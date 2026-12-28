@@ -118,9 +118,17 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 - **Dónde:** «Cuentas por cobrar» en Más, para el propietario y el administrador (`src/features/accounts-receivable/`, rutas `src/app/accounts-receivable/`). La app solo pinta lo que trae `GET /accounts-receivable`, `/customers/{id}` y `/without-customer`: no suma, no ordena y no decide qué está vencido ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md), [ADR 0053](../../adr/README.md)).
 - **Lista:** las tres cifras arriba, el buscador (la API busca por nombre, documento o teléfono; las cifras no cambian), el selector de tienda solo para el propietario, «Todos» y «Vencidos» (que solo deja las filas con algo vencido) y una fila por cliente en el orden de la API: nombre, saldo, «Desde el 12 dic · 3 ventas» y el chip «Vencido». «Sin cliente» y los desactivados con saldo salen igual que en la web. Al administrador le dice «Ves solo lo que deben en <tienda>» y no se le pide ninguna otra tienda.
-- **Cuenta:** el saldo con «Vencido» y «Próximos 7 días», lo que debe (ventas y saldos iniciales, con su estado) y los abonos. Una venta o un abono abre la venta; un saldo inicial aún no tiene detalle en la app (llega con #909). «Sin cliente» no tiene abono repartido: son personas distintas.
+- **Cuenta:** el saldo con «Vencido» y «Próximos 7 días», lo que debe (ventas y saldos iniciales, con su estado) y los abonos. Una venta o un abono abre la venta; un saldo inicial abre su pantalla (#908). «Sin cliente» no tiene abono repartido: son personas distintas.
 - **Ficha del cliente:** la tarjeta «Saldo por cobrar» ya no viene de `GET /customers/{id}/balance`, que solo cuenta ventas, sino de la cuenta, así que suma los saldos iniciales como la ficha web; «Ver cuenta» abre la cuenta y las ventas y abonos se ven allí.
-- **Excel, la tarjeta de Inicio, WhatsApp y el abono repartido** de la app van en #908, #909 y #910; la pestaña «Perdidos» del Design es del spec #894.
+- **Excel, la tarjeta de Inicio y WhatsApp** de la app van en #910, y crear, editar y borrar un saldo inicial en #909; la pestaña «Perdidos» del Design es del spec #894.
+
+
+## Abono repartido en la app (#908)
+
+- **Dónde:** el botón «Recibir abono» de la cuenta de un cliente (`split-abono-sheet.tsx`), para el propietario y el administrador. No sale en «Sin cliente» (cada venta se abona sola) ni si el cliente no debe nada.
+- **Qué ve quien cobra:** «Monto que entregó» con «Marta te debe $ X», el medio de pago (Efectivo por defecto, sin Crédito), «Entra en tu turno: Caja 1 · Tienda Centro.» y «Así se reparte» con cada venta o saldo inicial, lo que se abona y lo que queda. El reparto es el de `GET /accounts-receivable/customers/{id}/payment-allocation` (la app no lo calcula); el administrador ve su tienda y el tope «En Tienda Centro Marta debe $ 130.000. Escribe $ 130.000 o menos.».
+- **Guardar:** `POST /accounts-receivable/customers/{id}/payments` con el reparto visto y una `Idempotency-Key`. Si no hubo respuesta, la hoja se bloquea, avisa «No sabemos si el abono quedó» y «Reintentar» manda la misma clave y el mismo cuerpo ([ADR 0051](../../adr/0051-la-app-conserva-el-intento-mientras-no-sabe-si-se-guardo.md)). Si el reparto cambió (409) no se guardó nada: muestra el nuevo con el mismo monto y «Confirmar». Sin turno abierto o con el turno en cierre lo dice y «Abrir turno» lleva a Turno.
+- **Saldo inicial:** su pantalla (`accounts-receivable/opening/[id]`) muestra tienda, monto, vencimiento, lo que falta, nota y quién lo anotó, y sus abonos con editar y borrar mientras el turno siga abierto (el motivo de `lockReason` cuando no se puede) y «Recibir abono» directo al saldo, sin pasar de lo que falta. Editar o borrar el saldo inicial y crearlo van en #909.
 
 ## Descargar Cuentas por cobrar en Excel (#905)
 
@@ -134,4 +142,4 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 ### Pendiente en otros tickets del spec #893
 
-El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Quedan el asistente y el botón de Excel en la app (el abono repartido de la app va en #908, los abonos de un saldo inicial en la app con #909 y el Excel en la app con #910).
+El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Quedan el asistente y el botón de Excel en la app (el abono repartido de la app es #908, crear un saldo inicial en la app es #909 y el Excel en la app es #910).

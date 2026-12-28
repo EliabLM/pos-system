@@ -1,0 +1,177 @@
+import type { CustomerOpeningBalance } from '@pos/dto-types';
+import { useLocalSearchParams } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Notice } from '@/features/expenses/notice';
+import { purchaseMoney } from '@/features/purchases/purchase-payments';
+import { useKnownRole } from '@/features/session/app-session';
+import { failureOf } from '@/features/shift/failure';
+import { Row } from '@/features/shift/row';
+import { Button } from '@/ui/button';
+import { radius, useColors } from '@/ui/theme';
+import { dayText } from '../accounts-payable/figures';
+import { Rows, Section } from '../accounts-payable/payables-ui';
+import { bogotaDay, customerName, paymentTitle } from './figures';
+import { DeleteOpeningPaymentSheet, EditOpeningPaymentSheet, ReceiveOpeningPaymentSheet } from './opening-payment-sheets';
+import { useOpeningBalance } from './use-accounts-receivable';
+
+type Payment = CustomerOpeningBalance['payments'][number];
+
+export function OpeningBalanceScreen() {
+  const colors = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const opening = useOpeningBalance(id);
+
+  if (opening.data) {
+    const notice = opening.isError && (
+      <Text accessibilityRole="alert" style={[styles.notice, { color: colors.destructive }]}>
+        {failureOf(opening.error)} Se muestra lo último que se vio.
+      </Text>
+    );
+    return <Detail opening={opening.data} notice={notice} refreshing={opening.isRefetching} onRefresh={() => void opening.refetch()} />;
+  }
+  return (
+    <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
+      {opening.isPending ? (
+        <ActivityIndicator accessibilityLabel="Cargando el saldo inicial" color={colors.primary} />
+      ) : (
+        <>
+          <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+            {failureOf(opening.error)}
+          </Text>
+          <Button title="Reintentar" loading={opening.isFetching} onPress={() => void opening.refetch()} />
+        </>
+      )}
+    </View>
+  );
+}
+
+function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerOpeningBalance; notice: React.ReactNode; refreshing: boolean; onRefresh: () => void }) {
+  const colors = useColors();
+  const [receiving, setReceiving] = useState(false);
+  const [editing, setEditing] = useState<Payment | null>(null);
+  const [deleting, setDeleting] = useState<Payment | null>(null);
+  const name = customerName(opening.customer);
+  const owner = useKnownRole() === 'OWNER';
+
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        {notice}
+        <View style={styles.identity}>
+          <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+            {`Saldo inicial de ${name}`}
+          </Text>
+          <Text style={{ color: colors.textMuted }}>Lo que debía antes de POS Ágil · no es una venta</Text>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Row label="Tienda" value={opening.store.name} />
+          <Row label="Monto" value={purchaseMoney(opening.amount)} />
+          <Row label="Vence" value={dayText(opening.dueDate, true)} />
+          <Row label="Falta" value={purchaseMoney(opening.balance)} strong />
+          {opening.notes && <Row label="Nota" value={opening.notes} />}
+          <Row label="Anotado" value={`${dayText(bogotaDay(opening.createdAt))} · ${opening.createdBy.name}`} />
+        </View>
+
+        <Section title="Abonos">
+          {opening.payments.length === 0 ? (
+            <Text style={{ color: colors.textMuted }}>Todavía no hay abonos.</Text>
+          ) : (
+            <>
+              <Rows>
+                {opening.payments.map((payment, index) => (
+                  <PaymentRow key={payment.id} payment={payment} store={opening.store.name} first={index === 0} onEdit={() => setEditing(payment)} onDelete={() => setDeleting(payment)} />
+                ))}
+              </Rows>
+              <Text style={[styles.small, { color: colors.textMuted }]}>Cada abono se corrige o se borra mientras su turno siga abierto.</Text>
+            </>
+          )}
+        </Section>
+
+        {opening.payments.length > 0 && (
+          <View style={styles.info}>
+            <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.textMuted} size={16} />
+            <Text style={[styles.small, { color: colors.text }]}>
+              {owner ? 'Ya tiene abonos: no se puede editar ni borrar.' : 'Solo el propietario edita o borra un saldo inicial, y no si ya tiene abonos.'}
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+      {opening.balance > 0 && (
+        <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+          <View style={styles.footerButton}>
+            <Button title="Recibir abono" onPress={() => setReceiving(true)} />
+          </View>
+        </View>
+      )}
+      <Notice />
+      {receiving && <ReceiveOpeningPaymentSheet opening={opening} onClose={() => setReceiving(false)} />}
+      {editing && <EditOpeningPaymentSheet opening={opening} payment={editing} onClose={() => setEditing(null)} />}
+      {deleting && <DeleteOpeningPaymentSheet opening={opening} payment={deleting} onClose={() => setDeleting(null)} />}
+    </View>
+  );
+}
+
+function PaymentRow({ payment, store, first, onEdit, onDelete }: { payment: Payment; store: string; first: boolean; onEdit: () => void; onDelete: () => void }) {
+  const colors = useColors();
+  const { name, type } = payment.paymentMethod;
+  return (
+    <View
+      accessible={false}
+      style={[styles.payment, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+      <View
+        accessible
+        accessibilityLabel={`Abono de ${purchaseMoney(payment.amount)}, ${paymentTitle(payment).replace(' · ', ', ')}, ${store}`}
+        style={styles.line}>
+        <View style={styles.grow}>
+          <Text style={[styles.strong, { color: colors.text }]}>{paymentTitle(payment)}</Text>
+          <Text style={[styles.small, { color: colors.textMuted }]}>{store}</Text>
+        </View>
+        <Text style={[styles.strong, { color: colors.text }]}>{purchaseMoney(payment.amount)}</Text>
+      </View>
+      {!payment.lockReason && (
+        <View style={styles.actions}>
+          {type !== 'CREDIT' && <IconAction label={`Editar abono de ${name}`} icon={{ ios: 'pencil', android: 'edit', web: 'edit' }} color={colors.textMuted} onPress={onEdit} />}
+          <IconAction label={`Eliminar abono de ${name}`} icon={{ ios: 'trash', android: 'delete', web: 'delete' }} color={colors.destructive} onPress={onDelete} />
+        </View>
+      )}
+      {payment.lockReason && (
+        <View style={styles.info}>
+          <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.textMuted} size={14} />
+          <Text style={[styles.small, styles.grow, { color: colors.textMuted }]}>{payment.lockReason}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function IconAction({ label, icon, color, onPress }: { label: string; icon: SymbolViewProps['name']; color: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={{ top: 6, bottom: 6 }} onPress={onPress} style={styles.action}>
+      <SymbolView name={icon} tintColor={color} size={20} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  message: { padding: 16, gap: 12, justifyContent: 'center' },
+  content: { padding: 16, gap: 16, width: '100%', maxWidth: 432, alignSelf: 'center' },
+  notice: { fontSize: 14 },
+  identity: { gap: 2 },
+  name: { fontSize: 22, fontWeight: '700' },
+  card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 12 },
+  payment: { padding: 12, gap: 8 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grow: { flex: 1 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
+  action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  strong: { fontSize: 15, fontWeight: '600' },
+  small: { fontSize: 13 },
+  footer: { borderTopWidth: 1, padding: 16 },
+  footerButton: { width: '100%', maxWidth: 432, alignSelf: 'center' },
+});
