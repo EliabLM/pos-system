@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Card,
   CardAction,
@@ -31,8 +32,9 @@ import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 type CustomerWithIncludes = CustomerView;
 
 const CustomersList = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const initialSearch = useSearchParams().get('buscar') ?? '';
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(initialSearch);
   const [cityFilter, setCityFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');

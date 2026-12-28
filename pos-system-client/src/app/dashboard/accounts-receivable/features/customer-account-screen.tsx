@@ -2,13 +2,24 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { IconAlertTriangle, IconArrowLeft, IconBuildingStore, IconCheck, IconInfoCircle, IconRefresh } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconBrandWhatsapp,
+  IconBuildingStore,
+  IconCheck,
+  IconInfoCircle,
+  IconRefresh,
+} from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useCustomerAccount, type CustomerAccountView, WITHOUT_CUSTOMER_TARGET } from '@/hooks/useAccountsReceivable'
+import { useCollectionMessage, useCustomerAccount, type CustomerAccountView, WITHOUT_CUSTOMER_TARGET } from '@/hooks/useAccountsReceivable'
+import { useStore } from '@/store'
 import { cn } from '@/lib/utils'
+import { CollectionDialog } from './collection-dialog'
+import { collectionTargetOf, editCustomerPath, noPhoneText } from './collection'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog'
 import SplitAbonoDialog from './split-abono-dialog'
@@ -211,7 +222,11 @@ function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: stri
 export default function CustomerAccountScreen({ target }: { target: string }) {
   const [openSaleId, setOpenSaleId] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
+  const [collecting, setCollecting] = useState(false)
+  const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
+  const collectionTarget = account ? collectionTargetOf(account.customer, account.summary.balance) : null
+  const { data: collection } = useCollectionMessage(collectionTarget)
 
   if (isLoading) {
     return (
@@ -254,7 +269,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
       <Back />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 space-y-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
             <span className="break-words" data-testid="account-title">
@@ -264,12 +279,34 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           </h1>
           <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
         </div>
-        {customer && salesBalance > 0 && (
-          <Button className="w-full shrink-0 sm:w-auto" onClick={() => setReceiving(true)}>
-            Recibir abono
-          </Button>
-        )}
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {collectionTarget && collection && !collection.unavailable && (
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setCollecting(true)} data-testid="collection-button">
+              <IconBrandWhatsapp className="size-4" aria-hidden="true" />
+              Cobrar por WhatsApp
+            </Button>
+          )}
+          {customer && salesBalance > 0 && (
+            <Button className="flex-1 shrink-0 sm:flex-none" onClick={() => setReceiving(true)}>
+              Recibir abono
+            </Button>
+          )}
+        </div>
       </div>
+
+      {customer && collection?.unavailable === 'NO_PHONE' && (
+        <Notice testId="collection-no-phone">
+          <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {noPhoneText}{' '}
+            {isOwner && (
+              <Link href={editCustomerPath(customer)} className="underline underline-offset-2">
+                Editar cliente
+              </Link>
+            )}
+          </span>
+        </Notice>
+      )}
 
       {error && (
         <Notice testId="account-refresh-error">
@@ -334,6 +371,10 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           balance={salesBalance}
           store={store}
         />
+      )}
+
+      {collecting && collectionTarget && (
+        <CollectionDialog customerId={collectionTarget} open onOpenChange={setCollecting} />
       )}
 
       {openSaleId && (
