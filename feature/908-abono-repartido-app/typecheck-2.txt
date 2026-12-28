@@ -1,0 +1,4 @@
+
+> pos-system-app@1.0.0 typecheck /home/ubuntu/orca/workspaces/pos-system/pos-908/pos-system-app
+> tsc --noEmit
+
