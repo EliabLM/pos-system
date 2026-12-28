@@ -83,7 +83,7 @@ async function scopeStore(db: Pick<PrismaClient, 'store'>, actor: Actor, storeId
 }
 
 function allocationOf(sales: ReceivableSaleLine[], cents: number, now: Date) {
-  const debts = sales.map((sale) => ({ id: sale.saleId, balance: sale.balance, dueDate: sale.dueDate, date: sale.date }));
+  const debts = sales.map((sale) => ({ id: sale.saleId, balance: sale.balance, dueDate: sale.dueDate, date: sale.saleAt }));
   const balanceCents = Math.round(receivableTotal(debts) * 100);
   const bySale = new Map(sales.map((sale) => [sale.saleId, sale]));
   const lines = allocateReceivable(debts, Math.min(cents, balanceCents) / 100).flatMap((line) => {

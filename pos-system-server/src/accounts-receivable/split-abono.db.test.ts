@@ -106,7 +106,7 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
 
   const sellOn = async (
     counter: Counter,
-    { units, dueDate, customerId, day }: { units: number; dueDate: string; customerId: string; day: string },
+    { units, dueDate, customerId, day, hour = '10:00' }: { units: number; dueDate: string; customerId: string; day: string; hour?: string },
   ) => {
     const res = await request(app)
       .post('/api/v1/sales')
@@ -117,7 +117,7 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
         customerId,
         status: 'CREDIT',
         dueDate,
-        saleDate: `${day}T10:00:00-05:00`,
+        saleDate: `${day}T${hour}:00-05:00`,
         items: [{ productId: counter.productId, quantity: units }],
         payments: [],
       });
@@ -247,6 +247,21 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
     expect((await account(example.owner, customerId)).summary).toMatchObject({ balance: 100_000, overdue: 0, upcoming: { amount: 50_000 } });
   });
 
+  it('dos ventas del mismo día y vencimiento se pagan en el orden de la cuenta: la de la mañana primero', async () => {
+    const customerId = (await db.customer.create({ data: { organizationId: example.organization.id, firstName: 'Rosa', lastName: 'Díaz' } })).id;
+    const afternoon = await sellOn(centro, { units: 2, dueDate: '2026-12-20', customerId, day: '2026-12-10', hour: '16:00' });
+    const morning = await sellOn(centro, { units: 2, dueDate: '2026-12-20', customerId, day: '2026-12-10', hour: '08:00' });
+
+    const seen = await preview(example.owner, customerId, 30_000);
+    const debts = (await account(example.owner, customerId)) as unknown as { debts: { saleId: string }[] };
+
+    expect((seen.body.lines as Line[]).map((line) => [line.saleId, line.amount])).toEqual([
+      [morning, 20_000],
+      [afternoon, 10_000],
+    ]);
+    expect(debts.debts.map((debt) => debt.saleId)).toEqual([morning, afternoon]);
+  });
+
   it('el administrador de Centro solo ve lo de su tienda: llega hasta $130.000 y nunca toca la venta de Norte', async () => {
     const { customerId, v1, v2, v3 } = await marta();
 
@@ -331,6 +346,59 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
     expect([firstTry.status, retry.status]).toEqual([201, 201]);
     expect(retry.body).toEqual(firstTry.body);
     expect([await collected(v1), await collected(v2)]).toEqual([180_000, 70_000]);
+  });
+
+  it('la misma Idempotency-Key con otro cuerpo se rechaza sin cobrar nada más', async () => {
+    const { customerId, v1, v2 } = await marta();
+    const key = randomUUID();
+    const first = await split(example.owner, customerId, { amount: 80_000, paymentMethodId: owner.cashId, allocation: [{ saleId: v1, amount: 80_000 }] }, key);
+    const other = await split(example.owner, customerId, { amount: 100_000, paymentMethodId: owner.cashId, allocation: [{ saleId: v2, amount: 100_000 }] }, key);
+
+    expect(first.status).toBe(201);
+    expect(other.status).toBe(422);
+    expect(other.body.detail).toBe('Esta Idempotency-Key ya se usó con otra petición');
+    expect([await collected(v1), await collected(v2)]).toEqual([180_000, 0]);
+  });
+
+  it('un abono repartido a la vez que un abono normal a la misma venta nunca cobra de más', async () => {
+    const { customerId, v1, v2 } = await marta();
+    const seen = await preview(example.owner, customerId, 100_000);
+
+    const [splitRes, single] = await Promise.all([
+      split(example.owner, customerId, { amount: 100_000, paymentMethodId: owner.cashId, allocation: allocationOf(seen.body.lines as Line[]) }),
+      request(app)
+        .post(`/api/v1/sales/${v1}/payments`)
+        .set('cookie', await as(example.admin))
+        .set('idempotency-key', randomUUID())
+        .send({ paymentMethodId: centro.cashId, amount: 30_000 }),
+    ]);
+
+    const outcome = [splitRes.status, single.status];
+    expect([[201, 422], [409, 201]]).toContainEqual(outcome);
+    const v1Paid = await collected(v1);
+    expect(v1Paid).toBeLessThanOrEqual(180_000);
+    expect([v1Paid, await collected(v2)]).toEqual(outcome[0] === 201 ? [180_000, 20_000] : [130_000, 0]);
+  });
+
+  it('un abono repartido a la vez que la anulación de una de sus ventas: o entra antes, o no guarda nada', async () => {
+    const { customerId, v1, v2 } = await marta();
+    const seen = await preview(example.owner, customerId, 150_000);
+
+    const [splitRes, cancelled] = await Promise.all([
+      split(example.owner, customerId, { amount: 150_000, paymentMethodId: owner.cashId, allocation: allocationOf(seen.body.lines as Line[]) }),
+      request(app)
+        .post(`/api/v1/sales/${v2}/cancel`)
+        .set('cookie', await as(norte.cashier))
+        .set('idempotency-key', randomUUID())
+        .send({ reason: 'Venta equivocada' }),
+    ]);
+
+    expect(cancelled.status, cancelled.text).toBe(200);
+    expect([201, 422]).toContain(splitRes.status);
+    if (splitRes.status === 422) expect(splitRes.body.detail).toBe('El abono supera lo que debe el cliente: $ 130.000');
+    const status = (await db.sale.findUniqueOrThrow({ where: { id: v2 }, select: { status: true } })).status;
+    expect(status).toBe('CANCELLED');
+    expect([await collected(v1), await collected(v2)]).toEqual(splitRes.status === 201 ? [180_000, 70_000] : [100_000, 0]);
   });
 
   it('exige un turno abierto propio que no esté en cierre y no acepta el medio Crédito', async () => {

@@ -39,6 +39,18 @@ describe('abono repartido entre las ventas de un cliente (#899)', () => {
     ]);
   });
 
+  it('dos ventas del mismo día y el mismo vencimiento van por la hora de la venta, como en la cuenta del cliente', () => {
+    const debts = [
+      debt('a-tarde', 10_000, '2026-12-20', '2026-12-10T21:00:00.000Z'),
+      debt('b-manana', 10_000, '2026-12-20', '2026-12-10T13:00:00.000Z'),
+    ];
+
+    expect(allocateReceivable(debts, 15_000).map((line) => [line.id, line.amount])).toEqual([
+      ['b-manana', 10_000],
+      ['a-tarde', 5_000],
+    ]);
+  });
+
   it('con centavos reparte exacto y nunca pasa del saldo de cada venta', () => {
     const lines = allocateReceivable([debt('a', 0.1, '2026-12-01'), debt('b', 0.2, '2026-12-02')], 0.3);
 
