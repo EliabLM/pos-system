@@ -23,6 +23,21 @@ Lo que los clientes le deben al negocio por ventas a crédito (GLOSSARY.md: «Cu
 
 La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y administrador), arriba de Cuentas por pagar y con otro color de icono: «Total por cobrar» y «Vencido» con sus clientes, y «Ver cuentas por cobrar» abre la pantalla. Lee `GET /api/v1/accounts-receivable`, el mismo cálculo de la pantalla, sin sumar nada aparte. A diferencia de Cuentas por pagar, sí sigue el filtro de tienda del Panel (el propietario); el administrador ve solo su tienda. Con nada por cobrar la tarjeta sigue ahí con $ 0 y «Nada vencido». Si no carga, solo la tarjeta muestra «No se pudo cargar lo que te deben» con «Reintentar», y el resto del Panel sigue. Se actualiza sola cada 30 s, con el botón de actualizar del Panel y al registrar, corregir o borrar un abono (comparte la clave `['sales', organización, 'accounts-receivable']` con la pantalla).
 
+## Ver la cuenta de un cliente (#898)
+
+- **Núcleo:** `@pos/core/customer-account` (`getCustomerAccount`) lee las ventas con el mismo `loadReceivableSales` y `accountsReceivableOf` de la lista, así que el saldo de la cuenta es el de su fila y el de `GET /customers/{id}/balance`. Los abonos son los cobrados (sin los pagos con medio Crédito ni los borrados) de las ventas a crédito del cliente, también las ya saldadas, los 50 más recientes.
+- **Tiendas:** el propietario ve todas; el administrador solo la suya, también en «Sin cliente». Si el cliente existe pero no debe en esa tienda, recibe todo en cero, sin ninguna cifra de otra. Un cliente de otro negocio es 404.
+- **«Sin cliente»:** junta las ventas viejas sin cliente; cada una se abona por separado desde su detalle, porque pueden ser personas distintas.
+- **Un cliente desactivado** se ve mientras deba.
+
+### API (cuenta)
+
+`GET /api/v1/accounts-receivable/customers/{id}` y `GET /api/v1/accounts-receivable/without-customer`, cualquier miembro: `{ customer, store, summary, debts, payments }`. `summary` trae `balance`, `overdue`, `salesCount`, `storesCount` y `upcoming`; cada deuda trae `saleId`, `saleNumber`, `saleDate`, `dueDate`, `total`, `paid`, `balance`, `state` (`OVERDUE`, `UPCOMING`, `LATER`, `UNDATED`) y `store`. Es una lectura: no deja registro en la Bitácora.
+
+### Web (cuenta)
+
+`/dashboard/accounts-receivable/{cliente}` y `/sin-cliente`: saldo con Vencido y Próximos 7 días, «Lo que debe» y «Abonos». Se abre desde una fila de la lista o con «Ver cuenta» en la ficha del cliente; cada venta o abono abre el detalle de la venta. Un aviso explica lo del administrador, lo de «Sin cliente» y lo del cliente desactivado. Se vuelve a pedir sola cada 30 s.
+
 ### Pendiente en otros tickets del spec #893
 
-La cuenta de un cliente (#898), el abono repartido (#899), los saldos iniciales (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app.
+El abono repartido, con sus botones «Recibir abono» y «Cobrar por WhatsApp» de la cuenta (#899), los saldos iniciales (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app.
