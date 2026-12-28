@@ -400,12 +400,12 @@ describe('Cuenta de un cliente', () => {
     });
     await openAccount('c-Marta');
 
-    const second = within(await screen.findByRole('button', { name: /^Abono de .* a la venta V-1002/ }));
+    const second = within(await screen.findByRole('button', { name: /^Abono de .* a la venta V-1002, .*, Tienda Norte, repartido$/ }));
     expect(second.getByText('V-1002 (repartido)')).toBeTruthy();
     expect(second.getByText(/^\$\s?70\.000$/)).toBeTruthy();
-    const first = within(screen.getByRole('button', { name: /^Abono de \$\s?80\.000 a la venta V-0961/ }));
+    const first = within(screen.getByRole('button', { name: /^Abono de \$\s?80\.000 a la venta V-0961, .*, Tienda Centro, repartido$/ }));
     expect(first.getByText('V-0961 (repartido)')).toBeTruthy();
-    expect(within(screen.getByRole('button', { name: /^Abono de \$\s?100\.000 a la venta V-0961/ })).getByText('V-0961 · Tienda Centro')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: /^Abono de \$\s?100\.000 a la venta V-0961, .*, Tienda Centro$/ })).getByText('V-0961 · Tienda Centro')).toBeTruthy();
   });
 
   it('abre la venta desde la deuda y desde el abono', async () => {

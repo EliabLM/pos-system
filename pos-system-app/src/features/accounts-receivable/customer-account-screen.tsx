@@ -269,7 +269,7 @@ function PaymentRow({ payment, first }: { payment: CustomerAccount['payments'][n
     </>
   );
   const rowStyle = [styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }];
-  const label = `Abono de ${purchaseMoney(payment.amount)} ${target}, ${paymentTitle(payment).replace(' · ', ', ')}, ${payment.store.name}`;
+  const label = `Abono de ${purchaseMoney(payment.amount)} ${target}, ${paymentTitle(payment).replace(' · ', ', ')}, ${payment.store.name}${payment.allocationId ? ', repartido' : ''}`;
   if (!saleId) {
     return (
       <View accessible accessibilityLabel={label} style={rowStyle}>

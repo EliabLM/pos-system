@@ -494,6 +494,45 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
     ]);
   });
 
+  it('un reparto que incluye un saldo inicial también deja allocationId en la venta y en el saldo (#939)', async () => {
+    const { customerId, v1 } = await marta();
+    const opening = await db.customerOpeningBalance.create({
+      data: {
+        organizationId: example.organization.id,
+        customerId,
+        storeId: centro.storeId,
+        amount: 40_000,
+        dueDate: new Date('2026-12-01T00:00:00Z'),
+        createdById: example.owner.id,
+      },
+    });
+    const seen = await preview(example.owner, customerId, 100_000);
+    const lines = (seen.body.lines as { saleId: string | null; openingBalanceId: string | null; amount: number }[]).filter((line) => line.amount > 0);
+    expect(lines.map((line) => [line.openingBalanceId, line.saleId, line.amount])).toEqual([
+      [opening.id, null, 40_000],
+      [null, v1, 60_000],
+    ]);
+
+    const saved = await split(example.owner, customerId, {
+      amount: 100_000,
+      paymentMethodId: owner.cashId,
+      allocation: lines.map((line) => (line.openingBalanceId ? { openingBalanceId: line.openingBalanceId, amount: line.amount } : { saleId: line.saleId, amount: line.amount })),
+    });
+    const res = await request(app).get(`${RECEIVABLE}/customers/${customerId}`).set('cookie', await as(example.owner));
+
+    expect(saved.status, saved.text).toBe(201);
+    expect(typeof saved.body.allocationId).toBe('string');
+    expect(res.status, res.text).toBe(200);
+    const mine = (res.body.payments as { amount: number; allocationId: string | null; openingBalance: { id: string } | null; sale: { id: string } | null }[])
+      .filter((payment) => payment.allocationId === saved.body.allocationId)
+      .map((payment) => [payment.amount, payment.openingBalance?.id ?? null, payment.sale?.id ?? null])
+      .sort((a, b) => Number(a[0]) - Number(b[0]));
+    expect(mine).toEqual([
+      [40_000, opening.id, null],
+      [60_000, null, v1],
+    ]);
+  });
+
   it('a un cliente desactivado se le sigue recibiendo, y uno que no debe nada no admite abono', async () => {
     const { customerId, v3 } = await marta();
     await db.customer.update({ where: { id: customerId }, data: { isActive: false } });
