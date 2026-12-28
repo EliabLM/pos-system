@@ -1,0 +1,10 @@
+Consulta: SELECT sp.amount, sp.allocation_id IS NOT NULL AS repartido, count(*) OVER (PARTITION BY sp.allocation_id) AS partes FROM sale_payments sp WHERE sp.allocation_id IS NOT NULL ORDER BY sp.created_at DESC LIMIT 4
+
+  amount  | repartido | partes 
+----------+-----------+--------
+  6000.00 | t         |      2
+ 22500.00 | t         |      2
+  6000.00 | t         |      2
+ 22500.00 | t         |      2
+(4 rows)
+
