@@ -31,10 +31,10 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
   const methods = (await call('GET', '/payment-methods?limit=100')) as { data: { id: string; type: string }[] };
   const cash = methods.data.find((method) => method.type === 'CASH');
   if (!cash) throw new Error('La semilla no tiene un medio de pago en efectivo');
-  const newCustomer = async (firstName: string) =>
-    (await call('POST', '/customers', { firstName, lastName: 'Aviso', document: `7${tag}${firstName.length}`, documentType: 'CC' }, true)) as { id: string };
-  const luis = await newCustomer(`Luis${tag}`);
-  const alDia = await newCustomer(`Alda${tag}`);
+  const newCustomer = async (firstName: string, digit: number) =>
+    (await call('POST', '/customers', { firstName, lastName: 'Aviso', document: `7${tag}${digit}`, documentType: 'CC' }, true)) as { id: string };
+  const luis = await newCustomer(`Luis${tag}`, 1);
+  const alDia = await newCustomer(`Alda${tag}`, 2);
   const product = (await call('POST', '/products', { name: `Cemento aviso ${tag}`, costPrice: 1000, salePrice: 10_000, currentStock: 500 })) as {
     id: string;
   };
