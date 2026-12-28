@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   IconAlertTriangle,
   IconBuildingStore,
@@ -18,7 +19,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAccountsReceivable, useAccountsReceivableExcel } from '@/hooks/useAccountsReceivable'
+import { useAccountsReceivable, useAccountsReceivableExcel, useWrittenOffReceivables } from '@/hooks/useAccountsReceivable'
 import { useStores } from '@/hooks/useStores'
 import { cn } from '@/lib/utils'
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit'
@@ -28,6 +29,18 @@ import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { accountPathOf } from './customer-account'
 import { debtsCountLongText, debtsCountText } from './opening-balance'
 import OpeningBalanceDialog from './opening-balance-dialog'
+import { openingBalancePath } from './opening-balance'
+import { UndoWriteOffDialog } from './write-off-dialogs'
+import { isPastDueDay } from './write-off'
+import { WrittenOffTable } from './written-off-table'
+import {
+  writtenOffCards,
+  writtenOffEmpty,
+  writtenOffFooter,
+  writtenOffSubjectOf,
+  type WrittenOffRowView,
+} from './written-off-list'
+import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog'
 import {
   customerDetail,
   customerName,
@@ -139,6 +152,15 @@ function Empty() {
   )
 }
 
+function WrittenOffEmpty({ text }: { text: { title: string; hint: string } }) {
+  return (
+    <div className="flex flex-col items-center gap-1 px-4 py-10 text-center" data-testid="written-off-empty">
+      <h2 className="font-semibold">{text.title}</h2>
+      <p className="max-w-md text-sm text-muted-foreground">{text.hint}</p>
+    </div>
+  )
+}
+
 function useDebounced(value: string, delay = 300): string {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
@@ -154,6 +176,9 @@ export default function AccountsReceivableScreen() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ReceivableFilter>('ALL')
   const [noting, setNoting] = useState(false)
+  const [undoing, setUndoing] = useState<WrittenOffRowView | null>(null)
+  const [openSaleId, setOpenSaleId] = useState<string | null>(null)
+  const router = useRouter()
   const debouncedSearch = useDebounced(search)
   const stores = useStores(undefined, false, isOwner)
   const receivable = useAccountsReceivable({
@@ -161,10 +186,27 @@ export default function AccountsReceivableScreen() {
     search: debouncedSearch,
   })
 
-  const excel = useAccountsReceivableExcel(isOwner && storeId !== ALL_STORES ? storeId : undefined)
+  const lostView = filter === 'LOST'
+  const lost = useWrittenOffReceivables({
+    storeId: isOwner && storeId !== ALL_STORES ? storeId : undefined,
+    search: debouncedSearch,
+  })
+  const excel = useAccountsReceivableExcel(
+    isOwner && storeId !== ALL_STORES ? storeId : undefined,
+    lostView ? 'receivables.written_off' : 'receivables.debts',
+  )
   const storeChosen = isOwner && storeId !== ALL_STORES
   const controlsInUse = storeChosen || search !== ''
-  const state = screenStateOf({
+  const lostState = screenStateOf({
+    isLoading: lost.isLoading,
+    isPlaceholderData: lost.isPlaceholderData,
+    error: lost.error,
+    hasData: !!lost.data,
+    owesNothing: false,
+    filtered: true,
+  })
+  const hasWrittenOff = (lost.data?.summary.count ?? 0) > 0
+  const baseState = screenStateOf({
     isLoading: receivable.isLoading,
     isPlaceholderData: receivable.isPlaceholderData,
     error: receivable.error,
@@ -172,12 +214,16 @@ export default function AccountsReceivableScreen() {
     owesNothing: receivable.data?.summary.customers === 0,
     filtered: storeChosen,
   })
+  const lostPending = lost.data === undefined && !lost.error
+  const state = baseState === 'empty' ? (hasWrittenOff ? 'ready' : lostPending ? 'loading' : 'empty') : baseState
   const data = state === 'ready' ? receivable.data : undefined
   const sameScope = !isOwner || (receivable.data?.store?.id ?? ALL_STORES) === storeId
   const cards = state !== 'error' && sameScope ? receivable.data : undefined
   const rows = data ? visibleRows(data.customers, filter) : []
   const searching = debouncedSearch.trim() !== ''
-  const showExcel = state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0
+  const showExcel = lostView
+    ? lostState !== 'error' && hasWrittenOff
+    : state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0
   const excelNote = showExcel
     ? excelScopeNote({
         filter,
@@ -190,6 +236,12 @@ export default function AccountsReceivableScreen() {
       })
     : null
   const total = data ? (filter === 'OVERDUE' ? data.summary.overdueCustomers : data.summary.customers) : 0
+  const lostData = lostState === 'ready' ? lost.data : undefined
+  const lostRows = lostData?.rows ?? []
+  const lostCards = lost.data && hasWrittenOff && lostState !== 'error' ? writtenOffCards(lost.data.summary, lost.data.store) : null
+  const lostStoreMatches = !isOwner || (lost.data?.store?.id ?? ALL_STORES) === storeId
+  const openWrittenOff = (row: WrittenOffRowView) =>
+    row.kind === 'SALE' ? setOpenSaleId(row.id) : router.push(openingBalancePath(row.id))
 
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
@@ -232,6 +284,25 @@ export default function AccountsReceivableScreen() {
         </div>
       </div>
       {isOwner && <OpeningBalanceDialog open={noting} onOpenChange={setNoting} />}
+      {undoing && (
+        <UndoWriteOffDialog
+          subject={writtenOffSubjectOf(undoing)}
+          dueDate={undoing.dueDate}
+          overdue={isPastDueDay(undoing.dueDate)}
+          writeOff={{ reason: undoing.reason, markedAt: undoing.markedAt, markedBy: undoing.markedBy }}
+          open
+          onOpenChange={(open) => !open && setUndoing(null)}
+        />
+      )}
+      {openSaleId && (
+        <SaleDetailDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setOpenSaleId(null)
+          }}
+          saleId={openSaleId}
+        />
+      )}
 
       {state === 'loading' && !controlsInUse ? (
         <Loading />
@@ -241,7 +312,13 @@ export default function AccountsReceivableScreen() {
         <Empty />
       ) : (
         <>
-          {cards ? (
+          {lostView && lostCards && lostStoreMatches ? (
+            <div className="grid gap-4 md:grid-cols-3">
+              {lostCards.map((card) => (
+                <SummaryCard key={card.testId} testId={card.testId} label={card.label} value={card.value} hint={card.hint} />
+              ))}
+            </div>
+          ) : cards ? (
             <div className="grid gap-4 md:grid-cols-3">
               <SummaryCard
                 testId="receivable-total"
@@ -327,6 +404,7 @@ export default function AccountsReceivableScreen() {
                     [
                       ['ALL', 'Todos'],
                       ['OVERDUE', 'Vencidos'],
+                      ['LOST', 'Perdidos'],
                     ] as const
                   ).map(([value, label]) => (
                     <Button
@@ -342,7 +420,31 @@ export default function AccountsReceivableScreen() {
                 </div>
               </div>
 
-              {state === 'error' ? (
+              {lostView ? (
+                lostState === 'error' ? (
+                  <Failed inline error={lost.error} onRetry={() => void lost.refetch()} />
+                ) : !lostData ? (
+                  <RowsLoading />
+                ) : lostRows.length === 0 ? (
+                  <WrittenOffEmpty
+                    text={writtenOffEmpty({
+                      owner: isOwner,
+                      store: lostData.store,
+                      searching: searching ? debouncedSearch.trim() : null,
+                    })}
+                  />
+                ) : (
+                  <>
+                    <div aria-busy={lost.isFetching}>
+                      <WrittenOffTable rows={lostRows} onUndo={isOwner ? setUndoing : undefined} onOpen={openWrittenOff} />
+                    </div>
+                    <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                      <span data-testid="written-off-count">{writtenOffFooter(lostRows.length, lostData.summary.count).count}</span>
+                      <span>{writtenOffFooter(lostRows.length, lostData.summary.count).note}</span>
+                    </div>
+                  </>
+                )
+              ) : state === 'error' ? (
                 <Failed inline error={receivable.error} onRetry={() => void receivable.refetch()} />
               ) : !data ? (
                 <RowsLoading />

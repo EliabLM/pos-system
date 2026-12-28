@@ -46,7 +46,10 @@ import {
   summaryBadges,
 } from './customer-account'
 import { openingBalancePath } from './opening-balance'
-import { WriteOffDialog, type WriteOffSubject } from './write-off-dialogs'
+import { isPastDueDay } from './write-off'
+import { UndoWriteOffDialog, WriteOffDialog, type WriteOffSubject } from './write-off-dialogs'
+import { WrittenOffTable } from './written-off-table'
+import { writtenOffSubjectOf, type WrittenOffRowView } from './written-off-list'
 
 type Account = CustomerAccountView
 
@@ -233,6 +236,37 @@ function Debts({
   )
 }
 
+function WrittenOff({
+  account,
+  onOpen,
+  onUndo,
+}: {
+  account: Account
+  onOpen: (saleId: string) => void
+  onUndo: ((row: WrittenOffRowView) => void) | undefined
+}) {
+  const router = useRouter()
+  const { rows } = account.writtenOff
+  if (rows.length === 0) return null
+  return (
+    <Card data-testid="account-written-off">
+      <CardHeader>
+        <CardTitle>Saldos perdidos</CardTitle>
+        <CardDescription>No suman en lo que debe ni entran en el abono repartido.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <WrittenOffTable
+          rows={rows}
+          onUndo={onUndo}
+          onOpen={(row) => (row.kind === 'SALE' ? onOpen(row.id) : router.push(openingBalancePath(row.id)))}
+          linkCustomers={false}
+          testId="account-written-off-row"
+        />
+      </CardContent>
+    </Card>
+  )
+}
+
 function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: string) => void }) {
   const router = useRouter()
   return (
@@ -295,6 +329,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   const [receiving, setReceiving] = useState(false)
   const [collecting, setCollecting] = useState(false)
   const [writingOff, setWritingOff] = useState<WriteOffSubject | null>(null)
+  const [undoing, setUndoing] = useState<WrittenOffRowView | null>(null)
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
   const collectionTarget = account ? collectionTargetOf(account.customer, account.summary.balance) : null
@@ -430,11 +465,14 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {summaryBadges(summary).map((badge) => (
+            {summaryBadges(summary, account.writtenOff.summary.stillLost).map((badge) => (
               <Badge
                 key={badge.text}
                 variant="outline"
-                className={cn(badge.tone === 'danger' && 'border-red-300 bg-red-500/10 text-red-600 dark:text-red-400')}
+                className={cn(
+                  badge.tone === 'danger' && 'border-red-300 bg-red-500/10 text-red-600 dark:text-red-400',
+                  badge.tone === 'muted' && 'border-transparent bg-muted text-muted-foreground',
+                )}
               >
                 {badge.text}
               </Badge>
@@ -445,6 +483,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
       </Card>
 
       <Debts account={account} onOpen={setOpenSaleId} onWriteOff={isOwner ? setWritingOff : null} />
+      <WrittenOff account={account} onOpen={setOpenSaleId} onUndo={isOwner ? setUndoing : undefined} />
       <Payments account={account} onOpen={setOpenSaleId} />
 
       {customer && receiving && (
@@ -454,6 +493,17 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           customer={customer}
           balance={summary.balance}
           store={store}
+        />
+      )}
+
+      {undoing && (
+        <UndoWriteOffDialog
+          subject={writtenOffSubjectOf(undoing)}
+          dueDate={undoing.dueDate}
+          overdue={isPastDueDay(undoing.dueDate)}
+          writeOff={{ reason: undoing.reason, markedAt: undoing.markedAt, markedBy: undoing.markedBy }}
+          open
+          onOpenChange={(open) => !open && setUndoing(null)}
         />
       )}
 

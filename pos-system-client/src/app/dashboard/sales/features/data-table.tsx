@@ -74,6 +74,7 @@ import { SaleActionComponent } from './action-component';
 import { shownSaleStatus } from './sale-status';
 import { formatBusinessDateTime } from '@/lib/date-utils';
 import { dueDayText } from './overdue-summary';
+import { writtenOffSaleText } from '../../accounts-receivable/features/written-off-list';
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -231,13 +232,31 @@ const getColumns = (): AppColumnDef<SaleSummary>[] => {
 
         return (
           <div className="flex flex-col items-start gap-1">
-            <Badge
-              variant={statusData.variant}
-              className="text-muted-foreground px-1.5 gap-1"
-            >
-              {statusData.icon}
-              {statusData.label}
-            </Badge>
+            {row.original.writeOff ? (
+              <>
+                <Badge
+                  variant="secondary"
+                  className="text-muted-foreground px-1.5"
+                  data-testid="sale-written-off-badge"
+                >
+                  Saldo perdido
+                </Badge>
+                <span
+                  className="text-xs text-muted-foreground"
+                  data-testid="sale-written-off-text"
+                >
+                  {writtenOffSaleText(row.original.writeOff)}
+                </span>
+              </>
+            ) : (
+              <Badge
+                variant={statusData.variant}
+                className="text-muted-foreground px-1.5 gap-1"
+              >
+                {statusData.icon}
+                {statusData.label}
+              </Badge>
+            )}
             {shownSaleStatus(row.original) === 'OVERDUE' && row.original.dueDate && (
               <span className="text-xs text-destructive">
                 Debe{' '}

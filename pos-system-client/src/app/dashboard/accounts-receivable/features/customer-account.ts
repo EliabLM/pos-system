@@ -28,12 +28,16 @@ export function salesInStoresText(
   return `${sales} en ${storesCount === 1 ? '1 tienda' : `${storesCount} tiendas`}`;
 }
 
-export function summaryBadges(summary: { overdue: number; upcoming: { amount: number } }): { text: string; tone: 'danger' | 'neutral' }[] {
-  const badges: { text: string; tone: 'danger' | 'neutral' }[] = [];
+export function summaryBadges(
+  summary: { overdue: number; upcoming: { amount: number } },
+  stillLost = 0,
+): { text: string; tone: 'danger' | 'neutral' | 'muted' }[] {
+  const badges: { text: string; tone: 'danger' | 'neutral' | 'muted' }[] = [];
   if (summary.overdue > 0) badges.push({ text: `Vencido ${formatPurchaseMoney(summary.overdue)}`, tone: 'danger' });
   if (summary.upcoming.amount > 0) {
     badges.push({ text: `Próximos 7 días: ${formatPurchaseMoney(summary.upcoming.amount)}`, tone: 'neutral' });
   }
+  if (stillLost > 0) badges.push({ text: `Perdido ${formatPurchaseMoney(stillLost)}`, tone: 'muted' });
   return badges;
 }
 

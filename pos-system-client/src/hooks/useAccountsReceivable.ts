@@ -16,6 +16,7 @@ import { api } from '@/lib/api/client';
 import { fetchReportExcel, saveFile } from '@/lib/api/report-download';
 import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
+import { excelWrittenOffToast } from '@/app/dashboard/accounts-receivable/features/written-off-list';
 
 export type AccountsReceivableView = AccountsReceivable;
 
@@ -44,21 +45,50 @@ export const useAccountsReceivable = ({
   });
 };
 
-export const useAccountsReceivableExcel = (storeId?: string | undefined) => {
+export const useWrittenOffReceivables = ({
+  storeId,
+  search,
+  enabled = true,
+}: {
+  storeId?: string | undefined;
+  search?: string | undefined;
+  enabled?: boolean;
+}) => {
+  const organizationId = useStore((state) => state.user?.organizationId);
+  const query = search?.trim() ?? '';
+  return useQuery({
+    queryKey: ['sales', organizationId, 'accounts-receivable', 'written-off', storeId ?? null, query],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/accounts-receivable/written-off', {
+          params: { query: { ...(storeId ? { storeId } : {}), ...(query ? { search: query } : {}) } },
+        }),
+      ),
+    enabled: !!organizationId && enabled,
+    placeholderData: keepPreviousData,
+    ...liveQuery('dashboard'),
+  });
+};
+
+export const useAccountsReceivableExcel = (storeId?: string | undefined, report: 'receivables.debts' | 'receivables.written_off' = 'receivables.debts') => {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const download = useCallback(async () => {
     setIsDownloading(true);
     try {
-      const file = await fetchReportExcel({ report: 'receivables.debts', ...(storeId ? { storeId } : {}) });
+      const file = await fetchReportExcel({ report, ...(storeId ? { storeId } : {}) });
       saveFile(file);
-      toast.success(`Se descargó ${file.fileName}: una fila por venta o saldo inicial con saldo, y el total.`);
+      toast.success(
+        report === 'receivables.written_off'
+          ? excelWrittenOffToast(file.fileName)
+          : `Se descargó ${file.fileName}: una fila por venta o saldo inicial con saldo, y el total.`,
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo preparar el Excel. Inténtalo de nuevo.');
     } finally {
       setIsDownloading(false);
     }
-  }, [storeId]);
+  }, [storeId, report]);
 
   return { download, isDownloading };
 };
