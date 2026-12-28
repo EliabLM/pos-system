@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  abonoShiftNotice,
   changedBalance,
   createdToast,
   debtsCountLongText,
@@ -92,4 +93,10 @@ test('al editar envía solo lo que cambió', () => {
     dueDate: '2026-12-01',
     notes: null,
   });
+});
+
+test('para recibir un abono hace falta un turno abierto propio', () => {
+  assert.equal(abonoShiftNotice('OPEN'), null);
+  assert.equal(abonoShiftNotice(null), 'Necesitas un turno abierto para recibir abonos: el abono entra en tu turno. Ábrelo en Turnos.');
+  assert.equal(abonoShiftNotice('CLOSING'), 'Tu turno está en cierre. Termina de cerrarlo en Turnos y abre otro para recibir abonos.');
 });

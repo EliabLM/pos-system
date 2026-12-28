@@ -42,11 +42,11 @@ export function allocateReceivable(debts: AllocatableReceivable[], amount: numbe
 
 export function sameReceivableAllocation(
   lines: Pick<ReceivableAllocationLine, 'id' | 'amount'>[],
-  expected: { saleId: string; amount: number }[],
+  expected: { id: string; amount: number }[],
 ): boolean {
   const paying = lines.filter((line) => cents(line.amount) > 0);
   return (
     paying.length === expected.length &&
-    paying.every((line, index) => line.id === expected[index]?.saleId && cents(line.amount) === cents(expected[index]?.amount ?? NaN))
+    paying.every((line, index) => line.id === expected[index]?.id && cents(line.amount) === cents(expected[index]?.amount ?? NaN))
   );
 }

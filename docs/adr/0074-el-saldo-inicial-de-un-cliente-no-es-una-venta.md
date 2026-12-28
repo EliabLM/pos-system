@@ -20,6 +20,7 @@ Los clientes que ya debían antes de usar POS seguían en un cuaderno, y Cuentas
 
 ## Consecuencias
 
-- Todo cálculo que llega a un abono a través de su venta tiene que incluir también los de saldos iniciales: efectivo esperado, historial y cierre del turno, y cobros por medio de pago. Si uno se olvida, la caja descuadra.
+- Todo cálculo que llega a un abono a través de su venta tiene que incluir también los de saldos iniciales: efectivo esperado, historial y cierre del turno, Entradas y salidas de dinero y cobros por medio de pago (el reporte y la caja del día del Panel). Si uno se olvida, la caja descuadra. Los que son de ventas (ventas, vendedores, productos, Pérdidas y ganancias, el saldo de `/customers/{id}/balance`) los dejan fuera, y con el filtro de vendedor también salen, porque un saldo inicial no tiene vendedor (#901).
+- Un saldo inicial con abonos ya no se edita ni se borra: cambiarle el monto o el cliente dejaría abonos de más o en otra cuenta.
 - Un abono repartido bloquea las ventas por id, luego los saldos iniciales por id y al final el turno ([0010](./0010-orden-fijo-de-los-bloqueos.md)).
 - Un cliente con saldos iniciales se desactiva, pero no se borra.

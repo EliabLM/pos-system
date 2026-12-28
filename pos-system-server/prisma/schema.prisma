@@ -649,7 +649,8 @@ model SalePayment {
   id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   // Copied from the parent by a trigger (#26): never set it by hand.
   organizationId String @default(dbgenerated()) @map("organization_id") @db.Uuid
-  saleId          String        @map("sale_id") @db.Uuid
+  saleId          String?       @map("sale_id") @db.Uuid
+  customerOpeningBalanceId String? @map("customer_opening_balance_id") @db.Uuid
   paymentMethodId String        @map("payment_method_id") @db.Uuid
   // Shift where the money entered (may differ from the sale's in future abonos).
   shiftId         String        @map("shift_id") @db.Uuid
@@ -662,14 +663,16 @@ model SalePayment {
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz
   paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
-  sale            Sale          @relation(fields: [saleId], references: [id])
+  sale            Sale?         @relation(fields: [saleId], references: [id], onDelete: Restrict)
   shift           CashShift     @relation(fields: [shiftId], references: [id])
   // Same-organization guarantee (#26): composite FKs next to the plain ones.
-  tenantSale Sale @relation("sale_payments_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_sale_fkey")
+  tenantSale Sale? @relation("sale_payments_org_sale_fkey", fields: [organizationId, saleId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_sale_fkey")
   tenantPaymentMethod PaymentMethod @relation("sale_payments_org_payment_method_fkey", fields: [organizationId, paymentMethodId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_payment_method_fkey")
   tenantShift CashShift @relation("sale_payments_org_shift_fkey", fields: [organizationId, shiftId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_shift_fkey")
+  openingBalance CustomerOpeningBalance? @relation("sale_payments_org_opening_balance_fkey", fields: [organizationId, customerOpeningBalanceId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "sale_payments_org_opening_balance_fkey")
 
   @@index([saleId])
+  @@index([customerOpeningBalanceId])
   @@index([paymentMethodId])
   @@index([shiftId])
   @@map("sale_payments")
@@ -1736,6 +1739,7 @@ model CustomerOpeningBalance {
   customer       Customer     @relation("customer_opening_balances_org_customer_fkey", fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "customer_opening_balances_org_customer_fkey")
   store          Store        @relation("customer_opening_balances_org_store_fkey", fields: [organizationId, storeId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "customer_opening_balances_org_store_fkey")
   createdBy      User         @relation("customer_opening_balances_created_by", fields: [createdById], references: [id])
+  payments       SalePayment[] @relation("sale_payments_org_opening_balance_fkey")
 
   @@unique([organizationId, id], map: "customer_opening_balances_organization_id_id_key")
   @@index([organizationId, isDeleted, dueDate])

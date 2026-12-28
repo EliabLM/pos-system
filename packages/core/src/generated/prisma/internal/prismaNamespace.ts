@@ -4772,6 +4772,7 @@ export const SalePaymentScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
   saleId: 'saleId',
+  customerOpeningBalanceId: 'customerOpeningBalanceId',
   paymentMethodId: 'paymentMethodId',
   shiftId: 'shiftId',
   amount: 'amount',

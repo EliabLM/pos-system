@@ -355,15 +355,23 @@ export const dailyPaymentsByMethod = (db: RawDb, scope: SaleScope): Promise<Dail
            pm.name AS method,
            coalesce(sum(sp.amount), 0)::float8 AS amount
     FROM sale_payments sp
-    JOIN sales s ON s.id = sp.sale_id
+    LEFT JOIN sales s ON s.id = sp.sale_id
+    LEFT JOIN customer_opening_balances ob ON ob.id = sp.customer_opening_balance_id
     JOIN payment_methods pm ON pm.id = sp.payment_method_id
     WHERE sp.is_deleted = false AND pm.type <> 'CREDIT'::payment_type
-      AND s.organization_id = ${v.organizationId}::uuid
-      AND s.is_deleted = false AND s.status <> 'CANCELLED'::sale_status
-      AND (${v.storeId}::uuid IS NULL OR s.store_id = ${v.storeId}::uuid)
-      AND (${v.customerId}::uuid IS NULL OR s.customer_id = ${v.customerId}::uuid)
-      AND (${v.sellerId}::uuid IS NULL OR s.seller_id = ${v.sellerId}::uuid)
+      AND sp.organization_id = ${v.organizationId}::uuid
       AND sp.payment_date >= ${v.gte}::timestamptz AND sp.payment_date < ${v.lt}::timestamptz
+      AND (
+        (s.id IS NOT NULL
+          AND s.is_deleted = false AND s.status <> 'CANCELLED'::sale_status
+          AND (${v.storeId}::uuid IS NULL OR s.store_id = ${v.storeId}::uuid)
+          AND (${v.customerId}::uuid IS NULL OR s.customer_id = ${v.customerId}::uuid)
+          AND (${v.sellerId}::uuid IS NULL OR s.seller_id = ${v.sellerId}::uuid))
+        OR (ob.id IS NOT NULL
+          AND ${v.sellerId}::uuid IS NULL
+          AND (${v.storeId}::uuid IS NULL OR ob.store_id = ${v.storeId}::uuid)
+          AND (${v.customerId}::uuid IS NULL OR ob.customer_id = ${v.customerId}::uuid))
+      )
     GROUP BY 1, 2`;
 };
 
@@ -379,11 +387,26 @@ export const salePaymentsByMethod = (
       ...(paymentMethodId ? { paymentMethodId } : {}),
       paymentMethod: { type: { not: 'CREDIT' } },
       paymentDate: scopeBounds(scope),
-      sale: saleFiltersWhere(scope),
+      OR: collectedPaymentOwners(scope),
     },
     _sum: { amount: true },
     _count: { _all: true },
   });
+
+function collectedPaymentOwners(scope: SaleScope): Prisma.SalePaymentWhereInput[] {
+  const sales: Prisma.SalePaymentWhereInput = { sale: saleFiltersWhere(scope) };
+  if (scope.sellerId) return [sales];
+  return [
+    sales,
+    {
+      openingBalance: {
+        organizationId: scope.organizationId,
+        ...(scope.storeId ? { storeId: scope.storeId } : {}),
+        ...(scope.customerId ? { customerId: scope.customerId } : {}),
+      },
+    },
+  ];
+}
 
 export interface ProductSalesRow {
   productId: string;

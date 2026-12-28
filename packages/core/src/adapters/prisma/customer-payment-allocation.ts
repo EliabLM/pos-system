@@ -10,9 +10,10 @@ import {
   type ReceivableAllocationLine,
 } from '../../domain/receivable-allocation.js';
 import { dueStateOf, type DueState } from '../../domain/receivable-figures.js';
-import { loadReceivableSales, type ReceivableSaleLine } from './accounts-receivable.js';
+import { loadReceivableDebts, type ReceivableLine } from './accounts-receivable.js';
 import { audit, auditValues } from './audit.js';
 import { RECEIVABLE_CUSTOMER_NOT_FOUND_MESSAGE } from './customer-account.js';
+import { lockOpeningBalance } from './opening-balance-payments.js';
 import {
   CREDIT_ABONO_MESSAGE,
   INVALID_METHOD_MESSAGE,
@@ -34,11 +35,15 @@ export const overCustomerBalanceMessage = (cents: number) => `El abono supera lo
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Db = Pick<PrismaClient, 'sale' | 'store' | 'customer'>;
+type Db = Pick<PrismaClient, 'sale' | 'store' | 'customer' | 'customerOpeningBalance'>;
+
+export type ReceivableKind = ReceivableLine['kind'];
 
 export interface ReceivableAllocationPreviewLine extends ReceivableAllocationLine {
-  saleId: string;
-  saleNumber: string;
+  kind: ReceivableKind;
+  saleId: string | null;
+  saleNumber: string | null;
+  openingBalanceId: string | null;
   saleDate: string;
   dueDate: string | null;
   state: DueState;
@@ -58,7 +63,7 @@ export interface SplitAbonoInput {
   paymentMethodId: string;
   reference?: string | null | undefined;
   notes?: string | null | undefined;
-  allocation: { saleId: string; amount: number }[];
+  allocation: { saleId?: string | undefined; openingBalanceId?: string | undefined; amount: number }[];
 }
 
 export interface RecordedSplitAbono {
@@ -66,7 +71,15 @@ export interface RecordedSplitAbono {
   customerId: string;
   amount: number;
   balance: number;
-  payments: { id: string; saleId: string; saleNumber: string; amount: number; remaining: number }[];
+  payments: {
+    id: string;
+    kind: ReceivableKind;
+    saleId: string | null;
+    saleNumber: string | null;
+    openingBalanceId: string | null;
+    amount: number;
+    remaining: number;
+  }[];
 }
 
 async function findCustomer(db: Pick<PrismaClient, 'customer'>, organizationId: string, customerId: string): Promise<string> {
@@ -82,22 +95,34 @@ async function scopeStore(db: Pick<PrismaClient, 'store'>, actor: Actor, storeId
   return db.store.findFirst({ where: { id: storeId, organizationId: actor.organizationId, isDeleted: false }, select: { id: true, name: true } });
 }
 
-function allocationOf(sales: ReceivableSaleLine[], cents: number, now: Date) {
-  const debts = sales.map((sale) => ({ id: sale.saleId, balance: sale.balance, dueDate: sale.dueDate, date: sale.saleAt }));
-  const balanceCents = Math.round(receivableTotal(debts) * 100);
-  const bySale = new Map(sales.map((sale) => [sale.saleId, sale]));
-  const lines = allocateReceivable(debts, Math.min(cents, balanceCents) / 100).flatMap((line) => {
-    const sale = bySale.get(line.id);
-    if (!sale) return [];
+const keyOf = (line: ReceivableLine) => (line.kind === 'SALE' ? `S:${line.saleId}` : `O:${line.openingBalanceId}`);
+
+const keyOfRequest = (line: SplitAbonoInput['allocation'][number]) =>
+  line.saleId && !line.openingBalanceId ? `S:${line.saleId}` : line.openingBalanceId && !line.saleId ? `O:${line.openingBalanceId}` : '';
+
+function allocationOf(debts: ReceivableLine[], cents: number, now: Date) {
+  const allocatable = debts.map((debt) => ({
+    id: keyOf(debt),
+    balance: debt.balance,
+    dueDate: debt.dueDate,
+    date: debt.kind === 'SALE' ? debt.saleAt : debt.createdAt,
+  }));
+  const balanceCents = Math.round(receivableTotal(allocatable) * 100);
+  const byKey = new Map(debts.map((debt) => [keyOf(debt), debt]));
+  const lines = allocateReceivable(allocatable, Math.min(cents, balanceCents) / 100).flatMap((line) => {
+    const debt = byKey.get(line.id);
+    if (!debt) return [];
     return [
       {
         ...line,
-        saleId: sale.saleId,
-        saleNumber: sale.saleNumber,
-        saleDate: sale.date,
-        dueDate: sale.dueDate,
-        state: dueStateOf(sale.dueDate, now),
-        store: sale.store,
+        kind: debt.kind,
+        saleId: debt.kind === 'SALE' ? debt.saleId : null,
+        saleNumber: debt.kind === 'SALE' ? debt.saleNumber : null,
+        openingBalanceId: debt.kind === 'OPENING_BALANCE' ? debt.openingBalanceId : null,
+        saleDate: debt.date,
+        dueDate: debt.dueDate,
+        state: dueStateOf(debt.dueDate, now),
+        store: debt.store,
       },
     ];
   });
@@ -114,8 +139,8 @@ export async function previewCustomerPayment(
   const scope = saleScope(actor);
   const id = await findCustomer(db, actor.organizationId, customerId);
   const cents = amountInCents(amount);
-  const sales = await loadReceivableSales(db, { ...scope, customerId: id });
-  const { balanceCents, lines } = allocationOf(sales, cents, now);
+  const debts = await loadReceivableDebts(db, { ...scope, customerId: id });
+  const { balanceCents, lines } = allocationOf(debts, cents, now);
   return { customerId: id, amount: cents / 100, balance: balanceCents / 100, store: await scopeStore(db, actor, scope.storeId), lines };
 }
 
@@ -146,6 +171,12 @@ export async function recordCustomerPayment(
     orderBy: { id: 'asc' },
   });
   for (const sale of owed) await lockSale(tx, organizationId, sale.id);
+  const openingBalances = await tx.customerOpeningBalance.findMany({
+    where: { ...scope, customerId: id, isDeleted: false },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  });
+  for (const balance of openingBalances) await lockOpeningBalance(tx, organizationId, balance.id);
 
   const shift = await lockOwnShift(tx, actor);
   if (shift?.status === CashShiftStatus.CLOSING) throw new RuleError('CONFLICT', SHIFT_IN_CLOSING_MESSAGE);
@@ -153,11 +184,12 @@ export async function recordCustomerPayment(
     throw new RuleError('CONFLICT', method.type === PaymentType.CASH ? NO_SHIFT_FOR_CASH_ABONO_MESSAGE : NO_SHIFT_FOR_ABONO_MESSAGE);
   }
 
-  const sales = await loadReceivableSales(tx, { ...scope, customerId: id });
-  const { balanceCents, lines } = allocationOf(sales, cents, now);
+  const debts = await loadReceivableDebts(tx, { ...scope, customerId: id });
+  const { balanceCents, lines } = allocationOf(debts, cents, now);
   if (balanceCents === 0) throw new RuleError('INVALID', CUSTOMER_OWES_NOTHING_MESSAGE);
   if (cents > balanceCents) throw new RuleError('INVALID', overCustomerBalanceMessage(balanceCents));
-  if (!sameReceivableAllocation(lines, input.allocation)) throw new RuleError('CONFLICT', ABONO_ALLOCATION_CHANGED_MESSAGE);
+  const expected = input.allocation.map((line) => ({ id: keyOfRequest(line), amount: line.amount }));
+  if (!sameReceivableAllocation(lines, expected)) throw new RuleError('CONFLICT', ABONO_ALLOCATION_CHANGED_MESSAGE);
 
   const paying = lines.filter((line) => Math.round(line.amount * 100) > 0);
   const allocationId = paying.length > 1 ? randomUUID() : null;
@@ -167,7 +199,7 @@ export async function recordCustomerPayment(
   const payments: RecordedSplitAbono['payments'] = [];
   for (const line of paying) {
     const data = {
-      saleId: line.saleId,
+      ...(line.saleId ? { saleId: line.saleId } : { customerOpeningBalanceId: line.openingBalanceId }),
       shiftId: shift.id,
       paymentMethodId: method.id,
       amount: toMoney(line.amount),
@@ -182,10 +214,18 @@ export async function recordCustomerPayment(
       storeId: line.store.id,
       newValues: auditValues({ ...data, cashRegisterId: shift.cashRegisterId, ...(allocationId ? { allocationId } : {}) }),
     });
-    if (Math.round(line.remaining * 100) === 0) {
+    if (line.saleId && Math.round(line.remaining * 100) === 0) {
       await tx.sale.update({ where: { id: line.saleId }, data: { status: 'PAID', paidDate: now } });
     }
-    payments.push({ id: payment.id, saleId: line.saleId, saleNumber: line.saleNumber, amount: line.amount, remaining: line.remaining });
+    payments.push({
+      id: payment.id,
+      kind: line.kind,
+      saleId: line.saleId,
+      saleNumber: line.saleNumber,
+      openingBalanceId: line.openingBalanceId,
+      amount: line.amount,
+      remaining: line.remaining,
+    });
   }
   return { allocationId, customerId: id, amount: cents / 100, balance: (balanceCents - cents) / 100, payments };
 }

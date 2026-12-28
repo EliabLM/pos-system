@@ -197,3 +197,60 @@ export const useRecordCollectionOpened = (customerId: string) => {
       }),
   });
 };
+
+export interface OpeningBalancePaymentInput {
+  paymentMethodId: string;
+  amount: number;
+  reference: string | null;
+  notes: string | null;
+}
+
+export interface OpeningBalancePaymentChanges {
+  amount: number;
+  reference: string | null;
+  notes: string | null;
+}
+
+const useRefreshAfterAbono = () => {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshReceivable();
+  return (balance: CustomerOpeningBalance) => {
+    refresh(balance);
+    void queryClient.invalidateQueries({ queryKey: ['shifts'] });
+  };
+};
+
+export const useAddOpeningBalancePayment = (id: string) =>
+  useIdempotentMutation(
+    (input: OpeningBalancePaymentInput, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/accounts-receivable/opening-balances/{id}/payments', {
+          params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    { onSuccess: useRefreshAfterAbono() },
+  );
+
+export const useUpdateOpeningBalancePayment = (id: string) =>
+  useIdempotentMutation(
+    ({ paymentId, changes }: { paymentId: string; changes: OpeningBalancePaymentChanges }, idempotencyKey) =>
+      unwrap(
+        api.PATCH('/api/v1/accounts-receivable/opening-balances/{id}/payments/{paymentId}', {
+          params: { path: { id, paymentId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: changes,
+        }),
+      ),
+    { onSuccess: useRefreshAfterAbono() },
+  );
+
+export const useDeleteOpeningBalancePayment = (id: string) =>
+  useIdempotentMutation(
+    (paymentId: string, idempotencyKey) =>
+      unwrap(
+        api.DELETE('/api/v1/accounts-receivable/opening-balances/{id}/payments/{paymentId}', {
+          params: { path: { id, paymentId }, header: { 'Idempotency-Key': idempotencyKey } },
+        }),
+      ),
+    { onSuccess: useRefreshAfterAbono() },
+  );

@@ -73,9 +73,9 @@ describe('abono repartido entre las ventas de un cliente (#899)', () => {
   it('el reparto enviado es el mismo si coinciden las ventas, el orden y los montos', () => {
     const lines = allocateReceivable(marta, 150_000);
 
-    expect(sameReceivableAllocation(lines, [{ saleId: 'v1', amount: 80_000 }, { saleId: 'v2', amount: 70_000 }])).toBe(true);
-    expect(sameReceivableAllocation(lines, [{ saleId: 'v1', amount: 50_000 }, { saleId: 'v2', amount: 100_000 }])).toBe(false);
-    expect(sameReceivableAllocation(lines, [{ saleId: 'v2', amount: 70_000 }, { saleId: 'v1', amount: 80_000 }])).toBe(false);
-    expect(sameReceivableAllocation(lines, [{ saleId: 'v1', amount: 80_000 }])).toBe(false);
+    expect(sameReceivableAllocation(lines, [{ id: 'v1', amount: 80_000 }, { id: 'v2', amount: 70_000 }])).toBe(true);
+    expect(sameReceivableAllocation(lines, [{ id: 'v1', amount: 50_000 }, { id: 'v2', amount: 100_000 }])).toBe(false);
+    expect(sameReceivableAllocation(lines, [{ id: 'v2', amount: 70_000 }, { id: 'v1', amount: 80_000 }])).toBe(false);
+    expect(sameReceivableAllocation(lines, [{ id: 'v1', amount: 80_000 }])).toBe(false);
   });
 });

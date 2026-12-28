@@ -1112,7 +1112,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta. No guarda nada. El administrador reparte solo entre las ventas de su tienda. 404 si el cliente no es del negocio */
+        /** Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas y los saldos iniciales con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta o del saldo inicial. No guarda nada. El administrador reparte solo entre lo de su tienda. 404 si el cliente no es del negocio */
         get: operations["previewCustomerPayment"];
         put?: never;
         post?: never;
@@ -1131,7 +1131,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recibir un abono y repartirlo entre las ventas con saldo del cliente: queda un abono en cada venta, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta. Bloquea las ventas del cliente por id y luego el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda */
+        /** Recibir un abono y repartirlo entre las ventas y los saldos iniciales con saldo del cliente: queda un abono en cada venta o saldo inicial, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta o su saldo inicial. Bloquea las ventas del cliente por id, después sus saldos iniciales por id y al final el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda */
         post: operations["recordSplitCustomerPayment"];
         delete?: never;
         options?: never;
@@ -1167,11 +1167,11 @@ export interface paths {
         get: operations["getCustomerOpeningBalance"];
         put?: never;
         post?: never;
-        /** Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario */
+        /** Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. 409 si ya tiene abonos. Solo el propietario */
         delete: operations["deleteCustomerOpeningBalance"];
         options?: never;
         head?: never;
-        /** Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio. Solo el propietario */
+        /** Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio; 409 si ya tiene abonos. Solo el propietario */
         patch: operations["updateCustomerOpeningBalance"];
         trace?: never;
     };
@@ -1207,6 +1207,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/opening-balances/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un abono a un saldo inicial en el turno abierto propio, como el de una venta a crédito: el efectivo cuenta en el arqueo y cualquier medio sale en el reporte de cierre y en Entradas y salidas de dinero, pero no en los reportes de ventas ni en la ganancia. Bloquea el saldo inicial y luego el turno. Desde el primer abono el saldo inicial ya no se edita ni se borra. 404 si no es del negocio o, para el administrador, de otra tienda; 409 sin turno abierto o con el turno en cierre; 422 si supera lo que falta o si el medio de pago está inactivo o es Crédito */
+        post: operations["addCustomerOpeningBalancePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/opening-balances/{id}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un abono a un saldo inicial mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado */
+        delete: operations["deleteCustomerOpeningBalancePayment"];
+        options?: never;
+        head?: never;
+        /** Corregir un abono a un saldo inicial mientras su turno siga abierto; el administrador, solo los de su propio turno (403). 409 con el turno en cierre o cerrado; 422 si supera el saldo inicial */
+        patch: operations["updateCustomerOpeningBalancePayment"];
         trace?: never;
     };
     "/api/v1/expenses": {
@@ -5555,7 +5590,7 @@ export interface components {
                     name: string;
                 };
             }[];
-            /** @description Los últimos 50 abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo */
+            /** @description Los últimos 50 abonos a sus ventas a crédito y a sus saldos iniciales (también a los ya saldados), del más reciente al más antiguo */
             payments: {
                 id: string;
                 /** @description ISO 8601 */
@@ -5567,10 +5602,15 @@ export interface components {
                     /** @enum {string} */
                     type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
                 };
+                /** @description La venta del abono; `null` si es de un saldo inicial */
                 sale: {
                     id: string;
                     saleNumber: string;
-                };
+                } | null;
+                /** @description El saldo inicial del abono; `null` si es de una venta */
+                openingBalance: {
+                    id: string;
+                } | null;
                 store: {
                     id: string;
                     name: string;
@@ -5617,13 +5657,22 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description Cada venta con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta */
+            /** @description Cada venta y saldo inicial con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta o del saldo inicial */
             lines: {
-                saleId: string;
-                saleNumber: string;
+                /**
+                 * @description `SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial
+                 * @enum {string}
+                 */
+                kind: "SALE" | "OPENING_BALANCE";
+                /** @description La venta; `null` en un saldo inicial */
+                saleId: string | null;
+                /** @description Número de la venta; `null` en un saldo inicial */
+                saleNumber: string | null;
+                /** @description El saldo inicial; `null` en una venta */
+                openingBalanceId: string | null;
                 /**
                  * Format: date
-                 * @description Día de la venta en Colombia
+                 * @description Día de la venta en Colombia; en un saldo inicial, el día en que se anotó
                  */
                 saleDate: string;
                 /** @description Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene */
@@ -5656,10 +5705,18 @@ export interface components {
             reference?: string | null;
             /** @description Va en cada abono del reparto */
             notes?: string | null;
-            /** @description El reparto de la vista previa, solo las ventas que reciben algo y en su orden. Si ya no es el que calcula POS, 409 sin guardar nada */
+            /** @description El reparto de la vista previa, solo lo que recibe algo y en su orden: cada parte lleva `saleId` o `openingBalanceId`. Si ya no es el que calcula POS, 409 sin guardar nada */
             allocation: {
-                /** Format: uuid */
-                saleId: string;
+                /**
+                 * Format: uuid
+                 * @description La venta que recibe esta parte
+                 */
+                saleId?: string;
+                /**
+                 * Format: uuid
+                 * @description El saldo inicial que recibe esta parte
+                 */
+                openingBalanceId?: string;
                 amount: number;
             }[];
         };
@@ -5670,14 +5727,20 @@ export interface components {
             amount: number;
             /** @description Lo que el cliente sigue debiendo en lo que ve quien cobra */
             balance: number;
-            /** @description Un abono por venta, en el orden del reparto */
+            /** @description Un abono por venta o saldo inicial, en el orden del reparto */
             payments: {
-                /** @description Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}` */
+                /** @description Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}` o en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}` */
                 id: string;
-                saleId: string;
-                saleNumber: string;
+                /** @enum {string} */
+                kind: "SALE" | "OPENING_BALANCE";
+                /** @description `null` en un saldo inicial */
+                saleId: string | null;
+                /** @description `null` en un saldo inicial */
+                saleNumber: string | null;
+                /** @description `null` en una venta */
+                openingBalanceId: string | null;
                 amount: number;
-                /** @description Lo que le queda a la venta; 0 si quedó pagada */
+                /** @description Lo que le queda a la venta o al saldo inicial; 0 si quedó pagado */
                 remaining: number;
             }[];
         };
@@ -5732,6 +5795,28 @@ export interface components {
             dueDate?: string;
             notes?: string | null;
         };
+        CustomerOpeningBalancePaymentRequest: {
+            /**
+             * Format: uuid
+             * @description Medio de pago activo; «Crédito» se rechaza
+             */
+            paymentMethodId: string;
+            /** @description No puede superar lo que falta del saldo inicial */
+            amount: number;
+            reference?: string | null;
+            notes?: string | null;
+        };
+        UpdateCustomerOpeningBalancePaymentRequest: {
+            /** @description No puede superar lo que falta del saldo inicial */
+            amount?: number;
+            reference?: string | null;
+            notes?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha en que se recibió el abono
+             */
+            paymentDate?: string;
+        };
         CustomerOpeningBalance: {
             id: string;
             customer: {
@@ -5771,7 +5856,7 @@ export interface components {
                 id: string;
                 name: string;
             };
-            /** @description Sus abonos, del más reciente al más antiguo */
+            /** @description Sus abonos, del más reciente al más antiguo. Se corrigen o se borran en `/accounts-receivable/opening-balances/{id}/payments/{paymentId}` */
             payments: {
                 id: string;
                 /** @description ISO 8601 */
@@ -5783,6 +5868,10 @@ export interface components {
                     /** @enum {string} */
                     type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
                 };
+                reference: string | null;
+                notes: string | null;
+                /** @description Por qué quien pregunta no puede corregir ni borrar este abono (turno en cierre, cerrado o de otra persona); `null` si puede */
+                lockReason: string | null;
             }[];
             /** @description Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos */
             canChange: boolean;
@@ -14889,6 +14978,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Datos inválidos */
             422: {
                 headers: {
@@ -14963,6 +15061,15 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15095,6 +15202,285 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectionMessageOpened"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addCustomerOpeningBalancePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Id del saldo inicial */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerOpeningBalancePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description El saldo inicial con el abono */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOpeningBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteCustomerOpeningBalancePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Id del saldo inicial */
+                id: string;
+                /** @description Id del abono */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El saldo inicial sin el abono */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOpeningBalance"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCustomerOpeningBalancePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Id del saldo inicial */
+                id: string;
+                /** @description Id del abono */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerOpeningBalancePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description El saldo inicial con el abono corregido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOpeningBalance"];
                 };
             };
             /** @description No autenticado */
@@ -24429,6 +24815,7 @@ export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerOpeningBalance = components['schemas']['CustomerOpeningBalance'];
+export type CustomerOpeningBalancePaymentRequest = components['schemas']['CustomerOpeningBalancePaymentRequest'];
 export type CustomerOpeningBalanceRemoved = components['schemas']['CustomerOpeningBalanceRemoved'];
 export type CustomerPage = components['schemas']['CustomerPage'];
 export type CustomerPaymentAllocation = components['schemas']['CustomerPaymentAllocation'];
@@ -24601,6 +24988,7 @@ export type UpdateBrandRequest = components['schemas']['UpdateBrandRequest'];
 export type UpdateBusinessSettingRequest = components['schemas']['UpdateBusinessSettingRequest'];
 export type UpdateCashRegisterRequest = components['schemas']['UpdateCashRegisterRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
+export type UpdateCustomerOpeningBalancePaymentRequest = components['schemas']['UpdateCustomerOpeningBalancePaymentRequest'];
 export type UpdateCustomerOpeningBalanceRequest = components['schemas']['UpdateCustomerOpeningBalanceRequest'];
 export type UpdateCustomerRequest = components['schemas']['UpdateCustomerRequest'];
 export type UpdateExpenseCategoryRequest = components['schemas']['UpdateExpenseCategoryRequest'];

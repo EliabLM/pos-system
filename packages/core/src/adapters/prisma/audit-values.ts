@@ -36,6 +36,7 @@ export const FIELD_LABELS: Record<string, string> = {
   sellerId: 'Vendedor',
   productId: 'Producto',
   saleId: 'Venta',
+  customerOpeningBalanceId: 'Saldo inicial',
   purchaseId: 'Compra',
   loanId: 'Préstamo',
   cashRegisterId: 'Caja',
