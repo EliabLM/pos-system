@@ -78,7 +78,7 @@ const statusOf = (error: unknown): number | null =>
 
 export function accountErrorTextOf(error: unknown): { title: string; hint: string } {
   const status = statusOf(error);
-  if (status === 404) return { title: 'No encontramos a ese cliente', hint: 'Puede que lo hayan borrado. Vuelve a Cuentas por cobrar.' };
+  if (status === 404 || status === 422) return { title: 'No encontramos a ese cliente', hint: 'Puede que lo hayan borrado. Vuelve a Cuentas por cobrar.' };
   if (status === 403) {
     return { title: 'No tienes una tienda asignada', hint: 'Pídele al propietario que te asigne una para ver lo que te deben.' };
   }

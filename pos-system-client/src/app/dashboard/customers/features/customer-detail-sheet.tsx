@@ -37,6 +37,7 @@ import {
   type CustomerView,
 } from '@/hooks/useCustomers';
 import Link from 'next/link';
+import { formatPurchaseMoney } from '../../purchases/features/purchase-payments';
 import { useCustomerAccount } from '@/hooks/useAccountsReceivable';
 import { accountPathOf } from '../../accounts-receivable/features/customer-account';
 import { formatDistanceToNow } from 'date-fns';
@@ -171,14 +172,14 @@ export default function CustomerDetailSheet({
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Saldo por cobrar</p>
                   <p className="text-xl sm:text-2xl font-bold tabular-nums">
-                    {formatCOP(account.summary.balance)}
+                    {formatPurchaseMoney(account.summary.balance)}
                   </p>
                   {account.summary.overdue > 0 && (
                     <Badge
                       variant="outline"
                       className="border-red-300 bg-red-500/10 text-red-600 dark:text-red-400"
                     >
-                      Vencido {formatCOP(account.summary.overdue)}
+                      Vencido {formatPurchaseMoney(account.summary.overdue)}
                     </Badge>
                   )}
                 </div>

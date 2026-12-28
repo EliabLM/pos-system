@@ -211,6 +211,22 @@ describe('cuentas por cobrar: ver la cuenta de un cliente (#898)', { timeout: 30
     expect(account.payments[1]?.sale.saleNumber).toBe(account.debts[0]?.saleNumber);
   });
 
+  it('un abono borrado no cuenta: la cuenta de Pedro suma su venta completa y no lista el abono borrado', async () => {
+    const account = await accountOf(example.owner, `customers/${ids.pedro}`);
+    expect(account.summary).toMatchObject({ balance: 60_000, overdue: 0, salesCount: 1 });
+    expect(account.debts.map((debt) => [debt.total, debt.paid, debt.balance, debt.state])).toEqual([[60_000, 0, 60_000, 'LATER']]);
+    expect(account.payments.map((payment) => payment.amount)).toEqual([40_000]);
+  });
+
+  it('un administrador sin tienda asignada recibe 403 en las dos cuentas', async () => {
+    const lost = await fixtures.createUser('cuenta-sin-tienda');
+    await db.membership.create({ data: { userId: lost.id, organizationId: example.organization.id, role: 'ADMIN' } });
+    for (const path of [`customers/${ids.marta}`, 'without-customer']) {
+      const res = await request(app).get(`${RECEIVABLE}/${path}`).set('cookie', await as(lost));
+      expect(res.status).toBe(403);
+    }
+  });
+
   it('el saldo es el de la fila de la lista y el de GET /customers/{id}/balance', async () => {
     for (const member of [example.owner, example.admin, norte.cashier]) {
       const list = await request(app).get(RECEIVABLE).set('cookie', await as(member));

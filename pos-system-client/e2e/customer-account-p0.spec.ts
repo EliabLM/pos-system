@@ -94,17 +94,25 @@ test('P0 cuenta de un cliente: se abre desde la lista y desde la ficha, con el m
   await page.getByRole('link', { name: 'Ver cuenta' }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/accounts-receivable/${marta.id}$`), { timeout: 30_000 });
 
+  type Account = { store: { id: string } | null; summary: { balance: number }; debts: { saleNumber: string; balance: number; store: { id: string } }[] };
+  const ownerView = (await call('GET', `/accounts-receivable/customers/${marta.id}`)) as Account;
+  expect(ownerView.debts).toHaveLength(2);
+
   await page.context().clearCookies();
   await loginUI(page, ADMIN);
+  const adminView = (await (await page.request.get(`/api/v1/accounts-receivable/customers/${marta.id}`)).json()) as Account;
+  const adminStoreId = adminView.store?.id;
+  expect(adminStoreId).toBeTruthy();
+  const expected = ownerView.debts.filter((debt) => debt.store.id === adminStoreId);
+
   await page.goto(`/dashboard/accounts-receivable/${marta.id}`);
   await expect(page.getByTestId('account-store-notice')).toContainText(`Ves solo lo que Marta${tag} debe en`);
   const adminDebts = page.getByTestId('account-debt');
-  const shown = await adminDebts.count();
-  expect(shown).toBeLessThanOrEqual(2);
-  const balance = await page.getByTestId('account-balance').textContent();
-  const list = await page.request.get('/api/v1/accounts-receivable');
-  const listed = ((await list.json()) as { customers: { customer: { id: string } | null; balance: number }[] }).customers.find(
-    (entry) => entry.customer?.id === marta.id,
-  );
-  expect(balance).toBe(money(listed?.balance ?? 0));
+  await expect(adminDebts).toHaveCount(expected.length);
+  for (const [index, debt] of expected.entries()) {
+    await expect(adminDebts.nth(index)).toContainText(debt.saleNumber);
+    await expect(adminDebts.nth(index)).toContainText(money(debt.balance));
+  }
+  await expect(page.getByTestId('account-balance')).toHaveText(money(expected.reduce((sum, debt) => sum + debt.balance, 0)));
+  expect(adminView.summary.balance).toBe(expected.reduce((sum, debt) => sum + debt.balance, 0));
 });

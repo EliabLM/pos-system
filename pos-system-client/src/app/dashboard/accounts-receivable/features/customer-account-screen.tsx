@@ -56,7 +56,7 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
     <Card>
       <CardHeader>
         <CardTitle>Lo que debe</CardTitle>
-        <CardDescription>Ventas a crédito y saldos iniciales con saldo, primero lo que vence antes.</CardDescription>
+        <CardDescription>Ventas a crédito con saldo, primero lo que vence antes.</CardDescription>
       </CardHeader>
       <CardContent>
         {account.debts.length === 0 ? (
@@ -69,7 +69,7 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
         ) : (
           <div className="text-sm">
             <div className={cn('hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid', grid)}>
-              <span>Venta o saldo inicial</span>
+              <span>Venta</span>
               <span>Vence</span>
               <span className="text-right">Total</span>
               <span className="text-right">Abonado</span>
@@ -202,7 +202,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
     )
   }
 
-  if (error || !account) {
+  if (!account) {
     const { title, hint } = accountErrorTextOf(error)
     return (
       <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
@@ -240,6 +240,13 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
         </h1>
         <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
       </div>
+
+      {error && (
+        <Notice testId="account-refresh-error">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+          <span role="alert">No se pudo actualizar la cuenta. Lo que ves puede estar desactualizado; se vuelve a intentar sola.</span>
+        </Notice>
+      )}
 
       {store && (
         <Notice testId="account-store-notice">

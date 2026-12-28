@@ -84,6 +84,7 @@ test('la ruta de la cuenta: el id del cliente o sin-cliente', () => {
 
 test('los textos de error', () => {
   assert.equal(accountErrorTextOf({ status: 404 }).title, 'No encontramos a ese cliente');
+  assert.equal(accountErrorTextOf({ status: 422 }).title, 'No encontramos a ese cliente');
   assert.equal(accountErrorTextOf({ status: 403 }).title, 'No tienes una tienda asignada');
   assert.equal(accountErrorTextOf(new Error('x')).title, 'No se pudo cargar la cuenta');
 });
