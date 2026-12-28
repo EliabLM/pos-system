@@ -7,7 +7,7 @@ export const WITHOUT_CUSTOMER_PATH = 'sin-cliente';
 
 export type AccountCustomer = (ReceivableCustomerView & { createdAt: string }) | null;
 type StoreRef = { id: string; name: string };
-export type DebtState = 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED';
+export type DebtState = 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED' | 'WRITTEN_OFF';
 
 export const accountTitle = (customer: AccountCustomer): string => customerName({ customer });
 
@@ -53,6 +53,8 @@ export function debtStateOf(state: DebtState): { label: string; className: strin
       return { label: 'Al día', className: TONES.neutral };
     case 'UNDATED':
       return { label: 'Sin vencimiento', className: TONES.neutral };
+    case 'WRITTEN_OFF':
+      return { label: 'Saldo perdido', className: 'border-transparent bg-muted text-muted-foreground' };
   }
 }
 

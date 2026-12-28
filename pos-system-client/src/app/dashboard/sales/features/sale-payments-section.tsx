@@ -14,6 +14,7 @@ import { useStore } from '@/store';
 import { canManageSalePayments } from '@/lib/rbac';
 import { SalePaymentFormDialog, type EditablePayment } from './sale-payment-form-dialog';
 import { formatBusinessDateTime } from '@/lib/date-utils';
+import { WRITTEN_OFF_ABONO_NOTICE } from '../../accounts-receivable/features/write-off';
 
 type SectionPayment = Sale['payments'][number];
 
@@ -22,6 +23,7 @@ interface SalePaymentsSectionProps {
   saleStatus: string;
   saleTotal: number;
   payments: SectionPayment[];
+  writtenOff?: boolean;
 }
 
 const money = (value: number) => (
@@ -39,6 +41,7 @@ export function SalePaymentsSection({
   saleStatus,
   saleTotal,
   payments,
+  writtenOff = false,
 }: SalePaymentsSectionProps) {
   const user = useStore((state) => state.user);
   const role = user?.role || '';
@@ -53,6 +56,7 @@ export function SalePaymentsSection({
     .filter((payment) => payment.paymentMethod.type !== 'CREDIT')
     .reduce((sum, payment) => sum + payment.amount, 0);
   const balance = Math.max(0, Math.round((saleTotal - paid) * 100) / 100);
+  const canReceive = canManage && balance > 0 && !writtenOff;
   const noShift = openShift.isSuccess && !openShift.data;
   const inClosing = openShift.data?.shift.status === 'CLOSING';
 
@@ -94,7 +98,7 @@ export function SalePaymentsSection({
           />
           Pagos y abonos
         </h3>
-        {canManage && balance > 0 && (
+        {canReceive && (
           <Button size="sm" onClick={openCreate} disabled={noShift || inClosing}>
             <IconPlus className="size-4" aria-hidden="true" />
             Registrar abono
@@ -102,7 +106,13 @@ export function SalePaymentsSection({
         )}
       </div>
 
-      {canManage && balance > 0 && noShift && (
+      {writtenOff && balance > 0 && (
+        <Alert data-testid="written-off-abono-notice">
+          <AlertDescription>{WRITTEN_OFF_ABONO_NOTICE}</AlertDescription>
+        </Alert>
+      )}
+
+      {canReceive && noShift && (
         <Alert>
           <AlertDescription>
             Necesitas un turno abierto para registrar abonos. Ábrelo en Turnos.
@@ -110,7 +120,7 @@ export function SalePaymentsSection({
         </Alert>
       )}
 
-      {canManage && balance > 0 && inClosing && (
+      {canReceive && inClosing && (
         <Alert>
           <AlertDescription>
             Este turno está en cierre. Termina de cerrarlo en Turnos y abre otro para registrar abonos.

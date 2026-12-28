@@ -35,6 +35,8 @@ import { PaymentFormDialog, type EditablePayment } from '../../sales/features/sa
 import { accountPathOf, debtDueText, debtStateOf, paymentDay } from './customer-account'
 import { abonoShiftNotice, deleteText, notedText } from './opening-balance'
 import OpeningBalanceDialog from './opening-balance-dialog'
+import { isPastDueDay, WRITTEN_OFF_ABONO_NOTICE } from './write-off'
+import { UndoWriteOffDialog, WriteOffDialog, WrittenOffBanner, type WriteOffSubject } from './write-off-dialogs'
 
 const nameOf = (balance: CustomerOpeningBalanceView) => `${balance.customer.firstName} ${balance.customer.lastName}`.trim()
 
@@ -122,7 +124,8 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
   const [editing, setEditing] = useState<EditablePayment | undefined>()
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const notice = abonoShiftNotice(shift.isSuccess ? (shift.data?.shift.status ?? null) : 'OPEN')
-  const canReceive = balance.balance > 0
+  const writtenOff = balance.writeOff !== null
+  const canReceive = balance.balance > 0 && !writtenOff
 
   const openCreate = () => {
     setEditing(undefined)
@@ -166,6 +169,12 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
         )}
       </CardHeader>
       <CardContent className="space-y-3">
+        {writtenOff && balance.balance > 0 && (
+          <p data-testid="written-off-abono-notice" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
+            <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{WRITTEN_OFF_ABONO_NOTICE}</span>
+          </p>
+        )}
         {canReceive && notice && (
           <p data-testid="opening-balance-shift-notice" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
             <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -267,6 +276,8 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
   const { data: balance, isLoading, error, refetch } = useCustomerOpeningBalance(id)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [writingOff, setWritingOff] = useState(false)
+  const [undoing, setUndoing] = useState(false)
 
   if (isLoading) {
     return (
@@ -306,8 +317,17 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
   }
 
   const name = nameOf(balance)
-  const locked = isOwner && !balance.canChange
+  const locked = isOwner && !balance.canChange && !balance.writeOff
   const state = debtStateOf(balance.state)
+  const canWriteOff = isOwner && balance.balance > 0 && !balance.writeOff
+  const subject: WriteOffSubject = {
+    kind: 'OPENING_BALANCE',
+    id: balance.id,
+    saleNumber: null,
+    customerName: name,
+    balance: balance.balance,
+    paid: balance.paid,
+  }
 
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
@@ -319,19 +339,33 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
           </h1>
           <p className="text-sm text-muted-foreground">Lo que debía antes de usar POS Ágil · no es una venta</p>
         </div>
-        {isOwner && balance.canChange && (
-          <div className="flex shrink-0 gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <IconEdit className="size-4" aria-hidden="true" />
-              Editar
-            </Button>
-            <Button variant="outline" onClick={() => setDeleting(true)} className="text-red-600 hover:text-red-700 dark:text-red-400">
-              <IconTrash className="size-4" aria-hidden="true" />
-              Borrar
-            </Button>
+        {isOwner && (balance.canChange || canWriteOff) && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {canWriteOff && (
+              <Button variant="outline" onClick={() => setWritingOff(true)} className="text-red-600 hover:text-red-700 dark:text-red-400">
+                <IconAlertTriangle className="size-4" aria-hidden="true" />
+                Dar por perdido
+              </Button>
+            )}
+            {balance.canChange && (
+              <>
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <IconEdit className="size-4" aria-hidden="true" />
+                  Editar
+                </Button>
+                <Button variant="outline" onClick={() => setDeleting(true)} className="text-red-600 hover:text-red-700 dark:text-red-400">
+                  <IconTrash className="size-4" aria-hidden="true" />
+                  Borrar
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>
+
+      {balance.writeOff && (
+        <WrittenOffBanner writeOff={balance.writeOff} balance={balance.balance} onUndo={isOwner ? () => setUndoing(true) : undefined} />
+      )}
 
       {!isOwner && (
         <p data-testid="opening-balance-owner-only" className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
@@ -357,7 +391,7 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
               <span className={cn(balance.state === 'OVERDUE' && 'font-semibold text-red-600 dark:text-red-400')}>
                 {debtDueText(balance)}
               </span>
-              {balance.state === 'OVERDUE' && (
+              {(balance.state === 'OVERDUE' || balance.state === 'WRITTEN_OFF') && (
                 <Badge variant="outline" className={state.className}>
                   {state.label}
                 </Badge>
@@ -387,6 +421,17 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
 
       <Payments balance={balance} />
 
+      {canWriteOff && <WriteOffDialog subject={subject} open={writingOff} onOpenChange={setWritingOff} />}
+      {isOwner && balance.writeOff && (
+        <UndoWriteOffDialog
+          subject={subject}
+          dueDate={balance.dueDate}
+          overdue={isPastDueDay(balance.dueDate)}
+          writeOff={balance.writeOff}
+          open={undoing}
+          onOpenChange={setUndoing}
+        />
+      )}
       {isOwner && balance.canChange && (
         <>
           <OpeningBalanceDialog open={editing} onOpenChange={setEditing} balance={balance} />

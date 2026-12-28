@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { NumericFormat } from 'react-number-format';
 import {
   IconReceipt,
@@ -13,6 +14,7 @@ import {
   IconUserCircle,
   IconCalendar,
   IconFileText,
+  IconAlertTriangle,
 } from '@tabler/icons-react';
 
 import {
@@ -42,6 +44,14 @@ import { shownSaleStatus } from './sale-status';
 import { useBusinessType } from '@/hooks/useSystemConfig';
 import { documentTypeLabel } from '@/lib/labels';
 import { formatBusinessDateTime } from '@/lib/date-utils';
+import { useStore } from '@/store';
+import { canWriteOffSale, isPastDueDay } from '../../accounts-receivable/features/write-off';
+import {
+  UndoWriteOffDialog,
+  WriteOffDialog,
+  WrittenOffBanner,
+  type WriteOffSubject,
+} from '../../accounts-receivable/features/write-off-dialogs';
 
 interface SaleDetailDialogProps {
   open: boolean;
@@ -115,6 +125,9 @@ export function SaleDetailDialog({
 }: SaleDetailDialogProps) {
   const { data: sale, isLoading, isFetching, error } = useSaleById(open ? saleId : null);
   const { data: businessType } = useBusinessType();
+  const role = useStore((state) => state.user?.role);
+  const [writingOff, setWritingOff] = useState(false);
+  const [undoing, setUndoing] = useState(false);
 
   if (isLoading) {
     return (
@@ -195,6 +208,15 @@ export function SaleDetailDialog({
   }
 
   const statusBadge = getStatusBadge(shownSaleStatus(sale));
+  const isOwner = role === 'OWNER';
+  const writeOffSubject: WriteOffSubject = {
+    kind: 'SALE',
+    id: sale.id,
+    saleNumber: sale.saleNumber,
+    customerName: sale.customer?.name ?? 'Sin cliente',
+    balance: sale.balance,
+    paid: sale.paid,
+  };
   const totalItems = sale.items.reduce(
     (sum, item) => sum + item.quantity,
     0
@@ -220,12 +242,19 @@ export function SaleDetailDialog({
                 <Badge variant="outline">Aprobada sin stock</Badge>
               )}
             </div>
-            <Badge
-              className={`${statusBadge.className} gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 shrink-0 text-xs sm:text-sm`}
-            >
-              {statusBadge.icon}
-              <span className="font-medium">{statusBadge.label}</span>
-            </Badge>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Badge
+                className={`${statusBadge.className} gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 shrink-0 text-xs sm:text-sm`}
+              >
+                {statusBadge.icon}
+                <span className="font-medium">{statusBadge.label}</span>
+              </Badge>
+              {sale.writeOff && (
+                <Badge variant="secondary" className="text-muted-foreground" data-testid="sale-written-off-badge">
+                  Saldo perdido
+                </Badge>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
@@ -233,6 +262,13 @@ export function SaleDetailDialog({
 
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+            {sale.writeOff && (
+              <WrittenOffBanner
+                writeOff={sale.writeOff}
+                balance={sale.balance}
+                onUndo={isOwner ? () => setUndoing(true) : undefined}
+              />
+            )}
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconFileText
@@ -548,6 +584,7 @@ export function SaleDetailDialog({
               saleStatus={sale.status}
               saleTotal={sale.total}
               payments={sale.payments}
+              writtenOff={sale.writeOff !== null}
             />
 
             <section className="space-y-2 sm:space-y-3">
@@ -605,13 +642,34 @@ export function SaleDetailDialog({
         </ScrollArea>
 
         <Separator className="shrink-0" />
-        <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex justify-end shrink-0">
+        <div className="p-3 sm:p-6 pt-3 sm:pt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end shrink-0">
+          {canWriteOffSale(sale, role) && (
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto text-red-600 hover:text-red-700 dark:text-red-400"
+              onClick={() => setWritingOff(true)}
+            >
+              <IconAlertTriangle className="size-4" aria-hidden="true" />
+              Dar por perdido
+            </Button>
+          )}
           <DialogClose asChild>
             <Button variant="outline" className="w-full sm:w-auto">
               Cerrar
             </Button>
           </DialogClose>
         </div>
+        {isOwner && <WriteOffDialog subject={writeOffSubject} open={writingOff} onOpenChange={setWritingOff} />}
+        {isOwner && sale.writeOff && (
+          <UndoWriteOffDialog
+            subject={writeOffSubject}
+            dueDate={sale.dueDate}
+            overdue={isPastDueDay(sale.dueDate)}
+            writeOff={sale.writeOff}
+            open={undoing}
+            onOpenChange={setUndoing}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
