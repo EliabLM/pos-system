@@ -13,6 +13,7 @@ import {
   summaryBadges,
   WITHOUT_CUSTOMER_PATH,
   accountPathOf,
+  salesBalanceOf,
 } from './customer-account';
 import { formatPurchaseMoney as money } from '../../purchases/features/purchase-payments';
 
@@ -90,4 +91,16 @@ test('los textos de error', () => {
   assert.equal(accountErrorTextOf({ status: 422 }).title, 'No encontramos a ese cliente');
   assert.equal(accountErrorTextOf({ status: 403 }).title, 'No tienes una tienda asignada');
   assert.equal(accountErrorTextOf(new Error('x')).title, 'No se pudo cargar la cuenta');
+});
+
+test('Recibir abono reparte solo lo que se debe en ventas: los saldos iniciales llegan en #901', () => {
+  assert.equal(
+    salesBalanceOf([
+      { kind: 'SALE', balance: 0.1 },
+      { kind: 'OPENING_BALANCE', balance: 150_000 },
+      { kind: 'SALE', balance: 0.2 },
+    ]),
+    0.3,
+  );
+  assert.equal(salesBalanceOf([{ kind: 'OPENING_BALANCE', balance: 150_000 }]), 0);
 });

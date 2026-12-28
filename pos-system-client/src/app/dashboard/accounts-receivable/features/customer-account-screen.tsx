@@ -19,6 +19,7 @@ import {
   debtDueText,
   debtStateOf,
   debtSubtitle,
+  salesBalanceOf,
   noDebtsText,
   paymentDay,
   salesInStoresText,
@@ -246,6 +247,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   }
 
   const { customer, store, summary } = account
+  const salesBalance = salesBalanceOf(account.debts)
   const withoutCustomer = target === WITHOUT_CUSTOMER_TARGET
   const hint = salesInStoresText(summary, store)
 
@@ -262,7 +264,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           </h1>
           <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
         </div>
-        {customer && summary.balance > 0 && (
+        {customer && salesBalance > 0 && (
           <Button className="w-full shrink-0 sm:w-auto" onClick={() => setReceiving(true)}>
             Recibir abono
           </Button>
@@ -329,7 +331,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           open
           onOpenChange={setReceiving}
           customer={customer}
-          balance={summary.balance}
+          balance={salesBalance}
           store={store}
         />
       )}

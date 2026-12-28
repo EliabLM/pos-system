@@ -64,6 +64,9 @@ export const debtSubtitle = ({ kind, saleDate, store }: { kind?: string; saleDat
 
 const bogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' });
 
+export const salesBalanceOf = (debts: { kind: string; balance: number }[]): number =>
+  debts.reduce((cents, debt) => (debt.kind === 'SALE' ? cents + Math.round(debt.balance * 100) : cents), 0) / 100;
+
 export const paymentDay = (iso: string): string => shortDay(bogota.format(new Date(iso)), true);
 
 export function noDebtsText(customer: AccountCustomer, store: StoreRef | null): string {
