@@ -387,6 +387,7 @@ const READS_AND_LOCKS = new Set([
   'accounts-payable:loadPayableDebts',
   'accounts-receivable:getAccountsReceivable',
   'accounts-receivable:loadDueReceivables',
+  'accounts-receivable:getReceivableExportRows',
   'accounts-receivable:loadReceivableDebts',
   'accounts-receivable:loadReceivableSales',
   'due-notices:listDueNoticeOrganizations',

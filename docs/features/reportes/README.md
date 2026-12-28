@@ -34,7 +34,7 @@ lo descarga sin registrar aparte (#678), y si el registro falla, avisa y no hay 
 por su cuenta. Los códigos de los reportes están en
 `@pos/core/report-export`. Desde #772 hay un código más, `payables.debts` (Cuentas por
 pagar, sin rango de fechas), con su ruta `GET /api/v1/accounts-payable/export`: ver
-[Cuentas por pagar](../cuentas-por-pagar/README.md).
+[Cuentas por pagar](../cuentas-por-pagar/README.md). Desde #905, `receivables.debts` (Cuentas por cobrar, `GET /api/v1/accounts-receivable/export`) es el único que descarga también el administrador, con solo su tienda: ver [Cuentas por cobrar](../cuentas-por-cobrar/README.md).
 
 ## El Excel que arma la API (#631)
 

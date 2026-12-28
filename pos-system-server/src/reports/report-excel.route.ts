@@ -23,6 +23,7 @@ import {
   inventoryValuation,
   loansList,
   payablesDebts,
+  receivablesDebts,
   salesByCategory,
   salesByPaymentMethod,
   salesByProduct,
@@ -36,6 +37,7 @@ import { categoryQuery, detailedQuery, paymentQuery } from './sales-reports.rout
 
 const TAG = 'Reportes';
 const OWNER_ONLY = 'Solo el propietario; el administrador recibe 403';
+const MEMBERS = 'El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra';
 const AUDITED = 'Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo';
 
 type Range = { from: string; to: string; storeId?: string | undefined };
@@ -51,6 +53,7 @@ interface ExportDefinition<Parsed extends Query> {
   sheet: (context: SheetContext, query: Parsed) => Promise<ReportSheet>;
   tag?: string;
   fileSuffix?: () => string;
+  members?: boolean;
 }
 
 const FILTER_KEYS = ['from', 'to', 'storeId', 'period', 'categoryId', 'brandId', 'productId', 'paymentMethodId'] as const;
@@ -92,7 +95,7 @@ const defineExport =
       path: definition.path,
       operationId: definition.operationId,
       tag: definition.tag ?? TAG,
-      summary: `El Excel de ${definition.what}, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. ${AUDITED}. ${OWNER_ONLY}`,
+      summary: `El Excel de ${definition.what}, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. ${AUDITED}. ${definition.members ? MEMBERS : OWNER_ONLY}`,
       access: 'session',
       query: definition.query,
       problems: [404],
@@ -100,8 +103,12 @@ const defineExport =
         200: { description: `El archivo .xlsx de ${definition.what}`, mediaType: XLSX_MEDIA_TYPE },
       },
     }).handle(async (req) => {
-      const actor = await actors.requireActor(fromNodeHeaders(req.headers), { roles: ['OWNER'] });
-      const query = definition.parse(req.query);
+      const actor = await actors.requireActor(
+        fromNodeHeaders(req.headers),
+        definition.members ? {} : { roles: ['OWNER'] },
+      );
+      const parsed = definition.parse(req.query);
+      const query = definition.members && actor.role === 'ADMIN' && actor.storeId ? { ...parsed, storeId: actor.storeId } : parsed;
       let slug = '';
       const file = await exportReport(
         prisma,
@@ -136,6 +143,26 @@ export const createLoanExcelRoutes = (actors: ActorResolver) => [
     sheet: (context) => loansList(context),
   }),
 ];
+
+export const createReceivableExcelRoutes = (actors: ActorResolver) => {
+  const query = z.object({
+    storeId: z.uuid().optional().describe('Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda'),
+  });
+  return [
+    defineExport(actors)({
+      report: 'receivables.debts',
+      path: '/accounts-receivable/export',
+      operationId: 'exportAccountsReceivable',
+      what: 'cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla',
+      tag: 'Cuentas por cobrar',
+      fileSuffix: dayInWords,
+      members: true,
+      query,
+      parse: plain(query) as (input: unknown) => Query & { storeId?: string },
+      sheet: (context, filters) => receivablesDebts(context, filters.storeId),
+    }),
+  ];
+};
 
 export const createReportExcelRoutes = (actors: ActorResolver) => {
   const define = defineExport(actors);

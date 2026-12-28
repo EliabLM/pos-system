@@ -1333,6 +1333,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El Excel de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla, armado en el servidor con las columnas y los encabezados de la web y los mismos filtros del reporte. Deja `report.exported` en la Bitácora en la misma operación: si el registro falla no hay archivo. El propietario descarga todas las tiendas o la que pida; el administrador, solo la suya, aunque pida otra */
+        get: operations["exportAccountsReceivable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -6254,7 +6271,7 @@ export interface components {
              * @description El reporte que se exporta a Excel
              * @enum {string}
              */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -6281,7 +6298,7 @@ export interface components {
         };
         ReportExport: {
             /** @enum {string} */
-            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list";
+            report: "sales.detailed" | "sales.by_product" | "sales.by_category" | "sales.by_payment_method" | "sales.by_seller" | "financial.cash_flow" | "financial.profit_loss" | "financial.profitability" | "inventory.stock_status" | "inventory.valuation" | "inventory.rotation" | "inventory.movements" | "customers.top" | "customers.segments" | "customers.retention" | "payables.debts" | "loans.list" | "receivables.debts";
             /** @description Los filtros con que se armó el reporte. `from` y `to` en todos salvo `inventory.stock_status` e `inventory.valuation`, que son del stock de hoy y no los llevan */
             filters: {
                 /**
@@ -16220,6 +16237,83 @@ export interface operations {
             };
             /** @description No encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportAccountsReceivable: {
+        parameters: {
+            query?: {
+                /** @description Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda */
+                storeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .xlsx de cuentas por cobrar: una fila por venta o saldo inicial con saldo y una fila Total, con las mismas cifras de la pantalla */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

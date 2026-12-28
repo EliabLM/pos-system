@@ -172,3 +172,25 @@ test('P0 cuentas por cobrar: la tarjeta del Panel trae las cifras de la pantalla
   await expect(page.getByTestId('dashboard-receivable-total')).toHaveText(money(admin.total));
   await expect(page.getByTestId('dashboard-receivable-overdue')).toHaveText(money(admin.overdue));
 });
+
+test('P0 cuentas por cobrar: el propietario y el administrador descargan el Excel de lo que ven', async ({ page }) => {
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/accounts-receivable');
+  await expect(page.getByRole('heading', { name: 'Cuentas por cobrar' })).toBeVisible();
+  await expect(page.getByTestId('receivable-customer').first()).toBeVisible();
+
+  const ownerDownload = page.waitForEvent('download');
+  await page.getByTestId('receivable-excel').click();
+  const ownerFile = await ownerDownload;
+  expect(ownerFile.suggestedFilename()).toMatch(/^cuentas-por-cobrar-\d{2}-[a-z]{3}-\d{4}\.xlsx$/);
+  await expect(page.getByText('una fila por venta o saldo inicial con saldo, y el total')).toBeVisible();
+  await expect(page.getByTestId('receivable-excel')).toBeEnabled();
+
+  await page.context().clearCookies();
+  await loginUI(page, ADMIN);
+  await page.goto('/dashboard/accounts-receivable');
+  await expect(page.getByTestId('receivable-store-notice')).toBeVisible();
+  const adminDownload = page.waitForEvent('download');
+  await page.getByTestId('receivable-excel').click();
+  expect((await adminDownload).suggestedFilename()).toMatch(/^cuentas-por-cobrar-\d{2}-[a-z]{3}-\d{4}\.xlsx$/);
+});

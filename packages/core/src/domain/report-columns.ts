@@ -140,6 +140,17 @@ export const REPORT_COLUMNS = {
     vencido: 'Vencido',
     proxima_fecha: 'Próxima fecha',
   },
+  accountsReceivable: {
+    cliente: 'Cliente',
+    tipo: 'Tipo',
+    numero: 'Número',
+    tienda: 'Tienda',
+    vencimiento: 'Vencimiento',
+    total: 'Total',
+    abonado: 'Abonado',
+    saldo: 'Saldo',
+    vencido: 'Vencido',
+  },
   loans: {
     prestamista: 'Prestamista',
     fecha: 'Fecha',

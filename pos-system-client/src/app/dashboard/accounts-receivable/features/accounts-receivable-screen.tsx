@@ -2,14 +2,23 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { IconAlertTriangle, IconBuildingStore, IconCheck, IconPlus, IconRefresh, IconSearch } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconBuildingStore,
+  IconCheck,
+  IconFileTypeXls,
+  IconLoader2,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+} from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAccountsReceivable } from '@/hooks/useAccountsReceivable'
+import { useAccountsReceivable, useAccountsReceivableExcel } from '@/hooks/useAccountsReceivable'
 import { useStores } from '@/hooks/useStores'
 import { cn } from '@/lib/utils'
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit'
@@ -151,6 +160,7 @@ export default function AccountsReceivableScreen() {
     search: debouncedSearch,
   })
 
+  const excel = useAccountsReceivableExcel(isOwner && storeId !== ALL_STORES ? storeId : undefined)
   const storeChosen = isOwner && storeId !== ALL_STORES
   const controlsInUse = storeChosen || search !== ''
   const state = screenStateOf({
@@ -175,12 +185,30 @@ export default function AccountsReceivableScreen() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cuentas por cobrar</h1>
           <p className="text-sm text-muted-foreground">Lo que te deben tus clientes por ventas a crédito y saldos iniciales.</p>
         </div>
-        {isOwner && (
-          <Button variant="outline" className="self-start sm:self-auto" onClick={() => setNoting(true)}>
-            <IconPlus className="size-4" aria-hidden="true" />
-            Anotar saldo inicial
-          </Button>
-        )}
+        <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-auto">
+          {state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0 && (
+            <Button
+              variant="outline"
+              data-testid="receivable-excel"
+              disabled={excel.isDownloading}
+              aria-busy={excel.isDownloading}
+              onClick={() => void excel.download()}
+            >
+              {excel.isDownloading ? (
+                <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconFileTypeXls className="size-4" aria-hidden="true" />
+              )}
+              {excel.isDownloading ? 'Preparando Excel…' : 'Descargar Excel'}
+            </Button>
+          )}
+          {isOwner && (
+            <Button variant="outline" onClick={() => setNoting(true)}>
+              <IconPlus className="size-4" aria-hidden="true" />
+              Anotar saldo inicial
+            </Button>
+          )}
+        </div>
       </div>
       {isOwner && <OpeningBalanceDialog open={noting} onOpenChange={setNoting} />}
 
