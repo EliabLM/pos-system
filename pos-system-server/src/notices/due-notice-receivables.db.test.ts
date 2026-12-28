@@ -119,7 +119,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
     return sale.id;
   };
 
-  const touched = () => [...days('2027-01-04', 99), PRIORITY_DAY, businessDayKey(new Date())].map(asDate);
+  const touched = () => [...days('2027-01-04', 99), PRIORITY_DAY, '2027-05-10', businessDayKey(new Date())].map(asDate);
 
   beforeAll(async () => {
     await db.emailQuota.deleteMany({ where: { day: { in: touched() } } });
@@ -153,13 +153,13 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
 
       const [wednesday, friday] = sender.to(shop.tenant.owner.email);
       expect(wednesday!.subject).toBe(`${shop.tenant.organization.name}: 1 cliente con pagos vencidos`);
-      expect(wednesday!.text).toContain('POR COBRAR · VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
+      expect(wednesday!.text).toContain('VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
       expect(wednesday!.text).toContain('- Marta Gómez · 1 venta · venció el 5 ene · $ 100.000');
-      expect(wednesday!.text).toContain('POR COBRAR · PRÓXIMOS 7 DÍAS: $ 80.000 (1 venta de 1 cliente, del 6 al 13 de enero)');
+      expect(wednesday!.text).toContain('PRÓXIMOS 7 DÍAS: $ 80.000 (1 venta de 1 cliente, del 6 al 13 de enero)');
       expect(wednesday!.text).toContain('- Luis Herrera · 1 venta · vence el jue 7 ene · $ 80.000');
       expect(wednesday!.text).not.toContain('proveedores');
       expect(friday!.subject).toBe(`${shop.tenant.organization.name}: 2 clientes con pagos vencidos`);
-      expect(friday!.text).toContain('POR COBRAR · VENCIDO: $ 180.000 (2 ventas de 2 clientes, primero la deuda más vieja)');
+      expect(friday!.text).toContain('VENCIDO: $ 180.000 (2 ventas de 2 clientes, primero la deuda más vieja)');
       expect(friday!.text).toContain(`Ver ventas vencidas: ${WEB_URL}/dashboard/sales?status=OVERDUE`);
     });
 
@@ -185,7 +185,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       const [message] = sender.to(shop.tenant.owner.email);
       expect(message!.subject).toBe(`${shop.tenant.organization.name}: 1 cuota por vencer y 2 clientes con pagos vencidos`);
       expect(message!.text).toContain('PRÓXIMOS 7 DÍAS: $ 300.000 (1 cuota, del 12 al 19 de abril)');
-      expect(message!.text).toContain('POR COBRAR · VENCIDO: $ 180.000 (2 ventas de 2 clientes, primero la deuda más vieja)');
+      expect(message!.text).toContain('VENCIDO: $ 180.000 (2 ventas de 2 clientes, primero la deuda más vieja)');
     });
   });
 
@@ -216,16 +216,16 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       const [message] = sender.to(shop.tenant.owner.email);
       expect(message!.subject).toBe(`${shop.tenant.organization.name}: 4 clientes con pagos vencidos`);
       const lines = message!.text.split('\n');
-      const overdueAt = lines.findIndex((line) => line.startsWith('POR COBRAR · VENCIDO'));
-      expect(lines[overdueAt]).toBe('POR COBRAR · VENCIDO: $ 710.000 (6 ventas de 4 clientes, primero la deuda más vieja)');
+      const overdueAt = lines.findIndex((line) => line.startsWith('VENCIDO'));
+      expect(lines[overdueAt]).toBe('VENCIDO: $ 710.000 (6 ventas de 4 clientes, primero la deuda más vieja)');
       expect(lines.slice(overdueAt + 1, overdueAt + 5).map((line) => line.replace(/ el .* ·/, ' ·'))).toEqual([
         '- Rosa Díaz · 2 ventas · la más vieja venció · $ 450.000',
         '- Sin cliente · 2 ventas · la más vieja venció · $ 100.000',
         '- Carmen Ruiz · 1 venta · venció · $ 40.000',
         '- Jorge Pineda · 1 venta · venció · $ 120.000',
       ]);
-      const upcomingAt = lines.findIndex((line) => line.startsWith('POR COBRAR · PRÓXIMOS 7 DÍAS'));
-      expect(lines[upcomingAt]).toMatch(/^POR COBRAR · PRÓXIMOS 7 DÍAS: \$ 70\.000 \(1 venta de 1 cliente, /);
+      const upcomingAt = lines.findIndex((line) => line.startsWith('PRÓXIMOS 7 DÍAS'));
+      expect(lines[upcomingAt]).toMatch(/^PRÓXIMOS 7 DÍAS: \$ 70\.000 \(1 venta de 1 cliente, /);
       expect(lines[upcomingAt + 1]).toMatch(/^- Rosa Díaz · 1 venta · vence el .* · \$ 70\.000$/);
       expect(message!.text).not.toContain('999.000');
       expect(message!.text).not.toContain('500.000');
@@ -235,6 +235,40 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       const api = await request(app).get('/api/v1/sales').query({ status: 'OVERDUE' }).set('cookie', await signIn(app, shop.tenant.owner.email));
       expect(api.status).toBe(200);
       expect(api.body.overdue.total).toBe(710_000);
+    });
+
+    it('una venta que vence justo dentro de 7 días entra y la de 8 no; una venta o un abono borrados no cuentan', async () => {
+      const shop = await shopOf('cobro-bordes');
+      const day = '2027-05-10';
+      const ana = await customer(shop, 'Ana', 'Borde');
+      const beto = await customer(shop, 'Beto', 'Borde');
+      const ciro = await customer(shop, 'Ciro', 'Borde');
+      await sell(shop, { customerId: ana, due: plusDays(day, 7), total: 31_000 });
+      await sell(shop, { customerId: beto, due: plusDays(day, 8), total: 47_000 });
+      await sell(shop, { customerId: ciro, due: plusDays(day, -2), total: 15_000 });
+      const deletedSale = await sell(shop, { customerId: beto, due: plusDays(day, -3), total: 99_000 });
+      await db.sale.update({ where: { id: deletedSale }, data: { isDeleted: true, deletedAt: new Date() } });
+      const forgiven = await sell(shop, { customerId: ciro, due: plusDays(day, -4), total: 20_000 });
+      await db.salePayment.create({
+        data: {
+          organizationId: shop.tenant.organization.id,
+          saleId: forgiven,
+          paymentMethodId: shop.cashId,
+          shiftId: shop.shiftId,
+          amount: 20_000,
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      });
+      const sender = new FakeSender(0);
+      await run(sender, at(day));
+      const [message] = sender.to(shop.tenant.owner.email);
+      expect(message!.subject).toBe(`${shop.tenant.organization.name}: 1 cliente con pagos vencidos`);
+      expect(message!.text).toContain('VENCIDO: $ 35.000 (2 ventas de 1 cliente, primero la deuda más vieja)');
+      expect(message!.text).toContain('- Ciro Borde · 2 ventas · la más vieja venció el 6 may · $ 35.000');
+      expect(message!.text).toContain('PRÓXIMOS 7 DÍAS: $ 31.000 (1 venta de 1 cliente, del 10 al 17 de mayo)');
+      expect(message!.text).toContain('- Ana Borde · 1 venta · vence el lun 17 may · $ 31.000');
+      expect(message!.text).not.toMatch(/Beto|47\.000|99\.000/);
     });
 
     it('trae hasta 10 clientes por bloque, el de la venta más vieja primero, y dice cuántos más hay', async () => {
@@ -250,7 +284,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       expect(rows.map((line) => line.split(' · ')[0])).toEqual(
         ['Lola', 'Kike', 'Juan', 'Inés', 'Hugo', 'Gina', 'Fito', 'Eva', 'Dora', 'Ciro'].map((name) => `- ${name} Ruiz`),
       );
-      expect(message!.text).toContain('POR COBRAR · VENCIDO: $ 120.000 (12 ventas de 12 clientes, primero la deuda más vieja)');
+      expect(message!.text).toContain('VENCIDO: $ 120.000 (12 ventas de 12 clientes, primero la deuda más vieja)');
       expect(message!.text).toContain('Y 2 clientes más con ventas vencidas. Véalos todos en Ventas.');
     });
 
