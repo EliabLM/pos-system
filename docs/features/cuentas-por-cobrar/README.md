@@ -41,7 +41,7 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 ## Recibir un abono repartido (#899)
 
 - **Núcleo:** `@pos/core/receivable-allocation` (cálculo puro: ordena y reparte) y `@pos/core/customer-payment-allocation` (`previewCustomerPayment` y `recordCustomerPayment`). La vista previa y el guardado usan el mismo `loadReceivableSales` de la cuenta y el mismo reparto.
-- **Orden:** primero el vencimiento más viejo; lo que no tiene vencimiento va al final y los empates van por la fecha y hora de la venta, el mismo orden de la cuenta del cliente. Queda un abono en cada venta que recibe algo.
+- **Orden:** primero el vencimiento más viejo; lo que no tiene vencimiento va al final y los empates van por la fecha y hora de la venta, el mismo orden de la cuenta del cliente. Queda un abono en cada venta o saldo inicial que recibe algo (desde #901).
 - **Tope:** no recibe más de lo que el cliente debe en lo que ve quien cobra. El propietario cobra en todas las tiendas; el administrador solo en la suya (en el ejemplo de #893, el de Centro llega a $130.000).
 - **Turno:** todos los abonos entran en el turno abierto propio; sin turno, o con el turno en cierre, responde 409. El medio Crédito no se acepta.
 - **Concurrencia (ADR 0010):** bloquea las ventas a crédito del cliente por id y luego el turno, y vuelve a calcular el reparto. Si ya no es el de la vista previa, 409 sin guardar nada; dos abonos repartidos a la vez se esperan y el segundo no guarda nada.
@@ -77,6 +77,24 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 «Anotar saldo inicial» en Cuentas por cobrar (propietario): buscar el cliente, también los desactivados, o crearlo ahí mismo (si la búsqueda falla lo dice, con «Reintentar»), tienda, monto, vencimiento (avisa si ya pasó) y nota. La lista dice «3 (1 saldo inicial)» y el total «incluye saldos iniciales»; en la cuenta del cliente cada saldo inicial abre `/dashboard/accounts-receivable/saldos-iniciales/{id}`, con Editar y Borrar para el propietario. Al borrar un cliente con saldos iniciales, la ficha ofrece desactivarlo.
 
+## Recibir abonos de un saldo inicial (#901)
+
+- **Un abono, dos dueños posibles:** `sale_payments` guarda los abonos de las ventas y de los saldos iniciales (`customer_opening_balance_id`). Un CHECK de la base exige que cada abono sea de una venta o de un saldo inicial, nunca de los dos ni de ninguno, y el trigger que pone la organización la toma de cualquiera de los dos. Los abonos que ya existían no cambian.
+- **Núcleo:** `@pos/core/opening-balance-payments` registra, corrige y borra un abono suelto con las mismas reglas que el de una venta: turno abierto propio (409 sin turno o en cierre), sin el medio Crédito, nunca más que el saldo, y se corrige o se borra solo mientras su turno siga abierto (también lo frena el trigger de la base). Un administrador cobra los de su tienda (404 los de otra) y no toca abonos del turno de otro (403).
+- **Concurrencia (ADR 0010):** el abono bloquea el saldo inicial (`FOR UPDATE`) y después el turno; dos abonos a la vez se esperan y el segundo, si ya no cabe, responde 422. Editar o borrar el saldo inicial lo bloquea antes de contar sus abonos.
+- **Con abonos, el saldo inicial queda fijo:** `PATCH` y `DELETE` del saldo inicial responden 409 y su detalle trae `canChange: false`.
+- **Abono repartido:** reparte entre las ventas y los saldos iniciales, primero lo que vence antes; si empatan, por la fecha de la venta o del día en que se anotó el saldo. Bloquea las ventas, luego los saldos iniciales y al final el turno. Cada línea trae `kind`, y `saleId`/`saleNumber` u `openingBalanceId`.
+- **Dónde cuenta:** en el efectivo esperado (conteo, cierre, cierre forzado y retiros), el reporte de cierre y el historial del turno, Entradas y salidas de dinero, el reporte de lo cobrado por medio de pago y la caja del día del Panel, con cualquier medio. No suma a ventas, vendedores, productos ni Pérdidas y ganancias, y sale de todo lo cobrado si se filtra por vendedor. `GET /customers/{id}/balance` sigue siendo el saldo de las ventas.
+- **Bitácora:** `sale_payment.created`, `updated` y `deleted`, con `customerOpeningBalanceId` y la tienda del saldo inicial; la descripción dice «Saldo inicial: $ X».
+
+### API (abonos de un saldo inicial)
+
+`POST /api/v1/accounts-receivable/opening-balances/{id}/payments` (`{ paymentMethodId, amount, reference?, notes? }`), `PATCH /{paymentId}` y `DELETE /{paymentId}`, cualquier miembro, con `Idempotency-Key` como los abonos de una venta. Responden el saldo inicial con `paid`, `balance` y sus abonos (cada uno con `lockReason` si ya no se puede cambiar). En la cuenta del cliente, cada abono trae `sale` o `openingBalance`. El abono repartido recibe `allocation: [{ saleId | openingBalanceId, amount }]` (422 si una parte trae los dos o ninguno) y responde cada abono con `kind` y `openingBalanceId`.
+
+### Web (abonos de un saldo inicial)
+
+El detalle del saldo inicial muestra lo abonado, el saldo y sus abonos, con «Recibir abono» mientras deba (deshabilitado con un aviso si no tienes turno abierto o está en cierre), y el lápiz y la caneca de cada abono mientras su turno siga abierto. Editar y Borrar el saldo inicial desaparecen si ya tiene abonos. En la cuenta del cliente, «Recibir abono» reparte también entre los saldos iniciales («Saldo inicial · vence …» en «Así se reparte»), y en «Abonos» la columna «Venta o saldo inicial» abre el que corresponde.
+
 ## Cobrar por WhatsApp (#903)
 
 Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escrito. POS no envía nada ni usa una API: es un enlace `https://wa.me/<celular>?text=<mensaje>` que la persona revisa y envía.
@@ -98,4 +116,4 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 ### Pendiente en otros tickets del spec #893
 
-Los abonos de un saldo inicial, también en el abono repartido, y el bloqueo de editarlo o borrarlo si ya tiene abonos (#901), los saldos iniciales en el Aviso de vencimientos (#902), WhatsApp (#903), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908).
+Los saldos iniciales en el Aviso de vencimientos (#902), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908 y los abonos de un saldo inicial en la app con #909).
