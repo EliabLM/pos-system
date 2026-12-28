@@ -73,7 +73,7 @@ async function askedBefore(
 }
 
 export async function loadOrganizationNotices(
-  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'loan' | 'sale' | 'noticeDelivery' | 'verification'>,
+  db: Pick<PrismaClient, 'organization' | 'membership' | 'purchase' | 'loan' | 'sale' | 'customerOpeningBalance' | 'noticeDelivery' | 'verification'>,
   organizationId: string,
   now: Date,
 ): Promise<OrganizationNotices | null> {

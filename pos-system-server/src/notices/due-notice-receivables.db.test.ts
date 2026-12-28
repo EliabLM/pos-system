@@ -160,7 +160,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       expect(wednesday!.text).not.toContain('proveedores');
       expect(friday!.subject).toBe(`${shop.tenant.organization.name}: 2 clientes con pagos vencidos`);
       expect(friday!.text).toContain('VENCIDO: $ 180.000 (2 ventas de 2 clientes, primero la deuda más vieja)');
-      expect(friday!.text).toContain(`Ver ventas vencidas: ${WEB_URL}/dashboard/sales?status=OVERDUE`);
+      expect(friday!.text).toContain(`Ver cuentas por cobrar: ${WEB_URL}/dashboard/accounts-receivable`);
     });
 
     it('el 12 de abril, si sale por una cuota a un proveedor, trae también los $180.000', async () => {
@@ -285,7 +285,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
         ['Lola', 'Kike', 'Juan', 'Inés', 'Hugo', 'Gina', 'Fito', 'Eva', 'Dora', 'Ciro'].map((name) => `- ${name} Ruiz`),
       );
       expect(message!.text).toContain('VENCIDO: $ 120.000 (12 ventas de 12 clientes, primero la deuda más vieja)');
-      expect(message!.text).toContain('Y 2 clientes más con ventas vencidas. Véalos todos en Ventas.');
+      expect(message!.text).toContain('Y 2 clientes más con ventas vencidas. Véalos todos en Cuentas por cobrar.');
     });
 
     it('un negocio sin ventas por cobrar recibe el mismo correo de siempre', async () => {
@@ -350,7 +350,7 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       const [, notice] = sender.to(shop.tenant.owner.email);
       expect(notice!.subject).toBe(`${shop.tenant.organization.name}: 1 cliente por pagar esta semana`);
       expect(notice!.text).toContain('- Nora Vélez · 1 venta · vence el mié 17 mar · $ 15.000');
-      expect(notice!.text).not.toContain('Ver ventas vencidas');
+      expect(notice!.text).not.toContain('Ver cuentas por cobrar');
     });
 
     it('en el tope diario, un aviso con ventas vencidas va primero, aunque pasen de 90 días', async () => {
@@ -381,6 +381,131 @@ describe('Aviso de vencimientos con ventas por cobrar (#887)', { timeout: 120_00
       await run(sender, at(PRIORITY_DAY), 1);
       expect(sender.to(withOldSales.tenant.owner.email)).toHaveLength(1);
       expect(sender.triesFor(upcomingOnly.tenant.owner.email)).toHaveLength(0);
+    });
+  });
+
+  describe('saldos iniciales de clientes (#902)', () => {
+    const openingBalance = async (
+      shop: Shop,
+      {
+        customerId,
+        due,
+        amount,
+        paid = 0,
+        storeId = shop.storeId,
+        isDeleted = false,
+      }: { customerId: string; due: string; amount: number; paid?: number; storeId?: string; isDeleted?: boolean },
+    ) => {
+      const organizationId = shop.tenant.organization.id;
+      const row = await db.customerOpeningBalance.create({
+        data: {
+          organizationId,
+          customerId,
+          storeId,
+          amount,
+          dueDate: asDate(due),
+          createdById: shop.tenant.owner.id,
+          ...(isDeleted ? { isDeleted: true, deletedAt: new Date() } : {}),
+        },
+      });
+      if (paid > 0) {
+        await db.salePayment.create({
+          data: { organizationId, customerOpeningBalanceId: row.id, paymentMethodId: shop.cashId, shiftId: shop.shiftId, amount: paid },
+        });
+      }
+      return row.id;
+    };
+
+    it('un saldo inicial que venció ayer hace salir el correo, y el lunes también hasta el día 90', async () => {
+      const shop = await shopOf('saldo-solo');
+      await openingBalance(shop, { customerId: await customer(shop, 'Marta', 'Gómez'), due: '2027-01-05', amount: 100_000 });
+
+      const sender = new FakeSender(0);
+      for (const day of ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-11', '2027-04-05', '2027-04-12']) await run(sender, at(day));
+      const sent = await db.noticeDelivery.findMany({ where: { organizationId: shop.tenant.organization.id }, orderBy: { day: 'asc' } });
+      expect(sent.map((row) => row.day.toISOString().slice(0, 10))).toEqual(['2027-01-06', '2027-01-11', '2027-04-05']);
+
+      const [first] = sender.to(shop.tenant.owner.email);
+      expect(first!.subject).toBe(`${shop.tenant.organization.name}: 1 cliente con pagos vencidos`);
+      expect(first!.text).toContain('VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
+      expect(first!.text).toContain('- Marta Gómez · 1 venta · venció el 5 ene · $ 100.000');
+    });
+
+    it('un cliente con ventas y saldos iniciales sale en una sola línea, con abonos descontados', async () => {
+      const shop = await shopOf('saldo-suma');
+      const rosa = await customer(shop, 'Rosa', 'Díaz');
+      await sell(shop, { customerId: rosa, due: '2027-01-02', total: 70_000, paid: 20_000 });
+      await openingBalance(shop, { customerId: rosa, due: '2027-01-05', amount: 150_000, paid: 40_000 });
+      await openingBalance(shop, { customerId: rosa, due: '2027-01-12', amount: 25_000 });
+      await openingBalance(shop, { customerId: rosa, due: '2027-01-03', amount: 30_000, paid: 30_000 });
+      await openingBalance(shop, { customerId: rosa, due: '2027-01-03', amount: 99_000, isDeleted: true });
+
+      const sender = new FakeSender(0);
+      await run(sender, at('2027-01-06'));
+      const [message] = sender.to(shop.tenant.owner.email);
+      expect(message!.subject).toBe(`${shop.tenant.organization.name}: 1 cliente con pagos vencidos`);
+      const lines = message!.text.split('\n');
+      const overdueAt = lines.findIndex((line) => line.startsWith('VENCIDO'));
+      expect(lines[overdueAt]).toBe('VENCIDO: $ 160.000 (2 ventas de 1 cliente, primero la deuda más vieja)');
+      expect(lines[overdueAt + 1]).toBe('- Rosa Díaz · 2 ventas · la más vieja venció el 2 ene · $ 160.000');
+      expect(lines[overdueAt + 2]).toBe('');
+      const upcomingAt = lines.findIndex((line) => line.startsWith('PRÓXIMOS 7 DÍAS'));
+      expect(lines[upcomingAt]).toMatch(/^PRÓXIMOS 7 DÍAS: \$ 25\.000 \(1 venta de 1 cliente, /);
+      expect(message!.text).not.toContain('99.000');
+    });
+
+    it('el total vencido es el de Cuentas por cobrar con todas las tiendas, con cliente desactivado y tienda cerrada', async () => {
+      const today = businessDayKey(new Date());
+      const shop = await shopOf('saldo-misma-cifra');
+      const organizationId = shop.tenant.organization.id;
+      const closed = await db.store.create({ data: { organizationId, name: 'Tienda cerrada', address: 'Calle 9', isActive: false } });
+      const nora = await customer(shop, 'Nora', 'Saldo');
+      const pedro = await customer(shop, 'Pedro', 'Saldo');
+      const paula = await customer(shop, 'Paula', 'Saldo');
+      await sell(shop, { customerId: nora, due: plusDays(today, -9), total: 80_000, paid: 30_000 });
+      await sell(shop, { customerId: null, due: plusDays(today, -4), total: 12_000 });
+      await openingBalance(shop, { customerId: nora, due: plusDays(today, -30), amount: 200_000, paid: 50_000 });
+      await openingBalance(shop, { customerId: pedro, due: plusDays(today, -1), amount: 60_000, storeId: closed.id });
+      await openingBalance(shop, { customerId: paula, due: plusDays(today, -7), amount: 45_000 });
+      await openingBalance(shop, { customerId: paula, due: plusDays(today, 3), amount: 18_000 });
+      await db.customer.update({ where: { id: paula }, data: { isActive: false } });
+
+      const sender = new FakeSender(0);
+      await run(sender, at(today));
+      const [message] = sender.to(shop.tenant.owner.email);
+      expect(message!.subject).toBe(`${shop.tenant.organization.name}: 4 clientes con pagos vencidos`);
+      expect(message!.text).toContain('VENCIDO: $ 317.000 (5 ventas de 4 clientes, primero la deuda más vieja)');
+      expect(message!.text).toContain('PRÓXIMOS 7 DÍAS: $ 18.000 (1 venta de 1 cliente, ');
+
+      const cookie = await signIn(app, shop.tenant.owner.email);
+      const screen = await request(app).get('/api/v1/accounts-receivable').set('cookie', cookie);
+      expect(screen.status).toBe(200);
+      expect(screen.body.summary.overdue).toBe(317_000);
+      expect(screen.body.summary.upcoming).toMatchObject({ amount: 18_000, count: 1 });
+    });
+
+    it('el botón del correo lleva a Cuentas por cobrar', async () => {
+      const shop = await shopOf('saldo-enlace');
+      await openingBalance(shop, { customerId: await customer(shop, 'Lola', 'Enlace'), due: '2027-01-05', amount: 10_000 });
+      const sender = new FakeSender(0);
+      await run(sender, at('2027-01-06'));
+      const [message] = sender.to(shop.tenant.owner.email);
+      expect(message!.text).toContain(`Ver cuentas por cobrar: ${WEB_URL}/dashboard/accounts-receivable`);
+      expect(message!.text).not.toContain('Ver ventas vencidas');
+      expect(message!.html).toContain(`href="${WEB_URL}/dashboard/accounts-receivable"`);
+    });
+
+    it('el saldo inicial de otro negocio no entra al correo ni lo hace salir', async () => {
+      const mine = await shopOf('saldo-aislado-a');
+      const other = await shopOf('saldo-aislado-b');
+      await openingBalance(other, { customerId: await customer(other, 'Otro', 'Negocio'), due: '2027-01-05', amount: 777_000 });
+      await sell(mine, { customerId: await customer(mine, 'Mía', 'Venta'), due: '2027-01-05', total: 5_000 });
+      const sender = new FakeSender(0);
+      await run(sender, at('2027-01-06'));
+      const [message] = sender.to(mine.tenant.owner.email);
+      expect(message!.text).toContain('VENCIDO: $ 5.000 (1 venta de 1 cliente');
+      expect(message!.text).not.toContain('777.000');
+      expect(sender.to(other.tenant.owner.email)[0]!.text).toContain('VENCIDO: $ 777.000');
     });
   });
 

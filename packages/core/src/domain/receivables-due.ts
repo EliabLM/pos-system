@@ -34,7 +34,7 @@ function blockOf(debts: readonly DueReceivable[], now: Date): ReceivableBlock {
   const lines = customers.flatMap((row) =>
     row.oldestDueDate === null
       ? []
-      : [{ customerName: receivableName(row.customer), sales: row.salesCount, oldestDueDate: row.oldestDueDate, balance: row.balance }],
+      : [{ customerName: receivableName(row.customer), sales: row.salesCount + row.openingBalancesCount, oldestDueDate: row.oldestDueDate, balance: row.balance }],
   );
   return {
     total: summary.total,

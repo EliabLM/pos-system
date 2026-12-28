@@ -4,7 +4,7 @@ import type { ReceivableBlock, ReceivableLine, ReceivablesDue } from '@pos/core/
 
 export const ACCOUNTS_PAYABLE_PATH = '/dashboard/accounts-payable';
 export const LOANS_PATH = '/dashboard/loans';
-export const OVERDUE_SALES_PATH = '/dashboard/sales?status=OVERDUE';
+export const ACCOUNTS_RECEIVABLE_PATH = '/dashboard/accounts-receivable';
 const LOAN_BLOCK_LIMIT = 10;
 
 export interface DueNoticeEmailInput {
@@ -143,8 +143,8 @@ function receivableMoreOf(count: number, overdue: boolean): string | null {
   if (count === 0) return null;
   const state = overdue ? 'vencidas' : 'por vencer';
   return count === 1
-    ? `Y 1 cliente más con ventas ${state}. Véalo en Ventas.`
-    : `Y ${count} clientes más con ventas ${state}. Véalos todos en Ventas.`;
+    ? `Y 1 cliente más con ventas ${state}. Véalo en Cuentas por cobrar.`
+    : `Y ${count} clientes más con ventas ${state}. Véalos todos en Cuentas por cobrar.`;
 }
 
 function receivableSectionOf(block: ReceivableBlock, overdue: boolean, window: string): Section {
@@ -332,7 +332,7 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
   ];
   const receivableLinks: Link[] =
     receivables && receivables.overdue.customers > 0
-      ? [{ label: 'Ver ventas vencidas', href: new URL(OVERDUE_SALES_PATH, webUrl).toString() }]
+      ? [{ label: 'Ver cuentas por cobrar', href: new URL(ACCOUNTS_RECEIVABLE_PATH, webUrl).toString() }]
       : [];
   const linesOf = (links: Link[]) => links.map((link) => `${link.label}: ${link.href}`);
   const joined = (parts: string[][]) => parts.flatMap((part, index) => (index > 0 ? ['', ...part] : part));
@@ -372,7 +372,7 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
         ...(owes ? [`<div class="line" style="margin:0 0 28px;border-top:1px solid ${LINE};height:1px;line-height:1px">&nbsp;</div>`] : []),
         headingHtml(RECEIVABLES_TITLE, RECEIVABLES_NOTE),
         ...receivableSections.map(sectionHtml),
-        ...receivableLinks.flatMap((link) => [buttonHtml(link, true), hint('Abre Ventas en la web con el filtro «Vencida».')]),
+        ...receivableLinks.flatMap((link) => [buttonHtml(link, true), hint('Abre Cuentas por cobrar en la web.')]),
       ]
     : [];
 

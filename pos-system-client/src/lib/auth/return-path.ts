@@ -8,3 +8,4 @@ export function safeReturnPath(value: unknown): string | null {
 }
 
 export const OVERDUE_SALES_PATH = '/dashboard/sales?status=OVERDUE';
+export const ACCOUNTS_RECEIVABLE_PATH = '/dashboard/accounts-receivable';
