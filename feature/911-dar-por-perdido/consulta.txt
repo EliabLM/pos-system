@@ -5,9 +5,7 @@ Consulta: SELECT s.sale_number, w.reason, w.marked_at::date AS marcado, w.undone
  SC-000002   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 | 2026-12-28 | f
  SC-000003   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
              | No se encontró al cliente                      | 2026-12-28 |            | t
- SC-000004   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
- SC-000005   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 |            | f
- SC-000006   | Cerró el negocio y no responde                 | 2026-12-28 |            | f
-             | No se encontró al cliente                      | 2026-12-28 |            | t
-(7 rows)
+ SC-000004   | Cerró el negocio y no responde                 | 2026-12-28 |            | f
+ SC-000005   | Se mudó y cambió de número                     | 2026-12-28 |            | f
+(5 rows)
 
