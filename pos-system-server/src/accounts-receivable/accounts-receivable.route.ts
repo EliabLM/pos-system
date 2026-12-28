@@ -9,10 +9,18 @@ import {
   type CustomerPaymentPreview,
   type RecordedSplitAbono,
 } from '@pos/core/customer-payment-allocation';
+import {
+  createCustomerOpeningBalance,
+  deleteCustomerOpeningBalance,
+  getCustomerOpeningBalance,
+  updateCustomerOpeningBalance,
+  type CustomerOpeningBalanceDetail,
+} from '@pos/core/customer-opening-balances';
 import { prisma } from '@pos/core/db';
 import { runIdempotent } from '@pos/core/idempotency';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
+import { hasChanges, nameField, NO_CHANGES_MESSAGE, optionalField } from '../shared/infra/http/fields.js';
 import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
 import { money, optionalText } from '../sales/sales.route.js';
@@ -33,16 +41,24 @@ const receivableQuery = z.object({
 const summarySchema = component(
   'AccountsReceivableSummary',
   z.object({
-    total: z.number().describe('Suma de los saldos por cobrar de las ventas a crédito, también de clientes desactivados y de ventas sin cliente'),
+    total: z
+      .number()
+      .describe('Suma de los saldos por cobrar de las ventas a crédito y de los saldos iniciales, también de clientes desactivados y de ventas sin cliente'),
     overdue: z
       .number()
-      .describe('Lo vencido: el saldo de las ventas cuyo vencimiento ya pasó en Colombia. Es el mismo total de Ventas filtrada por Vencida'),
+      .describe(
+        'Lo vencido: el saldo de las ventas y de los saldos iniciales cuyo vencimiento ya pasó en Colombia. Es el total de Ventas filtrada por Vencida más los saldos iniciales vencidos',
+      ),
     customers: z.int().describe('Cuántas filas tienen saldo, contando «Sin cliente»'),
     overdueCustomers: z.int().describe('Cuántas filas tienen algo vencido, contando «Sin cliente»'),
     withoutCustomer: z
       .object({ balance: z.number(), overdue: z.number() })
       .nullable()
       .describe('Lo que suman las ventas viejas sin cliente, ya incluido en `total` y `overdue`; `null` si no hay'),
+    openingBalances: z
+      .object({ balance: z.number(), overdue: z.number(), count: z.int() })
+      .nullable()
+      .describe('Lo que suman los saldos iniciales (lo que se debía antes de POS), ya incluido en `total` y `overdue`; `null` si no hay'),
     upcoming: z.object({
       amount: z.number().describe('Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido'),
       count: z.int().describe('Cuántas ventas suman ese monto'),
@@ -71,6 +87,7 @@ const customerRow = component(
     balance: z.number().describe('Suma de los saldos por cobrar de sus ventas'),
     overdue: z.number().describe('Lo que tiene vencido'),
     salesCount: z.int().describe('Cuántas ventas con saldo suma'),
+    openingBalancesCount: z.int().describe('Cuántos saldos iniciales con saldo suma'),
     oldestDueDate: z.iso.date().nullable().describe('El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene'),
   }),
   'Un cliente con saldo por cobrar',
@@ -118,6 +135,7 @@ const accountSchema = component(
       balance: z.number().describe('Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable`'),
       overdue: z.number().describe('Lo vencido de ese saldo'),
       salesCount: z.int().describe('Cuántas ventas con saldo suma'),
+      openingBalancesCount: z.int().describe('Cuántos saldos iniciales con saldo suma'),
       storesCount: z.int().describe('En cuántas tiendas debe'),
       upcoming: z.object({
         amount: z.number().describe('Saldo de lo que vence entre `from` y `to`, sin lo vencido'),
@@ -129,9 +147,11 @@ const accountSchema = component(
     debts: z
       .array(
         z.object({
-          saleId: z.string(),
-          saleNumber: z.string(),
-          saleDate: z.iso.date().describe('Día de la venta en Colombia'),
+          kind: z.enum(['SALE', 'OPENING_BALANCE']).describe('`SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial, lo que debía antes de POS'),
+          saleId: z.string().nullable().describe('La venta; `null` en un saldo inicial'),
+          saleNumber: z.string().nullable().describe('Número de la venta; `null` en un saldo inicial'),
+          openingBalanceId: z.string().nullable().describe('El saldo inicial; `null` en una venta'),
+          saleDate: z.iso.date().describe('Día de la venta en Colombia; en un saldo inicial, el día en que se anotó'),
           dueDate: z.iso.date().nullable().describe('Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene'),
           total: z.number(),
           paid: z.number().describe('Lo abonado, sin los pagos con medio Crédito ni los borrados'),
@@ -142,7 +162,7 @@ const accountSchema = component(
           store: storeRef,
         }),
       )
-      .describe('Las ventas con saldo, la que vence primero a la última y las que no tienen fecha al final'),
+      .describe('Las ventas y los saldos iniciales con saldo, lo que vence primero a lo último y lo que no tiene fecha al final'),
     payments: z
       .array(
         z.object({
@@ -168,8 +188,10 @@ const toAccount = (account: CustomerAccount): z.output<typeof accountSchema> => 
   store: account.store,
   summary: account.summary,
   debts: account.debts.map((debt) => ({
-    saleId: debt.saleId,
-    saleNumber: debt.saleNumber,
+    kind: debt.kind,
+    saleId: debt.kind === 'SALE' ? debt.saleId : null,
+    saleNumber: debt.kind === 'SALE' ? debt.saleNumber : null,
+    openingBalanceId: debt.kind === 'OPENING_BALANCE' ? debt.openingBalanceId : null,
     saleDate: debt.date,
     dueDate: debt.dueDate,
     total: debt.total,
@@ -287,6 +309,114 @@ const toAllocation = (preview: CustomerPaymentPreview): z.output<typeof allocati
 
 const toSplit = (result: RecordedSplitAbono): z.output<typeof splitAbonoResult> => result;
 
+const OWNER = { roles: ['OWNER'] } as const;
+
+const openingAmount = money.positive('El monto debe ser mayor a 0').multipleOf(0.01, 'El monto admite como mucho dos decimales');
+
+const dueDate = z.iso.date('Usa el formato AAAA-MM-DD');
+
+const newCustomer = z
+  .strictObject({
+    firstName: nameField,
+    lastName: z.string().trim().min(1, 'El apellido es requerido').max(255, 'No puede superar 255 caracteres'),
+    document: optionalField,
+    documentType: optionalField,
+    phone: optionalField,
+  })
+  .describe('Cliente nuevo, creado en la misma transacción (queda en la Bitácora como cualquier cliente)');
+
+const openingBalanceRequest = component(
+  'CreateCustomerOpeningBalanceRequest',
+  z
+    .strictObject({
+      customerId: z.uuid().optional().describe('Cliente del negocio, también uno desactivado'),
+      customer: newCustomer.optional(),
+      storeId: z.uuid().describe('Tienda donde se le fió: de ella depende qué administrador lo ve'),
+      amount: openingAmount.describe('Lo que debe hoy, en COP'),
+      dueDate: dueDate.describe('Cuándo vence (AAAA-MM-DD, Colombia); puede ser una fecha pasada, y entonces sale vencido'),
+      notes: optionalText(500),
+    })
+    .refine((body) => (body.customerId === undefined) !== (body.customer === undefined), {
+      message: 'Escoge un cliente o crea uno nuevo, no las dos cosas',
+      path: ['customerId'],
+    }),
+  'Saldo inicial de un cliente: lo que ya debía antes de usar POS. Lleva `customerId` o `customer`, nunca los dos',
+);
+
+const updateOpeningBalanceRequest = component(
+  'UpdateCustomerOpeningBalanceRequest',
+  z
+    .strictObject({
+      customerId: z.uuid().describe('Otro cliente del negocio'),
+      storeId: z.uuid().describe('Otra tienda del negocio'),
+      amount: openingAmount.describe('Monto nuevo'),
+      dueDate: dueDate.describe('Vencimiento nuevo; puede ser una fecha pasada'),
+      notes: optionalText(500),
+    })
+    .partial()
+    .refine(hasChanges, NO_CHANGES_MESSAGE),
+  'Lo que cambia de un saldo inicial de cliente; lo que no se envía se queda como está',
+);
+
+const openingBalanceParams = z.object({ id: z.uuid().describe('Id del saldo inicial') });
+
+const openingBalanceSchema = component(
+  'CustomerOpeningBalance',
+  z.object({
+    id: z.string(),
+    customer: z.object({
+      id: z.string(),
+      firstName: z.string(),
+      lastName: z.string(),
+      document: z.string().nullable(),
+      documentType: z.string().nullable(),
+      phone: z.string().nullable(),
+      isActive: z.boolean(),
+    }),
+    store: storeRef,
+    amount: z.number().describe('Lo que debía al anotarlo'),
+    paid: z.number().describe('Lo abonado'),
+    balance: z.number().describe('Lo que falta'),
+    dueDate: z.iso.date().describe('Vencimiento (AAAA-MM-DD, Colombia)'),
+    state: z
+      .enum(['OVERDUE', 'UPCOMING', 'LATER', 'UNDATED'])
+      .describe('`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después'),
+    notes: z.string().nullable(),
+    createdAt: z.string().describe('ISO 8601: cuándo se anotó'),
+    createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo anotó'),
+    payments: z
+      .array(
+        z.object({
+          id: z.string(),
+          paymentDate: z.string().describe('ISO 8601'),
+          amount: z.number(),
+          paymentMethod: z.object({
+            id: z.string(),
+            name: z.string(),
+            type: z.enum(['CASH', 'CARD', 'TRANSFER', 'CREDIT', 'CHECK', 'OTHER']),
+          }),
+        }),
+      )
+      .describe('Sus abonos, del más reciente al más antiguo'),
+    canChange: z.boolean().describe('Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos'),
+  }),
+  'Un saldo inicial de un cliente: lo que debía antes de usar POS. No es una venta',
+);
+
+const openingBalanceRemoved = component('CustomerOpeningBalanceRemoved', z.object({ id: z.string() }), 'El saldo inicial borrado');
+
+type OpeningBalanceBody = z.output<typeof openingBalanceSchema>;
+
+const toOpeningBalance = (detail: CustomerOpeningBalanceDetail): OpeningBalanceBody => ({
+  ...detail,
+  createdAt: detail.createdAt.toISOString(),
+  payments: detail.payments.map((payment) => ({
+    ...payment,
+    paymentDate: payment.paymentDate.toISOString(),
+    paymentMethod: { ...payment.paymentMethod, type: payment.paymentMethod.type as OpeningBalanceBody['payments'][number]['paymentMethod']['type'] },
+  })),
+});
+
 export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -370,5 +500,78 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
       status: 201 as const,
       body: toSplit(await recordCustomerPayment(tx, actor, id, input)),
     }));
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/accounts-receivable/opening-balances',
+    operationId: 'createCustomerOpeningBalance',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Anotar un saldo inicial: lo que un cliente ya debía antes de usar POS, con tienda, monto, vencimiento (puede ser pasado) y nota. El cliente puede crearse en el mismo paso. No es una venta: no mueve el stock, no tiene turno ni vendedor y no entra en los reportes de ventas ni en la ganancia; sí suma en Cuentas por cobrar. 422 si el cliente o la tienda no son del negocio. Queda en la Bitácora. Solo el propietario',
+    access: 'session',
+    body: openingBalanceRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'El saldo inicial anotado', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const key = idempotencyKeyOf(req);
+    const input = validate(openingBalanceRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'createCustomerOpeningBalance', payload: input }, async (tx) => {
+      const id = await createCustomerOpeningBalance(tx, actor, input);
+      return { status: 201 as const, body: toOpeningBalance(await getCustomerOpeningBalance(tx, actor, id)) };
+    });
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/accounts-receivable/opening-balances/:id',
+    operationId: 'getCustomerOpeningBalance',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Un saldo inicial de un cliente, con lo abonado y lo que falta. El administrador ve solo los de su tienda; 404 si es de otra tienda o de otro negocio',
+    access: 'session',
+    params: openingBalanceParams,
+    responses: { 200: { description: 'El saldo inicial', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(openingBalanceParams, req.params);
+    return { status: 200, body: toOpeningBalance(await getCustomerOpeningBalance(prisma, actor, id)) };
+  }),
+  defineRoute({
+    method: 'patch',
+    path: '/accounts-receivable/opening-balances/:id',
+    operationId: 'updateCustomerOpeningBalance',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Corregir un saldo inicial de un cliente: cliente, tienda, monto, vencimiento o nota. Queda en la Bitácora solo lo que cambió. Sin `Idempotency-Key`: repetirlo deja lo mismo. 404 si no es del negocio. Solo el propietario',
+    access: 'session',
+    params: openingBalanceParams,
+    body: updateOpeningBalanceRequest,
+    responses: { 200: { description: 'El saldo inicial como quedó', schema: openingBalanceSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(openingBalanceParams, req.params);
+    const changes = validate(updateOpeningBalanceRequest, req.body);
+    const detail = await prisma.$transaction(async (tx) => {
+      await updateCustomerOpeningBalance(tx, actor, id, changes);
+      return getCustomerOpeningBalance(tx, actor, id);
+    });
+    return { status: 200, body: toOpeningBalance(detail) };
+  }),
+  defineRoute({
+    method: 'delete',
+    path: '/accounts-receivable/opening-balances/:id',
+    operationId: 'deleteCustomerOpeningBalance',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Borrar un saldo inicial de un cliente: borrado lógico, deja de sumar en Cuentas por cobrar. Queda en la Bitácora cómo estaba. Sin `Idempotency-Key`: repetirlo responde 404. Solo el propietario',
+    access: 'session',
+    params: openingBalanceParams,
+    responses: { 200: { description: 'El saldo inicial borrado', schema: openingBalanceRemoved } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers), OWNER);
+    const { id } = validate(openingBalanceParams, req.params);
+    await prisma.$transaction((tx) => deleteCustomerOpeningBalance(tx, actor, id));
+    return { status: 200, body: { id } };
   }),
 ];

@@ -11,6 +11,7 @@ import {
   type ReceivableCustomer,
   type ReceivableDebt,
 } from '../../domain/receivable-figures.js';
+import { loadReceivableOpeningBalances, type ReceivableOpeningBalanceLine } from './customer-opening-balances.js';
 import { AS_CREDIT, balanceOf, COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
 
 export const RECEIVABLE_STORE_NOT_FOUND_MESSAGE = 'Tienda no encontrada';
@@ -37,7 +38,7 @@ const debtSelect = {
   salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
 } satisfies Prisma.SaleSelect;
 
-type Db = Pick<PrismaClient, 'sale' | 'store'>;
+type Db = Pick<PrismaClient, 'sale' | 'store' | 'customerOpeningBalance'>;
 
 export interface ReceivableSaleLine extends ReceivableDebt {
   saleId: string;
@@ -46,6 +47,24 @@ export interface ReceivableSaleLine extends ReceivableDebt {
   store: { id: string; name: string };
   total: number;
   paid: number;
+}
+
+export type ReceivableLine = (ReceivableSaleLine & { kind: 'SALE' }) | ReceivableOpeningBalanceLine;
+
+const byDue = (a: ReceivableLine, b: ReceivableLine) =>
+  (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31') ||
+  a.date.localeCompare(b.date) ||
+  Number(a.kind === 'SALE') - Number(b.kind === 'SALE');
+
+export async function loadReceivableDebts(
+  db: Pick<PrismaClient, 'sale' | 'customerOpeningBalance'>,
+  scope: { organizationId: string; storeId?: string; customerId?: string | null },
+): Promise<ReceivableLine[]> {
+  const [sales, openingBalances] = await Promise.all([
+    loadReceivableSales(db, scope),
+    loadReceivableOpeningBalances(db, scope),
+  ]);
+  return [...sales.map((sale) => ({ ...sale, kind: 'SALE' as const })), ...openingBalances].sort(byDue);
 }
 
 export interface AccountsReceivableFilters {
@@ -121,7 +140,7 @@ export async function getAccountsReceivable(
   now: Date = new Date(),
 ): Promise<AccountsReceivable> {
   const { scope, store } = await scopedStore(db, actor, filters.storeId);
-  const debts = await loadReceivableSales(db, scope);
+  const debts = await loadReceivableDebts(db, scope);
   const { summary, customers } = accountsReceivableOf(debts, now);
   const search = filters.search?.trim() ?? '';
   return {

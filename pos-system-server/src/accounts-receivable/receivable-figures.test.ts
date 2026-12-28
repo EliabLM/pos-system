@@ -42,9 +42,10 @@ describe('cuentas por cobrar: el ejemplo de referencia del spec #893', () => {
       customers: 1,
       overdueCustomers: 1,
       withoutCustomer: null,
+      openingBalances: null,
       upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 120_000, count: 1 },
     });
-    expect(customers).toEqual([{ customer: marta, balance: 250_000, overdue: 80_000, salesCount: 3, oldestDueDate: '2026-12-12' }]);
+    expect(customers).toEqual([{ customer: marta, balance: 250_000, overdue: 80_000, salesCount: 3, openingBalancesCount: 0, oldestDueDate: '2026-12-12' }]);
   });
 
   it('lo de Centro solo: $130.000, $80.000 vencidos y nada en los próximos 7 días', () => {
@@ -87,7 +88,7 @@ describe('cuentas por cobrar: filas y orden', () => {
       [debt(null, 180_000, '2026-12-18'), debt(null, 80_000, '2027-01-03')],
       now,
     );
-    expect(customers).toEqual([{ customer: null, balance: 260_000, overdue: 180_000, salesCount: 2, oldestDueDate: '2026-12-18' }]);
+    expect(customers).toEqual([{ customer: null, balance: 260_000, overdue: 180_000, salesCount: 2, openingBalancesCount: 0, oldestDueDate: '2026-12-18' }]);
     expect(summary.customers).toBe(1);
     expect(summary.withoutCustomer).toEqual({ balance: 260_000, overdue: 180_000 });
   });
@@ -116,6 +117,7 @@ describe('cuentas por cobrar: filas y orden', () => {
         customers: 0,
         overdueCustomers: 0,
         withoutCustomer: null,
+        openingBalances: null,
         upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 0, count: 0 },
       },
       customers: [],
@@ -145,5 +147,28 @@ describe('cuentas por cobrar: búsqueda', () => {
 
   it('una búsqueda en blanco encuentra a todos', () => {
     expect(matchesReceivableSearch(rosa, '  ')).toBe(true);
+  });
+});
+
+describe('cuentas por cobrar: saldos iniciales (#900)', () => {
+  it('suman en el total, lo vencido y los próximos 7 días, y se cuentan aparte de las ventas', () => {
+    const { summary, customers } = accountsReceivableOf(
+      [
+        debt(clavo, 400_000, '2026-10-02'),
+        { ...debt(clavo, 240_000, '2026-12-30'), kind: 'OPENING_BALANCE' },
+        { ...debt(clavo, 90_000, '2026-11-15'), kind: 'OPENING_BALANCE' },
+      ],
+      now,
+    );
+
+    expect(summary).toMatchObject({
+      total: 730_000,
+      overdue: 490_000,
+      openingBalances: { balance: 330_000, overdue: 90_000, count: 2 },
+      upcoming: { amount: 240_000, count: 1 },
+    });
+    expect(customers).toEqual([
+      { customer: clavo, balance: 730_000, overdue: 490_000, salesCount: 1, openingBalancesCount: 2, oldestDueDate: '2026-10-02' },
+    ]);
   });
 });

@@ -272,3 +272,8 @@ export type LoanPayment = Prisma.LoanPaymentModel
  * 
  */
 export type LoanDiscount = Prisma.LoanDiscountModel
+/**
+ * Model CustomerOpeningBalance
+ * 
+ */
+export type CustomerOpeningBalance = Prisma.CustomerOpeningBalanceModel

@@ -184,6 +184,7 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
       customers: 1,
       overdueCustomers: 1,
       withoutCustomer: null,
+      openingBalances: null,
       upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 120_000, count: 1 },
     });
     expect(body.customers).toHaveLength(1);
@@ -236,6 +237,7 @@ describe('cuentas por cobrar: ver quién debe (#897)', { timeout: 30_000 }, () =
       customers: 4,
       overdueCustomers: 3,
       withoutCustomer: { balance: 260_000, overdue: 260_000 },
+      openingBalances: null,
       upcoming: { from: '2026-12-28', to: '2027-01-04', amount: 350_000, count: 1 },
     });
   });

@@ -271,6 +271,7 @@ export type UserWhereInput = {
   createdLoans?: Prisma.LoanListRelationFilter
   createdLoanPayments?: Prisma.LoanPaymentListRelationFilter
   createdLoanDiscounts?: Prisma.LoanDiscountListRelationFilter
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
   sellers?: Prisma.SellerListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
@@ -316,6 +317,7 @@ export type UserOrderByWithRelationInput = {
   createdLoans?: Prisma.LoanOrderByRelationAggregateInput
   createdLoanPayments?: Prisma.LoanPaymentOrderByRelationAggregateInput
   createdLoanDiscounts?: Prisma.LoanDiscountOrderByRelationAggregateInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceOrderByRelationAggregateInput
   sellers?: Prisma.SellerOrderByRelationAggregateInput
   stockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
   sessions?: Prisma.SessionOrderByRelationAggregateInput
@@ -364,6 +366,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   createdLoans?: Prisma.LoanListRelationFilter
   createdLoanPayments?: Prisma.LoanPaymentListRelationFilter
   createdLoanDiscounts?: Prisma.LoanDiscountListRelationFilter
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
   sellers?: Prisma.SellerListRelationFilter
   stockMovements?: Prisma.StockMovementListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
@@ -451,6 +454,7 @@ export type UserCreateInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -496,6 +500,7 @@ export type UserUncheckedCreateInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -541,6 +546,7 @@ export type UserUpdateInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -586,6 +592,7 @@ export type UserUncheckedUpdateInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1122,6 +1129,20 @@ export type UserUpdateOneRequiredWithoutCreatedLoanDiscountsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedLoanDiscountsInput, Prisma.UserUpdateWithoutCreatedLoanDiscountsInput>, Prisma.UserUncheckedUpdateWithoutCreatedLoanDiscountsInput>
 }
 
+export type UserCreateNestedOneWithoutCreatedCustomerOpeningBalancesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedCustomerOpeningBalancesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCreatedCustomerOpeningBalancesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedCustomerOpeningBalancesInput
+  upsert?: Prisma.UserUpsertWithoutCreatedCustomerOpeningBalancesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUpdateWithoutCreatedCustomerOpeningBalancesInput>, Prisma.UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput>
+}
+
 export type UserCreateWithoutOpenedShiftsInput = {
   id?: string
   email: string
@@ -1147,6 +1168,7 @@ export type UserCreateWithoutOpenedShiftsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -1191,6 +1213,7 @@ export type UserUncheckedCreateWithoutOpenedShiftsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1240,6 +1263,7 @@ export type UserCreateWithoutClosedShiftsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -1284,6 +1308,7 @@ export type UserUncheckedCreateWithoutClosedShiftsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1344,6 +1369,7 @@ export type UserUpdateWithoutOpenedShiftsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1388,6 +1414,7 @@ export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1443,6 +1470,7 @@ export type UserUpdateWithoutClosedShiftsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1487,6 +1515,7 @@ export type UserUncheckedUpdateWithoutClosedShiftsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1531,6 +1560,7 @@ export type UserCreateWithoutSessionsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
@@ -1575,6 +1605,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -1635,6 +1666,7 @@ export type UserUpdateWithoutSessionsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
@@ -1679,6 +1711,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -1723,6 +1756,7 @@ export type UserCreateWithoutAuditLogsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -1767,6 +1801,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -1827,6 +1862,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -1871,6 +1907,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -1915,6 +1952,7 @@ export type UserCreateWithoutSellersInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
@@ -1959,6 +1997,7 @@ export type UserUncheckedCreateWithoutSellersInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -2019,6 +2058,7 @@ export type UserUpdateWithoutSellersInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
@@ -2063,6 +2103,7 @@ export type UserUncheckedUpdateWithoutSellersInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -2106,6 +2147,7 @@ export type UserCreateWithoutSalesInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -2150,6 +2192,7 @@ export type UserUncheckedCreateWithoutSalesInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -2210,6 +2253,7 @@ export type UserUpdateWithoutSalesInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -2254,6 +2298,7 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -2298,6 +2343,7 @@ export type UserCreateWithoutRequestedPendingSalesInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -2342,6 +2388,7 @@ export type UserUncheckedCreateWithoutRequestedPendingSalesInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -2391,6 +2438,7 @@ export type UserCreateWithoutResolvedPendingSalesInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -2435,6 +2483,7 @@ export type UserUncheckedCreateWithoutResolvedPendingSalesInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -2495,6 +2544,7 @@ export type UserUpdateWithoutRequestedPendingSalesInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -2539,6 +2589,7 @@ export type UserUncheckedUpdateWithoutRequestedPendingSalesInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -2594,6 +2645,7 @@ export type UserUpdateWithoutResolvedPendingSalesInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -2638,6 +2690,7 @@ export type UserUncheckedUpdateWithoutResolvedPendingSalesInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -2683,6 +2736,7 @@ export type UserCreateWithoutStockMovementsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
@@ -2727,6 +2781,7 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -2787,6 +2842,7 @@ export type UserUpdateWithoutStockMovementsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
@@ -2831,6 +2887,7 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -2875,6 +2932,7 @@ export type UserCreateWithoutMembershipsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -2919,6 +2977,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -2979,6 +3038,7 @@ export type UserUpdateWithoutMembershipsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3023,6 +3083,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -3067,6 +3128,7 @@ export type UserCreateWithoutInvitationsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -3111,6 +3173,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -3171,6 +3234,7 @@ export type UserUpdateWithoutInvitationsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3215,6 +3279,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -3259,6 +3324,7 @@ export type UserCreateWithoutAccountsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -3303,6 +3369,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -3363,6 +3430,7 @@ export type UserUpdateWithoutAccountsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3407,6 +3475,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -3451,6 +3520,7 @@ export type UserCreateWithoutCashMovementsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -3495,6 +3565,7 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -3555,6 +3626,7 @@ export type UserUpdateWithoutCashMovementsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3599,6 +3671,7 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -3643,6 +3716,7 @@ export type UserCreateWithoutIdempotencyKeysInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -3687,6 +3761,7 @@ export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -3747,6 +3822,7 @@ export type UserUpdateWithoutIdempotencyKeysInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3791,6 +3867,7 @@ export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -3835,6 +3912,7 @@ export type UserCreateWithoutOauthClientsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -3879,6 +3957,7 @@ export type UserUncheckedCreateWithoutOauthClientsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -3939,6 +4018,7 @@ export type UserUpdateWithoutOauthClientsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -3983,6 +4063,7 @@ export type UserUncheckedUpdateWithoutOauthClientsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4027,6 +4108,7 @@ export type UserCreateWithoutOauthConsentsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -4071,6 +4153,7 @@ export type UserUncheckedCreateWithoutOauthConsentsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -4131,6 +4214,7 @@ export type UserUpdateWithoutOauthConsentsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -4175,6 +4259,7 @@ export type UserUncheckedUpdateWithoutOauthConsentsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4219,6 +4304,7 @@ export type UserCreateWithoutOauthRefreshTokensInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -4263,6 +4349,7 @@ export type UserUncheckedCreateWithoutOauthRefreshTokensInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -4323,6 +4410,7 @@ export type UserUpdateWithoutOauthRefreshTokensInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -4367,6 +4455,7 @@ export type UserUncheckedUpdateWithoutOauthRefreshTokensInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4411,6 +4500,7 @@ export type UserCreateWithoutOauthAccessTokensInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -4455,6 +4545,7 @@ export type UserUncheckedCreateWithoutOauthAccessTokensInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -4515,6 +4606,7 @@ export type UserUpdateWithoutOauthAccessTokensInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -4559,6 +4651,7 @@ export type UserUncheckedUpdateWithoutOauthAccessTokensInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4602,6 +4695,7 @@ export type UserCreateWithoutCreatedExpensesInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -4646,6 +4740,7 @@ export type UserUncheckedCreateWithoutCreatedExpensesInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -4706,6 +4801,7 @@ export type UserUpdateWithoutCreatedExpensesInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -4750,6 +4846,7 @@ export type UserUncheckedUpdateWithoutCreatedExpensesInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4794,6 +4891,7 @@ export type UserCreateWithoutCreatedSupplierPaymentsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -4838,6 +4936,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierPaymentsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -4898,6 +4997,7 @@ export type UserUpdateWithoutCreatedSupplierPaymentsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -4942,6 +5042,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierPaymentsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -4986,6 +5087,7 @@ export type UserCreateWithoutCreatedSupplierDiscountsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5030,6 +5132,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierDiscountsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -5090,6 +5193,7 @@ export type UserUpdateWithoutCreatedSupplierDiscountsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -5134,6 +5238,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierDiscountsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -5179,6 +5284,7 @@ export type UserCreateWithoutNoticeDeliveriesInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5223,6 +5329,7 @@ export type UserUncheckedCreateWithoutNoticeDeliveriesInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -5283,6 +5390,7 @@ export type UserUpdateWithoutNoticeDeliveriesInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -5327,6 +5435,7 @@ export type UserUncheckedUpdateWithoutNoticeDeliveriesInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -5371,6 +5480,7 @@ export type UserCreateWithoutCreatedPaymentReceiptsInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5415,6 +5525,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptsInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -5475,6 +5586,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptsInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -5519,6 +5631,7 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptsInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -5563,6 +5676,7 @@ export type UserCreateWithoutCreatedPaymentReceiptLinksInput = {
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5607,6 +5721,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptLinksInput = {
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -5667,6 +5782,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptLinksInput = {
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -5711,6 +5827,7 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput = {
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -5754,6 +5871,7 @@ export type UserCreateWithoutCreatedLoansInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5798,6 +5916,7 @@ export type UserUncheckedCreateWithoutCreatedLoansInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -5858,6 +5977,7 @@ export type UserUpdateWithoutCreatedLoansInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -5902,6 +6022,7 @@ export type UserUncheckedUpdateWithoutCreatedLoansInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -5946,6 +6067,7 @@ export type UserCreateWithoutCreatedLoanPaymentsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutCreatedByInput
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -5990,6 +6112,7 @@ export type UserUncheckedCreateWithoutCreatedLoanPaymentsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -6050,6 +6173,7 @@ export type UserUpdateWithoutCreatedLoanPaymentsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutCreatedByNestedInput
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -6094,6 +6218,7 @@ export type UserUncheckedUpdateWithoutCreatedLoanPaymentsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -6138,6 +6263,7 @@ export type UserCreateWithoutCreatedLoanDiscountsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutCreatedByInput
   createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -6182,6 +6308,7 @@ export type UserUncheckedCreateWithoutCreatedLoanDiscountsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
   sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -6242,6 +6369,7 @@ export type UserUpdateWithoutCreatedLoanDiscountsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutCreatedByNestedInput
   createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -6286,6 +6414,203 @@ export type UserUncheckedUpdateWithoutCreatedLoanDiscountsInput = {
   createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
   createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthClients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthConsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutCreatedCustomerOpeningBalancesInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  requestedPendingSales?: Prisma.PendingSaleCreateNestedManyWithoutRequestedByInput
+  resolvedPendingSales?: Prisma.PendingSaleCreateNestedManyWithoutResolvedByInput
+  createdExpenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
+  createdSupplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutCreatedByInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutCreatedByInput
+  createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
+  createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
+  createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
+  oauthClients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthConsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  requestedPendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutRequestedByInput
+  resolvedPendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutResolvedByInput
+  createdExpenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutCreatedByInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
+  oauthClients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthConsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutCreatedCustomerOpeningBalancesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput>
+}
+
+export type UserUpsertWithoutCreatedCustomerOpeningBalancesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCreatedCustomerOpeningBalancesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCreatedCustomerOpeningBalancesInput, Prisma.UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput>
+}
+
+export type UserUpdateWithoutCreatedCustomerOpeningBalancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  requestedPendingSales?: Prisma.PendingSaleUpdateManyWithoutRequestedByNestedInput
+  resolvedPendingSales?: Prisma.PendingSaleUpdateManyWithoutResolvedByNestedInput
+  createdExpenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutCreatedByNestedInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutCreatedByNestedInput
+  createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
+  createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
+  oauthClients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthConsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  requestedPendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutRequestedByNestedInput
+  resolvedPendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutResolvedByNestedInput
+  createdExpenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
   sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -6321,6 +6646,7 @@ export type UserCountOutputType = {
   createdLoans: number
   createdLoanPayments: number
   createdLoanDiscounts: number
+  createdCustomerOpeningBalances: number
   sellers: number
   stockMovements: number
   sessions: number
@@ -6351,6 +6677,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   createdLoans?: boolean | UserCountOutputTypeCountCreatedLoansArgs
   createdLoanPayments?: boolean | UserCountOutputTypeCountCreatedLoanPaymentsArgs
   createdLoanDiscounts?: boolean | UserCountOutputTypeCountCreatedLoanDiscountsArgs
+  createdCustomerOpeningBalances?: boolean | UserCountOutputTypeCountCreatedCustomerOpeningBalancesArgs
   sellers?: boolean | UserCountOutputTypeCountSellersArgs
   stockMovements?: boolean | UserCountOutputTypeCountStockMovementsArgs
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
@@ -6442,6 +6769,13 @@ export type UserCountOutputTypeCountCreatedLoanPaymentsArgs<ExtArgs extends runt
  */
 export type UserCountOutputTypeCountCreatedLoanDiscountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.LoanDiscountWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreatedCustomerOpeningBalancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerOpeningBalanceWhereInput
 }
 
 /**
@@ -6596,6 +6930,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdLoans?: boolean | Prisma.User$createdLoansArgs<ExtArgs>
   createdLoanPayments?: boolean | Prisma.User$createdLoanPaymentsArgs<ExtArgs>
   createdLoanDiscounts?: boolean | Prisma.User$createdLoanDiscountsArgs<ExtArgs>
+  createdCustomerOpeningBalances?: boolean | Prisma.User$createdCustomerOpeningBalancesArgs<ExtArgs>
   sellers?: boolean | Prisma.User$sellersArgs<ExtArgs>
   stockMovements?: boolean | Prisma.User$stockMovementsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
@@ -6682,6 +7017,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   createdLoans?: boolean | Prisma.User$createdLoansArgs<ExtArgs>
   createdLoanPayments?: boolean | Prisma.User$createdLoanPaymentsArgs<ExtArgs>
   createdLoanDiscounts?: boolean | Prisma.User$createdLoanDiscountsArgs<ExtArgs>
+  createdCustomerOpeningBalances?: boolean | Prisma.User$createdCustomerOpeningBalancesArgs<ExtArgs>
   sellers?: boolean | Prisma.User$sellersArgs<ExtArgs>
   stockMovements?: boolean | Prisma.User$stockMovementsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
@@ -6717,6 +7053,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     createdLoans: Prisma.$LoanPayload<ExtArgs>[]
     createdLoanPayments: Prisma.$LoanPaymentPayload<ExtArgs>[]
     createdLoanDiscounts: Prisma.$LoanDiscountPayload<ExtArgs>[]
+    createdCustomerOpeningBalances: Prisma.$CustomerOpeningBalancePayload<ExtArgs>[]
     sellers: Prisma.$SellerPayload<ExtArgs>[]
     stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
     sessions: Prisma.$SessionPayload<ExtArgs>[]
@@ -7155,6 +7492,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   createdLoans<T extends Prisma.User$createdLoansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdLoansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdLoanPayments<T extends Prisma.User$createdLoanPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdLoanPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdLoanDiscounts<T extends Prisma.User$createdLoanDiscountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdLoanDiscountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanDiscountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  createdCustomerOpeningBalances<T extends Prisma.User$createdCustomerOpeningBalancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdCustomerOpeningBalancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerOpeningBalancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sellers<T extends Prisma.User$sellersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sellersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SellerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stockMovements<T extends Prisma.User$stockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -7823,6 +8161,30 @@ export type User$createdLoanDiscountsArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.LoanDiscountScalarFieldEnum | Prisma.LoanDiscountScalarFieldEnum[]
+}
+
+/**
+ * User.createdCustomerOpeningBalances
+ */
+export type User$createdCustomerOpeningBalancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerOpeningBalance
+   */
+  select?: Prisma.CustomerOpeningBalanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerOpeningBalance
+   */
+  omit?: Prisma.CustomerOpeningBalanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerOpeningBalanceInclude<ExtArgs> | null
+  where?: Prisma.CustomerOpeningBalanceWhereInput
+  orderBy?: Prisma.CustomerOpeningBalanceOrderByWithRelationInput | Prisma.CustomerOpeningBalanceOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerOpeningBalanceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerOpeningBalanceScalarFieldEnum | Prisma.CustomerOpeningBalanceScalarFieldEnum[]
 }
 
 /**

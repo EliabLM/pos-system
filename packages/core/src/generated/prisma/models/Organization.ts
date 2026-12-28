@@ -310,6 +310,7 @@ export type OrganizationWhereInput = {
   loans?: Prisma.LoanListRelationFilter
   loanPayments?: Prisma.LoanPaymentListRelationFilter
   loanDiscounts?: Prisma.LoanDiscountListRelationFilter
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -362,6 +363,7 @@ export type OrganizationOrderByWithRelationInput = {
   loans?: Prisma.LoanOrderByRelationAggregateInput
   loanPayments?: Prisma.LoanPaymentOrderByRelationAggregateInput
   loanDiscounts?: Prisma.LoanDiscountOrderByRelationAggregateInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -417,6 +419,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   loans?: Prisma.LoanListRelationFilter
   loanPayments?: Prisma.LoanPaymentListRelationFilter
   loanDiscounts?: Prisma.LoanDiscountListRelationFilter
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceListRelationFilter
 }, "id" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -515,6 +518,7 @@ export type OrganizationCreateInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -567,6 +571,7 @@ export type OrganizationUncheckedCreateInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -619,6 +624,7 @@ export type OrganizationUpdateInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -671,6 +677,7 @@ export type OrganizationUncheckedUpdateInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -1273,6 +1280,20 @@ export type OrganizationUpdateOneRequiredWithoutLoanDiscountsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutLoanDiscountsInput, Prisma.OrganizationUpdateWithoutLoanDiscountsInput>, Prisma.OrganizationUncheckedUpdateWithoutLoanDiscountsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutCustomerOpeningBalancesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutCustomerOpeningBalancesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutCustomerOpeningBalancesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutCustomerOpeningBalancesInput
+  upsert?: Prisma.OrganizationUpsertWithoutCustomerOpeningBalancesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUpdateWithoutCustomerOpeningBalancesInput>, Prisma.OrganizationUncheckedUpdateWithoutCustomerOpeningBalancesInput>
+}
+
 export type OrganizationCreateWithoutStoresInput = {
   id?: string
   slug?: string
@@ -1322,6 +1343,7 @@ export type OrganizationCreateWithoutStoresInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutStoresInput = {
@@ -1373,6 +1395,7 @@ export type OrganizationUncheckedCreateWithoutStoresInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutStoresInput = {
@@ -1440,6 +1463,7 @@ export type OrganizationUpdateWithoutStoresInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutStoresInput = {
@@ -1491,6 +1515,7 @@ export type OrganizationUncheckedUpdateWithoutStoresInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashRegistersInput = {
@@ -1542,6 +1567,7 @@ export type OrganizationCreateWithoutCashRegistersInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
@@ -1593,6 +1619,7 @@ export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashRegistersInput = {
@@ -1660,6 +1687,7 @@ export type OrganizationUpdateWithoutCashRegistersInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
@@ -1711,6 +1739,7 @@ export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashShiftsInput = {
@@ -1762,6 +1791,7 @@ export type OrganizationCreateWithoutCashShiftsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashShiftsInput = {
@@ -1813,6 +1843,7 @@ export type OrganizationUncheckedCreateWithoutCashShiftsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashShiftsInput = {
@@ -1880,6 +1911,7 @@ export type OrganizationUpdateWithoutCashShiftsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashShiftsInput = {
@@ -1931,6 +1963,7 @@ export type OrganizationUncheckedUpdateWithoutCashShiftsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutActiveSessionsInput = {
@@ -1982,6 +2015,7 @@ export type OrganizationCreateWithoutActiveSessionsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
@@ -2033,6 +2067,7 @@ export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutActiveSessionsInput = {
@@ -2100,6 +2135,7 @@ export type OrganizationUpdateWithoutActiveSessionsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
@@ -2151,6 +2187,7 @@ export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCategoriesInput = {
@@ -2202,6 +2239,7 @@ export type OrganizationCreateWithoutCategoriesInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCategoriesInput = {
@@ -2253,6 +2291,7 @@ export type OrganizationUncheckedCreateWithoutCategoriesInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCategoriesInput = {
@@ -2320,6 +2359,7 @@ export type OrganizationUpdateWithoutCategoriesInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
@@ -2371,6 +2411,7 @@ export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutBrandsInput = {
@@ -2422,6 +2463,7 @@ export type OrganizationCreateWithoutBrandsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutBrandsInput = {
@@ -2473,6 +2515,7 @@ export type OrganizationUncheckedCreateWithoutBrandsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutBrandsInput = {
@@ -2540,6 +2583,7 @@ export type OrganizationUpdateWithoutBrandsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutBrandsInput = {
@@ -2591,6 +2635,7 @@ export type OrganizationUncheckedUpdateWithoutBrandsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutUnitMeasuresInput = {
@@ -2642,6 +2687,7 @@ export type OrganizationCreateWithoutUnitMeasuresInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
@@ -2693,6 +2739,7 @@ export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutUnitMeasuresInput = {
@@ -2760,6 +2807,7 @@ export type OrganizationUpdateWithoutUnitMeasuresInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
@@ -2811,6 +2859,7 @@ export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutProductsInput = {
@@ -2862,6 +2911,7 @@ export type OrganizationCreateWithoutProductsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutProductsInput = {
@@ -2913,6 +2963,7 @@ export type OrganizationUncheckedCreateWithoutProductsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutProductsInput = {
@@ -2980,6 +3031,7 @@ export type OrganizationUpdateWithoutProductsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutProductsInput = {
@@ -3031,6 +3083,7 @@ export type OrganizationUncheckedUpdateWithoutProductsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCustomersInput = {
@@ -3082,6 +3135,7 @@ export type OrganizationCreateWithoutCustomersInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCustomersInput = {
@@ -3133,6 +3187,7 @@ export type OrganizationUncheckedCreateWithoutCustomersInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCustomersInput = {
@@ -3200,6 +3255,7 @@ export type OrganizationUpdateWithoutCustomersInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCustomersInput = {
@@ -3251,6 +3307,7 @@ export type OrganizationUncheckedUpdateWithoutCustomersInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSuppliersInput = {
@@ -3302,6 +3359,7 @@ export type OrganizationCreateWithoutSuppliersInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSuppliersInput = {
@@ -3353,6 +3411,7 @@ export type OrganizationUncheckedCreateWithoutSuppliersInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSuppliersInput = {
@@ -3420,6 +3479,7 @@ export type OrganizationUpdateWithoutSuppliersInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
@@ -3471,6 +3531,7 @@ export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSellersInput = {
@@ -3522,6 +3583,7 @@ export type OrganizationCreateWithoutSellersInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSellersInput = {
@@ -3573,6 +3635,7 @@ export type OrganizationUncheckedCreateWithoutSellersInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSellersInput = {
@@ -3640,6 +3703,7 @@ export type OrganizationUpdateWithoutSellersInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSellersInput = {
@@ -3691,6 +3755,7 @@ export type OrganizationUncheckedUpdateWithoutSellersInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPaymentMethodsInput = {
@@ -3742,6 +3807,7 @@ export type OrganizationCreateWithoutPaymentMethodsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
@@ -3793,6 +3859,7 @@ export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPaymentMethodsInput = {
@@ -3860,6 +3927,7 @@ export type OrganizationUpdateWithoutPaymentMethodsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
@@ -3911,6 +3979,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPendingSalesInput = {
@@ -3962,6 +4031,7 @@ export type OrganizationCreateWithoutPendingSalesInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPendingSalesInput = {
@@ -4013,6 +4083,7 @@ export type OrganizationUncheckedCreateWithoutPendingSalesInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPendingSalesInput = {
@@ -4080,6 +4151,7 @@ export type OrganizationUpdateWithoutPendingSalesInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPendingSalesInput = {
@@ -4131,6 +4203,7 @@ export type OrganizationUncheckedUpdateWithoutPendingSalesInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutStockMovementsInput = {
@@ -4182,6 +4255,7 @@ export type OrganizationCreateWithoutStockMovementsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
@@ -4233,6 +4307,7 @@ export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutStockMovementsInput = {
@@ -4300,6 +4375,7 @@ export type OrganizationUpdateWithoutStockMovementsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
@@ -4351,6 +4427,7 @@ export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSystemConfigsInput = {
@@ -4402,6 +4479,7 @@ export type OrganizationCreateWithoutSystemConfigsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
@@ -4453,6 +4531,7 @@ export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSystemConfigsInput = {
@@ -4520,6 +4599,7 @@ export type OrganizationUpdateWithoutSystemConfigsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
@@ -4571,6 +4651,7 @@ export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutMembershipsInput = {
@@ -4622,6 +4703,7 @@ export type OrganizationCreateWithoutMembershipsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutMembershipsInput = {
@@ -4673,6 +4755,7 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutMembershipsInput = {
@@ -4740,6 +4823,7 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
@@ -4791,6 +4875,7 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutInvitationsInput = {
@@ -4842,6 +4927,7 @@ export type OrganizationCreateWithoutInvitationsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutInvitationsInput = {
@@ -4893,6 +4979,7 @@ export type OrganizationUncheckedCreateWithoutInvitationsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutInvitationsInput = {
@@ -4960,6 +5047,7 @@ export type OrganizationUpdateWithoutInvitationsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
@@ -5011,6 +5099,7 @@ export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutCashMovementsInput = {
@@ -5062,6 +5151,7 @@ export type OrganizationCreateWithoutCashMovementsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutCashMovementsInput = {
@@ -5113,6 +5203,7 @@ export type OrganizationUncheckedCreateWithoutCashMovementsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutCashMovementsInput = {
@@ -5180,6 +5271,7 @@ export type OrganizationUpdateWithoutCashMovementsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutCashMovementsInput = {
@@ -5231,6 +5323,7 @@ export type OrganizationUncheckedUpdateWithoutCashMovementsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutIdempotencyKeysInput = {
@@ -5282,6 +5375,7 @@ export type OrganizationCreateWithoutIdempotencyKeysInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutIdempotencyKeysInput = {
@@ -5333,6 +5427,7 @@ export type OrganizationUncheckedCreateWithoutIdempotencyKeysInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutIdempotencyKeysInput = {
@@ -5400,6 +5495,7 @@ export type OrganizationUpdateWithoutIdempotencyKeysInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutIdempotencyKeysInput = {
@@ -5451,6 +5547,7 @@ export type OrganizationUncheckedUpdateWithoutIdempotencyKeysInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutAssistantConsentsInput = {
@@ -5502,6 +5599,7 @@ export type OrganizationCreateWithoutAssistantConsentsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutAssistantConsentsInput = {
@@ -5553,6 +5651,7 @@ export type OrganizationUncheckedCreateWithoutAssistantConsentsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutAssistantConsentsInput = {
@@ -5620,6 +5719,7 @@ export type OrganizationUpdateWithoutAssistantConsentsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutAssistantConsentsInput = {
@@ -5671,6 +5771,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantConsentsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutAssistantRefreshTokensInput = {
@@ -5722,6 +5823,7 @@ export type OrganizationCreateWithoutAssistantRefreshTokensInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutAssistantRefreshTokensInput = {
@@ -5773,6 +5875,7 @@ export type OrganizationUncheckedCreateWithoutAssistantRefreshTokensInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutAssistantRefreshTokensInput = {
@@ -5840,6 +5943,7 @@ export type OrganizationUpdateWithoutAssistantRefreshTokensInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutAssistantRefreshTokensInput = {
@@ -5891,6 +5995,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantRefreshTokensInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutAssistantAccessTokensInput = {
@@ -5942,6 +6047,7 @@ export type OrganizationCreateWithoutAssistantAccessTokensInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutAssistantAccessTokensInput = {
@@ -5993,6 +6099,7 @@ export type OrganizationUncheckedCreateWithoutAssistantAccessTokensInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutAssistantAccessTokensInput = {
@@ -6060,6 +6167,7 @@ export type OrganizationUpdateWithoutAssistantAccessTokensInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutAssistantAccessTokensInput = {
@@ -6111,6 +6219,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantAccessTokensInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutExpenseCategoriesInput = {
@@ -6162,6 +6271,7 @@ export type OrganizationCreateWithoutExpenseCategoriesInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutExpenseCategoriesInput = {
@@ -6213,6 +6323,7 @@ export type OrganizationUncheckedCreateWithoutExpenseCategoriesInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutExpenseCategoriesInput = {
@@ -6280,6 +6391,7 @@ export type OrganizationUpdateWithoutExpenseCategoriesInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutExpenseCategoriesInput = {
@@ -6331,6 +6443,7 @@ export type OrganizationUncheckedUpdateWithoutExpenseCategoriesInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutExpensesInput = {
@@ -6382,6 +6495,7 @@ export type OrganizationCreateWithoutExpensesInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutExpensesInput = {
@@ -6433,6 +6547,7 @@ export type OrganizationUncheckedCreateWithoutExpensesInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutExpensesInput = {
@@ -6500,6 +6615,7 @@ export type OrganizationUpdateWithoutExpensesInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutExpensesInput = {
@@ -6551,6 +6667,7 @@ export type OrganizationUncheckedUpdateWithoutExpensesInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSupplierPaymentsInput = {
@@ -6602,6 +6719,7 @@ export type OrganizationCreateWithoutSupplierPaymentsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSupplierPaymentsInput = {
@@ -6653,6 +6771,7 @@ export type OrganizationUncheckedCreateWithoutSupplierPaymentsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSupplierPaymentsInput = {
@@ -6720,6 +6839,7 @@ export type OrganizationUpdateWithoutSupplierPaymentsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSupplierPaymentsInput = {
@@ -6771,6 +6891,7 @@ export type OrganizationUncheckedUpdateWithoutSupplierPaymentsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSupplierDiscountsInput = {
@@ -6822,6 +6943,7 @@ export type OrganizationCreateWithoutSupplierDiscountsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSupplierDiscountsInput = {
@@ -6873,6 +6995,7 @@ export type OrganizationUncheckedCreateWithoutSupplierDiscountsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSupplierDiscountsInput = {
@@ -6940,6 +7063,7 @@ export type OrganizationUpdateWithoutSupplierDiscountsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSupplierDiscountsInput = {
@@ -6991,6 +7115,7 @@ export type OrganizationUncheckedUpdateWithoutSupplierDiscountsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutNoticeDeliveriesInput = {
@@ -7042,6 +7167,7 @@ export type OrganizationCreateWithoutNoticeDeliveriesInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutNoticeDeliveriesInput = {
@@ -7093,6 +7219,7 @@ export type OrganizationUncheckedCreateWithoutNoticeDeliveriesInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutNoticeDeliveriesInput = {
@@ -7160,6 +7287,7 @@ export type OrganizationUpdateWithoutNoticeDeliveriesInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutNoticeDeliveriesInput = {
@@ -7211,6 +7339,7 @@ export type OrganizationUncheckedUpdateWithoutNoticeDeliveriesInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPaymentReceiptsInput = {
@@ -7262,6 +7391,7 @@ export type OrganizationCreateWithoutPaymentReceiptsInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPaymentReceiptsInput = {
@@ -7313,6 +7443,7 @@ export type OrganizationUncheckedCreateWithoutPaymentReceiptsInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPaymentReceiptsInput = {
@@ -7380,6 +7511,7 @@ export type OrganizationUpdateWithoutPaymentReceiptsInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPaymentReceiptsInput = {
@@ -7431,6 +7563,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentReceiptsInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPaymentReceiptLinksInput = {
@@ -7482,6 +7615,7 @@ export type OrganizationCreateWithoutPaymentReceiptLinksInput = {
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPaymentReceiptLinksInput = {
@@ -7533,6 +7667,7 @@ export type OrganizationUncheckedCreateWithoutPaymentReceiptLinksInput = {
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPaymentReceiptLinksInput = {
@@ -7600,6 +7735,7 @@ export type OrganizationUpdateWithoutPaymentReceiptLinksInput = {
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPaymentReceiptLinksInput = {
@@ -7651,6 +7787,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentReceiptLinksInput = {
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutLoansInput = {
@@ -7702,6 +7839,7 @@ export type OrganizationCreateWithoutLoansInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutLoansInput = {
@@ -7753,6 +7891,7 @@ export type OrganizationUncheckedCreateWithoutLoansInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutLoansInput = {
@@ -7820,6 +7959,7 @@ export type OrganizationUpdateWithoutLoansInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutLoansInput = {
@@ -7871,6 +8011,7 @@ export type OrganizationUncheckedUpdateWithoutLoansInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutLoanPaymentsInput = {
@@ -7922,6 +8063,7 @@ export type OrganizationCreateWithoutLoanPaymentsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutLoanPaymentsInput = {
@@ -7973,6 +8115,7 @@ export type OrganizationUncheckedCreateWithoutLoanPaymentsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutLoanPaymentsInput = {
@@ -8040,6 +8183,7 @@ export type OrganizationUpdateWithoutLoanPaymentsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutLoanPaymentsInput = {
@@ -8091,6 +8235,7 @@ export type OrganizationUncheckedUpdateWithoutLoanPaymentsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutLoanDiscountsInput = {
@@ -8142,6 +8287,7 @@ export type OrganizationCreateWithoutLoanDiscountsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutLoanDiscountsInput = {
@@ -8193,6 +8339,7 @@ export type OrganizationUncheckedCreateWithoutLoanDiscountsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutLoanDiscountsInput = {
@@ -8260,6 +8407,7 @@ export type OrganizationUpdateWithoutLoanDiscountsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutLoanDiscountsInput = {
@@ -8311,6 +8459,231 @@ export type OrganizationUncheckedUpdateWithoutLoanDiscountsInput = {
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutCustomerOpeningBalancesInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  assistantConsents?: Prisma.OauthConsentCreateNestedManyWithoutOrganizationInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutOrganizationInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutOrganizationInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutOrganizationInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutOrganizationInput
+  supplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutOrganizationInput
+  noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
+  paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
+  loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
+  loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandUncheckedCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreUncheckedCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantConsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutOrganizationInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutOrganizationInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutOrganizationInput
+  supplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
+  loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
+  loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutCustomerOpeningBalancesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput>
+}
+
+export type OrganizationUpsertWithoutCustomerOpeningBalancesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedUpdateWithoutCustomerOpeningBalancesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutCustomerOpeningBalancesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutCustomerOpeningBalancesInput, Prisma.OrganizationUncheckedUpdateWithoutCustomerOpeningBalancesInput>
+}
+
+export type OrganizationUpdateWithoutCustomerOpeningBalancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUpdateManyWithoutOrganizationNestedInput
+  products?: Prisma.ProductUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  assistantConsents?: Prisma.OauthConsentUpdateManyWithoutOrganizationNestedInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUpdateManyWithoutOrganizationNestedInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutOrganizationNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutOrganizationNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutOrganizationNestedInput
+  supplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutOrganizationNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
+  paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
+  loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
+  loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutCustomerOpeningBalancesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUncheckedUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantConsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutOrganizationNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
+  supplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
+  loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
+  loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 
@@ -8351,6 +8724,7 @@ export type OrganizationCountOutputType = {
   loans: number
   loanPayments: number
   loanDiscounts: number
+  customerOpeningBalances: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -8386,6 +8760,7 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   loans?: boolean | OrganizationCountOutputTypeCountLoansArgs
   loanPayments?: boolean | OrganizationCountOutputTypeCountLoanPaymentsArgs
   loanDiscounts?: boolean | OrganizationCountOutputTypeCountLoanDiscountsArgs
+  customerOpeningBalances?: boolean | OrganizationCountOutputTypeCountCustomerOpeningBalancesArgs
 }
 
 /**
@@ -8622,6 +8997,13 @@ export type OrganizationCountOutputTypeCountLoanDiscountsArgs<ExtArgs extends ru
   where?: Prisma.LoanDiscountWhereInput
 }
 
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountCustomerOpeningBalancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerOpeningBalanceWhereInput
+}
+
 
 export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -8673,6 +9055,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   loans?: boolean | Prisma.Organization$loansArgs<ExtArgs>
   loanPayments?: boolean | Prisma.Organization$loanPaymentsArgs<ExtArgs>
   loanDiscounts?: boolean | Prisma.Organization$loanDiscountsArgs<ExtArgs>
+  customerOpeningBalances?: boolean | Prisma.Organization$customerOpeningBalancesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -8770,6 +9153,7 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   loans?: boolean | Prisma.Organization$loansArgs<ExtArgs>
   loanPayments?: boolean | Prisma.Organization$loanPaymentsArgs<ExtArgs>
   loanDiscounts?: boolean | Prisma.Organization$loanDiscountsArgs<ExtArgs>
+  customerOpeningBalances?: boolean | Prisma.Organization$customerOpeningBalancesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -8810,6 +9194,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     loans: Prisma.$LoanPayload<ExtArgs>[]
     loanPayments: Prisma.$LoanPaymentPayload<ExtArgs>[]
     loanDiscounts: Prisma.$LoanDiscountPayload<ExtArgs>[]
+    customerOpeningBalances: Prisma.$CustomerOpeningBalancePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -9255,6 +9640,7 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   loans<T extends Prisma.Organization$loansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   loanPayments<T extends Prisma.Organization$loanPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loanPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   loanDiscounts<T extends Prisma.Organization$loanDiscountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loanDiscountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanDiscountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  customerOpeningBalances<T extends Prisma.Organization$customerOpeningBalancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$customerOpeningBalancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerOpeningBalancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -10459,6 +10845,30 @@ export type Organization$loanDiscountsArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.LoanDiscountScalarFieldEnum | Prisma.LoanDiscountScalarFieldEnum[]
+}
+
+/**
+ * Organization.customerOpeningBalances
+ */
+export type Organization$customerOpeningBalancesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerOpeningBalance
+   */
+  select?: Prisma.CustomerOpeningBalanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerOpeningBalance
+   */
+  omit?: Prisma.CustomerOpeningBalanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerOpeningBalanceInclude<ExtArgs> | null
+  where?: Prisma.CustomerOpeningBalanceWhereInput
+  orderBy?: Prisma.CustomerOpeningBalanceOrderByWithRelationInput | Prisma.CustomerOpeningBalanceOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerOpeningBalanceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerOpeningBalanceScalarFieldEnum | Prisma.CustomerOpeningBalanceScalarFieldEnum[]
 }
 
 /**

@@ -447,7 +447,8 @@ export const ModelName = {
   PaymentReceiptLink: 'PaymentReceiptLink',
   Loan: 'Loan',
   LoanPayment: 'LoanPayment',
-  LoanDiscount: 'LoanDiscount'
+  LoanDiscount: 'LoanDiscount',
+  CustomerOpeningBalance: 'CustomerOpeningBalance'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -463,7 +464,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "loan" | "loanPayment" | "loanDiscount"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "loan" | "loanPayment" | "loanDiscount" | "customerOpeningBalance"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4241,6 +4242,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CustomerOpeningBalance: {
+      payload: Prisma.$CustomerOpeningBalancePayload<ExtArgs>
+      fields: Prisma.CustomerOpeningBalanceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CustomerOpeningBalanceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CustomerOpeningBalanceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        findFirst: {
+          args: Prisma.CustomerOpeningBalanceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CustomerOpeningBalanceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        findMany: {
+          args: Prisma.CustomerOpeningBalanceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>[]
+        }
+        create: {
+          args: Prisma.CustomerOpeningBalanceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        createMany: {
+          args: Prisma.CustomerOpeningBalanceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CustomerOpeningBalanceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>[]
+        }
+        delete: {
+          args: Prisma.CustomerOpeningBalanceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        update: {
+          args: Prisma.CustomerOpeningBalanceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        deleteMany: {
+          args: Prisma.CustomerOpeningBalanceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CustomerOpeningBalanceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CustomerOpeningBalanceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>[]
+        }
+        upsert: {
+          args: Prisma.CustomerOpeningBalanceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerOpeningBalancePayload>
+        }
+        aggregate: {
+          args: Prisma.CustomerOpeningBalanceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCustomerOpeningBalance>
+        }
+        groupBy: {
+          args: Prisma.CustomerOpeningBalanceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomerOpeningBalanceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CustomerOpeningBalanceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomerOpeningBalanceCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5224,6 +5299,24 @@ export const LoanDiscountScalarFieldEnum = {
 export type LoanDiscountScalarFieldEnum = (typeof LoanDiscountScalarFieldEnum)[keyof typeof LoanDiscountScalarFieldEnum]
 
 
+export const CustomerOpeningBalanceScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  customerId: 'customerId',
+  storeId: 'storeId',
+  amount: 'amount',
+  dueDate: 'dueDate',
+  notes: 'notes',
+  createdById: 'createdById',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type CustomerOpeningBalanceScalarFieldEnum = (typeof CustomerOpeningBalanceScalarFieldEnum)[keyof typeof CustomerOpeningBalanceScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5871,6 +5964,7 @@ export type GlobalOmitConfig = {
   loan?: Prisma.LoanOmit
   loanPayment?: Prisma.LoanPaymentOmit
   loanDiscount?: Prisma.LoanDiscountOmit
+  customerOpeningBalance?: Prisma.CustomerOpeningBalanceOmit
 }
 
 /* Types for Logging */

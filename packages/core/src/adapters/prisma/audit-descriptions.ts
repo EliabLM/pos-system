@@ -72,6 +72,9 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'payment_plan.created': 'Plan de pagos definido',
   'payment_plan.updated': 'Plan de pagos cambiado',
   'payment_plan.removed': 'Plan de pagos quitado',
+  'customer_opening_balance.created': 'Saldo inicial de cliente anotado',
+  'customer_opening_balance.updated': 'Saldo inicial de cliente modificado',
+  'customer_opening_balance.deleted': 'Saldo inicial de cliente borrado',
   'opening_balance.created': 'Saldo inicial anotado',
   'opening_balance.updated': 'Saldo inicial modificado',
   'opening_balance.deleted': 'Saldo inicial borrado',
@@ -372,6 +375,29 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         ...('date' in after ? [`fecha ${text(before.date)} → ${text(after.date)}`] : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
       ].join(', ');
+    case 'customer_opening_balance.created':
+    case 'customer_opening_balance.deleted': {
+      const values = entry.event === 'customer_opening_balance.deleted' ? before : after;
+      return [
+        `${text(named(values, 'customerId', 'customer'))} por ${amount(values.amount)}`,
+        storeName(named(values, 'storeId', 'store')),
+        `vence ${text(values.dueDate)}`,
+        ...(typeof values.notes === 'string' ? [values.notes] : []),
+      ].join(' · ');
+    }
+    case 'customer_opening_balance.updated':
+      return [
+        `${text(named(before, 'customerId', 'customer'))}:`,
+        [
+          ...('customerId' in after
+            ? [`cliente ${text(named(before, 'customerId', 'customer'))} → ${text(named(after, 'customerId', 'customer'))}`]
+            : []),
+          ...('storeId' in after ? [`tienda ${storeName(named(before, 'storeId', 'store'))} → ${storeName(named(after, 'storeId', 'store'))}`] : []),
+          ...('amount' in after ? [`monto ${amount(before.amount)} → ${amount(after.amount)}`] : []),
+          ...('dueDate' in after ? [`vence ${text(before.dueDate)} → ${text(after.dueDate)}`] : []),
+          ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
+        ].join(', '),
+      ].join(' ');
     case 'purchase.still_owed':
       return `${text(after.purchaseNumber)} por ${amount(after.total)}`;
     case 'purchase.still_owed_undone':
