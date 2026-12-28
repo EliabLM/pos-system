@@ -1,0 +1,2 @@
+Tests:       15 passed, 15 total
+      Tests  16 passed (16)
