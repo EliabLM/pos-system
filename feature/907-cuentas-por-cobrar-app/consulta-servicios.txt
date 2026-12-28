@@ -1,0 +1,7 @@
+select "vehicleType", "vehicleDescription", status from "Service" order by "createdAt";
+
+ vehicleType | vehicleDescription | status  
+-------------+--------------------+---------
+             |                    | PENDING
+ PICKUP_SUV  | Toyota Fortuner    | PENDING
+(2 rows)
