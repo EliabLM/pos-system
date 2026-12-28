@@ -11,6 +11,7 @@ import { useCustomerAccount, type CustomerAccountView, WITHOUT_CUSTOMER_TARGET }
 import { cn } from '@/lib/utils'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog'
+import SplitAbonoDialog from './split-abono-dialog'
 import {
   accountErrorTextOf,
   accountSubtitle,
@@ -189,6 +190,7 @@ function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: stri
 
 export default function CustomerAccountScreen({ target }: { target: string }) {
   const [openSaleId, setOpenSaleId] = useState<string | null>(null)
+  const [receiving, setReceiving] = useState(false)
   const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
 
   if (isLoading) {
@@ -231,14 +233,21 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
       <Back />
-      <div className="min-w-0 space-y-1">
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-          <span className="break-words" data-testid="account-title">
-            {accountTitle(customer)}
-          </span>
-          {customer && !customer.isActive && <Badge variant="secondary">Desactivado</Badge>}
-        </h1>
-        <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            <span className="break-words" data-testid="account-title">
+              {accountTitle(customer)}
+            </span>
+            {customer && !customer.isActive && <Badge variant="secondary">Desactivado</Badge>}
+          </h1>
+          <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
+        </div>
+        {customer && summary.balance > 0 && (
+          <Button className="w-full shrink-0 sm:w-auto" onClick={() => setReceiving(true)}>
+            Recibir abono
+          </Button>
+        )}
       </div>
 
       {error && (
@@ -295,6 +304,16 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
 
       <Debts account={account} onOpen={setOpenSaleId} />
       <Payments account={account} onOpen={setOpenSaleId} />
+
+      {customer && receiving && (
+        <SplitAbonoDialog
+          open
+          onOpenChange={setReceiving}
+          customer={customer}
+          balance={summary.balance}
+          store={store}
+        />
+      )}
 
       {openSaleId && (
         <SaleDetailDialog

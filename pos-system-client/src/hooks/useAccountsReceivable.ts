@@ -1,6 +1,12 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap } from '@pos/api-client';
-import type { AccountsReceivable, CustomerAccount } from '@pos/dto-types';
+import type {
+  AccountsReceivable,
+  CustomerAccount,
+  CustomerPaymentAllocation,
+  SplitCustomerPaymentRequest,
+} from '@pos/dto-types';
+import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
 import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
@@ -47,4 +53,44 @@ export const useCustomerAccount = (target: string, enabled = true) => {
     enabled: !!organizationId && !!target && enabled,
     ...liveQuery('dashboard'),
   });
+};
+
+export type CustomerPaymentAllocationView = CustomerPaymentAllocation;
+export type SplitCustomerPaymentInput = SplitCustomerPaymentRequest;
+
+export const useCustomerPaymentAllocation = (customerId: string, amount: number | null) => {
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useQuery({
+    queryKey: ['sales', organizationId, 'accounts-receivable', 'allocation', customerId, amount],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/accounts-receivable/customers/{id}/payment-allocation', {
+          params: { path: { id: customerId }, query: { amount: amount ?? 0 } },
+        }),
+      ),
+    enabled: !!organizationId && !!customerId && amount !== null,
+    staleTime: 0,
+    retry: false,
+    placeholderData: (previous) => previous,
+  });
+};
+
+export const useRecordSplitCustomerPayment = (customerId: string) => {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useIdempotentMutation(
+    (input: SplitCustomerPaymentInput, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/accounts-receivable/customers/{id}/payments', {
+          params: { path: { id: customerId }, header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['sales', organizationId] });
+        queryClient.invalidateQueries({ queryKey: ['shifts'] });
+      },
+    },
+  );
 };
