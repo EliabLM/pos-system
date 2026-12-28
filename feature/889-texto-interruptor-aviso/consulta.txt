@@ -1,0 +1,7 @@
+Consulta: SELECT m.due_notice_enabled FROM memberships m WHERE m.organization_id='01a2bb35-fd66-7a85-acc5-2cdade119965' AND m.user_id='01a2bb36-0395-7ef8-8a0b-06e3804ada15'
+
+ due_notice_enabled 
+--------------------
+ f
+(1 row)
+
