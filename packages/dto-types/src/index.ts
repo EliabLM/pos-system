@@ -510,7 +510,7 @@ export interface paths {
         get: operations["getStore"];
         put?: never;
         post?: never;
-        /** Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas */
+        /** Eliminar una tienda sin ventas ni saldos iniciales de clientes. Solo el propietario; 409 si tiene alguno */
         delete: operations["deleteStore"];
         options?: never;
         head?: never;
@@ -5397,9 +5397,9 @@ export interface components {
                 count: number;
             } | null;
             upcoming: {
-                /** @description Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido */
+                /** @description Saldo de las ventas y los saldos iniciales que vencen entre `from` y `to`, sin lo vencido */
                 amount: number;
-                /** @description Cuántas ventas suman ese monto */
+                /** @description Cuántas ventas y saldos iniciales suman ese monto */
                 count: number;
                 /**
                  * Format: date
@@ -5425,7 +5425,7 @@ export interface components {
                 /** @description Un cliente desactivado sigue saliendo mientras deba */
                 isActive: boolean;
             } | null;
-            /** @description Suma de los saldos por cobrar de sus ventas */
+            /** @description Suma de los saldos por cobrar de sus ventas y sus saldos iniciales */
             balance: number;
             /** @description Lo que tiene vencido */
             overdue: number;
@@ -5433,7 +5433,7 @@ export interface components {
             salesCount: number;
             /** @description Cuántos saldos iniciales con saldo suma */
             openingBalancesCount: number;
-            /** @description El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene */
+            /** @description El vencimiento más viejo de esas ventas y saldos iniciales (AAAA-MM-DD, Colombia); `null` si ninguno tiene */
             oldestDueDate: string | null;
         };
         AccountsReceivable: {
@@ -5466,7 +5466,7 @@ export interface components {
                 name: string;
             } | null;
             summary: {
-                /** @description Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable` */
+                /** @description Saldo por cobrar: la suma de lo que falta en sus ventas y sus saldos iniciales. Es la cifra de su fila en `GET /accounts-receivable` */
                 balance: number;
                 /** @description Lo vencido de ese saldo */
                 overdue: number;

@@ -5,6 +5,7 @@ import { NumericFormat, type NumberFormatValues } from 'react-number-format'
 import { toast } from 'sonner'
 import { IconInfoCircle, IconLoader2, IconPlus, IconSearch, IconX } from '@tabler/icons-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { storeLabel } from './accounts-receivable'
 import {
   OPENING_BALANCE_NOTICE,
+  SEARCH_FAILED_MESSAGE,
   changedBalance,
   createdToast,
   dueDateHint,
@@ -82,7 +84,7 @@ function CustomerPicker({
   const [open, setOpen] = useState(false)
   const search = useDebounced(text.trim())
   const searching = open && search !== '' && search !== picked?.name
-  const customers = useCustomers({ search, isActive: true }, false, { limit: 8 })
+  const customers = useCustomers({ search }, false, { limit: 8 })
   const containerRef = useRef<HTMLDivElement>(null)
   const listId = useId()
   const rows = searching ? (customers.data?.customers ?? []) : []
@@ -129,7 +131,15 @@ function CustomerPicker({
           <IconSearch className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         )}
       </div>
-      {searching && !customers.isFetching && (
+      {searching && !customers.isFetching && customers.isError && (
+        <div id={listId} role="alert" className="absolute z-50 flex w-full items-center justify-between gap-2 rounded-md border bg-popover p-2 shadow-md">
+          <p className="px-1 text-sm text-destructive">{SEARCH_FAILED_MESSAGE}</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => void customers.refetch()}>
+            Reintentar
+          </Button>
+        </div>
+      )}
+      {searching && !customers.isFetching && !customers.isError && (
         <div id={listId} role="listbox" aria-label="Clientes" className="absolute z-50 w-full rounded-md border bg-popover p-1 shadow-md">
           {rows.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">Ningún cliente se llama así.</p>}
           {rows.map((customer) => {
@@ -147,7 +157,14 @@ function CustomerPicker({
                 }}
                 className="flex w-full min-w-0 flex-col items-start rounded-sm px-3 py-2 text-left text-sm hover:bg-accent focus:bg-accent focus:outline-none"
               >
-                <span className="w-full truncate font-medium">{name}</span>
+                <span className="flex w-full min-w-0 items-center gap-2">
+                  <span className="truncate font-medium">{name}</span>
+                  {!customer.isActive && (
+                    <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                      Desactivado
+                    </Badge>
+                  )}
+                </span>
                 {(customer.document || customer.phone) && (
                   <span className="w-full truncate text-xs text-muted-foreground">
                     {[customer.document ? [customer.documentType, customer.document].filter(Boolean).join(' ') : null, customer.phone]
@@ -433,6 +450,7 @@ function CreateForm({ onOpenChange }: { onOpenChange: (open: boolean) => void })
 function EditForm({ balance, onOpenChange }: { balance: CustomerOpeningBalanceView; onOpenChange: (open: boolean) => void }) {
   const update = useUpdateCustomerOpeningBalance(balance.id)
   const customerName = `${balance.customer.firstName} ${balance.customer.lastName}`.trim()
+  const [opened] = useState(balance)
   const [picked, setPicked] = useState<Picked | null>({ id: balance.customer.id, name: customerName })
   const [storeId, setStoreId] = useState(balance.store.id)
   const [amount, setAmount] = useState<number>(balance.amount)
@@ -448,7 +466,7 @@ function EditForm({ balance, onOpenChange }: { balance: CustomerOpeningBalanceVi
     event.preventDefault()
     setSubmitted(true)
     if (hasErrors(errors) || update.isPending || !picked) return
-    const changes = changedBalance(balance, { customerId: picked.id, storeId, amount, dueDate, notes })
+    const changes = changedBalance(opened, { customerId: picked.id, storeId, amount, dueDate, notes })
     if (Object.keys(changes).length === 0) {
       onOpenChange(false)
       return

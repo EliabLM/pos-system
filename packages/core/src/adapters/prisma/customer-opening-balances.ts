@@ -4,7 +4,7 @@ import { businessDayKey, isBusinessDay } from '../../domain/business-day.js';
 import { RuleError } from '../../domain/errors.js';
 import { amountInCents } from '../../domain/money-amount.js';
 import { assertOwner } from '../../domain/owner-only.js';
-import { dueStateOf, receivableName, type DueState, type ReceivableCustomer } from '../../domain/receivable-figures.js';
+import { dueStateOf, type DueState, type ReceivableCustomer } from '../../domain/receivable-figures.js';
 import { audit, auditChanges } from './audit.js';
 import { createCustomer, type NewCustomer } from './customers.js';
 import { saleScope } from './sale-queries.js';
@@ -17,6 +17,8 @@ export const OPENING_BALANCE_ONE_CUSTOMER_MESSAGE = 'Escoge un cliente o crea un
 export const OPENING_BALANCE_NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const documentNumber = (document: string | null | undefined): string | null => document?.replace(/[\s.,]/g, '') || null;
 
 export type NewOpeningBalanceCustomer = Pick<NewCustomer, 'firstName' | 'lastName' | 'document' | 'documentType' | 'phone'>;
 
@@ -109,17 +111,23 @@ const dayOfDate = (date: Date) => date.toISOString().slice(0, 10);
 const notesOf = (notes: string | null | undefined) => notes?.trim() || null;
 
 async function customerOf(tx: Prisma.TransactionClient, organizationId: string, id: string) {
-  const customer = UUID.test(id)
-    ? await tx.customer.findFirst({ where: { id, organizationId, isDeleted: false }, select: { id: true } })
-    : null;
+  const [customer] = UUID.test(id)
+    ? await tx.$queryRaw<{ id: string }[]>`
+        SELECT id::text AS id FROM customers
+        WHERE id = ${id}::uuid AND organization_id = ${organizationId}::uuid AND is_deleted = false
+        FOR SHARE`
+    : [];
   if (!customer) throw new RuleError('INVALID', OPENING_BALANCE_CUSTOMER_MISSING_MESSAGE);
   return customer.id;
 }
 
 async function storeOf(tx: Prisma.TransactionClient, organizationId: string, id: string) {
-  const store = UUID.test(id)
-    ? await tx.store.findFirst({ where: { id, organizationId, isDeleted: false }, select: { id: true } })
-    : null;
+  const [store] = UUID.test(id)
+    ? await tx.$queryRaw<{ id: string }[]>`
+        SELECT id::text AS id FROM stores
+        WHERE id = ${id}::uuid AND organization_id = ${organizationId}::uuid AND is_deleted = false
+        FOR SHARE`
+    : [];
   if (!store) throw new RuleError('INVALID', OPENING_BALANCE_STORE_MISSING_MESSAGE);
   return store.id;
 }
@@ -195,14 +203,6 @@ export async function loadReceivableOpeningBalances(
   });
 }
 
-const auditValues = async (
-  tx: Prisma.TransactionClient,
-  values: { customerId: string; storeId: string; amount: number; dueDate: string; notes: string | null },
-) => {
-  const customer = await tx.customer.findUnique({ where: { id: values.customerId }, select: { firstName: true, lastName: true } });
-  return { ...values, customer: receivableName(customer) };
-};
-
 export async function createCustomerOpeningBalance(
   tx: Prisma.TransactionClient,
   actor: Actor,
@@ -217,7 +217,7 @@ export async function createCustomerOpeningBalance(
   const dueDate = dueDayOf(input.dueDate);
   const storeId = await storeOf(tx, organizationId, input.storeId);
   const customerId = input.customer
-    ? (await createCustomer(tx, actor, input.customer)).id
+    ? (await createCustomer(tx, actor, { ...input.customer, document: documentNumber(input.customer.document) })).id
     : await customerOf(tx, organizationId, input.customerId ?? '');
   const notes = notesOf(input.notes);
 
@@ -229,7 +229,7 @@ export async function createCustomerOpeningBalance(
     targetType: 'customer_opening_balance',
     targetId: row.id,
     storeId,
-    newValues: await auditValues(tx, { customerId, storeId, amount: cents / 100, dueDate, notes }),
+    newValues: { customerId, storeId, amount: cents / 100, dueDate, notes },
   });
   return row.id;
 }
@@ -298,7 +298,7 @@ export async function updateCustomerOpeningBalance(
     targetType: 'customer_opening_balance',
     targetId: row.id,
     storeId: after.storeId,
-    oldValues: { ...diff.oldValues, customer: (await auditValues(tx, before)).customer },
+    oldValues: { customerId: before.customerId, ...diff.oldValues },
     newValues: diff.newValues,
   });
 }
@@ -311,6 +311,6 @@ export async function deleteCustomerOpeningBalance(tx: Prisma.TransactionClient,
     targetType: 'customer_opening_balance',
     targetId: row.id,
     storeId: row.store_id,
-    oldValues: await auditValues(tx, currentValues(row)),
+    oldValues: currentValues(row),
   });
 }

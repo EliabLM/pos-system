@@ -53,15 +53,17 @@ test('pide cliente, tienda, un monto mayor que 0 y el vencimiento', () => {
 test('el cliente nuevo se arma con nombre, apellido, documento y celular', () => {
   assert.deepEqual(splitFullName('  Pedro  Vargas Ruiz '), { firstName: 'Pedro', lastName: 'Vargas Ruiz' });
   assert.equal(splitFullName('Pedro'), null);
-  assert.deepEqual(splitDocument('CC 1.143.880.214'), { documentType: 'CC', document: '1.143.880.214' });
-  assert.deepEqual(splitDocument('nit 901.448.210-3'), { documentType: 'NIT', document: '901.448.210-3' });
+  assert.deepEqual(splitDocument('CC 1.143.880.214'), { documentType: 'CC', document: '1143880214' });
+  assert.deepEqual(splitDocument('nit 901.448.210-3'), { documentType: 'NIT', document: '901448210-3' });
+  assert.deepEqual(splitDocument('1 143 880 214'), { documentType: 'CC', document: '1143880214' });
+  assert.deepEqual(splitDocument('CC ...'), { documentType: null, document: null });
   assert.deepEqual(splitDocument('1143880214'), { documentType: 'CC', document: '1143880214' });
   assert.deepEqual(splitDocument('  '), { documentType: null, document: null });
   assert.deepEqual(newCustomerBody({ name: 'Pedro Vargas', document: 'CC 1.143.880.214', phone: '312 774 0951' }), {
     firstName: 'Pedro',
     lastName: 'Vargas',
     documentType: 'CC',
-    document: '1.143.880.214',
+    document: '1143880214',
     phone: '312 774 0951',
   });
   assert.equal(newCustomerBody({ name: 'Pedro', document: '', phone: '' }), null);

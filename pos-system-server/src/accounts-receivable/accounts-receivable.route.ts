@@ -60,8 +60,8 @@ const summarySchema = component(
       .nullable()
       .describe('Lo que suman los saldos iniciales (lo que se debía antes de POS), ya incluido en `total` y `overdue`; `null` si no hay'),
     upcoming: z.object({
-      amount: z.number().describe('Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido'),
-      count: z.int().describe('Cuántas ventas suman ese monto'),
+      amount: z.number().describe('Saldo de las ventas y los saldos iniciales que vencen entre `from` y `to`, sin lo vencido'),
+      count: z.int().describe('Cuántas ventas y saldos iniciales suman ese monto'),
       from: z.iso.date().describe('Hoy en Colombia (AAAA-MM-DD)'),
       to: z.iso.date().describe('Siete días después de hoy, incluido'),
     }),
@@ -84,11 +84,11 @@ const customerRow = component(
       })
       .nullable()
       .describe('`null` en la fila «Sin cliente»: las ventas viejas a crédito que no tienen uno, juntas'),
-    balance: z.number().describe('Suma de los saldos por cobrar de sus ventas'),
+    balance: z.number().describe('Suma de los saldos por cobrar de sus ventas y sus saldos iniciales'),
     overdue: z.number().describe('Lo que tiene vencido'),
     salesCount: z.int().describe('Cuántas ventas con saldo suma'),
     openingBalancesCount: z.int().describe('Cuántos saldos iniciales con saldo suma'),
-    oldestDueDate: z.iso.date().nullable().describe('El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene'),
+    oldestDueDate: z.iso.date().nullable().describe('El vencimiento más viejo de esas ventas y saldos iniciales (AAAA-MM-DD, Colombia); `null` si ninguno tiene'),
   }),
   'Un cliente con saldo por cobrar',
 );
@@ -132,7 +132,7 @@ const accountSchema = component(
       .nullable()
       .describe('La tienda del administrador, la única que ve; `null` para el propietario, que ve todas'),
     summary: z.object({
-      balance: z.number().describe('Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable`'),
+      balance: z.number().describe('Saldo por cobrar: la suma de lo que falta en sus ventas y sus saldos iniciales. Es la cifra de su fila en `GET /accounts-receivable`'),
       overdue: z.number().describe('Lo vencido de ese saldo'),
       salesCount: z.int().describe('Cuántas ventas con saldo suma'),
       openingBalancesCount: z.int().describe('Cuántos saldos iniciales con saldo suma'),

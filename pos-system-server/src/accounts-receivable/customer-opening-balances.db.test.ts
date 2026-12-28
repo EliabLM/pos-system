@@ -12,6 +12,7 @@ const ACCOUNT = '/api/v1/accounts-receivable/customers/{id}';
 const OPENING_BALANCES = '/api/v1/accounts-receivable/opening-balances';
 const OPENING_BALANCE = '/api/v1/accounts-receivable/opening-balances/{id}';
 const CUSTOMER = '/api/v1/customers/{id}';
+const STORE = '/api/v1/stores/{id}';
 const NOW = new Date('2026-12-28T10:00:00-05:00');
 
 interface Receivable {
@@ -160,7 +161,7 @@ describe('cuentas por cobrar: saldos iniciales de clientes (#900)', { timeout: 3
     });
 
     it('crea el cliente en el mismo paso, con su registro en la Bitácora', async () => {
-      const document = `CC ${randomUUID().slice(0, 8)}`;
+      const document = randomUUID().slice(0, 8);
       const res = await note({
         customer: { firstName: 'Pedro', lastName: 'Vargas', document, phone: '312 774 0951' },
         storeId: norteId,
@@ -176,7 +177,7 @@ describe('cuentas por cobrar: saldos iniciales de clientes (#900)', { timeout: 3
     });
 
     it('si el cliente nuevo no se puede crear no queda nada', async () => {
-      const document = `CC ${randomUUID().slice(0, 8)}`;
+      const document = randomUUID().slice(0, 8);
       await db.customer.create({ data: { organizationId: alpha.organization.id, firstName: 'Ya', lastName: 'Existe', document } });
       const count = await db.customerOpeningBalance.count({ where: { organizationId: alpha.organization.id } });
 
@@ -356,6 +357,140 @@ describe('cuentas por cobrar: saldos iniciales de clientes (#900)', { timeout: 3
 
       expect(after.slice(0, 4).map((res) => (res as request.Response).body)).toEqual(before.slice(0, 4).map((res) => (res as request.Response).body));
       expect(after.slice(4)).toEqual(before.slice(4));
+    });
+  });
+  describe('revisión del PR #926', () => {
+    const valuesOf = async (event: string, id: string) =>
+      JSON.stringify((await auditOf(event, id)).map((entry) => [entry.oldValues, entry.newValues]));
+
+    it('la Bitácora guarda ids y no nombres, y la descripción los resuelve al leer', async () => {
+      const carmen = await customer('Carmen', 'Sinnombre');
+      const rosa = await customer('Rosa', 'Sinnombre');
+      const id = await noted({ customerId: carmen });
+
+      await send('patch', OPENING_BALANCE, owner, { id, body: { customerId: rosa } });
+      await send('patch', OPENING_BALANCE, owner, { id, body: { amount: 90_000 } });
+      await send('delete', OPENING_BALANCE, owner, { id });
+      const [moved, corrected] = await auditOf('customer_opening_balance.updated', id);
+      const shown = await send('get', '/api/v1/audit-logs', owner, { query: { event: 'customer_opening_balance.updated' } });
+
+      for (const event of ['created', 'updated', 'deleted']) {
+        const stored = await valuesOf(`customer_opening_balance.${event}`, id);
+        expect(stored).not.toContain('Sinnombre');
+        expect(stored).not.toContain('"customer"');
+      }
+      expect(moved?.oldValues).toEqual({ customerId: carmen });
+      expect(moved?.newValues).toEqual({ customerId: rosa });
+      expect(corrected?.oldValues).toEqual({ customerId: rosa, amount: 150_000 });
+      expect(shown.body.data).toContainEqual(
+        expect.objectContaining({ id: moved?.id, description: expect.stringContaining('cliente Carmen Sinnombre → Rosa Sinnombre') }),
+      );
+      expect(shown.body.data).toContainEqual(
+        expect.objectContaining({ id: corrected?.id, description: expect.stringMatching(/^Rosa Sinnombre: monto/) }),
+      );
+    });
+
+    it('no anota el saldo de un cliente que se está borrando a la vez', async () => {
+      const carmen = await customer('Carmen', 'Carrera');
+      let noting: Promise<request.Response> | undefined;
+
+      await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM customers WHERE id = ${carmen}::uuid FOR NO KEY UPDATE`;
+        noting = note({ customerId: carmen, storeId: alpha.store.id, amount: 5_000, dueDate: '2027-01-15' });
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await tx.customer.update({ where: { id: carmen }, data: { isDeleted: true, deletedAt: new Date() } });
+      }, { timeout: 20_000 });
+      const res = await noting;
+
+      expect(res?.status).toBe(422);
+      expect(res?.body.detail).toBe('El cliente no existe');
+      expect(await db.customerOpeningBalance.count({ where: { customerId: carmen } })).toBe(0);
+    });
+
+    it('tampoco lo pasa a un cliente que se está borrando a la vez', async () => {
+      const carmen = await customer('Carmen');
+      const rosa = await customer('Rosa', 'Carrera');
+      const id = await noted({ customerId: carmen });
+      let moving: Promise<request.Response> | undefined;
+
+      await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM customers WHERE id = ${rosa}::uuid FOR NO KEY UPDATE`;
+        moving = send('patch', OPENING_BALANCE, owner, { id, body: { customerId: rosa } });
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await tx.customer.update({ where: { id: rosa }, data: { isDeleted: true, deletedAt: new Date() } });
+      }, { timeout: 20_000 });
+      const res = await moving;
+
+      expect(res?.status).toBe(422);
+      expect((await db.customerOpeningBalance.findUniqueOrThrow({ where: { id } })).customerId).toBe(carmen);
+    });
+
+    it('se anota a un cliente desactivado', async () => {
+      const carmen = await customer('Carmen');
+      await db.customer.update({ where: { id: carmen }, data: { isActive: false } });
+
+      expect((await note({ customerId: carmen, storeId: alpha.store.id, amount: 1_000, dueDate: '2027-01-15' })).status).toBe(201);
+    });
+
+    it('el documento del cliente nuevo se guarda sin puntos ni espacios', async () => {
+      const digits = `${Date.now()}`.slice(-9);
+      const dotted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}. ${digits.slice(6)}`;
+
+      const res = await note({
+        customer: { firstName: 'Luz', lastName: 'Puntos', document: dotted, documentType: 'CC' },
+        storeId: alpha.store.id,
+        amount: 1_000,
+        dueDate: '2027-01-15',
+      });
+      const again = await note({
+        customer: { firstName: 'Luz', lastName: 'Otra', document: digits, documentType: 'CC' },
+        storeId: alpha.store.id,
+        amount: 1_000,
+        dueDate: '2027-01-15',
+      });
+
+      expect(res.status).toBe(201);
+      expect((await db.customer.findUniqueOrThrow({ where: { id: res.body.customer.id } })).document).toBe(digits);
+      expect(again.status).toBe(409);
+    });
+
+    it('no lo pasa a un cliente ni a una tienda de otro negocio', async () => {
+      const id = await noted({ customerId: await customer('Carmen') });
+
+      const results = [
+        await send('patch', OPENING_BALANCE, owner, { id, body: { customerId: betaCustomerId } }),
+        await send('patch', OPENING_BALANCE, owner, { id, body: { storeId: beta.store.id } }),
+      ];
+
+      expect(results.map((res) => [res.status, res.body.detail])).toEqual([
+        [422, 'El cliente no existe'],
+        [422, 'La tienda no existe'],
+      ]);
+      expect(await send('get', OPENING_BALANCE, owner, { id })).toMatchObject({ body: { store: { id: alpha.store.id }, amount: 150_000 } });
+    });
+
+    it('el propietario filtra por tienda', async () => {
+      const carmen = await customer('Carmen', 'Filtro');
+      await noted({ customerId: carmen, amount: 100_000 });
+      await noted({ customerId: carmen, amount: 30_000, storeId: norteId });
+
+      const res = await send('get', RECEIVABLE, owner, { query: { storeId: norteId } });
+
+      expect(res.status).toBe(200);
+      expect(rowOf(res.body as Receivable, carmen)).toMatchObject({ balance: 30_000, openingBalancesCount: 1 });
+    });
+
+    it('una tienda con saldos iniciales no se borra', async () => {
+      const sur = (await db.store.create({ data: { organizationId: alpha.organization.id, name: `Sur ${randomUUID().slice(0, 4)}`, address: 'Calle 3' } })).id;
+      const id = await noted({ customerId: await customer('Carmen'), storeId: sur });
+
+      const blocked = await send('delete', STORE, owner, { id: sur });
+      await send('delete', OPENING_BALANCE, owner, { id });
+      const allowed = await send('delete', STORE, owner, { id: sur });
+
+      expect(blocked.status).toBe(409);
+      expect(blocked.body.detail).toBe('No se puede eliminar la tienda. Tiene 1 saldo(s) inicial(es) de clientes. Desactívala en su lugar.');
+      expect(allowed.status).toBe(200);
     });
   });
 });

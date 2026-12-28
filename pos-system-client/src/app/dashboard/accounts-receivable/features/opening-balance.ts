@@ -57,14 +57,19 @@ export function splitFullName(name: string): { firstName: string; lastName: stri
 
 const DOCUMENT_TYPES = ['CC', 'NIT', 'CE'];
 
+const documentNumber = (text: string): string => text.replace(/[\s.,]/g, '');
+
 export function splitDocument(text: string): { document: string | null; documentType: string | null } {
   const trimmed = text.trim();
   if (!trimmed) return { document: null, documentType: null };
   const match = /^([A-Za-z]+)\.?\s+(.+)$/.exec(trimmed);
   const type = match?.[1]?.toUpperCase();
-  if (match && type && DOCUMENT_TYPES.includes(type)) return { documentType: type, document: (match[2] ?? '').trim() };
-  return { documentType: 'CC', document: trimmed };
+  const number = documentNumber(match && type && DOCUMENT_TYPES.includes(type) ? (match[2] ?? '') : trimmed);
+  if (!number) return { document: null, documentType: null };
+  return { documentType: match && type && DOCUMENT_TYPES.includes(type) ? type : 'CC', document: number };
 }
+
+export const SEARCH_FAILED_MESSAGE = 'No pude buscar clientes. Revisa tu conexión.';
 
 export function openingBalanceErrors(draft: OpeningBalanceDraft): OpeningBalanceErrors {
   return {

@@ -64,8 +64,10 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 - **Cifras:** `loadReceivableDebts` junta las ventas con saldo y los saldos iniciales, y `receivable-figures` los suma igual en el total, lo vencido y los próximos 7 días. Cada fila de cliente trae `openingBalancesCount` aparte de `salesCount` (que solo cuenta ventas) y el resumen trae `openingBalances` (saldo, vencido y cuántos).
 - **Quién:** solo el propietario anota, edita o borra; el administrador ve los de su tienda (404 si es de otra). El cliente puede crearse en el mismo paso (`customer` en vez de `customerId`), en la misma transacción: si el documento ya existe, no queda nada guardado.
 - **Vencimiento:** obligatorio y puede ser una fecha pasada; entonces sale vencido desde ese día.
-- **Borrar:** es un borrado lógico. Un cliente con saldos iniciales no se borra, solo se desactiva (422), y desactivado sigue en Cuentas por cobrar mientras deba.
-- **Bitácora:** «Saldo inicial de cliente anotado», «modificado» (con lo que cambió) y «borrado».
+- **Borrar:** es un borrado lógico. Un cliente con saldos iniciales no se borra, solo se desactiva (422), y desactivado sigue en Cuentas por cobrar mientras deba; también se le anotan saldos. Una tienda con saldos iniciales tampoco se borra (409).
+- **Concurrencia:** al anotar o al pasar el saldo a otro cliente, el cliente y la tienda se bloquean con `FOR SHARE`, así que no se cruzan con borrarlos.
+- **Documento del cliente nuevo:** se guarda sin puntos ni espacios (`1.143.880.214` queda `1143880214`), para que el índice único lo compare con el que ya existe.
+- **Bitácora:** «Saldo inicial de cliente anotado», «modificado» (con lo que cambió y siempre el cliente de antes) y «borrado», con ids y sin nombres (ADR 0065); la descripción resuelve los nombres al leer.
 
 ### API (saldos iniciales)
 
@@ -73,7 +75,7 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 ### Web (saldos iniciales)
 
-«Anotar saldo inicial» en Cuentas por cobrar (propietario): buscar el cliente o crearlo ahí mismo, tienda, monto, vencimiento (avisa si ya pasó) y nota. La lista dice «3 (1 saldo inicial)» y el total «incluye saldos iniciales»; en la cuenta del cliente cada saldo inicial abre `/dashboard/accounts-receivable/saldos-iniciales/{id}`, con Editar y Borrar para el propietario. Al borrar un cliente con saldos iniciales, la ficha ofrece desactivarlo.
+«Anotar saldo inicial» en Cuentas por cobrar (propietario): buscar el cliente, también los desactivados, o crearlo ahí mismo (si la búsqueda falla lo dice, con «Reintentar»), tienda, monto, vencimiento (avisa si ya pasó) y nota. La lista dice «3 (1 saldo inicial)» y el total «incluye saldos iniciales»; en la cuenta del cliente cada saldo inicial abre `/dashboard/accounts-receivable/saldos-iniciales/{id}`, con Editar y Borrar para el propietario. Al borrar un cliente con saldos iniciales, la ficha ofrece desactivarlo.
 
 ### Pendiente en otros tickets del spec #893
 

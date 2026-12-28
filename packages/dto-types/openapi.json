@@ -4753,7 +4753,7 @@
         "tags": [
           "Catálogo"
         ],
-        "summary": "Eliminar una tienda sin ventas. Solo el propietario; 409 si tiene ventas",
+        "summary": "Eliminar una tienda sin ventas ni saldos iniciales de clientes. Solo el propietario; 409 si tiene alguno",
         "security": [
           {
             "sessionCookie": []
@@ -31972,13 +31972,13 @@
             "properties": {
               "amount": {
                 "type": "number",
-                "description": "Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido"
+                "description": "Saldo de las ventas y los saldos iniciales que vencen entre `from` y `to`, sin lo vencido"
               },
               "count": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Cuántas ventas suman ese monto"
+                "description": "Cuántas ventas y saldos iniciales suman ese monto"
               },
               "from": {
                 "type": "string",
@@ -32069,7 +32069,7 @@
           },
           "balance": {
             "type": "number",
-            "description": "Suma de los saldos por cobrar de sus ventas"
+            "description": "Suma de los saldos por cobrar de sus ventas y sus saldos iniciales"
           },
           "overdue": {
             "type": "number",
@@ -32098,7 +32098,7 @@
                 "type": "null"
               }
             ],
-            "description": "El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene"
+            "description": "El vencimiento más viejo de esas ventas y saldos iniciales (AAAA-MM-DD, Colombia); `null` si ninguno tiene"
           }
         },
         "required": [
@@ -32242,7 +32242,7 @@
             "properties": {
               "balance": {
                 "type": "number",
-                "description": "Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable`"
+                "description": "Saldo por cobrar: la suma de lo que falta en sus ventas y sus saldos iniciales. Es la cifra de su fila en `GET /accounts-receivable`"
               },
               "overdue": {
                 "type": "number",
