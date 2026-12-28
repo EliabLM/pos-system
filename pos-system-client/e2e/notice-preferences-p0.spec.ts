@@ -3,7 +3,7 @@ import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
 const db = createPrismaClient();
-const LABEL = 'Avisarme por correo de las cuentas por pagar';
+const LABEL = 'Avisarme por correo de lo que debo y lo que me deben';
 
 const membershipOf = async (email: string) => {
   const user = await db.user.findFirstOrThrow({ where: { email, isDeleted: false }, select: { id: true } });
