@@ -1,0 +1,7 @@
+Consulta: SELECT c.first_name AS cliente, cc.opened_on AS dia, u.name AS abrio FROM customer_collection_contacts cc JOIN customers c ON c.id = cc.customer_id JOIN users u ON u.id = cc.opened_by_id ORDER BY cc.opened_at
+
+ cliente |    dia     |      abrio       
+---------+------------+------------------
+ Marta   | 2026-12-28 | Olga Propietaria
+(1 row)
+
