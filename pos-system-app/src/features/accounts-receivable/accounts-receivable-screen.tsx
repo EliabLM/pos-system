@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,7 +7,8 @@ import { Notice } from '@/features/expenses/notice';
 import { StoreSelector, type StoreChoice } from '@/features/home/store-selector';
 import { useSettled } from '@/features/products/use-products';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
-import { useKnownRole } from '@/features/session/app-session';
+import { useExcelExport } from '@/features/reports/use-excel-export';
+import { api, useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
@@ -28,6 +29,12 @@ const FILTERS: { value: ReceivableFilter; label: string }[] = [
   { value: 'OVERDUE', label: 'Vencidos' },
 ];
 
+const excelSourceOf = (storeId: string | null) => ({
+  slug: 'cuentas-por-cobrar',
+  excel: (_query: unknown, signal: AbortSignal) =>
+    api.GET('/api/v1/accounts-receivable/export', { params: { query: storeId ? { storeId } : {} }, parseAs: 'arrayBuffer', signal }),
+});
+
 export function AccountsReceivableScreen() {
   const colors = useColors();
   const owner = useKnownRole() === 'OWNER';
@@ -39,6 +46,7 @@ export function AccountsReceivableScreen() {
   const receivable = useAccountsReceivable({ storeId, search });
   const reread = useCallback(() => void askReceivableAgain(), []);
   useFocusEffect(reread);
+  const excel = useExcelExport(excelSourceOf(storeId), { from: '', to: '' });
 
   const data = receivable.data;
   const error = receivable.error;
@@ -80,6 +88,29 @@ export function AccountsReceivableScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <Stack.Screen
+        options={{
+          headerRight:
+            data && data.summary.customers > 0
+              ? () => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Compartir Excel"
+                    accessibilityState={{ busy: excel.exporting, disabled: excel.exporting }}
+                    disabled={excel.exporting}
+                    hitSlop={8}
+                    onPress={excel.start}
+                    style={styles.share}>
+                    {excel.exporting ? (
+                      <ActivityIndicator size="small" color={colors.successText} />
+                    ) : (
+                      <SymbolView name={{ ios: 'square.and.arrow.up', android: 'ios_share' }} tintColor={colors.successText} size={20} />
+                    )}
+                  </Pressable>
+                )
+              : undefined,
+        }}
+      />
       <FlatList
         accessibilityLabel="Clientes con saldo"
         data={rows}
@@ -91,6 +122,11 @@ export function AccountsReceivableScreen() {
         onRefresh={reread}
         ListHeaderComponent={
           <View style={styles.header}>
+            {excel.failure && (
+              <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+                {excel.failure}
+              </Text>
+            )}
             {failure}
             {data && !error && sameScope && !switching && <Figures data={data} />}
             {!owner && data?.store && (
@@ -285,6 +321,7 @@ function Empty() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  share: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   message: { padding: 16, gap: 12, width: '100%', maxWidth: 432, alignSelf: 'center' },
   list: { padding: 16, flexGrow: 1, width: '100%', maxWidth: 432, alignSelf: 'center' },

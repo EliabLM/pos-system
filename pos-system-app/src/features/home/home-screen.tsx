@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { askReceivableAgain, useAccountsReceivable } from '@/features/accounts-receivable/use-accounts-receivable';
 import { refreshPayablesSummary, usePayablesSummary } from '@/features/accounts-payable/use-accounts-payable';
 import { refreshLoansSummary, useLoansSummary } from '@/features/loans/use-loans';
 import { Notice } from '@/features/expenses/notice';
@@ -14,6 +15,7 @@ import { radius, useColors } from '@/ui/theme';
 import { BelowCost } from './below-cost';
 import { HomeLoans } from './home-loans';
 import { HomePayables } from './home-payables';
+import { HomeReceivable } from './home-receivable';
 import { Indicators } from './indicators';
 import { StockAlerts } from './stock-alerts';
 import { StoreSelector, type StoreChoice } from './store-selector';
@@ -35,10 +37,13 @@ export function HomeScreen() {
   const belowCost = useBelowCost(owner);
   const payables = usePayablesSummary(owner);
   const loans = useLoansSummary(owner);
+  const rereadReceivable = useCallback(() => void askReceivableAgain(), []);
+  const receivable = useAccountsReceivable({ storeId: owner ? (store?.id ?? null) : null, search: '' });
 
   useFocusEffect(refreshDashboard);
   useFocusEffect(refreshPayablesSummary);
   useFocusEffect(refreshLoansSummary);
+  useFocusEffect(rereadReceivable);
   useFocusEffect(refreshNotices);
 
   const fetching = kpis.isFetching || alerts.isFetching || cash.isFetching;
@@ -51,6 +56,7 @@ export function HomeScreen() {
     refreshDashboard();
     refreshPayablesSummary();
     refreshLoansSummary();
+    rereadReceivable();
   };
 
   const failure = error && (
@@ -86,6 +92,7 @@ export function HomeScreen() {
           <>
             <Indicators kpis={kpis.data} />
             {owner && <HomeReminder />}
+            <HomeReceivable query={receivable} announced={Boolean(error)} />
             {owner && <HomeLoans query={loans} announced={Boolean(error)} />}
             {owner && <HomePayables query={payables} announced={Boolean(error)} />}
             {owner && <BelowCost query={belowCost} announced={Boolean(error)} />}

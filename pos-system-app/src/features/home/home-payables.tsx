@@ -75,7 +75,7 @@ export function Figure({
 }: {
   label: string;
   value: string;
-  hint: string;
+  hint?: string;
   background: string;
   accent: string;
   caption: string;
@@ -85,7 +85,7 @@ export function Figure({
     <View style={[styles.figure, { backgroundColor: background }]}>
       <Text style={[styles.caption, { color: caption }]}>{label}</Text>
       <Text style={[styles.value, { color: accent }]}>{value}</Text>
-      <Text style={[styles.caption, { color: muted }]}>{hint}</Text>
+      {hint !== undefined && <Text style={[styles.caption, { color: muted }]}>{hint}</Text>}
     </View>
   );
 }

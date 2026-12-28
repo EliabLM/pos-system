@@ -12,6 +12,7 @@ import { coverInstallments, scheduleInstallments } from '../../src/features/purc
 import type {
   AccountsPayableSummary,
   AccountsReceivable,
+  CollectionMessage,
   CustomerAccount,
   CustomerOpeningBalance,
   CustomerPaymentAllocation,
@@ -318,6 +319,12 @@ export function fakeApi() {
       customers: [],
     } as AccountsReceivable,
     receivableQueries: [] as URLSearchParams[],
+    receivableExports: [] as URLSearchParams[],
+    collectionMessages: new Map<string, CollectionMessage>(),
+    collectionReads: [] as string[],
+    collectionOpened: [] as string[],
+    failCollection: false,
+    failCollectionOpened: false,
     customerAccounts: new Map<string, CustomerAccount>(),
     accountReads: [] as string[],
     customerAllocationReads: [] as { customerId: string; amount: number }[],
@@ -1135,6 +1142,28 @@ export function fakeApi() {
         if (pathname === '/api/v1/accounts-receivable') {
           api.receivableQueries.push(url.searchParams);
           return Response.json(api.receivable);
+        }
+        if (pathname === '/api/v1/accounts-receivable/export') {
+          api.receivableExports.push(url.searchParams);
+          return new Response(new Uint8Array([80, 75, 3, 4]), {
+            headers: {
+              'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              'content-disposition': 'attachment; filename="cuentas-por-cobrar-28-dic-2026.xlsx"',
+            },
+          });
+        }
+        const collection = /^\/api\/v1\/accounts-receivable\/customers\/([^/]+)\/collection-message(\/opened)?$/.exec(pathname);
+        if (collection?.[1]) {
+          const customerId = decodeURIComponent(collection[1]);
+          if (collection[2]) {
+            if (api.failCollectionOpened) return problem(500, 'Error interno');
+            api.collectionOpened.push(customerId);
+            return Response.json({ openedAt: '2026-12-28T15:00:00.000Z' }, { status: 201 });
+          }
+          api.collectionReads.push(customerId);
+          if (api.failCollection) return problem(500, 'Error interno');
+          const message = api.collectionMessages.get(customerId);
+          return message ? Response.json(message) : problem(404, 'Cliente no encontrado');
         }
         const split = /^\/api\/v1\/accounts-receivable\/customers\/([^/]+)\/(payment-allocation|payments)$/.exec(pathname);
         if (split?.[1]) return answerCustomerPayment(request, decodeURIComponent(split[1]), split[2] ?? '');

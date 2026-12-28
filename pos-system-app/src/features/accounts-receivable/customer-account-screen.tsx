@@ -9,7 +9,11 @@ import { purchaseMoney } from '@/features/purchases/purchase-payments';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
+import { useKnownRole } from '@/features/session/app-session';
 import { Pill, Rows, Section } from '../accounts-payable/payables-ui';
+import { CollectionSheet } from './collection-sheet';
+import { collectionErrorText, collectionTargetOf, noPhoneText } from './collection';
+import { refreshCollection, useCollectionMessage } from './use-collection';
 import {
   accountSubtitle,
   accountTitle,
@@ -67,7 +71,12 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
   const title = accountTitle(customer);
   const subtitle = accountSubtitle(customer);
   const [receiving, setReceiving] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const canReceive = customer !== null && summary.balance > 0;
+  const collection = useCollectionMessage(collectionTargetOf(customer, summary.balance));
+  useFocusEffect(refreshCollection);
+  const canCollect = canReceive && collection.isSuccess && !collection.data.unavailable;
+  const owner = useKnownRole() === 'OWNER';
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -101,6 +110,30 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
         )}
         {customer && !customer.isActive && (
           <Info text="Está desactivado: no se le puede vender, pero sí recibirle abonos." />
+        )}
+        {canReceive && collection.isError && (
+          <View style={styles.info}>
+            <Text accessibilityRole="alert" style={[styles.infoText, { color: colors.destructive }]}>
+              {collectionErrorText}
+            </Text>
+            <Button title="Reintentar" variant="outline" loading={collection.isFetching} onPress={() => void collection.refetch()} />
+          </View>
+        )}
+        {customer && collection.data?.unavailable === 'NO_PHONE' && (
+          <View style={styles.info}>
+            <SymbolView name={{ ios: 'info.circle', android: 'info' }} tintColor={colors.textMuted} size={18} />
+            <Text style={[styles.infoText, { color: colors.text }]}>
+              {noPhoneText}
+              {owner && (
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => router.push({ pathname: '/customers/edit/[id]', params: { id: customer.id } })}
+                  style={styles.link}>
+                  {' Editar cliente'}
+                </Text>
+              )}
+            </Text>
+          </View>
         )}
 
         <View
@@ -146,12 +179,22 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
       </ScrollView>
       {canReceive && (
         <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
-          <View style={styles.footerButton}>
-            <Button title="Recibir abono" onPress={() => setReceiving(true)} />
+          <View style={styles.footerRow}>
+            {canCollect && (
+              <View style={styles.footerSide}>
+                <Button title="WhatsApp" variant="outline" accessibilityLabel="Cobrar por WhatsApp" onPress={() => setCollecting(true)} />
+              </View>
+            )}
+            <View style={styles.footerButton}>
+              <Button title="Recibir abono" onPress={() => setReceiving(true)} />
+            </View>
           </View>
         </View>
       )}
       <Notice />
+      {collecting && customer && (
+        <CollectionSheet customerId={customer.id} name={accountTitle(customer)} onClose={() => setCollecting(false)} />
+      )}
       {receiving && customer && (
         <SplitAbonoSheet customer={customer} balance={summary.balance} store={store} onClose={() => setReceiving(false)} />
       )}
@@ -254,7 +297,10 @@ const styles = StyleSheet.create({
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontSize: 22, fontWeight: '700', flexShrink: 1 },
   footer: { borderTopWidth: 1, padding: 16 },
-  footerButton: { width: '100%', maxWidth: 432, alignSelf: 'center' },
+  footerRow: { flexDirection: 'row', gap: 12, width: '100%', maxWidth: 432, alignSelf: 'center' },
+  footerSide: { flexShrink: 0 },
+  footerButton: { flex: 1 },
+  link: { textDecorationLine: 'underline', fontWeight: '600' },
   info: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   infoText: { flex: 1, fontSize: 14 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 4 },

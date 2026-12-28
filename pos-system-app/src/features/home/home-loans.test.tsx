@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { LoansSummary } from '@pos/dto-types';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -43,6 +43,8 @@ const summary = (fields: Partial<LoansSummary> = {}): Partial<LoansSummary> => (
 
 const loanRequests = () => api.requests.filter((request) => request.includes('/api/v1/loans'));
 
+const loansCard = () => screen.getByRole('button', { name: /^Préstamos\. Vencido/ });
+
 beforeEach(async () => {
   api = fakeApi();
   serveWith(api);
@@ -61,7 +63,7 @@ describe('la tarjeta Préstamos de Inicio', () => {
         name: `Préstamos. Vencido ${money.format(40_000)}, 2 cuotas. Cuota de hoy ${money.format(20_000)}, Don Efraín Rojas. Próximos 7 días ${money.format(160_000)}, 8 cuotas diarias de ${money.format(20_000)}, Don Efraín Rojas`,
       }),
     ).toBeTruthy();
-    expect(screen.getByText('Vencido')).toBeTruthy();
+    expect(within(loansCard()).getByText('Vencido')).toBeTruthy();
     expect(screen.getByText('2 cuotas')).toBeTruthy();
     expect(screen.getByText('Cuota de hoy')).toBeTruthy();
     expect(screen.getByText(`Próximos 7 días: ${money.format(160_000)} · 8 cuotas diarias de ${money.format(20_000)}, Don Efraín Rojas`)).toBeTruthy();
@@ -85,7 +87,8 @@ describe('la tarjeta Préstamos de Inicio', () => {
 
     await openApp();
 
-    expect(await screen.findByText('Nada vencido')).toBeTruthy();
+    await screen.findByRole('button', { name: /^Préstamos\. Vencido/ });
+    expect(within(loansCard()).getByText('Nada vencido')).toBeTruthy();
   });
 
   it('con varios préstamos vencidos o con cuota hoy dice cuántos son', async () => {
@@ -170,7 +173,8 @@ describe('la tarjeta Préstamos de Inicio', () => {
     api.loansSummary = summary({ overdue: { amount: 0, count: 0, lines: [] }, today: { amount: 0, count: 0 } });
     await act(async () => router.back());
 
-    expect(await screen.findByText('Nada vencido')).toBeTruthy();
+    await screen.findByRole('button', { name: /^Préstamos\. Vencido/ });
+    await waitFor(() => expect(within(loansCard()).getByText('Nada vencido')).toBeTruthy());
   });
 
   it('el administrador no la ve ni la pide', async () => {
