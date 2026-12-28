@@ -24255,6 +24255,66 @@
           "reason"
         ]
       },
+      "SalePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleSummary"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "number",
+                    "description": "Lo que falta por cobrar: la suma del saldo de cada venta vencida"
+                  },
+                  "salesCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Cuántas ventas vencidas"
+                  },
+                  "customersCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "De cuántos clientes distintos, sin contar las ventas sin cliente"
+                  },
+                  "withoutCustomerCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Cuántas de esas ventas no tienen cliente"
+                  }
+                },
+                "required": [
+                  "total",
+                  "salesCount",
+                  "customersCount",
+                  "withoutCustomerCount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Con `status=OVERDUE`: lo que los clientes deben por todas las ventas vencidas que cumplen los filtros, de todas las páginas y dentro de lo que la persona puede ver; `null` con cualquier otro estado"
+          }
+        },
+        "required": [
+          "data",
+          "pageInfo",
+          "overdue"
+        ]
+      },
       "Customer": {
         "type": "object",
         "properties": {
@@ -35933,24 +35993,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ShiftHistoryItem"
-            }
-          },
-          "pageInfo": {
-            "$ref": "#/components/schemas/PageInfo"
-          }
-        },
-        "required": [
-          "data",
-          "pageInfo"
-        ]
-      },
-      "SalePage": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SaleSummary"
             }
           },
           "pageInfo": {

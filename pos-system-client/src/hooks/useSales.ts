@@ -23,7 +23,7 @@ export const useSales = (filters?: SaleListFilters) => {
       const page = await call(
         api.GET('/api/v1/sales', { params: { query: toSaleListQuery(filters, pageParam) } }),
       );
-      return { sales: page.data, nextCursor: page.pageInfo.nextCursor };
+      return { sales: page.data, nextCursor: page.pageInfo.nextCursor, overdue: page.overdue };
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage: { nextCursor: string | null }) => lastPage.nextCursor ?? undefined,

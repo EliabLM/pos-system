@@ -30,14 +30,17 @@ import { invitationReturnPath } from '@/lib/auth/invitation-link';
 import { authErrorMessage, deniedSignInMessage } from '@/lib/auth/auth-messages';
 import { fetchCurrentUser } from '@/lib/api/current-user';
 import { useStore } from '@/store';
+import { OVERDUE_SALES_PATH } from '@/lib/auth/return-path';
 import { loginSchema, type LoginFormData } from './login-schema';
 
 export function LoginForm({
   className,
   invitationId = null,
+  returnPath = null,
   ...props
 }: React.ComponentProps<'div'> & {
   invitationId?: string | null;
+  returnPath?: string | null;
 }) {
   const setUser = useStore((state) => state.setUser);
 
@@ -57,7 +60,7 @@ export function LoginForm({
     resolver: yupResolver(loginSchema),
   });
 
-  const returnTo = invitationReturnPath(invitationId);
+  const returnTo = invitationReturnPath(invitationId) ?? returnPath;
 
   const handleLoginWithEmailAndPassword = async (data: LoginFormData) => {
     try {
@@ -109,7 +112,9 @@ export function LoginForm({
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Bienvenido</CardTitle>
           <CardDescription>
-            Inicia sesión con tu cuenta de google
+            {returnPath === OVERDUE_SALES_PATH
+              ? 'Después de entrar verás tus ventas vencidas.'
+              : 'Inicia sesión con tu cuenta de google'}
           </CardDescription>
         </CardHeader>
         <CardContent>

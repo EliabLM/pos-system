@@ -22,7 +22,7 @@ export async function middleware(request: NextRequest) {
 
   if (!getSessionCookie(request, { cookiePrefix: SESSION_COOKIE_PREFIX })) {
     const loginUrl = new URL('/auth/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
 

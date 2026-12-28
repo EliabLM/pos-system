@@ -3258,6 +3258,21 @@ export interface components {
             /** @description Por qué se anula; queda en las notas de la venta y en la auditoría */
             reason: string;
         };
+        SalePage: {
+            data: components["schemas"]["SaleSummary"][];
+            pageInfo: components["schemas"]["PageInfo"];
+            /** @description Con `status=OVERDUE`: lo que los clientes deben por todas las ventas vencidas que cumplen los filtros, de todas las páginas y dentro de lo que la persona puede ver; `null` con cualquier otro estado */
+            overdue: {
+                /** @description Lo que falta por cobrar: la suma del saldo de cada venta vencida */
+                total: number;
+                /** @description Cuántas ventas vencidas */
+                salesCount: number;
+                /** @description De cuántos clientes distintos, sin contar las ventas sin cliente */
+                customersCount: number;
+                /** @description Cuántas de esas ventas no tienen cliente */
+                withoutCustomerCount: number;
+            } | null;
+        };
         Customer: {
             id: string;
             firstName: string;
@@ -6649,10 +6664,6 @@ export interface components {
         };
         ShiftPage: {
             data: components["schemas"]["ShiftHistoryItem"][];
-            pageInfo: components["schemas"]["PageInfo"];
-        };
-        SalePage: {
-            data: components["schemas"]["SaleSummary"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
         PendingSalePage: {

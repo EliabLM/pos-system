@@ -2,6 +2,7 @@ import { GalleryVerticalEnd } from 'lucide-react';
 
 import { LoginForm } from './login-form';
 import { isInvitationId } from '@/lib/auth/invitation-link';
+import { safeReturnPath } from '@/lib/auth/return-path';
 import { SUSPENDED_MEMBERSHIP_REASON } from '@/lib/auth/auth-messages';
 
 const REASONS: Record<string, string> = {
@@ -14,9 +15,9 @@ const REASONS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ motivo?: string | string[]; invitacion?: string | string[] }>;
+  searchParams: Promise<{ motivo?: string | string[]; invitacion?: string | string[]; redirect?: string | string[] }>;
 }) {
-  const { motivo, invitacion } = await searchParams;
+  const { motivo, invitacion, redirect } = await searchParams;
   const reason = typeof motivo === 'string' ? REASONS[motivo] : undefined;
 
   return (
@@ -33,7 +34,7 @@ export default async function LoginPage({
             {reason}
           </p>
         )}
-        <LoginForm invitationId={isInvitationId(invitacion) ? invitacion : null} />
+        <LoginForm invitationId={isInvitationId(invitacion) ? invitacion : null} returnPath={safeReturnPath(redirect)} />
       </div>
     </div>
   );
