@@ -109,13 +109,13 @@ const defineExport =
       );
       const parsed = definition.parse(req.query);
       let slug = '';
-      let query: Query = parsed;
+      let query: Parsed = parsed;
       const file = await exportReport(
         prisma,
         actor,
         { report: definition.report, filters: filtersOf(parsed) },
         async (tx, filters) => {
-          query = filters.storeId === undefined ? parsed : { ...parsed, storeId: filters.storeId };
+          query = filters.storeId === undefined ? parsed : ({ ...parsed, storeId: filters.storeId } as Parsed);
           const report = await definition.sheet({ tx, actor }, query);
           slug = report.fileSlug;
           return buildWorkbook(report, new Date());
