@@ -69,6 +69,7 @@ import { useSaleStore } from '@/hooks/useSaleStore';
 
 import { CustomerCombobox } from './features/customer-combobox';
 import { CreateCustomerDialog } from './features/create-customer-dialog';
+import { CreditWarningNotice } from '../features/credit-warning-notice';
 import { SEARCH_MAX_LENGTH } from '@/lib/search-limit';
 import type { WebProduct } from '@/lib/api/catalog';
 
@@ -777,6 +778,11 @@ export const NewSaleForm = () => {
                   : 'Una venta a crédito necesita cliente para saber a quién cobrarle.'}
               </p>
             )}
+            <CreditWarningNotice
+              customerId={selectedCustomerId}
+              credit={form.watch('status') === 'PENDING'}
+              forApproval={needsApproval}
+            />
             {selectedCustomerId && (
               <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-sm">
                 <IconUserHeart className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
