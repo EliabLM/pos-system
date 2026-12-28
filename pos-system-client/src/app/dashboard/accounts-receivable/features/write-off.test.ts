@@ -15,6 +15,7 @@ import {
   recoveryToast,
   recoveryShiftLine,
   lastRecoveredAt,
+  lostWhenSent,
   recoveredWriteOffNotice,
 } from './write-off';
 
@@ -211,4 +212,23 @@ test('el último abono recuperado marca hasta cuándo estuvo perdido', () => {
     '2027-02-03T21:00:00.000Z',
   );
   assert.equal(lastRecoveredAt([{ paymentDate: '2026-10-20T15:00:00.000Z', recovered: false }]), null);
+});
+
+test('reintentar un abono usa lo que faltaba al mandarlo, no lo releído después', () => {
+  assert.equal(lostWhenSent(null, 80_000), 80_000);
+  assert.equal(lostWhenSent(80_000, 30_000), 80_000);
+  assert.equal(plain(recoveryToast({ kind: 'SALE', amount: 50_000, stillLost: lostWhenSent(80_000, 30_000) })), 'Abono recibido: $ 50.000 recuperados. Siguen perdidos $ 30.000.');
+});
+
+test('pagada con abonos de antes de la marca, sin nada recuperado, no dice que se recuperaron $ 0', () => {
+  const writeOff = { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: LUISA, ...figures(0, 0) };
+
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'SALE', writeOff, lastRecoveredAt: null })),
+    'Se dio por perdida el 15 dic 2026, pero los abonos de antes de la marca ya la cubren: no quedó nada perdido.',
+  );
+  assert.equal(
+    plain(recoveredWriteOffNotice({ kind: 'OPENING_BALANCE', writeOff, lastRecoveredAt: null })),
+    'Se dio por perdido el 15 dic 2026, pero los abonos de antes de la marca ya lo cubren: no quedó nada perdido.',
+  );
 });

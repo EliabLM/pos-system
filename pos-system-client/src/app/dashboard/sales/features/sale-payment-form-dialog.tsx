@@ -33,6 +33,7 @@ import { abonoFailureOf, bodyToSend, frozenAfter } from '../../accounts-receivab
 import { abonoAttemptOf, canCloseAbonoDialog, discardAfterReread, type AbonoAttempt } from './abono-attempt';
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments';
 import {
+  lostWhenSent,
   recoveryNotice,
   recoveryOverMax,
   recoveryToast,
@@ -152,11 +153,13 @@ function PaymentForm({
   const [serverError, setServerError] = useState<string | null>(null);
   const [frozen, setFrozen] = useState<AbonoAttempt | null>(null);
   const [discarding, setDiscarding] = useState(false);
+  const [lostAtAttempt, setLostAtAttempt] = useState<number | null>(null);
 
   const selectableMethods = (methods.data ?? []).filter((m) => m.type !== 'CREDIT');
 
-  const amountError =
-    amount === undefined || amount <= 0
+  const amountError = frozen
+    ? null
+    : amount === undefined || amount <= 0
       ? 'Ingresa un monto mayor a 0'
       : amount > maxAmount
         ? recovery
@@ -172,6 +175,8 @@ function PaymentForm({
     const fresh = canSubmit ? abonoAttemptOf(payment, { methodId, amount, reference, notes }) : null;
     const attempt = bodyToSend(frozen, fresh);
     if (!attempt) return;
+    const stillLost = recovery ? lostWhenSent(frozen ? lostAtAttempt : null, recovery.writeOff.stillLost) : 0;
+    setLostAtAttempt(stillLost);
     setServerError(null);
     try {
       if (attempt.kind === 'update') {
@@ -181,11 +186,12 @@ function PaymentForm({
         await onCreate(attempt.abono);
         toast.success(
           recovery
-            ? recoveryToast({ kind: recovery.kind, amount: attempt.abono.amount, stillLost: recovery.writeOff.stillLost })
+            ? recoveryToast({ kind: recovery.kind, amount: attempt.abono.amount, stillLost })
             : 'Abono registrado',
         );
       }
       setFrozen(null);
+      setLostAtAttempt(null);
       onOpenChange(false);
     } catch (error) {
       const status = error instanceof ApiClientError ? error.status : null;
@@ -201,6 +207,7 @@ function PaymentForm({
     setDiscarding(false);
     if (discarded) {
       setFrozen(null);
+      setLostAtAttempt(null);
       setServerError(null);
     } else {
       setServerError('No pudimos revisar si el abono quedó. Revisa tu conexión y vuelve a intentar descartarlo.');

@@ -87,6 +87,10 @@ export function recoveredWriteOffNotice({
   lastRecoveredAt: string | null;
 }): string {
   const lost = kind === 'SALE' ? 'perdida' : 'perdido';
+  if (writeOff.recovered === 0) {
+    const covers = kind === 'SALE' ? 'la cubren' : 'lo cubren';
+    return `Se dio por ${lost} el ${shortDay(markedDay(writeOff), true)}, pero los abonos de antes de la marca ya ${covers}: no quedó nada perdido.`;
+  }
   const until = lastRecoveredAt ? ` al ${shortDay(businessDayKey(new Date(lastRecoveredAt)), true)}` : '';
   return `Estuvo ${lost} del ${shortDay(markedDay(writeOff), true)}${until}. Se recuperaron ${formatPurchaseMoney(writeOff.recovered)}.`;
 }
@@ -163,3 +167,5 @@ export const lastRecoveredAt = (payments: { paymentDate: string; recovered: bool
     (last, payment) => (last === null || new Date(payment.paymentDate) > new Date(last) ? payment.paymentDate : last),
     null,
   );
+
+export const lostWhenSent = (frozen: number | null, current: number): number => frozen ?? current;

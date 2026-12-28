@@ -403,7 +403,7 @@ export default function OpeningBalanceScreen({ id }: { id: string }) {
               <span className={cn(balance.state === 'OVERDUE' && 'font-semibold text-red-600 dark:text-red-400')}>
                 {debtDueText(balance)}
               </span>
-              {(balance.state === 'OVERDUE' || balance.state === 'WRITTEN_OFF') && (
+              {(balance.state === 'OVERDUE' || (balance.state === 'WRITTEN_OFF' && balance.balance > 0)) && (
                 <Badge variant="outline" className={state.className}>
                   {state.label}
                 </Badge>
