@@ -13,8 +13,8 @@ import { Row } from '@/features/shift/row';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { dayText } from '../accounts-payable/figures';
-import { Rows, Section } from '../accounts-payable/payables-ui';
-import { bogotaDay, customerName, paymentTitle } from './figures';
+import { Pill, Rows, Section } from '../accounts-payable/payables-ui';
+import { bogotaDay, customerName, debtStateOf, paymentTitle } from './figures';
 import { DeleteOpeningPaymentSheet, EditOpeningPaymentSheet, ReceiveOpeningPaymentSheet } from './opening-payment-sheets';
 import { deleteText } from './opening-balance';
 import { useOpeningBalance } from './use-accounts-receivable';
@@ -92,7 +92,12 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           <Row label="Tienda" value={opening.store.name} />
           <Row label="Monto" value={purchaseMoney(opening.amount)} />
           <Row label="Vence" value={dayText(opening.dueDate, true)} />
-          {opening.paid > 0 && <Row label="Abonado" value={purchaseMoney(opening.paid)} />}
+          {opening.state === 'OVERDUE' && (
+            <View style={styles.mark}>
+              <Pill label={debtStateOf(opening.state).label} tone={debtStateOf(opening.state).tone} />
+            </View>
+          )}
+          <Row label="Abonado" value={purchaseMoney(opening.paid)} />
           <Row label="Falta" value={purchaseMoney(opening.balance)} strong />
           {opening.notes && <Row label="Nota" value={opening.notes} />}
           <Row label="Anotado" value={`${dayText(bogotaDay(opening.createdAt))} · ${opening.createdBy.name}`} />
@@ -222,6 +227,7 @@ const styles = StyleSheet.create({
   message: { padding: 16, gap: 12, justifyContent: 'center' },
   content: { padding: 16, gap: 16, width: '100%', maxWidth: 432, alignSelf: 'center' },
   notice: { fontSize: 14 },
+  mark: { flexDirection: 'row', justifyContent: 'flex-end' },
   identity: { gap: 2 },
   name: { fontSize: 22, fontWeight: '700' },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 12 },
