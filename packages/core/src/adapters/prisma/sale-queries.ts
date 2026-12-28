@@ -38,12 +38,16 @@ export const activeWriteOff = {
 export const WRITTEN_OFF_ABONO_MESSAGE =
   'Este saldo se dio por perdido y no recibe abonos. Para cobrarlo, el propietario deshace la marca';
 
+export const WRITTEN_OFF_RAISE_MESSAGE =
+  'Este saldo se dio por perdido: el abono no puede subir. Para cobrarlo, el propietario deshace la marca';
+
 export async function assertNotWrittenOff(
   db: Pick<PrismaClient, 'receivableWriteOff'>,
   target: { saleId: string } | { customerOpeningBalanceId: string },
+  message: string = WRITTEN_OFF_ABONO_MESSAGE,
 ): Promise<void> {
   const count = await db.receivableWriteOff.count({ where: { ...target, ...ACTIVE_WRITE_OFF } });
-  if (count > 0) throw new RuleError('CONFLICT', WRITTEN_OFF_ABONO_MESSAGE);
+  if (count > 0) throw new RuleError('CONFLICT', message);
 }
 
 export type ActiveWriteOff = Prisma.ReceivableWriteOffGetPayload<{ select: typeof activeWriteOff.select }>;

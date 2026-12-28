@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadDueReceivables } from '@pos/core/accounts-receivable';
+import { WRITTEN_OFF_RAISE_MESSAGE } from '@pos/core/sale-queries';
 import { createApp } from '../app.js';
 import type { OpenApiDocument } from '../contract/openapi.js';
 import type { HttpMethod } from '../contract/route.js';
@@ -14,6 +15,7 @@ const SALES = '/api/v1/sales';
 const SALE = '/api/v1/sales/{id}';
 const SALE_WRITE_OFF = '/api/v1/sales/{id}/write-off';
 const SALE_PAYMENTS = '/api/v1/sales/{id}/payments';
+const SALE_PAYMENT = '/api/v1/sales/{id}/payments/{paymentId}';
 const CANCEL = '/api/v1/sales/{id}/cancel';
 const RECEIVABLE = '/api/v1/accounts-receivable';
 const ACCOUNT = `${RECEIVABLE}/customers/{id}`;
@@ -23,6 +25,8 @@ const OPENING_BALANCES = `${RECEIVABLE}/opening-balances`;
 const OPENING_BALANCE = `${RECEIVABLE}/opening-balances/{id}`;
 const OPENING_WRITE_OFF = `${RECEIVABLE}/opening-balances/{id}/write-off`;
 const OPENING_PAYMENTS = `${RECEIVABLE}/opening-balances/{id}/payments`;
+const OPENING_PAYMENT = `${RECEIVABLE}/opening-balances/{id}/payments/{paymentId}`;
+const SPLIT = `${RECEIVABLE}/customers/{id}/payments`;
 const NOW = new Date('2026-12-15T10:00:00-05:00');
 const REASON = 'Se fue de la ciudad y no contesta el teléfono.';
 
@@ -59,9 +63,15 @@ describe('dar por perdido un saldo y deshacerlo (#911)', { timeout: 120_000 }, (
     method: HttpMethod,
     path: string,
     member: Member,
-    { id = '', body, key = null, query }: { id?: string; body?: object; key?: string | null; query?: object } = {},
+    {
+      id = '',
+      paymentId = '',
+      body,
+      key = null,
+      query,
+    }: { id?: string; paymentId?: string; body?: object; key?: string | null; query?: object } = {},
   ) => {
-    let pending = request(app)[method](path.replace('{id}', id)).set('cookie', await as(member));
+    let pending = request(app)[method](path.replace('{id}', id).replace('{paymentId}', paymentId)).set('cookie', await as(member));
     if (key) pending = pending.set('idempotency-key', key);
     if (query) pending = pending.query(query);
     const res = await (body ? pending.send(body) : pending);
@@ -401,6 +411,49 @@ describe('dar por perdido un saldo y deshacerlo (#911)', { timeout: 120_000 }, (
   });
 
   describe('a la vez', () => {
+    it('una marca y un abono repartido por todo el saldo: solo uno de los dos entra', async () => {
+      for (let round = 0; round < 4; round += 1) {
+        const { luis, saleId } = await luisSale();
+
+        const [marked, split] = await Promise.all([
+          writeOff(saleId),
+          send('post', SPLIT, admin, {
+            id: luis,
+            key: randomUUID(),
+            body: { amount: 80_000, paymentMethodId: main.cashId, allocation: [{ saleId, amount: 80_000 }] },
+          }),
+        ]);
+
+        const sale = await saleOf(saleId);
+        if (marked.status === 201) {
+          expect(split.status).toBe(422);
+          expect(split.body.detail).toBe('Este cliente no debe nada');
+          expect(sale).toMatchObject({ balance: 80_000, paid: 120_000 });
+          expect(sale.writeOff).not.toBeNull();
+        } else {
+          expect([split.status, marked.status]).toEqual([201, 409]);
+          expect(sale).toMatchObject({ status: 'PAID', balance: 0, writeOff: null });
+        }
+      }
+    });
+
+    it('una marca y un abono a un saldo inicial por todo el saldo: solo uno de los dos entra', async () => {
+      for (let round = 0; round < 4; round += 1) {
+        const id = await openingBalance(await customer('Rápido'));
+
+        const [marked, paid] = await Promise.all([
+          send('post', OPENING_WRITE_OFF, alpha.owner, { id, key: randomUUID(), body: { reason: REASON } }),
+          send('post', OPENING_PAYMENTS, admin, { id, key: randomUUID(), body: { paymentMethodId: main.cashId, amount: 400_000 } }),
+        ]);
+
+        expect([marked.status, paid.status].sort()).toEqual([201, 409]);
+        const balance = (await send('get', OPENING_BALANCE, alpha.owner, { id })).body;
+        if (marked.status === 201) expect(balance).toMatchObject({ paid: 0, balance: 400_000, state: 'WRITTEN_OFF' });
+        else expect(balance).toMatchObject({ paid: 400_000, balance: 0, writeOff: null });
+      }
+    });
+
+
     it('una marca y un abono por todo el saldo: solo uno de los dos entra', async () => {
       for (let round = 0; round < 4; round += 1) {
         const { saleId } = await luisSale();
@@ -419,7 +472,64 @@ describe('dar por perdido un saldo y deshacerlo (#911)', { timeout: 120_000 }, (
     });
   });
 
+  describe('corregir un abono de un saldo perdido', () => {
+    it('subir el abono de una venta perdida da 409; bajarlo sí se puede', async () => {
+      const luis = await customer('Luis');
+      const saleId = await sell(main, luis);
+      const abono = await abonar(main.member, saleId, 50_000);
+      const abonoId = (abono.body.payments as { id: string; amount: number }[]).find((payment) => payment.amount === 50_000)?.id ?? '';
+      expect((await writeOff(saleId)).status).toBe(201);
+
+      const raised = await send('patch', SALE_PAYMENT, admin, { id: saleId, paymentId: abonoId, key: randomUUID(), body: { amount: 130_000 } });
+
+      expect(raised.status).toBe(409);
+      expect(raised.body.detail).toBe(WRITTEN_OFF_RAISE_MESSAGE);
+      expect(await saleOf(saleId)).toMatchObject({ status: 'CREDIT', paid: 120_000, balance: 80_000, writeOff: { reason: REASON } });
+
+      const lowered = await send('patch', SALE_PAYMENT, admin, { id: saleId, paymentId: abonoId, key: randomUUID(), body: { amount: 40_000 } });
+
+      expect(lowered.status).toBe(200);
+      expect(await saleOf(saleId)).toMatchObject({ paid: 110_000, balance: 90_000, writeOff: { reason: REASON } });
+    });
+
+    it('subir el abono de un saldo inicial perdido da 409; bajarlo sí se puede', async () => {
+      const id = await openingBalance(await customer('Tienda'));
+      const abono = await send('post', OPENING_PAYMENTS, admin, { id, key: randomUUID(), body: { paymentMethodId: main.cashId, amount: 100_000 } });
+      expect(abono.status).toBe(201);
+      const paymentId = abono.body.payments[0].id as string;
+      expect((await send('post', OPENING_WRITE_OFF, alpha.owner, { id, key: randomUUID(), body: { reason: REASON } })).status).toBe(201);
+
+      const raised = await send('patch', OPENING_PAYMENT, admin, { id, paymentId, key: randomUUID(), body: { amount: 400_000 } });
+
+      expect(raised.status).toBe(409);
+      expect(raised.body.detail).toBe(WRITTEN_OFF_RAISE_MESSAGE);
+      expect((await send('get', OPENING_BALANCE, alpha.owner, { id })).body).toMatchObject({ paid: 100_000, balance: 300_000 });
+
+      const lowered = await send('patch', OPENING_PAYMENT, admin, { id, paymentId, key: randomUUID(), body: { amount: 60_000 } });
+
+      expect(lowered.status).toBe(200);
+      expect((await send('get', OPENING_BALANCE, alpha.owner, { id })).body).toMatchObject({ paid: 60_000, balance: 340_000, state: 'WRITTEN_OFF' });
+    });
+  });
+
   describe('saldo inicial', () => {
+    it('marcar un saldo inicial pide Idempotency-Key y la misma clave no lo marca dos veces', async () => {
+      const id = await openingBalance(await customer('Clave'));
+
+      const missing = await send('post', OPENING_WRITE_OFF, alpha.owner, { id, body: { reason: REASON } });
+      expect(missing.status).toBe(422);
+
+      const key = randomUUID();
+      const first = await send('post', OPENING_WRITE_OFF, alpha.owner, { id, key, body: { reason: REASON } });
+      const again = await send('post', OPENING_WRITE_OFF, alpha.owner, { id, key, body: { reason: REASON } });
+
+      expect(first.status).toBe(201);
+      expect(again.status).toBe(201);
+      expect(again.body).toEqual(first.body);
+      expect(await db.receivableWriteOff.count({ where: { customerOpeningBalanceId: id } })).toBe(1);
+    });
+
+
     it('se da por perdido, sale de Cuentas por cobrar, no recibe abonos ni se edita, y se deshace', async () => {
       const clavo = await customer('Ferretería');
       const id = await openingBalance(clavo);

@@ -16,7 +16,7 @@ import {
   type AbonoChange,
   type AbonoInput,
 } from './sale-payments.js';
-import { assertNotWrittenOff, COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+import { assertNotWrittenOff, COLLECTED_PAYMENT, saleScope, WRITTEN_OFF_RAISE_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 
@@ -137,6 +137,9 @@ export async function updateOpeningBalancePayment(
   if (amount && !amount.greaterThan(0)) throw new RuleError('INVALID', AMOUNT_NOT_POSITIVE_MESSAGE);
   const { payment, storeId, total } = await lockChangeablePayment(tx, actor, ref);
   if (payment.paymentMethod.type === PaymentType.CREDIT) throw new RuleError('INVALID', CREDIT_PAYMENT_EDIT_MESSAGE);
+  if (amount?.greaterThan(payment.amount)) {
+    await assertNotWrittenOff(tx, { customerOpeningBalanceId: ref.openingBalanceId }, WRITTEN_OFF_RAISE_MESSAGE);
+  }
   const others = await collectedOn(tx, ref.openingBalanceId, payment.id);
   if (amount && others.plus(amount).greaterThan(total)) throw new RuleError('INVALID', overBalanceMessage(total.minus(others)));
 

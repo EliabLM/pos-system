@@ -3,7 +3,7 @@ import type { Actor } from '../../domain/actor.js';
 import { RuleError } from '../../domain/errors.js';
 import { assertPaymentStore } from '../../domain/sale-access.js';
 import { audit, auditChange, auditValues } from './audit.js';
-import { assertNotWrittenOff, COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
+import { assertNotWrittenOff, COLLECTED_PAYMENT, SALE_NOT_FOUND_MESSAGE, WRITTEN_OFF_RAISE_MESSAGE } from './sale-queries.js';
 import { lockOwnShift } from './shift-close.js';
 import { SHIFT_IN_CLOSING_MESSAGE, toMoney } from './shifts.js';
 
@@ -196,6 +196,7 @@ export async function updateSalePayment(
 
   const payment = await lockChangeablePayment(tx, actor, ref);
   if (payment.paymentMethod.type === PaymentType.CREDIT) throw new RuleError('INVALID', CREDIT_PAYMENT_EDIT_MESSAGE);
+  if (amount?.greaterThan(payment.amount)) await assertNotWrittenOff(tx, { saleId: payment.sale.id }, WRITTEN_OFF_RAISE_MESSAGE);
   const others = await collectedAmount(tx, payment.sale.id, payment.id);
   if (amount && others.plus(amount).greaterThan(payment.sale.total)) {
     throw new RuleError('INVALID', overBalanceMessage(payment.sale.total.minus(others)));

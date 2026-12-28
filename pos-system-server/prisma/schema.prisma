@@ -1771,6 +1771,8 @@ model ReceivableWriteOff {
   markedBy                 User                    @relation("receivable_write_offs_marked_by", fields: [markedById], references: [id])
   undoneBy                 User?                   @relation("receivable_write_offs_undone_by", fields: [undoneById], references: [id], onDelete: Restrict)
 
+  // unique (sale_id) and unique (customer_opening_balance_id) WHERE undone_at IS NULL — partial indexes in SQL
+  // CHECK num_nonnulls(sale_id, customer_opening_balance_id) = 1 and non-blank reason — in SQL
   @@index([organizationId, markedAt])
   @@index([saleId])
   @@index([customerOpeningBalanceId])
