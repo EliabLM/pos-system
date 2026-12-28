@@ -1071,6 +1071,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La cuenta de un cliente: lo que debe venta por venta (con su vencimiento, total, abonado y lo que falta) y sus abonos. El propietario ve todas las tiendas; el administrador, solo la suya: si el cliente no debe en ella, recibe todo en cero. 404 si el cliente no es del negocio */
+        get: operations["getCustomerAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/without-customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La cuenta «Sin cliente»: las ventas viejas a crédito que no tienen cliente, cada una con su saldo y sus abonos. Pueden ser personas distintas, por eso cada venta se abona por separado. El administrador ve solo las de su tienda */
+        get: operations["getWithoutCustomerAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -5333,6 +5367,92 @@ export interface components {
             summary: components["schemas"]["AccountsReceivableSummary"];
             /** @description Una fila por cliente: primero lo vencido, del vencimiento más viejo al más nuevo; después lo demás por vencimiento */
             customers: components["schemas"]["CustomerReceivable"][];
+        };
+        CustomerAccount: {
+            /** @description `null` en la cuenta «Sin cliente» */
+            customer: {
+                id: string;
+                firstName: string;
+                lastName: string;
+                document: string | null;
+                documentType: string | null;
+                phone: string | null;
+                /** @description Un cliente desactivado se ve mientras deba */
+                isActive: boolean;
+                /** @description ISO 8601: desde cuándo es cliente */
+                createdAt: string;
+            } | null;
+            /** @description La tienda del administrador, la única que ve; `null` para el propietario, que ve todas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            summary: {
+                /** @description Saldo por cobrar: la suma de lo que falta en sus ventas. Es la cifra de su fila en `GET /accounts-receivable` */
+                balance: number;
+                /** @description Lo vencido de ese saldo */
+                overdue: number;
+                /** @description Cuántas ventas con saldo suma */
+                salesCount: number;
+                /** @description En cuántas tiendas debe */
+                storesCount: number;
+                upcoming: {
+                    /** @description Saldo de lo que vence entre `from` y `to`, sin lo vencido */
+                    amount: number;
+                    count: number;
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                };
+            };
+            /** @description Las ventas con saldo, la que vence primero a la última y las que no tienen fecha al final */
+            debts: {
+                saleId: string;
+                saleNumber: string;
+                /**
+                 * Format: date
+                 * @description Día de la venta en Colombia
+                 */
+                saleDate: string;
+                /** @description Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene */
+                dueDate: string | null;
+                total: number;
+                /** @description Lo abonado, sin los pagos con medio Crédito ni los borrados */
+                paid: number;
+                /** @description Lo que falta: total menos lo abonado */
+                balance: number;
+                /**
+                 * @description `OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `UNDATED` sin vencimiento
+                 * @enum {string}
+                 */
+                state: "OVERDUE" | "UPCOMING" | "LATER" | "UNDATED";
+                store: {
+                    id: string;
+                    name: string;
+                };
+            }[];
+            /** @description Los últimos 50 abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo */
+            payments: {
+                id: string;
+                /** @description ISO 8601 */
+                paymentDate: string;
+                amount: number;
+                paymentMethod: {
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    type: "CASH" | "CARD" | "TRANSFER" | "CREDIT" | "CHECK" | "OTHER";
+                };
+                sale: {
+                    id: string;
+                    saleNumber: string;
+                };
+                store: {
+                    id: string;
+                    name: string;
+                };
+            }[];
         };
         PaymentReceiptUpload: {
             /** @description Clave de la foto: `<organización>/payment-receipts/<uuid>.webp`. Se asocia a un pago con `POST /purchases/{id}/payments/{paymentId}/receipts` */
@@ -13894,6 +14014,139 @@ export interface operations {
             };
             /** @description Datos inválidos */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La cuenta del cliente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAccount"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getWithoutCustomerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La cuenta «Sin cliente» */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAccount"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23179,6 +23432,7 @@ export type CreatedOrganization = components['schemas']['CreatedOrganization'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];
+export type CustomerAccount = components['schemas']['CustomerAccount'];
 export type CustomerActivityReport = components['schemas']['CustomerActivityReport'];
 export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];

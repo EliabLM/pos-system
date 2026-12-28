@@ -73,7 +73,7 @@ async function scopedStore(db: Db, actor: Actor, storeId: string | undefined) {
 
 export async function loadReceivableSales(
   db: Pick<PrismaClient, 'sale'>,
-  scope: { organizationId: string; storeId?: string },
+  scope: { organizationId: string; storeId?: string; customerId?: string | null },
 ): Promise<ReceivableSaleLine[]> {
   const sales = await db.sale.findMany({
     where: { ...scope, isDeleted: false, status: { in: AS_CREDIT }, total: { gt: 0 } },

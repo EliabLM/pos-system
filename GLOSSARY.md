@@ -155,6 +155,10 @@ _Evitar_: margen negativo, pérdida (a secas)
 Lo que los clientes le deben al negocio: la suma de los saldos por cobrar de sus ventas a crédito y de sus saldos iniciales, sin los saldos perdidos. El propietario ve todas las tiendas y el administrador, la suya. Lo **vencido** es el saldo cuya fecha de vencimiento ya pasó en Colombia; lo de **próximos 7 días** va desde hoy hasta siete días después, ambos incluidos.
 _Evitar_: cartera, deudas, fiados
 
+**Cuenta de un cliente**:
+Lo que un cliente debe, venta por venta, y sus abonos: cada venta con saldo con su vencimiento, su total, lo abonado y lo que falta, y los abonos con fecha, medio de pago y venta. Su saldo es la suma de lo que falta y es la misma cifra de su fila en Cuentas por cobrar. El administrador ve solo la parte de su tienda. «Sin cliente» tiene la suya, y ahí cada venta se abona por separado porque pueden ser personas distintas.
+_Evitar_: estado de cuenta, cuenta corriente (el saldo es de cada venta)
+
 **Saldo inicial de cliente**:
 Lo que un cliente ya debía antes de que el negocio usara POS. Tiene tienda, monto y fecha de vencimiento, sin productos. No es una venta, no mueve el stock ni suma a la ganancia, pero sus abonos entran en el turno como los demás. Solo lo registra el propietario, y se edita o se borra mientras no tenga abonos.
 _Evitar_: venta vieja, base (es de la caja), saldo inicial a secas (es el de un proveedor)
