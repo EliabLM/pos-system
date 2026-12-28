@@ -1,0 +1,117 @@
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type { Actor } from '../../domain/actor.js';
+import { businessDayKey } from '../../domain/business-day.js';
+import { RuleError } from '../../domain/errors.js';
+import {
+  accountsReceivableOf,
+  matchesReceivableSearch,
+  type AccountsReceivableSummary,
+  type CustomerReceivable,
+  type ReceivableCustomer,
+  type ReceivableDebt,
+} from '../../domain/receivable-figures.js';
+import { AS_CREDIT, balanceOf, COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+
+export const RECEIVABLE_STORE_NOT_FOUND_MESSAGE = 'Tienda no encontrada';
+
+const CUSTOMER_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  document: true,
+  documentType: true,
+  phone: true,
+  isActive: true,
+} satisfies Prisma.CustomerSelect;
+
+const debtSelect = {
+  id: true,
+  saleNumber: true,
+  status: true,
+  saleDate: true,
+  dueDate: true,
+  total: true,
+  store: { select: { id: true, name: true } },
+  customer: { select: CUSTOMER_SELECT },
+  salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+} satisfies Prisma.SaleSelect;
+
+type Db = Pick<PrismaClient, 'sale' | 'store'>;
+
+export interface ReceivableSaleLine extends ReceivableDebt {
+  saleId: string;
+  saleNumber: string;
+  store: { id: string; name: string };
+  total: number;
+  paid: number;
+}
+
+export interface AccountsReceivableFilters {
+  storeId?: string | undefined;
+  search?: string | undefined;
+}
+
+export interface AccountsReceivable {
+  store: { id: string; name: string } | null;
+  summary: AccountsReceivableSummary;
+  customers: CustomerReceivable[];
+}
+
+async function scopedStore(db: Db, actor: Actor, storeId: string | undefined) {
+  const scope = saleScope(actor, storeId);
+  if (!scope.storeId) return { scope, store: null };
+  const store = /^[0-9a-f-]{36}$/i.test(scope.storeId)
+    ? await db.store.findFirst({
+        where: { id: scope.storeId, organizationId: actor.organizationId, isDeleted: false },
+        select: { id: true, name: true },
+      })
+    : null;
+  if (!store) throw new RuleError('NOT_FOUND', RECEIVABLE_STORE_NOT_FOUND_MESSAGE);
+  return { scope, store };
+}
+
+export async function loadReceivableSales(
+  db: Pick<PrismaClient, 'sale'>,
+  scope: { organizationId: string; storeId?: string },
+): Promise<ReceivableSaleLine[]> {
+  const sales = await db.sale.findMany({
+    where: { ...scope, isDeleted: false, status: { in: AS_CREDIT }, total: { gt: 0 } },
+    select: debtSelect,
+    orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { saleDate: 'asc' }, { id: 'asc' }],
+  });
+  return sales.flatMap((sale) => {
+    const { paid, balance } = balanceOf(sale);
+    if (!balance.greaterThan(0)) return [];
+    const customer: ReceivableCustomer | null = sale.customer;
+    return [
+      {
+        saleId: sale.id,
+        saleNumber: sale.saleNumber,
+        store: sale.store,
+        customer,
+        total: sale.total.toNumber(),
+        paid: paid.toNumber(),
+        balance: balance.toNumber(),
+        dueDate: sale.dueDate ? businessDayKey(sale.dueDate) : null,
+        date: businessDayKey(sale.saleDate),
+      },
+    ];
+  });
+}
+
+export async function getAccountsReceivable(
+  db: Db,
+  actor: Actor,
+  filters: AccountsReceivableFilters = {},
+  now: Date = new Date(),
+): Promise<AccountsReceivable> {
+  const { scope, store } = await scopedStore(db, actor, filters.storeId);
+  const debts = await loadReceivableSales(db, scope);
+  const { summary, customers } = accountsReceivableOf(debts, now);
+  const search = filters.search?.trim() ?? '';
+  return {
+    store,
+    summary,
+    customers: search ? customers.filter((row) => matchesReceivableSearch(row.customer, search)) : customers,
+  };
+}

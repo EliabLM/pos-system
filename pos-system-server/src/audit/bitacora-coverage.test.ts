@@ -369,6 +369,8 @@ const NOT_BUSINESS_WRITES = new Set([
 
 const READS_AND_LOCKS = new Set([
   'accounts-payable:loadPayableDebts',
+  'accounts-receivable:getAccountsReceivable',
+  'accounts-receivable:loadReceivableSales',
   'due-notices:listDueNoticeOrganizations',
   'due-notices:loadOrganizationNotices',
   'email-quota:emailQuotaDay',

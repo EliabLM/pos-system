@@ -9349,6 +9349,105 @@
         }
       }
     },
+    "/api/v1/accounts-receivable": {
+      "get": {
+        "operationId": "getAccountsReceivable",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Total por cobrar, lo vencido, lo de los próximos 7 días y una fila por cliente con saldo. El propietario ve todas las tiendas o una; el administrador, solo la suya. 404 si la tienda pedida no es del negocio",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "query",
+            "required": false,
+            "description": "Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Busca el cliente por nombre, documento o teléfono, sin distinguir mayúsculas ni tildes; los números se comparan sin espacios ni signos. Solo filtra las filas: el resumen no cambia",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las cuentas por cobrar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountsReceivable"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "operationId": "listExpenses",
@@ -30986,6 +31085,230 @@
           "amount",
           "balance",
           "payments"
+        ]
+      },
+      "AccountsReceivableSummary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Suma de los saldos por cobrar de las ventas a crédito, también de clientes desactivados y de ventas sin cliente"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo vencido: el saldo de las ventas cuyo vencimiento ya pasó en Colombia. Es el mismo total de Ventas filtrada por Vencida"
+          },
+          "customers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántas filas tienen saldo, contando «Sin cliente»"
+          },
+          "overdueCustomers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántas filas tienen algo vencido, contando «Sin cliente»"
+          },
+          "withoutCustomer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "balance": {
+                    "type": "number"
+                  },
+                  "overdue": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "balance",
+                  "overdue"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lo que suman las ventas viejas sin cliente, ya incluido en `total` y `overdue`; `null` si no hay"
+          },
+          "upcoming": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Cuántas ventas suman ese monto"
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Hoy en Colombia (AAAA-MM-DD)"
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "Siete días después de hoy, incluido"
+              }
+            },
+            "required": [
+              "amount",
+              "count",
+              "from",
+              "to"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "overdue",
+          "customers",
+          "overdueCustomers",
+          "withoutCustomer",
+          "upcoming"
+        ]
+      },
+      "CustomerReceivable": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "firstName": {
+                    "type": "string"
+                  },
+                  "lastName": {
+                    "type": "string"
+                  },
+                  "document": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "documentType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "description": "Un cliente desactivado sigue saliendo mientras deba"
+                  }
+                },
+                "required": [
+                  "id",
+                  "firstName",
+                  "lastName",
+                  "document",
+                  "documentType",
+                  "phone",
+                  "isActive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` en la fila «Sin cliente»: las ventas viejas a crédito que no tienen uno, juntas"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Suma de los saldos por cobrar de sus ventas"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Lo que tiene vencido"
+          },
+          "salesCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cuántas ventas con saldo suma"
+          },
+          "oldestDueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene"
+          }
+        },
+        "required": [
+          "customer",
+          "balance",
+          "overdue",
+          "salesCount",
+          "oldestDueDate"
+        ]
+      },
+      "AccountsReceivable": {
+        "type": "object",
+        "properties": {
+          "store": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La tienda que se ve: la pedida por el propietario o la del administrador; `null` si son todas"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AccountsReceivableSummary"
+          },
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerReceivable"
+            },
+            "description": "Una fila por cliente: primero lo vencido, del vencimiento más viejo al más nuevo; después lo demás por vencimiento"
+          }
+        },
+        "required": [
+          "store",
+          "summary",
+          "customers"
         ]
       },
       "PaymentReceiptUpload": {

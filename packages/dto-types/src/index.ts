@@ -1054,6 +1054,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Total por cobrar, lo vencido, lo de los próximos 7 días y una fila por cliente con saldo. El propietario ve todas las tiendas o una; el administrador, solo la suya. 404 si la tienda pedida no es del negocio */
+        get: operations["getAccountsReceivable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -5254,6 +5271,68 @@ export interface components {
                 /** Format: date-time */
                 createdAt: string;
             }[];
+        };
+        AccountsReceivableSummary: {
+            /** @description Suma de los saldos por cobrar de las ventas a crédito, también de clientes desactivados y de ventas sin cliente */
+            total: number;
+            /** @description Lo vencido: el saldo de las ventas cuyo vencimiento ya pasó en Colombia. Es el mismo total de Ventas filtrada por Vencida */
+            overdue: number;
+            /** @description Cuántas filas tienen saldo, contando «Sin cliente» */
+            customers: number;
+            /** @description Cuántas filas tienen algo vencido, contando «Sin cliente» */
+            overdueCustomers: number;
+            /** @description Lo que suman las ventas viejas sin cliente, ya incluido en `total` y `overdue`; `null` si no hay */
+            withoutCustomer: {
+                balance: number;
+                overdue: number;
+            } | null;
+            upcoming: {
+                /** @description Saldo de las ventas que vencen entre `from` y `to`, sin lo vencido */
+                amount: number;
+                /** @description Cuántas ventas suman ese monto */
+                count: number;
+                /**
+                 * Format: date
+                 * @description Hoy en Colombia (AAAA-MM-DD)
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @description Siete días después de hoy, incluido
+                 */
+                to: string;
+            };
+        };
+        CustomerReceivable: {
+            /** @description `null` en la fila «Sin cliente»: las ventas viejas a crédito que no tienen uno, juntas */
+            customer: {
+                id: string;
+                firstName: string;
+                lastName: string;
+                document: string | null;
+                documentType: string | null;
+                phone: string | null;
+                /** @description Un cliente desactivado sigue saliendo mientras deba */
+                isActive: boolean;
+            } | null;
+            /** @description Suma de los saldos por cobrar de sus ventas */
+            balance: number;
+            /** @description Lo que tiene vencido */
+            overdue: number;
+            /** @description Cuántas ventas con saldo suma */
+            salesCount: number;
+            /** @description El vencimiento más viejo de esas ventas (AAAA-MM-DD, Colombia); `null` si ninguna tiene */
+            oldestDueDate: string | null;
+        };
+        AccountsReceivable: {
+            /** @description La tienda que se ve: la pedida por el propietario o la del administrador; `null` si son todas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            summary: components["schemas"]["AccountsReceivableSummary"];
+            /** @description Una fila por cliente: primero lo vencido, del vencimiento más viejo al más nuevo; después lo demás por vencimiento */
+            customers: components["schemas"]["CustomerReceivable"][];
         };
         PaymentReceiptUpload: {
             /** @description Clave de la foto: `<organización>/payment-receipts/<uuid>.webp`. Se asocia a un pago con `POST /purchases/{id}/payments/{paymentId}/receipts` */
@@ -13736,6 +13815,76 @@ export interface operations {
             };
             /** @description Conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAccountsReceivable: {
+        parameters: {
+            query?: {
+                /** @description Solo lo de esa tienda (propietario). Al administrador se le ignora: siempre recibe lo de su tienda */
+                storeId?: string;
+                /** @description Busca el cliente por nombre, documento o teléfono, sin distinguir mayúsculas ni tildes; los números se comparan sin espacios ni signos. Solo filtra las filas: el resumen no cambia */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las cuentas por cobrar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountsReceivable"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22983,6 +23132,8 @@ export interface operations {
 
 export type AccountsPayableNext = components['schemas']['AccountsPayableNext'];
 export type AccountsPayableSummary = components['schemas']['AccountsPayableSummary'];
+export type AccountsReceivable = components['schemas']['AccountsReceivable'];
+export type AccountsReceivableSummary = components['schemas']['AccountsReceivableSummary'];
 export type ApplyNoticeUnsubscribeRequest = components['schemas']['ApplyNoticeUnsubscribeRequest'];
 export type AssistantConnection = components['schemas']['AssistantConnection'];
 export type AssistantConnectionList = components['schemas']['AssistantConnectionList'];
@@ -23035,6 +23186,7 @@ export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
 export type CustomerPurchase = components['schemas']['CustomerPurchase'];
 export type CustomerPurchasePage = components['schemas']['CustomerPurchasePage'];
+export type CustomerReceivable = components['schemas']['CustomerReceivable'];
 export type CustomerRemoved = components['schemas']['CustomerRemoved'];
 export type CustomerRetentionReport = components['schemas']['CustomerRetentionReport'];
 export type CustomerSegmentsReport = components['schemas']['CustomerSegmentsReport'];

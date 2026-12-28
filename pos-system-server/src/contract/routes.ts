@@ -23,6 +23,7 @@ import { createOrganizationRoute } from '../organizations/organizations.route.js
 import { createProductWriteRoutes } from '../products/product-writes.route.js';
 import { createProductRoutes } from '../products/products.route.js';
 import { createAccountsPayableRoutes } from '../accounts-payable/accounts-payable.route.js';
+import { createAccountsReceivableRoutes } from '../accounts-receivable/accounts-receivable.route.js';
 import { createPaymentReceiptRoutes } from '../purchases/payment-receipts.route.js';
 import { createPurchaseRoutes } from '../purchases/purchases.route.js';
 import { createCustomerReportRoutes } from '../reports/customer-reports.route.js';
@@ -103,6 +104,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
     receiptUrl,
   }),
   ...createAccountsPayableRoutes(deps.actors),
+  ...createAccountsReceivableRoutes(deps.actors),
   ...createExpenseRoutes(deps.actors),
   ...createLoanExcelRoutes(deps.actors),
   ...createLoanRoutes(deps.actors, { storage: deps.imageStorage, receiptUrl }),
