@@ -6,7 +6,6 @@ import {
   IconCash,
   IconTrendingUp,
   IconChartLine,
-  IconPercentage,
   IconReportMoney,
   IconArrowDown,
   IconArrowUp,
@@ -32,6 +31,7 @@ import { NameTooltip, useNameAxis } from '@/app/dashboard/reports/components/nam
 import { rangeDays } from '@/app/dashboard/reports/components/report-range';
 import { formatProfitLossMoney } from './profit-loss-money';
 import { ProfitLossTrendChart } from './profit-loss-trend';
+import { LostBalancesKpi, LostBalancesLine } from './lost-balances';
 
 const STORE_NOTE = 'No incluye los gastos generales del negocio ni los préstamos';
 
@@ -78,7 +78,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
     <div className="space-y-6 p-6">
       <ReportHeader
         title="Estado de Resultados (P&L)"
-        description="Análisis de ingresos, costos, ganancia bruta y neta"
+        description="Análisis de ingresos, costos, gastos de operación y ganancia neta"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
         exportDisabled={!reportData || isPlaceholderData}
@@ -113,21 +113,20 @@ export default function ProfitLossReportPage(): React.ReactElement {
               title="Ingresos Totales"
               value={formatCurrency(reportData.summary.totalRevenue)}
               icon={<IconCash className="size-5" />}
+              description="Ventas del período"
             />
             <KpiCard
               title="Ganancia Bruta"
               value={formatCurrency(reportData.summary.grossProfit)}
               icon={<IconTrendingUp className="size-5" />}
+              description={`Margen bruto ${reportData.summary.grossMargin.toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`}
             />
-            <KpiCard
-              title="Margen Bruto"
-              value={`${reportData.summary.grossMargin.toFixed(2)}%`}
-              icon={<IconPercentage className="size-5" />}
-            />
+            <LostBalancesKpi summary={reportData.summary} />
             <KpiCard
               title="Ganancia Neta"
               value={formatCurrency(reportData.summary.netProfit)}
               icon={<IconReportMoney className="size-5" />}
+              description="Ya descuenta gastos y saldos perdidos"
             />
           </div>
         ) : null}
@@ -290,6 +289,8 @@ export default function ProfitLossReportPage(): React.ReactElement {
                     </p>
                   </div>
                 )}
+
+                <LostBalancesLine summary={reportData.summary} />
 
                 <div className="flex items-center justify-between py-3 bg-blue-50 dark:bg-blue-950 px-3 rounded-md">
                   <span className="font-semibold text-blue-900 dark:text-blue-100">

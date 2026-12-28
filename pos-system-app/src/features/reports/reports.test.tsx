@@ -558,13 +558,16 @@ const profitLoss: ProfitLossReport = {
       { categoryId: 'e3', categoryName: 'Servicios públicos', amount: 835000 },
     ],
     loanInterest: 0,
+    writtenOff: 0,
+    recovered: 0,
+    lostBalances: 0,
     netProfit: 3195000,
     netMargin: 11.16,
   },
   data: [
-    { period: '2026-11-30', revenue: 9000000, cogs: 6700000, grossProfit: 2300000, operatingExpenses: 1600000, loanInterest: 0, netProfit: 700000 },
-    { period: '2026-12-07', revenue: 9800000, cogs: 7200000, grossProfit: 2600000, operatingExpenses: 1300000, loanInterest: 0, netProfit: 1300000 },
-    { period: '2026-12-14', revenue: 9840000, cogs: 7260000, grossProfit: 2580000, operatingExpenses: 1385000, loanInterest: 0, netProfit: 1195000 },
+    { period: '2026-11-30', revenue: 9000000, cogs: 6700000, grossProfit: 2300000, operatingExpenses: 1600000, loanInterest: 0, lostBalances: 0, netProfit: 700000 },
+    { period: '2026-12-07', revenue: 9800000, cogs: 7200000, grossProfit: 2600000, operatingExpenses: 1300000, loanInterest: 0, lostBalances: 0, netProfit: 1300000 },
+    { period: '2026-12-14', revenue: 9840000, cogs: 7260000, grossProfit: 2580000, operatingExpenses: 1385000, loanInterest: 0, lostBalances: 0, netProfit: 1195000 },
   ],
 };
 
@@ -577,10 +580,13 @@ const lossMaking: ProfitLossReport = {
     operatingExpenses: 95000,
     expensesByCategory: [{ categoryId: 'e1', categoryName: 'Arriendo', amount: 95000 }],
     loanInterest: 0,
+    writtenOff: 0,
+    recovered: 0,
+    lostBalances: 0,
     netProfit: -75000,
     netMargin: -75,
   },
-  data: [{ period: '2026-12-20', revenue: 100000, cogs: 80000, grossProfit: 20000, operatingExpenses: 95000, loanInterest: 0, netProfit: -75000 }],
+  data: [{ period: '2026-12-20', revenue: 100000, cogs: 80000, grossProfit: 20000, operatingExpenses: 95000, loanInterest: 0, lostBalances: 0, netProfit: -75000 }],
 };
 
 const cashFlow: CashFlowReport = {
@@ -711,10 +717,13 @@ describe('préstamos en los reportes financieros', () => {
         operatingExpenses: 10000,
         expensesByCategory: [],
         loanInterest: 400000,
+        writtenOff: 0,
+        recovered: 0,
+        lostBalances: 0,
         netProfit: -370000,
         netMargin: -370,
       },
-      data: [{ period: '2026-12-14', revenue: 100000, cogs: 60000, grossProfit: 40000, operatingExpenses: 10000, loanInterest: 400000, netProfit: -370000 }],
+      data: [{ period: '2026-12-14', revenue: 100000, cogs: 60000, grossProfit: 40000, operatingExpenses: 10000, loanInterest: 400000, lostBalances: 0, netProfit: -370000 }],
     } satisfies ProfitLossReport);
     await openReport('profit-loss');
 

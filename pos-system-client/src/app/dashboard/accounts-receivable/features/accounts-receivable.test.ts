@@ -4,6 +4,7 @@ import {
   customerDetail,
   errorTextOf,
   excelScopeNote,
+  filterFromQuery,
   screenStateOf,
   storeLabel,
   customerName,
@@ -147,4 +148,11 @@ test('con Vencidos activo el Excel avisa que trae todas las deudas de la tienda 
 test('con Todos no hay nada que aclarar junto al Excel', () => {
   assert.equal(excelScopeNote({ filter: 'ALL', storeName: 'Tienda Centro' }), null);
   assert.equal(excelScopeNote({ filter: 'ALL', storeName: null }), null);
+});
+
+test('?filtro=perdidos opens the Perdidos filter; anything else, all', () => {
+  assert.equal(filterFromQuery('perdidos'), 'LOST');
+  assert.equal(filterFromQuery('vencidos'), 'OVERDUE');
+  assert.equal(filterFromQuery(null), 'ALL');
+  assert.equal(filterFromQuery('otra'), 'ALL');
 });

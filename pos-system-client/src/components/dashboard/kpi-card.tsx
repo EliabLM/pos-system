@@ -17,6 +17,7 @@ interface KpiCardProps {
   prefix?: string;
   suffix?: string;
   className?: string;
+  description?: string;
 }
 
 export function KpiCard({
@@ -28,6 +29,7 @@ export function KpiCard({
   prefix = '',
   suffix = '',
   className,
+  description,
 }: KpiCardProps) {
   const formatValue = (val: string | number): string => {
     if (typeof val === 'number') {
@@ -105,6 +107,7 @@ export function KpiCard({
       </CardHeader>
       <CardContent>
         <div className="text-3xl font-bold tabular-nums tracking-tight break-words">{formattedValue}</div>
+        {description && <p className="mt-2 text-sm text-muted-foreground">{description}</p>}
         {trend && <div className="mt-2">{renderTrend()}</div>}
       </CardContent>
     </Card>
