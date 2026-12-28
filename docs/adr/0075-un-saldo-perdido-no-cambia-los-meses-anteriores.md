@@ -1,0 +1,28 @@
+# Un saldo perdido no cambia los meses anteriores
+
+> **Fecha:** 2026-12-27 · **Estado:** Propuesta (spec #894).
+> **Aplica a:** ventas a crédito, saldos iniciales de clientes, Cuentas por cobrar, Pérdidas y ganancias y el Aviso de vencimientos.
+
+Una venta a crédito cuenta como ingreso el día en que se vende. Si el cliente nunca paga, anularla devolvía al stock mercancía que no volvió, y dejarla la mantenía vencida para siempre. En el grill del 27-dic con Eliab se decidió cómo darla por perdida.
+
+## Decisión
+
+- **La pérdida resta el día en que se marca**, en la línea "Saldos perdidos" de Pérdidas y ganancias. El mes de la venta no cambia.
+- **Lo que se recupera suma en esa misma línea** en la fecha del abono, y deshacer la marca cuenta como recuperado el día en que se deshace.
+- **Se guarda el hecho, no los montos.** Lo perdido y lo recuperado se calculan con los abonos ([0015](./0015-una-cifra-se-calcula-en-un-solo-lugar.md)), para que corregir un abono no deje cifras viejas.
+- **La venta sigue a crédito, sin un estado nuevo.** La marca vigente la saca de lo vencido y de lo que se debe.
+- **Un saldo inicial perdido no resta**, porque POS nunca lo contó como ingreso ([0074](./0074-el-saldo-inicial-de-un-cliente-no-es-una-venta.md)).
+- **Solo el propietario la marca y la deshace.** Quien cobra podría quedarse con el efectivo y dar el saldo por perdido. En cambio, un administrador sí puede recibir el abono de un saldo perdido, para que esa plata quede registrada.
+
+## Opciones consideradas
+
+- **Corregir el mes de la venta:** descartada. Cambiaría un periodo que el propietario ya revisó.
+- **Registrarla como un gasto:** descartada. Saldría en Entradas y salidas de dinero sin que se moviera plata.
+- **Un estado nuevo de la venta:** descartada. El estado se calcula con lo cobrado ([0012](./0012-el-credito-es-estado-de-la-venta.md)), y un abono posterior o deshacer tendrían que recordar el anterior.
+- **Permitir perder solo una parte:** descartada. Es una rebaja al cliente, otra función.
+
+## Consecuencias
+
+- "Saldos perdidos" puede salir a favor en un mes en que se recupera más de lo que se pierde.
+- Anular una venta con saldo perdido sí quita la pérdida del mes en que se marcó, igual que la venta anulada deja de contar en el suyo.
+- Un abono a un saldo perdido no puede tener una fecha anterior al día en que se marcó.

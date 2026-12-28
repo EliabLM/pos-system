@@ -92,12 +92,16 @@ Entrada de inventario que se crea al aprobar una venta sin stock (pendiente o de
 _Evitar_: ingreso (es de efectivo), ajuste de stock
 
 **Saldo por cobrar**:
-Lo que falta por pagar de una venta a crédito: su total menos sus pagos. El de un cliente es la suma de los saldos de sus ventas a crédito; no hay cuenta corriente aparte.
+Lo que falta por pagar de una venta a crédito o de un saldo inicial de cliente: su total menos sus pagos. El de un cliente es la suma de los suyos; no hay cuenta corriente aparte. Un saldo perdido ya no cuenta.
 _Evitar_: deuda, cartera (para una sola venta), pendiente
 
 **Abono**:
-Pago sobre una venta a crédito. Nunca supera el saldo por cobrar y cuenta en el turno abierto de quien lo registra, aunque la venta sea de otro turno; el que completa el saldo deja la venta pagada. Se corrige o se borra solo mientras su turno siga abierto.
+Pago sobre una venta a crédito o un saldo inicial de cliente. Nunca supera el saldo por cobrar y cuenta en el turno abierto de quien lo registra, aunque la venta sea de otro turno; el que completa el saldo deja la venta pagada. Se corrige o se borra solo mientras su turno siga abierto.
 _Evitar_: cuota, pago parcial
+
+**Abono repartido**:
+Una sola entrega de un cliente que POS reparte entre lo que debe, primero lo que vence antes. Deja un abono en cada venta o saldo inicial, y cada uno se corrige o se borra por separado. Quien cobra ve el reparto antes de guardarlo; si cambió mientras tanto, no se guarda nada. Un administrador reparte solo entre lo de su tienda.
+_Evitar_: pago repartido (es a un proveedor), abono global
 
 **Anular**:
 Dejar sin efecto una venta completa, con su motivo: sus productos vuelven al inventario y su efectivo deja de contar en los turnos abiertos o, si entró en un turno ya cerrado, sale como devolución. La venta no se borra: queda anulada. No hay anulación parcial. Es la única forma de cambiar a mano el estado de una venta: pasar a pagada solo se logra con abonos.
@@ -144,6 +148,24 @@ _Evitar_: faltante (es de efectivo)
 **Precio bajo el costo**:
 Un producto activo cuyo precio de venta es menor que su costo promedio (con costo mayor que 0): cada venta suya da pérdida. Solo lo ve el propietario; se quita solo al corregir el precio o el costo. Igual al costo no cuenta.
 _Evitar_: margen negativo, pérdida (a secas)
+
+### Cuentas por cobrar
+
+**Cuentas por cobrar**:
+Lo que los clientes le deben al negocio: la suma de los saldos por cobrar de sus ventas a crédito y de sus saldos iniciales, sin los saldos perdidos. El propietario ve todas las tiendas y el administrador, la suya. Lo **vencido** es el saldo cuya fecha de vencimiento ya pasó en Colombia; lo de **próximos 7 días** va desde hoy hasta siete días después, ambos incluidos.
+_Evitar_: cartera, deudas, fiados
+
+**Saldo inicial de cliente**:
+Lo que un cliente ya debía antes de que el negocio usara POS. Tiene tienda, monto y fecha de vencimiento, sin productos. No es una venta, no mueve el stock ni suma a la ganancia, pero sus abonos entran en el turno como los demás. Solo lo registra el propietario, y se edita o se borra mientras no tenga abonos.
+_Evitar_: venta vieja, base (es de la caja), saldo inicial a secas (es el de un proveedor)
+
+**Dar por perdido**:
+Decisión del propietario, con su motivo, de no contar más con el saldo por cobrar de una venta a crédito o de un saldo inicial de cliente. Siempre es todo lo que falta. No devuelve el stock ni toca los abonos recibidos, y se puede deshacer.
+_Evitar_: anular (devuelve el stock), castigar, condonar
+
+**Saldo perdido**:
+Saldo que se dio por perdido. No suma en Cuentas por cobrar, no está vencido ni sale en los avisos. En Pérdidas y ganancias, el de una venta resta el día en que se marcó; el de un saldo inicial de cliente no resta, porque nunca se contó como venta. Si el cliente paga después, su abono cuenta como **recuperado** en la fecha en que paga.
+_Evitar_: pérdida (a secas), cuenta incobrable, cartera castigada
 
 ### Cuentas por pagar
 
@@ -195,8 +217,8 @@ Correo que recibe el propietario a las 7:00 a. m. cuando una cuota vence en 3 d�
 _Evitar_: notificación (será la del celular), recordatorio, alerta
 
 **Por cobrar a clientes**:
-Bloque del Aviso de vencimientos con los saldos por cobrar de las ventas a crédito vencidas y de las que vencen en los próximos 7 días, de todas las tiendas, en una línea por cliente. Va después de lo que el negocio debe y nunca se resta de eso. Una venta con más de 90 días de vencida sigue sumando, pero no hace salir el aviso. Las ventas viejas sin cliente van juntas en «Sin cliente».
-_Evitar_: cartera, cuentas por cobrar (sería una pantalla), neto
+Bloque del Aviso de vencimientos con los saldos por cobrar vencidos, de ventas a crédito y saldos iniciales de cliente, y los que vencen en los próximos 7 días, de todas las tiendas, en una línea por cliente. Va después de lo que el negocio debe y nunca se resta de eso. Una venta con más de 90 días de vencida sigue sumando, pero no hace salir el aviso. Las ventas viejas sin cliente van juntas en «Sin cliente».
+_Evitar_: cartera, cuentas por cobrar (es la pantalla), neto
 
 **Recordatorio de confirmar el correo**:
 Franja ámbar que el propietario ve en el Panel y junto al interruptor de «Mi perfil» cuando POS ya le envió el enlace para confirmar su correo y no lo ha abierto, con el correo al que salió y el botón «Reenviar». Se quita al confirmar o al apagar el aviso; sin llave de Resend no aparece. No es el Aviso de vencimientos.
@@ -221,7 +243,7 @@ Plata que el negocio paga por operar y que no es mercancía para vender: arriend
 _Evitar_: egreso, retiro (es de efectivo de la caja), salida (es de stock)
 
 **Gastos de operación**:
-En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos y los intereses y otros cobros de los préstamos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
+En Pérdidas y ganancias, la suma de los gastos del periodo por la fecha del gasto, repartida por categoría de gasto. La ganancia neta es la bruta menos estos gastos, los intereses y otros cobros de los préstamos y los saldos perdidos. La compra de mercancía no entra: su costo cuenta como costo de ventas al vender.
 _Evitar_: gastos operativos
 
 **Entradas y salidas de dinero**:
