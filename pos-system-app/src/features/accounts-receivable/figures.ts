@@ -101,8 +101,14 @@ export const bogotaDay = (iso: string): string => bogota.format(new Date(iso));
 export const paymentTitle = (payment: { paymentDate: string; paymentMethod: { name: string } }): string =>
   `${dayText(bogotaDay(payment.paymentDate))} · ${payment.paymentMethod.name}`;
 
-export const paymentSubtitle = (payment: { sale: { saleNumber: string } | null; store: { name: string } }): string =>
-  `${payment.sale ? payment.sale.saleNumber : 'Saldo inicial'} · ${payment.store.name}`;
+export const paymentSubtitle = (payment: {
+  sale: { saleNumber: string } | null;
+  store: { name: string };
+  allocationId: string | null;
+}): string => {
+  const debt = payment.sale ? payment.sale.saleNumber : 'Saldo inicial';
+  return payment.allocationId ? `${debt} (repartido)` : `${debt} · ${payment.store.name}`;
+};
 
 export function noDebtsText(customer: Pick<Person, 'firstName' | 'lastName'> | null, store: StoreRef | null): string {
   if (!customer) return 'No hay ventas sin cliente con saldo.';

@@ -10,6 +10,7 @@ import {
   debtsCountText,
   footerText,
   noDebtsText,
+  paymentSubtitle,
   paymentTitle,
   rowDueText,
   rowSubtitle,
@@ -87,6 +88,15 @@ describe('cifras de Cuentas por cobrar', () => {
   it('titula un abono con su día en Colombia', () => {
     const payment = { paymentDate: '2026-12-06T03:30:00.000Z', paymentMethod: { name: 'Efectivo' }, sale: { saleNumber: 'V-0961' }, store: { name: 'Tienda Centro' } };
     expect(paymentTitle(payment)).toBe('5 dic · Efectivo');
+  });
+
+  it('marca «(repartido)» el abono que vino de un reparto y deja la tienda en el que no', () => {
+    const centro = { name: 'Tienda Centro' };
+    const alone = { sale: { saleNumber: 'V-0961' }, store: centro, allocationId: null };
+    expect(paymentSubtitle(alone)).toBe('V-0961 · Tienda Centro');
+    expect(paymentSubtitle({ ...alone, allocationId: '0198a3c4-7d11-7c0e-9a52-4f6b2d1e8a90' })).toBe('V-0961 (repartido)');
+    expect(paymentSubtitle({ sale: null, store: centro, allocationId: null })).toBe('Saldo inicial · Tienda Centro');
+    expect(paymentSubtitle({ sale: null, store: centro, allocationId: '0198a3c4-7d11-7c0e-9a52-4f6b2d1e8a90' })).toBe('Saldo inicial (repartido)');
   });
 
   it('dice que no debe nada, en una tienda o en general', () => {
