@@ -84,3 +84,17 @@ export function abonoSavedText(
   const settled = paid.length === 0 ? '' : paid.length === 1 ? ` ${paid[0]} quedó pagada.` : ` ${joined(paid)} quedaron pagadas.`;
   return `${head} ${owes}${settled}`;
 }
+
+export type AbonoFailure = 'shift' | 'changed' | 'rejected' | 'network';
+
+export function abonoFailureOf(status: number | null, detail: string): AbonoFailure {
+  if (status === null || status >= 500) return 'network';
+  if (status === 409 && /turno/i.test(detail)) return 'shift';
+  if (status === 409) return 'changed';
+  if (status === 422 && /^(El abono supera|Este cliente no debe)/.test(detail)) return 'changed';
+  return 'rejected';
+}
+
+export const frozenAfter = <T,>(failure: AbonoFailure, sent: T): T | null => (failure === 'network' ? sent : null);
+
+export const bodyToSend = <T,>(frozen: T | null, fresh: T): T => frozen ?? fresh;

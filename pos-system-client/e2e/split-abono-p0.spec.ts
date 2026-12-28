@@ -8,7 +8,7 @@ const bogotaDay = (offsetDays: number) =>
 const money = (value: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 
-test('P0 abono repartido: $150.000 quedan en $80.000 y $70.000, en el turno abierto, y la cuenta baja a $50.000', async ({ page }) => {
+test('P0 abono repartido: reparte $150.000, avisa si el reparto cambió y Reintentar no cobra dos veces', async ({ page }) => {
   await loginUI(page, OWNER);
   const call = async (method: 'GET' | 'POST', path: string, data?: unknown, idempotent = false) => {
     const response = await page.request.fetch(`/api/v1${path}`, {
@@ -85,14 +85,36 @@ test('P0 abono repartido: $150.000 quedan en $80.000 y $70.000, en el turno abie
   expect(overflow).toBe(0);
   await page.setViewportSize({ width: 1366, height: 900 });
 
+  await call('POST', `/sales/${first.id}/payments`, { paymentMethodId: cash.id, amount: 30_000 }, true);
   await dialog.getByRole('button', { name: `Recibir ${money(150_000)}` }).click();
-  await expect(page.getByText(`Abono recibido: 2 abonos, uno en cada venta. Marta${tag} queda debiendo ${money(50_000)}.`)).toBeVisible();
+  await expect(dialog.getByTestId('abono-changed')).toContainText(`Alguien registró un abono de ${money(30_000)} a ${first.saleNumber}`);
+  await expect(lines.nth(0)).toContainText(money(50_000));
+  await expect(lines.nth(1)).toContainText(money(100_000));
+
+  const keys: string[] = [];
+  const SPLIT = `**/api/v1/accounts-receivable/customers/${marta.id}/payments`;
+  await page.route(SPLIT, async (route) => {
+    keys.push(route.request().headers()['idempotency-key'] ?? '');
+    await route.fetch();
+    await route.abort('failed');
+  });
+  await dialog.getByRole('button', { name: `Confirmar ${money(150_000)}` }).click();
+  await expect(dialog.getByTestId('abono-failed')).toContainText('No se pudo guardar el abono');
+  await expect(dialog.getByLabel(/Monto que entregó/)).toBeDisabled();
+  await page.unroute(SPLIT);
+  await page.route(SPLIT, async (route) => {
+    keys.push(route.request().headers()['idempotency-key'] ?? '');
+    await route.continue();
+  });
+  await dialog.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText(`Abono recibido: 2 abonos, uno en cada venta. Marta${tag} queda debiendo ${money(20_000)}.`)).toBeVisible();
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('account-balance')).toHaveText(money(50_000));
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+  await expect(page.getByTestId('account-balance')).toHaveText(money(20_000));
   await expect(page.getByTestId('account-debt')).toHaveCount(1);
-  await expect(page.getByTestId('account-payment')).toHaveCount(3);
   expect([await paidInShift(first.id), await paidInShift(second.id)]).toEqual([
-    [...before[0], 80_000],
-    [...before[1], 70_000],
+    [...before[0], 30_000, 50_000],
+    [...before[1], 100_000],
   ]);
 });

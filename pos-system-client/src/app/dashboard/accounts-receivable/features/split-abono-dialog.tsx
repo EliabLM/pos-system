@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import {
   useCustomerPaymentAllocation,
   useRecordSplitCustomerPayment,
-  type CustomerPaymentAllocationView,
+  type SplitCustomerPaymentInput,
 } from "@/hooks/useAccountsReceivable"
 import { useActivePaymentMethods } from "@/hooks/usePaymentMethods"
 import { useMyOpenShift } from "@/hooks/useShifts"
@@ -25,6 +25,9 @@ import { moneyInputProps, moneyInputValue } from "@/lib/money-input"
 import { formatPurchaseMoney } from "../../purchases/features/purchase-payments"
 import {
   abonoAmountError,
+  abonoFailureOf,
+  bodyToSend,
+  frozenAfter,
   abonoChangedText,
   abonoLineSubtitle,
   abonoLineTitle,
@@ -38,6 +41,11 @@ import {
 
 type StoreRef = { id: string; name: string }
 
+interface FrozenAttempt {
+  input: SplitCustomerPaymentInput
+  lines: AbonoLine[]
+}
+
 interface SplitAbonoDialogProps {
   customer: { id: string; firstName: string; lastName: string }
   balance: number
@@ -46,7 +54,6 @@ interface SplitAbonoDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const SHIFT_PROBLEM = /turno/i
 
 export default function SplitAbonoDialog(props: SplitAbonoDialogProps) {
   const [busy, setBusy] = useState(false)
@@ -75,12 +82,18 @@ const useDebounced = <T,>(value: T, ms: number): T => {
 const fullName = (customer: SplitAbonoDialogProps["customer"]) => `${customer.firstName} ${customer.lastName}`.trim()
 
 function Allocation({
-  preview,
+  lines,
+  typed,
   loading,
+  error,
+  onRetry,
   hint,
 }: {
-  preview: CustomerPaymentAllocationView | undefined
+  lines: AbonoLine[] | undefined
+  typed: boolean
   loading: boolean
+  error: string | null
+  onRetry: () => void
   hint: string
 }) {
   return (
@@ -90,8 +103,18 @@ function Allocation({
         {loading && <IconLoader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
       </div>
       <p className="text-xs text-muted-foreground">{hint}</p>
-      {!preview ? (
-        <p className="pt-3 text-sm text-muted-foreground">Escribe el monto para ver cómo se reparte.</p>
+      {!lines && error ? (
+        <div className="flex flex-wrap items-center gap-3 pt-3" role="alert" data-testid="abono-preview-error">
+          <p className="text-sm text-destructive">No se pudo calcular el reparto. {error}</p>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <IconRefresh className="size-4" aria-hidden="true" />
+            Reintentar
+          </Button>
+        </div>
+      ) : !lines ? (
+        <p className="pt-3 text-sm text-muted-foreground">
+          {typed && loading ? "Calculando el reparto…" : "Escribe el monto para ver cómo se reparte."}
+        </p>
       ) : (
         <div className="pt-2 text-sm">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b px-1 py-2 text-muted-foreground sm:gap-x-6 sm:px-3">
@@ -99,7 +122,7 @@ function Allocation({
             <span className="text-right">Se abona</span>
             <span className="min-w-16 text-right">Queda</span>
           </div>
-          {preview.lines.map((line) => (
+          {lines.map((line) => (
             <div
               key={line.saleId}
               data-testid="abono-line"
@@ -174,6 +197,7 @@ function SplitAbonoForm({
   const [changed, setChanged] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [noShift, setNoShift] = useState(false)
+  const [frozen, setFrozen] = useState<FrozenAttempt | null>(null)
   const seenLines = useRef<AbonoLine[]>([])
 
   const selectableMethods = (methods.data ?? []).filter((method) => method.type !== "CREDIT")
@@ -188,6 +212,8 @@ function SplitAbonoForm({
   const capped = positive && Math.round(amount * 100) > Math.round(balance * 100)
   const amountError = abonoAmountError(amount, balance, customer.firstName, store)
   const preview = positive && allocation.data?.amount === amount ? allocation.data : undefined
+  const previewError = positive && !preview && allocation.isError ? apiErrorMessage(allocation.error) : null
+  const locked = record.isPending || frozen !== null
   const methodError = submitted && !paymentMethodId ? "Escoge con qué pagó." : null
   const canSave = positive && !amountError && !!preview && !!paymentMethodId && preview.lines.some((line) => line.amount > 0)
 
@@ -210,42 +236,50 @@ function SplitAbonoForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (!canSave || !preview || record.isPending) return
+    if (record.isPending) return
+    const fresh: FrozenAttempt | null =
+      canSave && preview
+        ? {
+            lines: preview.lines,
+            input: {
+              amount,
+              paymentMethodId,
+              notes: notes.trim() || null,
+              allocation: preview.lines
+                .filter((line) => line.amount > 0)
+                .map((line) => ({ saleId: line.saleId, amount: line.amount })),
+            },
+          }
+        : null
+    const attempt = bodyToSend(frozen, fresh)
+    if (!attempt) return
     setFailed(null)
-    seenLines.current = preview.lines
+    seenLines.current = attempt.lines
     try {
-      const result = await record.mutateAsync({
-        amount,
-        paymentMethodId,
-        notes: notes.trim() || null,
-        allocation: preview.lines.filter((line) => line.amount > 0).map((line) => ({ saleId: line.saleId, amount: line.amount })),
-      })
+      const result = await record.mutateAsync(attempt.input)
+      setFrozen(null)
       toast.success(abonoSavedText(result, customer.firstName, store))
       onOpenChange(false)
     } catch (error) {
-      if (error instanceof ApiClientError && error.status === 409 && SHIFT_PROBLEM.test(error.problem.detail ?? "")) {
+      const status = error instanceof ApiClientError ? error.status : null
+      const detail = error instanceof ApiClientError ? (error.problem.detail ?? "") : ""
+      const failure = abonoFailureOf(status, detail)
+      setFrozen(frozenAfter(failure, attempt))
+      if (failure === "shift") {
         setNoShift(true)
         return
       }
-      if (error instanceof ApiClientError && (error.status === 409 || error.status === 422)) {
-        const fresh = await allocation.refetch()
-        if (error.status === 409 || (fresh.data && Math.round(fresh.data.balance * 100) !== Math.round(balance * 100))) {
-          setChanged(abonoChangedText(seenLines.current, fresh.data?.lines ?? []))
-          return
-        }
-        setFailed(apiErrorMessage(error))
+      if (failure === "changed") {
+        const fresher = await allocation.refetch()
+        setChanged(abonoChangedText(seenLines.current, fresher.data?.lines ?? []))
         return
       }
-      setFailed(
-        error instanceof ApiClientError && error.status < 500
-          ? apiErrorMessage(error)
-          : "network",
-      )
+      setFailed(failure === "network" ? "network" : apiErrorMessage(error))
     }
   }
 
-  const networkFailure = failed === "network"
-  const amountHint = amountError && (submitted || capped) ? amountError : null
+  const networkFailure = failed === "network" && frozen !== null
+  const amountHint = !frozen && amountError && (submitted || capped) ? amountError : null
 
   return (
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
@@ -299,7 +333,7 @@ function SplitAbonoForm({
               {...moneyInputProps}
               decimalScale={2}
               placeholder="$ 0"
-              disabled={record.isPending}
+              disabled={locked}
               aria-invalid={!!amountHint}
               autoFocus
             />
@@ -317,7 +351,7 @@ function SplitAbonoForm({
             <Label htmlFor="abono-method">
               Medio de pago <Required />
             </Label>
-            <Select value={paymentMethodId} onValueChange={setPaymentMethodId} disabled={record.isPending}>
+            <Select value={paymentMethodId} onValueChange={setPaymentMethodId} disabled={locked}>
               <SelectTrigger id="abono-method" className="w-full" aria-invalid={!!methodError}>
                 <SelectValue placeholder="Escoge el medio" />
               </SelectTrigger>
@@ -343,7 +377,7 @@ function SplitAbonoForm({
             id="abono-notes"
             value={notes}
             maxLength={500}
-            disabled={record.isPending}
+            disabled={locked}
             onChange={(event) => setNotes(event.target.value)}
           />
         </div>
@@ -355,13 +389,20 @@ function SplitAbonoForm({
           </p>
         )}
 
-        <Allocation preview={preview} loading={positive && allocation.isFetching} hint={allocationHint(capped, store)} />
+        <Allocation
+          lines={frozen ? frozen.lines : preview?.lines}
+          typed={positive}
+          loading={positive && allocation.isFetching}
+          error={previewError}
+          onRetry={() => void allocation.refetch()}
+          hint={allocationHint(capped, store)}
+        />
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={record.isPending} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={record.isPending || !canSave}>
+          <Button type="submit" disabled={record.isPending || (!frozen && !canSave)}>
             {record.isPending ? (
               <>
                 <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />

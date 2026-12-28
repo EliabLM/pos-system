@@ -10,6 +10,9 @@ import {
   abonoShiftText,
   allocationHint,
   owedHint,
+  abonoFailureOf,
+  bodyToSend,
+  frozenAfter,
   type AbonoLine,
 } from './split-abono';
 
@@ -107,4 +110,27 @@ test('al guardar dice cuántos abonos quedaron, cuánto sigue debiendo y qué ve
     ),
     'Abono recibido: 2 abonos, uno en cada venta. Marta quedó al día. V-0961 y V-1031 quedaron pagadas.',
   );
+});
+
+test('cada respuesta fallida se clasifica: turno, reparto cambiado, rechazo o red', () => {
+  assert.equal(abonoFailureOf(409, 'Este turno está en cierre'), 'shift');
+  assert.equal(abonoFailureOf(409, 'No tienes un turno abierto. Abre un turno para registrar abonos'), 'shift');
+  assert.equal(abonoFailureOf(409, 'El reparto cambió: alguien registró otro abono mientras tanto.'), 'changed');
+  assert.equal(abonoFailureOf(422, 'El abono supera lo que debe el cliente: $ 70.000'), 'changed');
+  assert.equal(abonoFailureOf(422, 'Este cliente no debe nada'), 'changed');
+  assert.equal(abonoFailureOf(422, 'El medio de pago Crédito ya no se usa'), 'rejected');
+  assert.equal(abonoFailureOf(500, ''), 'network');
+  assert.equal(abonoFailureOf(null, ''), 'network');
+});
+
+test('tras un fallo de red el reintento manda el mismo cuerpo aunque la vista previa haya cambiado', () => {
+  const sent = { amount: 100_000, paymentMethodId: 'efectivo', notes: null, allocation: [{ saleId: 'v1', amount: 80_000 }, { saleId: 'v2', amount: 20_000 }] };
+  const fresh = { ...sent, allocation: [{ saleId: 'v2', amount: 100_000 }] };
+
+  const frozen = frozenAfter('network', sent);
+  assert.equal(bodyToSend(frozen, fresh), sent);
+  assert.equal(frozenAfter('network', bodyToSend(frozen, fresh)), sent);
+  assert.equal(frozenAfter('changed', sent), null);
+  assert.equal(frozenAfter('rejected', sent), null);
+  assert.equal(bodyToSend(null, fresh), fresh);
 });

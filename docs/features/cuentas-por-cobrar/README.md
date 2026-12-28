@@ -41,7 +41,7 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 ## Recibir un abono repartido (#899)
 
 - **Núcleo:** `@pos/core/receivable-allocation` (cálculo puro: ordena y reparte) y `@pos/core/customer-payment-allocation` (`previewCustomerPayment` y `recordCustomerPayment`). La vista previa y el guardado usan el mismo `loadReceivableSales` de la cuenta y el mismo reparto.
-- **Orden:** primero el vencimiento más viejo; lo que no tiene vencimiento va al final y los empates van por la fecha de la venta. Queda un abono en cada venta que recibe algo.
+- **Orden:** primero el vencimiento más viejo; lo que no tiene vencimiento va al final y los empates van por la fecha y hora de la venta, el mismo orden de la cuenta del cliente. Queda un abono en cada venta que recibe algo.
 - **Tope:** no recibe más de lo que el cliente debe en lo que ve quien cobra. El propietario cobra en todas las tiendas; el administrador solo en la suya (en el ejemplo de #893, el de Centro llega a $130.000).
 - **Turno:** todos los abonos entran en el turno abierto propio; sin turno, o con el turno en cierre, responde 409. El medio Crédito no se acepta.
 - **Concurrencia (ADR 0010):** bloquea las ventas a crédito del cliente por id y luego el turno, y vuelve a calcular el reparto. Si ya no es el de la vista previa, 409 sin guardar nada; dos abonos repartidos a la vez se esperan y el segundo no guarda nada.
@@ -56,7 +56,7 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 ### Web (abono repartido)
 
-«Recibir abono» en la cuenta de un cliente con saldo abre el diálogo: monto que entregó, medio de pago (Efectivo por defecto, sin Crédito), nota, el turno donde entra y «Así se reparte» con lo que se abona y lo que queda en cada venta. Si el monto pasa de lo que debe, el campo dice el máximo, el reparto se ve con el máximo y el botón queda deshabilitado. Si el reparto cambió, dice qué abono entró mientras tanto y pide confirmar; sin turno ofrece «Abrir turno»; si se cae la conexión, «Reintentar» usa la misma clave. Al guardar, un aviso dice cuántos abonos quedaron, cuánto sigue debiendo y qué ventas quedaron pagadas.
+«Recibir abono» en la cuenta de un cliente con saldo abre el diálogo: monto que entregó, medio de pago (Efectivo por defecto, sin Crédito), nota, el turno donde entra y «Así se reparte» con lo que se abona y lo que queda en cada venta. Si el monto pasa de lo que debe, el campo dice el máximo, el reparto se ve con el máximo y el botón queda deshabilitado. Si la vista previa falla, lo dice con «Reintentar». Si el reparto cambió, dice qué abono entró mientras tanto y pide confirmar; sin turno ofrece «Abrir turno». Si se cae la conexión al guardar, el diálogo congela el monto, el medio, la nota y el reparto que se enviaron, y «Reintentar» reenvía ese mismo cuerpo con la misma clave aunque la vista previa cambie: si el abono ya había quedado, el servidor devuelve la misma respuesta y no cobra dos veces. Al guardar, un aviso dice cuántos abonos quedaron, cuánto sigue debiendo y qué ventas quedaron pagadas.
 
 ### Pendiente en otros tickets del spec #893
 
