@@ -1,0 +1,11 @@
+Consulta: SELECT s.sale_number, s.total, s.due_date, COALESCE((SELECT sum(p.amount) FROM sale_payments p WHERE p.sale_id = s.id AND NOT p.is_deleted), 0) AS pagado, s.customer_id IS NOT NULL AS con_cliente FROM sales s WHERE s.status = 'PENDING' ORDER BY s.due_date
+
+ sale_number |  total   |        due_date        | pagado | con_cliente 
+-------------+----------+------------------------+--------+-------------
+ SC-000002   | 30000.00 | 2026-12-10 00:00:00-05 | 100.00 | t
+ SC-000003   | 15000.00 | 2026-12-18 00:00:00-05 |      0 | f
+ SC-000004   |  7500.00 | 2026-12-20 00:00:00-05 |      0 | t
+ SC-000005   | 22500.00 | 2026-12-24 00:00:00-05 |      0 | t
+ SC-000006   | 37500.00 | 2027-02-01 00:00:00-05 |      0 | t
+(5 rows)
+
