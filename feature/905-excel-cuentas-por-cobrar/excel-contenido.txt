@@ -1,0 +1,9 @@
+Hoja: Cuentas por cobrar
+Generado: 28 de diciembre de 2026 a las 09:08 a. m.
+Cliente | Tipo | Número | Tienda | Vencimiento | Total | Abonado | Saldo | Vencido
+Marta Gómez 11068 | Venta | SC-000002 | Store Central | 2026-12-12 | 80000 | 0 | 80000 | 80000
+Marta Gómez 11068 | Venta | SC-000003 | Store Central | 2026-12-31 | 120000 | 30000 | 90000 | 0
+Marta Gómez 11068 | Venta | SC-000004 | Store Central | 2027-01-27 | 50000 | 0 | 50000 | 0
+Jorge Pineda 11068 | Venta | SC-000005 | Store Central | 2027-01-07 | 350000 | 0 | 350000 | 0
+Carmen Ruiz 11068 | Saldo inicial |  | Store Central | 2027-01-15 | 150000 | 0 | 150000 | 0
+Total |  |  |  |  | 750000 | 30000 | 720000 | 80000
