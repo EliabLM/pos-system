@@ -1,0 +1,66 @@
+OK  Abono repartido: vista previa muestra el reparto de la API antes de guardar, con el turno donde entra
+OK  Abono repartido: vista previa el medio de pago sale en Efectivo y no ofrece Crédito
+OK  Abono repartido: vista previa el administrador no puede pasar de lo que debe en su tienda
+OK  Abono repartido: vista previa un monto en cero lo dice y no guarda
+OK  Abono repartido: vista previa si la vista previa falla, deja Reintentar y la pide otra vez
+OK  Abono repartido: guardar manda el reparto visto con la Idempotency-Key y deja la cuenta con lo que queda
+OK  Abono repartido: guardar si el reparto cambió, no guarda, muestra el nuevo con el mismo monto y pide confirmar otra vez
+OK  Abono repartido: guardar si no se sabe si se guardó, conserva el intento y Reintentar usa la misma clave y el mismo cuerpo sin cobrar dos veces
+OK  Abono repartido: guardar un rechazo que no es del reparto se muestra y deja corregir
+OK  Abono repartido: sin turno sin turno abierto lo dice y Abrir turno lleva a Turno
+OK  Abono repartido: sin turno Ahora no cierra la hoja
+OK  Abono repartido: sin turno con el turno en cierre tampoco deja abonar
+OK  Abono repartido: sin turno si el turno se cerró mientras escribía, la API lo dice y la hoja lo explica sin guardar
+OK  En duda: el intento se conserva aunque el turno cambie el reparto: si el turno releído ya no está abierto, sigue Reintentar con la misma clave y no cobra dos veces
+OK  En duda: el intento se conserva aunque el turno cambie el reparto: mientras hay duda muestra el reparto enviado y no uno recalculado con el saldo ya descontado
+OK  En duda: el intento se conserva aunque el turno cambie Descartar relee el turno, las ventas, la ficha y las cuentas antes de soltar el intento
+OK  En duda: el intento se conserva aunque el turno cambie abono a un saldo inicial: Reintentar sigue con la misma clave aunque el turno se haya cerrado
+OK  En duda: el intento se conserva aunque el turno cambie editar un abono de saldo inicial: Reintentar manda la misma clave y el mismo cuerpo
+OK  En duda: el intento se conserva aunque el turno cambie borrar un abono de saldo inicial: Reintentar manda la misma clave
+OK  Cuenta del cliente: quién puede abonar Sin cliente no ofrece abono repartido: cada venta se abona sola
+OK  Cuenta del cliente: quién puede abonar un cliente que no debe nada no ofrece abono
+OK  Cuenta del cliente: quién puede abonar el administrador también recibe abonos de lo de su tienda
+OK  Abono a un saldo inicial lo reparte con la misma hoja y dice que lo debe todo en ese saldo
+OK  Mensajes de la hoja con el monto vacío al pulsar dice qué falta
+OK  Mensajes de la hoja al administrador le dice que Marta le debe eso en su tienda
+OK  Saldo inicial: sus abonos muestra el saldo inicial, lo que falta y sus abonos con editar y borrar
+OK  Saldo inicial: sus abonos un abono que la API no deja cambiar muestra su motivo y no ofrece editar ni borrar
+OK  Saldo inicial: sus abonos corrige el monto de un abono y la cuenta queda con lo que falta
+OK  Saldo inicial: sus abonos borra un abono después de confirmar y el saldo vuelve a lo que era
+OK  Saldo inicial: sus abonos con el turno cerrado la API rechaza el cambio y se dice
+OK  Saldo inicial: sus abonos recibe un abono directo al saldo inicial, sin pasar de lo que falta
+OK  Saldo inicial: sus abonos la deuda de saldo inicial de la cuenta abre su pantalla
+OK  Más OWNER ve Cuentas por cobrar y entra
+OK  Más ADMIN ve Cuentas por cobrar y entra
+OK  Cuentas por cobrar muestra el total, lo vencido y los próximos 7 días con las cifras de la API
+OK  Cuentas por cobrar lista un cliente por fila en el orden de la API, con Sin cliente y el desactivado
+OK  Cuentas por cobrar Vencidos deja a quien debe algo vencido y Todos los devuelve
+OK  Cuentas por cobrar el buscador pide a la API por nombre, documento o teléfono
+OK  Cuentas por cobrar una búsqueda sin resultados lo dice sin esconder las cifras
+OK  Cuentas por cobrar el propietario filtra por tienda y la API devuelve solo esa tienda
+OK  Cuentas por cobrar el administrador ve su tienda, sin selector y sin pedir otra
+OK  Cuentas por cobrar sin nadie que deba dice que ningún cliente le debe
+OK  Cuentas por cobrar si falla al cargar, dice qué pasó y Reintentar lo pide otra vez
+OK  Cuentas por cobrar sin conexión muestra el aviso de red
+OK  Cuentas por cobrar cada fila abre la cuenta de su cliente y Sin cliente la suya
+OK  Cuentas por cobrar al cambiar de tienda o de búsqueda mientras llega la tienda nueva no deja filas, pie ni cifras de la anterior
+OK  Cuentas por cobrar al cambiar de tienda o de búsqueda mientras llega una búsqueda no muestra Nadie te debe ni las filas de antes
+OK  Cuentas por cobrar al cambiar de tienda o de búsqueda si falla la tienda nueva, el buscador y el selector siguen y se puede escoger otra
+OK  Cuentas por cobrar al cambiar de tienda o de búsqueda si falla una búsqueda, el buscador sigue con lo escrito y Reintentar la pide otra vez
+OK  Cuentas por cobrar al cambiar de tienda o de búsqueda el buscador acepta hasta 100 letras, como la API
+OK  Cuenta de un cliente muestra el saldo, lo vencido y lo próximo con las cifras de la API
+OK  Cuenta de un cliente lista lo que debe con su estado y sus abonos
+OK  Cuenta de un cliente abre la venta desde la deuda y desde el abono
+OK  Cuenta de un cliente un saldo inicial aparece con las ventas y suma al saldo
+OK  Cuenta de un cliente Sin cliente explica que son personas distintas
+OK  Cuenta de un cliente al administrador le dice que ve solo su tienda
+OK  Cuenta de un cliente un cliente desactivado se ve mientras deba
+OK  Cuenta de un cliente si el cliente no debe nada lo dice
+OK  Cuenta de un cliente si no se encuentra o falla, lo dice y Reintentar lo pide otra vez
+OK  Ficha del cliente suma ventas y saldos iniciales con el saldo de la cuenta y lleva a ella
+OK  Ficha del cliente un cliente que no debe nada dice $ 0 y no marca vencido
+OK  Ficha del cliente si el saldo no carga, los datos del cliente siguen y deja reintentar
+OK  Ficha del cliente si al refrescar falla, deja el saldo que se veía y lo avisa
+OK  Ficha del cliente abre la venta, abona y al volver el saldo está al día
+
+64 pasan, 0 fallan
