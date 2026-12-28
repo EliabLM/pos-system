@@ -315,6 +315,7 @@ export function fakeApi() {
     customerAccounts: new Map<string, CustomerAccount>(),
     accountReads: [] as string[],
     failReceivable: null as number | null,
+    holdReceivable: null as Promise<void> | null,
     payablesExports: 0,
     loansExports: 0,
     failLoansSummary: false,
@@ -1115,6 +1116,7 @@ export function fakeApi() {
       }
       if (pathname.startsWith('/api/v1/accounts-receivable')) {
         if (!valid) return problem(401, 'No autenticado');
+        await api.holdReceivable;
         if (api.failReceivable) return problem(api.failReceivable, 'Ocurrió un error inesperado');
         const url = new URL(request.url);
         if (pathname === '/api/v1/accounts-receivable') {

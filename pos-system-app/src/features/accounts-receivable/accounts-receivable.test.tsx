@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { AccountsReceivable, CustomerAccount, CustomerReceivable } from '@pos/dto-types';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
 import { OFFLINE_MESSAGE } from '@/features/session/sign-in-error';
 import { serveWith } from '../../../test/screens';
-import { customerDetail, fakeApi, ME, PASSWORD, shop } from '../../../test/stubs/fake-api';
+import { customerDetail, fakeApi, ME, openShift, PASSWORD, paymentMethod, sale, shop } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
@@ -181,8 +182,8 @@ describe('Cuentas por cobrar', () => {
     await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), '300 482');
 
     await waitFor(() => expect(api.receivableQueries.at(-1)?.get('search')).toBe('300 482'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Rosa Díaz,/ })).toBeNull());
-    expect(screen.getByRole('button', { name: /^Marta Gómez,/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Marta Gómez,/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Rosa Díaz,/ })).toBeNull();
   });
 
   it('una búsqueda sin resultados lo dice sin esconder las cifras', async () => {
@@ -260,6 +261,98 @@ describe('Cuentas por cobrar', () => {
     await renderRouter('./src/app', { initialUrl: '/accounts-receivable' });
     await press(/^Sin cliente,/);
     expect(screen).toHavePathname('/accounts-receivable/sin-cliente');
+  });
+});
+
+describe('Cuentas por cobrar al cambiar de tienda o de búsqueda', () => {
+  const centroView = (customers: CustomerReceivable[]): AccountsReceivable => ({
+    store: centro,
+    summary: { ...summary, total: 1_100_000, overdue: 900_000, customers: customers.length, openingBalances: null },
+    customers,
+  });
+
+  it('mientras llega la tienda nueva no deja filas, pie ni cifras de la anterior', async () => {
+    await openList();
+    await screen.findByLabelText(/^Total por cobrar/);
+    let release = () => {};
+    api.holdReceivable = new Promise<void>((resolve) => (release = resolve));
+    api.receivable = centroView(ROWS.slice(0, 2));
+
+    await press(/^Tienda: Todas las tiendas/);
+    await press('Tienda Centro');
+
+    expect(await screen.findByLabelText('Cargando clientes')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Marta Gómez,/ })).toBeNull();
+    expect(screen.queryByText(/primero lo vencido/)).toBeNull();
+    expect(screen.queryByLabelText(/^Total por cobrar/)).toBeNull();
+    expect(screen.getByLabelText('Buscar cliente')).toBeTruthy();
+
+    await act(async () => release());
+    expect(await screen.findByText(/^2 clientes en Tienda Centro · primero lo vencido/)).toBeTruthy();
+    expect(screen.queryByLabelText('Cargando clientes')).toBeNull();
+  });
+
+  it('mientras llega una búsqueda no muestra Nadie te debe ni las filas de antes', async () => {
+    await openList();
+    await screen.findByLabelText(/^Total por cobrar/);
+    let release = () => {};
+    api.holdReceivable = new Promise<void>((resolve) => (release = resolve));
+    api.receivable = { store: null, summary, customers: [] };
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), 'zzz');
+
+    expect(await screen.findByLabelText('Cargando clientes')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Rosa Díaz,/ })).toBeNull();
+    expect(screen.queryByText('Nadie te debe.')).toBeNull();
+    expect(screen.queryByText(/Ningún cliente coincide/)).toBeNull();
+
+    await act(async () => release());
+    expect(await screen.findByText('Ningún cliente coincide con «zzz».')).toBeTruthy();
+  });
+
+  it('si falla la tienda nueva, el buscador y el selector siguen y se puede escoger otra', async () => {
+    await openList();
+    await screen.findByLabelText(/^Total por cobrar/);
+    api.failReceivable = 404;
+
+    await press(/^Tienda: Todas las tiendas/);
+    await press('Tienda Centro');
+
+    expect(await screen.findByText('Ocurrió un error inesperado')).toBeTruthy();
+    expect(screen.getByLabelText('Buscar cliente')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Marta Gómez,/ })).toBeNull();
+
+    api.failReceivable = null;
+    api.receivable = { ...centroView(ROWS.slice(0, 2)), store: norte };
+    await press(/^Tienda: Tienda Centro/);
+    await press('Tienda Norte');
+    await waitFor(() => expect(api.receivableQueries.at(-1)?.get('storeId')).toBe('s-Norte'));
+    expect(await screen.findByLabelText(/^Total por cobrar/)).toBeTruthy();
+  });
+
+  it('si falla una búsqueda, el buscador sigue con lo escrito y Reintentar la pide otra vez', async () => {
+    await openList();
+    await screen.findByLabelText(/^Total por cobrar/);
+    api.failReceivable = 500;
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar cliente'), 'mar');
+
+    expect(await screen.findByText('Ocurrió un error inesperado')).toBeTruthy();
+    expect(screen.getByLabelText('Buscar cliente').props.value).toBe('mar');
+
+    api.failReceivable = null;
+    api.receivable = { store: null, summary, customers: [ROWS[2]!] };
+    await press('Reintentar');
+
+    expect(await screen.findByRole('button', { name: /^Marta Gómez,/ })).toBeTruthy();
+    expect(api.receivableQueries.at(-1)?.get('search')).toBe('mar');
+  });
+
+  it('el buscador acepta hasta 100 letras, como la API', async () => {
+    await openList();
+    await screen.findByLabelText(/^Total por cobrar/);
+
+    expect(screen.getByLabelText('Buscar cliente').props.maxLength).toBe(100);
   });
 });
 
@@ -382,5 +475,50 @@ describe('Ficha del cliente', () => {
 
     expect(await screen.findByLabelText(/^Saldo por cobrar: \$\s?0$/)).toBeTruthy();
     expect(screen.queryByText(/^Vencido/)).toBeNull();
+  });
+  it('si el saldo no carga, los datos del cliente siguen y deja reintentar', async () => {
+    api.offlinePaths.add('/api/v1/accounts-receivable/customers/c-Marta');
+    await open();
+    expect(await screen.findByText(/No se pudo conectar/, {}, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByText('Correo')).toBeTruthy();
+
+    api.offlinePaths.clear();
+    await press('Reintentar');
+
+    expect(await screen.findByLabelText(/^Saldo por cobrar: \$\s?250\.000$/)).toBeTruthy();
+  });
+
+  it('si al refrescar falla, deja el saldo que se veía y lo avisa', async () => {
+    await open();
+    await screen.findByLabelText(/^Saldo por cobrar: \$\s?250\.000$/);
+
+    api.failReceivable = 500;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['accounts-receivable'] });
+    });
+
+    expect(await screen.findByText(/No se pudo actualizar el saldo/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Saldo por cobrar: \$\s?250\.000$/)).toBeTruthy();
+  });
+
+  it('abre la venta, abona y al volver el saldo está al día', async () => {
+    const owed = sale('V-0961', { status: 'CREDIT', total: 180_000, customer: { id: 'c-Marta', name: 'Marta Gómez' }, payments: [], overdue: true, dueDate: '2026-12-12', paid: 100_000, balance: 80_000 });
+    api.sales = [owed];
+    api.currentShift = openShift('Caja 1');
+    api.paymentMethods = [paymentMethod('Efectivo', 'CASH')];
+    await open();
+    await press(/^Ver cuenta/);
+    await press(/^Venta V-0961,/);
+    await fireEvent.changeText(await screen.findByLabelText('Monto del abono'), '80000');
+    await screen.findByRole('radio', { name: 'Efectivo' });
+    const before = api.accountReads.length;
+    api.customerAccounts.set('c-Marta', martaAccount({ summary: { ...martaAccount().summary, balance: 170_000, overdue: 0 } }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Registrar abono' }));
+
+    expect(await screen.findByText('Abono registrado')).toBeTruthy();
+    await act(async () => router.back());
+    expect(await screen.findByLabelText(/^Saldo por cobrar: \$\s?170\.000$/)).toBeTruthy();
+    expect(api.accountReads.length).toBeGreaterThan(before);
   });
 });

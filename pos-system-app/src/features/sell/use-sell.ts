@@ -45,6 +45,7 @@ export async function rereadAfterSale() {
   await rereadSales();
   void queryClient.invalidateQueries({ queryKey: ['shift'] });
   void queryClient.invalidateQueries({ queryKey: ['products'] });
+  void queryClient.invalidateQueries({ queryKey: ['accounts-receivable'] });
 }
 
 export const useCreateSale = () =>
@@ -55,6 +56,7 @@ export const useCreateSale = () =>
       onSettled: () => {
         void queryClient.invalidateQueries({ queryKey: ['shift'] });
         void queryClient.invalidateQueries({ queryKey: ['products'] });
+        void queryClient.invalidateQueries({ queryKey: ['accounts-receivable'] });
         void queryClient.invalidateQueries({ queryKey: ['sales'] });
       },
     },

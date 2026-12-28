@@ -41,12 +41,14 @@ export function AccountsReceivableScreen() {
 
   const data = receivable.data;
   const error = receivable.error;
+  const switching = receivable.isPlaceholderData;
+  const controlsInUse = storeId !== null || search !== '';
   const sameScope = !owner || (data?.store?.id ?? null) === storeId;
-  const owesNothing = !!data && data.summary.customers === 0 && storeId === null && search === '';
-  const rows = data ? visibleRows(data.customers, filter) : [];
+  const owesNothing = !!data && !switching && data.summary.customers === 0 && !controlsInUse;
+  const rows = data && !switching ? visibleRows(data.customers, filter) : [];
   const total = data ? (filter === 'OVERDUE' ? data.summary.overdueCustomers : data.summary.customers) : 0;
 
-  if (receivable.isPending && !error) {
+  if (receivable.isPending && !error && !data) {
     return (
       <View style={[styles.fill, styles.center, { backgroundColor: colors.page }]}>
         <ActivityIndicator accessibilityLabel="Cargando cuentas por cobrar" color={colors.primary} />
@@ -63,10 +65,11 @@ export function AccountsReceivableScreen() {
     </View>
   );
 
-  if (!data) return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
+  if (!data && !controlsInUse) return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
   if (owesNothing) {
     return (
       <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
+        {failure}
         <Empty />
       </View>
     );
@@ -81,13 +84,13 @@ export function AccountsReceivableScreen() {
         renderItem={({ item, index }) => <CustomerRow row={item} first={index === 0} last={index === rows.length - 1} />}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        refreshing={receivable.isRefetching}
+        refreshing={receivable.isRefetching && !switching}
         onRefresh={reread}
         ListHeaderComponent={
           <View style={styles.header}>
             {failure}
-            {sameScope && <Figures data={data} />}
-            {!owner && data.store && (
+            {data && !error && sameScope && !switching && <Figures data={data} />}
+            {!owner && data?.store && (
               <View style={styles.notice}>
                 <SymbolView name={{ ios: 'storefront', android: 'storefront' }} tintColor={colors.textMuted} size={18} />
                 <Text style={[styles.noticeText, { color: colors.text }]}>
@@ -103,6 +106,7 @@ export function AccountsReceivableScreen() {
               placeholder="Nombre, documento o teléfono"
               placeholderTextColor={colors.textMuted}
               returnKeyType="search"
+              maxLength={100}
               value={typed}
               onChangeText={setTyped}
               style={[styles.search, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
@@ -134,20 +138,26 @@ export function AccountsReceivableScreen() {
           </View>
         }
         ListEmptyComponent={
-          <Text style={[styles.none, { color: colors.textMuted }]}>
-            {search !== ''
-              ? `Ningún cliente coincide con «${search}».`
-              : filter === 'OVERDUE'
-                ? 'Nadie tiene algo vencido.'
-                : data.store
-                  ? `Nadie te debe en ${data.store.name}.`
-                  : 'Nadie te debe.'}
-          </Text>
+          switching || (receivable.isFetching && !data) ? (
+            <ActivityIndicator accessibilityLabel="Cargando clientes" color={colors.primary} style={styles.none} />
+          ) : !data ? undefined : (
+            <Text style={[styles.none, { color: colors.textMuted }]}>
+              {search !== ''
+                ? `Ningún cliente coincide con «${search}».`
+                : filter === 'OVERDUE'
+                  ? 'Nadie tiene algo vencido.'
+                  : data.store
+                    ? `Nadie te debe en ${data.store.name}.`
+                    : 'Nadie te debe.'}
+            </Text>
+          )
         }
         ListFooterComponent={
-          <Text style={[styles.footer, { color: colors.textMuted }]}>
-            {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
-          </Text>
+          data && !switching ? (
+            <Text style={[styles.footer, { color: colors.textMuted }]}>
+              {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
+            </Text>
+          ) : undefined
         }
       />
     </View>

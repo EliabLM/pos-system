@@ -173,7 +173,7 @@ function DebtRow({ debt, first }: { debt: CustomerAccount['debts'][number]; firs
     </>
   );
   const rowStyle = [styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }];
-  const label = `${debt.saleId ? `Venta ${debt.saleNumber}` : 'Saldo inicial'}, ${state.label}, falta ${purchaseMoney(debt.balance)}`;
+  const label = `${debt.saleId ? `Venta ${debt.saleNumber}` : 'Saldo inicial'}, ${debt.store.name}, ${state.label}, ${debtLine(debt).replace(' · ', ', ').toLowerCase()}, falta ${purchaseMoney(debt.balance)}`;
   const saleId = debt.saleId;
   if (!saleId) {
     return (
@@ -198,7 +198,7 @@ function PaymentRow({ payment, first }: { payment: CustomerAccount['payments'][n
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Abono de ${purchaseMoney(payment.amount)} a la venta ${payment.sale.saleNumber}`}
+      accessibilityLabel={`Abono de ${purchaseMoney(payment.amount)} a la venta ${payment.sale.saleNumber}, ${paymentTitle(payment).replace(' · ', ', ')}, ${payment.store.name}`}
       onPress={() => router.push({ pathname: '/sales/[id]', params: { id: payment.sale.id } })}
       style={[styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
       <View style={styles.line}>

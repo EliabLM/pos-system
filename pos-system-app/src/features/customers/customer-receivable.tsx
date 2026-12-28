@@ -15,7 +15,7 @@ export function CustomerReceivableSection({ customerId }: { customerId: string }
   if (!account.data) {
     return (
       <DetailCard>
-        {account.isPending ? <ActivityIndicator color={colors.primary} /> : <ReadFailure read={account} />}
+        {account.isPending ? <ActivityIndicator accessibilityLabel="Cargando el saldo por cobrar" color={colors.primary} /> : <ReadFailure read={account} />}
       </DetailCard>
     );
   }
@@ -24,6 +24,11 @@ export function CustomerReceivableSection({ customerId }: { customerId: string }
 
   return (
     <DetailCard>
+      {account.isError && (
+        <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+          No se pudo actualizar el saldo. Lo que ves puede estar desactualizado.
+        </Text>
+      )}
       <View accessible accessibilityLabel={`Saldo por cobrar: ${amount}`} style={styles.figure}>
         <Text style={[styles.caption, { color: colors.textMuted }]}>Saldo por cobrar</Text>
         <Text style={[styles.big, { color: colors.text }]}>{amount}</Text>

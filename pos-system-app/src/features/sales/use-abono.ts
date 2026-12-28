@@ -8,6 +8,7 @@ export async function rereadAfterAbono(saleId: string) {
   await reread(['sales', 'detail', saleId]);
   void queryClient.invalidateQueries({ queryKey: ['shift'] });
   void queryClient.invalidateQueries({ queryKey: ['customer'] });
+  void queryClient.invalidateQueries({ queryKey: ['accounts-receivable'] });
 }
 
 export const useAddAbono = (saleId: string) =>
@@ -25,6 +26,7 @@ export const useAddAbono = (saleId: string) =>
         void queryClient.invalidateQueries({ queryKey: ['sales'] });
         void queryClient.invalidateQueries({ queryKey: ['shift'] });
         void queryClient.invalidateQueries({ queryKey: ['customer'] });
+        void queryClient.invalidateQueries({ queryKey: ['accounts-receivable'] });
       },
     },
   );

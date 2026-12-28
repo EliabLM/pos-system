@@ -6,7 +6,7 @@ import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 
 export async function rereadAfterCancel(id: string) {
   await reread(['sales', 'detail', id]);
-  for (const key of ['shift', 'products', 'customers', 'customer']) {
+  for (const key of ['shift', 'products', 'customers', 'customer', 'accounts-receivable']) {
     void queryClient.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -20,7 +20,7 @@ export const useCancelSale = (id: string) =>
     {
       onSuccess: (sale) => queryClient.setQueryData(['sales', 'detail', id], sale),
       onSettled: () => {
-        for (const key of ['sales', 'shift', 'products', 'customers', 'customer']) {
+        for (const key of ['sales', 'shift', 'products', 'customers', 'customer', 'accounts-receivable']) {
           void queryClient.invalidateQueries({ queryKey: [key] });
         }
       },
