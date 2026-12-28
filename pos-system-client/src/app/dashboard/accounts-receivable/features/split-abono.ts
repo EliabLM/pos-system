@@ -110,8 +110,11 @@ export function abonoSavedText(
 
 export type AbonoFailure = 'shift' | 'changed' | 'rejected' | 'network';
 
-export function abonoFailureOf(status: number | null, detail: string): AbonoFailure {
+const UNCHECKED_STATUSES = [401, 403, 429];
+
+export function abonoFailureOf(status: number | null, detail: string, retrying = false): AbonoFailure {
   if (status === null || status >= 500) return 'network';
+  if (retrying && UNCHECKED_STATUSES.includes(status)) return 'network';
   if (status === 409 && /turno/i.test(detail)) return 'shift';
   if (status === 409) return 'changed';
   if (status === 422 && /^(El abono supera|Este cliente no debe)/.test(detail)) return 'changed';

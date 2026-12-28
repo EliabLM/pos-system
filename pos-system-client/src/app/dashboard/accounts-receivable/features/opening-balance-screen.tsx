@@ -23,6 +23,7 @@ import {
   useCustomerOpeningBalance,
   useDeleteCustomerOpeningBalance,
   useDeleteOpeningBalancePayment,
+  useRereadCustomerOpeningBalance,
   useUpdateOpeningBalancePayment,
   type CustomerOpeningBalanceView,
 } from '@/hooks/useAccountsReceivable'
@@ -116,6 +117,7 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
   const add = useAddOpeningBalancePayment(balance.id)
   const update = useUpdateOpeningBalancePayment(balance.id)
   const remove = useDeleteOpeningBalancePayment(balance.id)
+  const reread = useRereadCustomerOpeningBalance(balance.id)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<EditablePayment | undefined>()
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
@@ -250,6 +252,11 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
         pending={add.isPending || update.isPending}
         onCreate={(abono) => add.mutateAsync(abono)}
         onUpdate={(paymentId, changes) => update.mutateAsync({ paymentId, changes })}
+        onReread={reread}
+        onForget={() => {
+          add.forget()
+          update.forget()
+        }}
       />
     </Card>
   )

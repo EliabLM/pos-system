@@ -263,7 +263,7 @@ function SplitAbonoForm({
     } catch (error) {
       const status = error instanceof ApiClientError ? error.status : null
       const detail = error instanceof ApiClientError ? (error.problem.detail ?? "") : ""
-      const failure = abonoFailureOf(status, detail)
+      const failure = abonoFailureOf(status, detail, frozen !== null)
       setFrozen(frozenAfter(failure, attempt))
       if (failure === "shift") {
         setNoShift(true)

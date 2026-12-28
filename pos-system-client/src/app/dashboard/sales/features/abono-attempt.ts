@@ -19,3 +19,15 @@ export function abonoAttemptOf(payment: EditablePayment | undefined, form: Abono
   if (!form.methodId) return null;
   return { kind: 'create', abono: { paymentMethodId: form.methodId, amount: form.amount, reference, notes } };
 }
+
+export async function discardAfterReread(reread: () => Promise<unknown>, forget: () => void): Promise<boolean> {
+  try {
+    await reread();
+  } catch {
+    return false;
+  }
+  forget();
+  return true;
+}
+
+export const canCloseAbonoDialog = ({ frozen, pending }: { frozen: boolean; pending: boolean }): boolean => !frozen && !pending;

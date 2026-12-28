@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { IconAlertTriangle, IconLoader2, IconRefresh } from '@tabler/icons-react';
 import { NumericFormat, type NumberFormatValues } from 'react-number-format';
 import { moneyInputProps } from '@/lib/money-input';
@@ -29,7 +30,7 @@ import { useActivePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useAddSalePayment, useUpdateSalePayment } from '@/hooks/useSalePayments';
 import { ApiClientError } from '@pos/api-client';
 import { abonoFailureOf, bodyToSend, frozenAfter } from '../../accounts-receivable/features/split-abono';
-import { abonoAttemptOf, type AbonoAttempt } from './abono-attempt';
+import { abonoAttemptOf, canCloseAbonoDialog, discardAfterReread, type AbonoAttempt } from './abono-attempt';
 
 export interface EditablePayment {
   id: string;
@@ -68,14 +69,22 @@ interface PaymentFormDialogProps {
   pending: boolean;
   onCreate: (abono: NewAbono) => Promise<unknown>;
   onUpdate: (paymentId: string, changes: AbonoChanges) => Promise<unknown>;
+  onReread: () => Promise<unknown>;
+  onForget: () => void;
 }
 
 export function SalePaymentFormDialog({ saleId, ...props }: SalePaymentFormDialogProps) {
+  const queryClient = useQueryClient();
   const addMutation = useAddSalePayment();
   const updateMutation = useUpdateSalePayment();
   return (
     <PaymentFormDialog
       {...props}
+      onReread={() => queryClient.refetchQueries({ queryKey: ['sale', saleId] }, { throwOnError: true })}
+      onForget={() => {
+        addMutation.forget();
+        updateMutation.forget();
+      }}
       pending={addMutation.isPending || updateMutation.isPending}
       onCreate={(paymentData) => addMutation.mutateAsync({ saleId, paymentData })}
       onUpdate={(paymentId, updateData) => updateMutation.mutateAsync({ saleId, paymentId, updateData })}
@@ -84,9 +93,14 @@ export function SalePaymentFormDialog({ saleId, ...props }: SalePaymentFormDialo
 }
 
 export function PaymentFormDialog(props: PaymentFormDialogProps) {
+  const [busy, setBusy] = useState({ frozen: false, pending: false });
+  const closing = (next: boolean) => {
+    if (!next && !canCloseAbonoDialog(busy)) return;
+    props.onOpenChange(next);
+  };
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      {props.open && <PaymentForm {...props} />}
+    <Dialog open={props.open} onOpenChange={closing}>
+      {props.open && <PaymentForm {...props} onBusyChange={setBusy} />}
     </Dialog>
   );
 }
@@ -98,7 +112,10 @@ function PaymentForm({
   pending: isPending,
   onCreate,
   onUpdate,
-}: PaymentFormDialogProps) {
+  onReread,
+  onForget,
+  onBusyChange,
+}: PaymentFormDialogProps & { onBusyChange: (busy: { frozen: boolean; pending: boolean }) => void }) {
   const isEdit = !!payment;
   const methods = useActivePaymentMethods();
 
@@ -108,6 +125,7 @@ function PaymentForm({
   const [notes, setNotes] = useState(payment?.notes ?? '');
   const [serverError, setServerError] = useState<string | null>(null);
   const [frozen, setFrozen] = useState<AbonoAttempt | null>(null);
+  const [discarding, setDiscarding] = useState(false);
 
   const selectableMethods = (methods.data ?? []).filter((m) => m.type !== 'CREDIT');
 
@@ -140,16 +158,27 @@ function PaymentForm({
     } catch (error) {
       const status = error instanceof ApiClientError ? error.status : null;
       const detail = error instanceof ApiClientError ? (error.problem.detail ?? '') : '';
-      setFrozen(frozenAfter(abonoFailureOf(status, detail), attempt));
+      setFrozen(frozenAfter(abonoFailureOf(status, detail, frozen !== null), attempt));
       setServerError(error instanceof Error ? error.message : 'No se pudo guardar el abono');
     }
   };
 
-  const discardAttempt = () => {
-    setFrozen(null);
-    setServerError(null);
+  const discardAttempt = async () => {
+    setDiscarding(true);
+    const discarded = await discardAfterReread(onReread, onForget);
+    setDiscarding(false);
+    if (discarded) {
+      setFrozen(null);
+      setServerError(null);
+    } else {
+      setServerError('No pudimos revisar si el abono quedó. Revisa tu conexión y vuelve a intentar descartarlo.');
+    }
   };
-  const locked = isPending || frozen !== null;
+  useEffect(() => {
+    onBusyChange({ frozen: frozen !== null, pending: isPending || discarding });
+    return () => onBusyChange({ frozen: false, pending: false });
+  }, [frozen, isPending, discarding, onBusyChange]);
+  const locked = isPending || discarding || frozen !== null;
 
   return (
     <DialogContent className="sm:max-w-md">
@@ -176,6 +205,7 @@ function PaymentForm({
                 <strong>No se pudo confirmar el abono.</strong> Revisa tu conexión y vuelve a intentarlo: si ya había
                 quedado, no se cobra dos veces. Para cambiar el monto o la referencia, descarta este intento.
               </p>
+              {serverError && <p className="mt-2">{serverError}</p>}
             </AlertDescription>
           </Alert>
         ) : (
@@ -249,15 +279,15 @@ function PaymentForm({
 
         <DialogFooter>
           {frozen ? (
-            <Button type="button" variant="outline" disabled={isPending} onClick={discardAttempt}>
-              Descartar intento
+            <Button type="button" variant="outline" disabled={isPending || discarding} onClick={() => void discardAttempt()}>
+              {discarding ? 'Revisando...' : 'Descartar intento'}
             </Button>
           ) : (
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
           )}
-          <Button type="submit" disabled={isPending || (!frozen && !canSubmit)}>
+          <Button type="submit" disabled={isPending || discarding || (!frozen && !canSubmit)}>
             {isPending ? (
               <>
                 <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
