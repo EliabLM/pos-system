@@ -53,6 +53,7 @@
     "./expense-categories": "./dist/adapters/prisma/expense-categories.js",
     "./expenses": "./dist/adapters/prisma/expenses.js",
     "./loan-due": "./dist/domain/loan-due.js",
+    "./receivables-due": "./dist/domain/receivables-due.js",
     "./loan-figures": "./dist/domain/loan-figures.js",
     "./loan-plan": "./dist/domain/loan-plan.js",
     "./loans": "./dist/adapters/prisma/loans.js",

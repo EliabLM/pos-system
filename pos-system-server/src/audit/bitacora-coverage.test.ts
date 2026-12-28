@@ -540,6 +540,7 @@ const READS_AND_LOCKS = new Set([
   'sale-queries:isOverdue',
   'sale-queries:listSales',
   'sale-queries:listOverdueTotal',
+  'sale-queries:loadDueReceivables',
   'sale-queries:overdueReceivable',
   'sale-queries:overdueWhere',
   'sale-queries:saleScope',

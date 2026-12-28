@@ -1,8 +1,10 @@
 import type { DueNotice, DueNoticeBlock, DueNoticeItem } from '@pos/core/due-notice';
 import type { DueLine, LoansDue } from '@pos/core/loan-due';
+import type { ReceivableBlock, ReceivableLine, ReceivablesDue } from '@pos/core/receivables-due';
 
 export const ACCOUNTS_PAYABLE_PATH = '/dashboard/accounts-payable';
 export const LOANS_PATH = '/dashboard/loans';
+export const OVERDUE_SALES_PATH = '/dashboard/sales?status=OVERDUE';
 const LOAN_BLOCK_LIMIT = 10;
 
 export interface DueNoticeEmailInput {
@@ -106,15 +108,62 @@ function sectionOf(block: DueNoticeBlock, overdue: boolean, window: string): Sec
   };
 }
 
-function subjectOf(organizationName: string, notice: DueNotice): string {
+const customers = (count: number) => `${count} ${count === 1 ? 'cliente' : 'clientes'}`;
+
+function customersPart(receivables: ReceivablesDue | null): string[] {
+  if (!receivables) return [];
+  if (receivables.overdue.customers > 0) return [`${customers(receivables.overdue.customers)} con pagos vencidos`];
+  if (receivables.upcoming.customers > 0) return [`${customers(receivables.upcoming.customers)} por pagar esta semana`];
+  return [];
+}
+
+const listOf = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts.join(''));
+
+function subjectOf(organizationName: string, notice: DueNotice, receivables: ReceivablesDue | null): string {
   const overdueCount = notice.overdue.count + (notice.loans?.overdue.count ?? 0);
   const upcomingCount = notice.upcoming.count + (notice.loans?.upcoming.count ?? 0);
   const parts = [
     ...(overdueCount > 0 ? [`${installments(overdueCount)} ${overdueCount === 1 ? 'vencida' : 'vencidas'}`] : []),
     ...(upcomingCount > 0 ? [overdueCount > 0 ? `${upcomingCount} por vencer` : `${installments(upcomingCount)} por vencer`] : []),
+    ...customersPart(receivables),
   ];
-  return `${organizationName}: ${parts.join(' y ')}`;
+  return `${organizationName}: ${listOf(parts)}`;
 }
+
+const sales = (count: number) => `${count} ${count === 1 ? 'venta' : 'ventas'}`;
+
+function receivableDetailOf(line: ReceivableLine, overdue: boolean): string {
+  const date = short(line.oldestDueDate, !overdue);
+  if (line.sales === 1) return `1 venta · ${overdue ? 'venció' : 'vence'} el ${date}`;
+  return `${sales(line.sales)} · ${overdue ? 'la más vieja venció' : 'la primera vence'} el ${date}`;
+}
+
+function receivableMoreOf(count: number, overdue: boolean): string | null {
+  if (count === 0) return null;
+  const state = overdue ? 'vencidas' : 'por vencer';
+  return count === 1
+    ? `Y 1 cliente más con ventas ${state}. Véalo en Ventas.`
+    : `Y ${count} clientes más con ventas ${state}. Véalos todos en Ventas.`;
+}
+
+function receivableSectionOf(block: ReceivableBlock, overdue: boolean, window: string): Section {
+  const count = `${sales(block.sales)} de ${customers(block.customers)}`;
+  return {
+    title: `Por cobrar · ${overdue ? 'vencido' : 'próximos 7 días'}`,
+    total: pesos(block.total),
+    summary: overdue ? `${count}, primero la deuda más vieja` : `${count}, ${window}`,
+    rows: block.lines.map((line) => ({
+      supplier: line.customerName ?? 'Sin cliente',
+      detail: receivableDetailOf(line, overdue),
+      amount: pesos(line.balance),
+    })),
+    more: receivableMoreOf(block.more, overdue),
+    overdue,
+  };
+}
+
+const RECEIVABLES_TITLE = 'Por cobrar a clientes';
+const RECEIVABLES_NOTE = 'Ventas a crédito con saldo, de todas sus tiendas. Una línea por cliente.';
 
 const FREQUENCY: Record<DueLine['frequency'], { one: string; many: string }> = {
   DAILY: { one: 'diaria', many: 'diarias' },
@@ -213,20 +262,40 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
   const payableLink = new URL(ACCOUNTS_PAYABLE_PATH, webUrl).toString();
   const loansLink = new URL(LOANS_PATH, webUrl).toString();
   const loans = notice.loans && notice.loans.overdue.count + notice.loans.upcoming.count > 0 ? notice.loans : null;
-  const hasSuppliers = notice.overdue.count + notice.upcoming.count > 0 || loans === null;
+  const receivables =
+    notice.receivables && notice.receivables.overdue.customers + notice.receivables.upcoming.customers > 0 ? notice.receivables : null;
+  const hasSuppliers = notice.overdue.count + notice.upcoming.count > 0 || (loans === null && receivables === null);
+  const owes = hasSuppliers || loans !== null;
   const owed = hasSuppliers ? (loans ? 'a sus proveedores y de sus préstamos' : 'a sus proveedores') : 'de sus préstamos';
-  const lead = `Buenos días. Esto es lo que ${organizationName} tiene por pagar ${owed} hoy, `;
+  const lead = !receivables
+    ? `Buenos días. Esto es lo que ${organizationName} tiene por pagar ${owed} hoy, `
+    : owes
+      ? `Buenos días. Esto es lo que ${organizationName} debe y lo que le deben sus clientes hoy, `
+      : `Buenos días. Esto es lo que le deben sus clientes a ${organizationName} hoy, `;
   const today = `${longDay(notice.day)}.`;
   const reason = `Le llega este aviso porque es propietario de ${organizationName} en POS Ágil.`;
-  const hours = 'Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.';
+  const hours = receivables
+    ? 'Las cifras son las de hoy a las 7:00 a. m.; si ya pagó o le pagaron algo después, no se ve aquí. No incluye teléfonos ni documentos de sus clientes.'
+    : 'Las cifras son las de hoy a las 7:00 a. m.; si ya pagó algo después, no se ve aquí.';
   const window = windowOf(notice.upcoming.from, notice.upcoming.to);
   const sections = [
     ...(hasSuppliers ? [sectionOf(notice.overdue, true, window), sectionOf(notice.upcoming, false, window)] : []),
     ...(loans ? [loanSectionOf(loans.overdue, true, window), loanSectionOf(loans.upcoming, false, window)] : []),
   ];
+  const receivableSections = receivables
+    ? [
+        ...(receivables.overdue.customers > 0 ? [receivableSectionOf(receivables.overdue, true, window)] : []),
+        ...(receivables.upcoming.customers > 0
+          ? [receivableSectionOf(receivables.upcoming, false, windowOf(receivables.upcoming.from, receivables.upcoming.to))]
+          : []),
+      ]
+    : [];
   const links = [
     ...(hasSuppliers ? [{ label: 'Ver cuentas por pagar', href: payableLink }] : []),
     ...(loans ? [{ label: 'Ver préstamos', href: loansLink }] : []),
+    ...(receivables && receivables.overdue.customers > 0
+      ? [{ label: 'Ver ventas vencidas', href: new URL(OVERDUE_SALES_PATH, webUrl).toString() }]
+      : []),
   ];
 
   const text = [
@@ -235,6 +304,14 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
     `${lead}${today}`,
     '',
     ...sections.flatMap((section, index) => [...(index > 0 ? [''] : []), ...sectionText(section)]),
+    ...(receivables
+      ? [
+          ...(sections.length > 0 ? [''] : []),
+          RECEIVABLES_TITLE.toUpperCase(),
+          RECEIVABLES_NOTE,
+          ...receivableSections.flatMap((section) => ['', ...sectionText(section)]),
+        ]
+      : []),
     '',
     ...links.map((link) => `${link.label}: ${link.href}`),
     '',
@@ -254,6 +331,13 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
     '<p style="margin:0 0 20px;font-size:15px;font-weight:bold"><span style="display:inline-block;width:22px;height:22px;margin-right:8px;vertical-align:middle;background:#15803d;border-radius:5px"></span><span style="vertical-align:middle">POS Ágil</span></p>',
     `<p style="margin:0 0 28px;font-size:17px">${escapeHtml(lead)}<strong>${escapeHtml(today.slice(0, -1))}</strong>.</p>`,
     ...sections.map(sectionHtml),
+    ...(receivables
+      ? [
+          `<div style="margin:0 0 16px;padding:0 0 0 12px;border-left:4px solid #15803d"><div style="font-size:19px;font-weight:bold;color:${INK}">${escapeHtml(RECEIVABLES_TITLE)}</div>`,
+          `<div style="font-size:13px;color:${MUTED}">${escapeHtml(RECEIVABLES_NOTE)}</div></div>`,
+          ...receivableSections.map(sectionHtml),
+        ]
+      : []),
     ...links.map((link, index) => buttonHtml(link.href, link.label, index === 0)),
     `<p style="margin:10px 0 24px;text-align:center;font-size:13px;color:${MUTED}">Abre POS en la web. Si hace falta, le pide entrar.</p>`,
     '</div>',
@@ -263,5 +347,5 @@ export function renderDueNoticeEmail({ organizationName, notice, webUrl, unsubsc
     '</div></div></div></body></html>',
   ].join('');
 
-  return { subject: subjectOf(organizationName, notice), text, html };
+  return { subject: subjectOf(organizationName, notice, receivables), text, html };
 }

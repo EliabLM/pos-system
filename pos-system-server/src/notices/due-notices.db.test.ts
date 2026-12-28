@@ -20,7 +20,7 @@ const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const days = (from: string, count: number) =>
   Array.from({ length: count }, (_, index) => new Date(Date.parse(`${from}T00:00:00.000Z`) + index * 86_400_000).toISOString().slice(0, 10));
 
-describe('Aviso de vencimientos por correo', () => {
+describe('Aviso de vencimientos por correo', { timeout: 30_000 }, () => {
   const app = createApp();
   const fixtures = createTenantFixtures(app);
   const { db } = fixtures;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DueNotice, DueNoticeItem } from '@pos/core/due-notice';
 import type { DueLine, LoansDue } from '@pos/core/loan-due';
+import type { ReceivableLine, ReceivablesDue } from '@pos/core/receivables-due';
 import { renderDueNoticeEmail } from './due-notice-email.js';
 
 const WEB_URL = 'https://pos.ejemplo.test';
@@ -315,5 +316,158 @@ describe('correo del Aviso de vencimientos con préstamos', () => {
     const { html } = render(withLoans(example, { ...loans, overdue: { amount: 20_000, count: 1, lines: [efrain({ lender: '<i>Efraín</i>', count: 1, amount: 20_000 })] } }));
     expect(html).not.toContain('<i>Efraín</i>');
     expect(html).toContain('&lt;i&gt;Efraín&lt;/i&gt;');
+  });
+});
+
+const customerLine = (customerName: string | null, sales: number, oldestDueDate: string, balance: number): ReceivableLine => ({
+  customerName,
+  sales,
+  oldestDueDate,
+  balance,
+});
+
+const receivables: ReceivablesDue = {
+  overdue: {
+    total: 1_240_000,
+    customers: 5,
+    sales: 6,
+    lines: [
+      customerLine('Rosa Díaz', 2, '2026-12-27', 450_000),
+      customerLine(null, 1, '2027-01-02', 260_000),
+      customerLine('Marta Gómez', 1, '2027-01-05', 100_000),
+      customerLine('Jorge Pineda', 1, '2027-01-06', 350_000),
+      customerLine('Luis Herrera', 1, '2027-01-07', 80_000),
+    ],
+    more: 0,
+  },
+  upcoming: {
+    from: '2027-01-12',
+    to: '2027-01-19',
+    total: 350_000,
+    customers: 2,
+    sales: 3,
+    lines: [customerLine('Carmen Ruiz', 2, '2027-01-13', 150_000), customerLine('Rosa Díaz', 1, '2027-01-15', 200_000)],
+    more: 0,
+  },
+};
+
+const noPayables = {
+  overdue: { total: 0, count: 0, items: [], more: 0 },
+  upcoming: { from: '2027-01-12', to: '2027-01-19', total: 0, count: 0, items: [], more: 0 },
+};
+
+const onlyReceivables = (owed: ReceivablesDue = receivables): DueNotice => ({
+  day: '2027-01-12',
+  reasons: ['DUE_YESTERDAY'],
+  installments: 0,
+  ...noPayables,
+  receivables: owed,
+});
+
+describe('correo del Aviso de vencimientos con ventas por cobrar', () => {
+  it('el asunto suma los clientes con pagos vencidos a lo que dice de las cuotas, sin montos ni nombres', () => {
+    expect(render({ ...example, upcoming: { ...example.upcoming, count: 2 }, overdue: { ...example.overdue, count: 2 }, receivables }).subject).toBe(
+      'Comercializadora Andrés: 2 cuotas vencidas, 2 por vencer y 5 clientes con pagos vencidos',
+    );
+    expect(render(onlyReceivables()).subject).toBe('Comercializadora Andrés: 5 clientes con pagos vencidos');
+    expect(render(onlyReceivables({ ...receivables, overdue: { ...receivables.overdue, customers: 1 } })).subject).toBe(
+      'Comercializadora Andrés: 1 cliente con pagos vencidos',
+    );
+    const noOverdue = { ...receivables, overdue: { total: 0, customers: 0, sales: 0, lines: [], more: 0 } };
+    expect(render(onlyReceivables(noOverdue)).subject).toBe('Comercializadora Andrés: 2 clientes por pagar esta semana');
+    expect(render(onlyReceivables({ ...noOverdue, upcoming: { ...noOverdue.upcoming, customers: 1 } })).subject).toBe(
+      'Comercializadora Andrés: 1 cliente por pagar esta semana',
+    );
+    expect(render({ ...example, upcoming: { ...example.upcoming, total: 0, count: 0, items: [] }, receivables: noOverdue }).subject).toBe(
+      'Comercializadora Andrés: 3 cuotas vencidas y 2 clientes por pagar esta semana',
+    );
+    expect(render(onlyReceivables()).subject).not.toMatch(/\$|Rosa|Marta/);
+  });
+
+  it('el bloque Por cobrar a clientes va después de lo que se debe, una línea por cliente, en texto plano', () => {
+    expect(render({ ...example, receivables }).text).toBe(
+      [
+        'POS Ágil · Aviso de vencimientos · Comercializadora Andrés',
+        '',
+        'Buenos días. Esto es lo que Comercializadora Andrés debe y lo que le deben sus clientes hoy, martes 12 de enero.',
+        '',
+        'VENCIDO: $ 1.480.000 (3 cuotas, primero la más vieja)',
+        '- Distribuidora La Sabana · Compra C-0214 · venció el 4 ene · $ 600.000',
+        '- Lácteos Pradera Verde · Saldo inicial S-0003 · venció el 9 ene · $ 280.000',
+        '- Distribuidora La Sabana · Compra C-0214 · venció el 11 ene · $ 600.000',
+        '',
+        'PRÓXIMOS 7 DÍAS: $ 1.100.000 (2 cuotas, del 13 al 19 de enero)',
+        '- Granja Alta S.A.S. · Compra C-0230 · vence el vie 15 ene · $ 500.000',
+        '- Distribuidora La Sabana · Compra C-0214 · vence el lun 18 ene · $ 600.000',
+        '',
+        'POR COBRAR A CLIENTES',
+        'Ventas a crédito con saldo, de todas sus tiendas. Una línea por cliente.',
+        '',
+        'POR COBRAR · VENCIDO: $ 1.240.000 (6 ventas de 5 clientes, primero la deuda más vieja)',
+        '- Rosa Díaz · 2 ventas · la más vieja venció el 27 dic · $ 450.000',
+        '- Sin cliente · 1 venta · venció el 2 ene · $ 260.000',
+        '- Marta Gómez · 1 venta · venció el 5 ene · $ 100.000',
+        '- Jorge Pineda · 1 venta · venció el 6 ene · $ 350.000',
+        '- Luis Herrera · 1 venta · venció el 7 ene · $ 80.000',
+        '',
+        'POR COBRAR · PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)',
+        '- Carmen Ruiz · 2 ventas · la primera vence el mié 13 ene · $ 150.000',
+        '- Rosa Díaz · 1 venta · vence el vie 15 ene · $ 200.000',
+        '',
+        `Ver cuentas por pagar: ${WEB_URL}/dashboard/accounts-payable`,
+        `Ver ventas vencidas: ${WEB_URL}/dashboard/sales?status=OVERDUE`,
+        '',
+        '--',
+        'Le llega este aviso porque es propietario de Comercializadora Andrés en POS Ágil. Las cifras son las de hoy a las 7:00 a. m.; si ya pagó o le pagaron algo después, no se ve aquí. No incluye teléfonos ni documentos de sus clientes.',
+        `Dejar de recibir este aviso: ${UNSUBSCRIBE}`,
+      ].join('\n'),
+    );
+  });
+
+  it('solo con ventas por cobrar no trae bloques vacíos de proveedores', () => {
+    const { text, html } = render(onlyReceivables());
+    expect(text).toContain('Buenos días. Esto es lo que le deben sus clientes a Comercializadora Andrés hoy, martes 12 de enero.');
+    expect(text).not.toContain('proveedores');
+    expect(text).not.toContain('Ver cuentas por pagar');
+    expect(text).not.toContain('\nVENCIDO');
+    expect(text).toContain('POR COBRAR · VENCIDO: $ 1.240.000');
+    expect(html).not.toContain('accounts-payable');
+    expect(html).toContain('Por cobrar a clientes');
+    expect(html).toContain(`href="${WEB_URL}/dashboard/sales?status=OVERDUE"`);
+    expect(html).toContain('Ver ventas vencidas');
+    expect(html).toContain('la más vieja venció el 27 dic');
+    expect(html).toContain('Sin cliente');
+    expect(html).toContain('$ 1.240.000');
+  });
+
+  it('con solo ventas por vencer no hay bloque vencido ni botón de ventas vencidas', () => {
+    const { text, html } = render(onlyReceivables({ ...receivables, overdue: { total: 0, customers: 0, sales: 0, lines: [], more: 0 } }));
+    expect(text).not.toContain('POR COBRAR · VENCIDO');
+    expect(text).toContain('POR COBRAR · PRÓXIMOS 7 DÍAS: $ 350.000 (3 ventas de 2 clientes, del 12 al 19 de enero)');
+    expect(text).not.toContain('Ver ventas vencidas');
+    expect(html).not.toContain('status=OVERDUE');
+  });
+
+  it('con más de 10 clientes dice cuántos más hay en ese bloque, y cuenta en singular', () => {
+    const many = { ...receivables, overdue: { ...receivables.overdue, customers: 13, more: 3 }, upcoming: { ...receivables.upcoming, more: 1 } };
+    const { text } = render(onlyReceivables(many));
+    expect(text).toContain('Y 3 clientes más con ventas vencidas. Véalos todos en Ventas.');
+    expect(text).toContain('Y 1 cliente más con ventas por vencer. Véalo en Ventas.');
+    const one = { ...receivables, overdue: { total: 100_000, customers: 1, sales: 1, lines: [customerLine('Marta Gómez', 1, '2027-01-05', 100_000)], more: 0 } };
+    expect(render(onlyReceivables(one)).text).toContain('POR COBRAR · VENCIDO: $ 100.000 (1 venta de 1 cliente, primero la deuda más vieja)');
+  });
+
+  it('escapa en el HTML el nombre del cliente', () => {
+    const owed = { ...receivables, overdue: { ...receivables.overdue, lines: [customerLine('<b>Rosa</b> & Cía', 1, '2027-01-02', 10)] } };
+    const { html } = render(onlyReceivables(owed));
+    expect(html).toContain('&lt;b&gt;Rosa&lt;/b&gt; &amp; Cía');
+    expect(html).not.toContain('<b>Rosa</b>');
+  });
+
+  it('sin ventas por cobrar el correo es el de siempre', () => {
+    const empty = { total: 0, customers: 0, sales: 0, lines: [], more: 0 };
+    const owed = render({ ...example, receivables: { overdue: empty, upcoming: { from: '2027-01-12', to: '2027-01-19', ...empty } } });
+    expect(owed).toEqual(render(example));
+    expect(owed.text).not.toContain('teléfonos');
   });
 });
