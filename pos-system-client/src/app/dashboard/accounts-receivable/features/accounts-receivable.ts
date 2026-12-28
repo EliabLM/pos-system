@@ -66,3 +66,40 @@ export function footerText({
   const count = shown === total ? customersText(total) : `${shown} de ${customersText(total)}`;
   return store ? `${count} en ${store.name}` : count;
 }
+
+export type ScreenState = 'loading' | 'error' | 'empty' | 'ready';
+
+export function screenStateOf({
+  isLoading,
+  isPlaceholderData,
+  error,
+  hasData,
+  owesNothing,
+  filtered,
+}: {
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  error: unknown;
+  hasData: boolean;
+  owesNothing: boolean;
+  filtered: boolean;
+}): ScreenState {
+  if (error) return 'error';
+  if (isLoading || isPlaceholderData || !hasData) return 'loading';
+  return owesNothing && !filtered ? 'empty' : 'ready';
+}
+
+const statusOf = (error: unknown): number | null =>
+  typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number' ? error.status : null;
+
+export function errorTextOf(error: unknown): { title: string; hint: string } {
+  const status = statusOf(error);
+  if (status === 404) return { title: 'No encontramos esa tienda', hint: 'Puede que la hayan borrado. Escoge otra tienda o todas.' };
+  if (status === 403) {
+    return { title: 'No tienes una tienda asignada', hint: 'Pídele al propietario que te asigne una para ver lo que te deben.' };
+  }
+  return { title: 'No se pudo cargar lo que te deben', hint: 'Revisa tu conexión e inténtalo de nuevo.' };
+}
+
+export const storeLabel = ({ name, isActive }: { name: string; isActive: boolean }): string =>
+  isActive ? name : `${name} (inactiva)`;

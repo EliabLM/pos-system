@@ -8,8 +8,14 @@ const bogotaDay = (offsetDays: number) =>
 const money = (value: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 
-const overdueOfSales = async (page: Page) => {
-  const response = await page.request.get('/api/v1/sales?status=OVERDUE&limit=1');
+const customersIn = async (page: Page, storeId: string) => {
+  const response = await page.request.get(`/api/v1/accounts-receivable?storeId=${storeId}`);
+  expect(response.status()).toBe(200);
+  return (await response.json()).summary.customers as number;
+};
+
+const overdueOfSales = async (page: Page, storeId?: string) => {
+  const response = await page.request.get(`/api/v1/sales?status=OVERDUE&limit=1${storeId ? `&storeId=${storeId}` : ''}`);
   expect(response.status()).toBe(200);
   return (await response.json()).overdue.total as number;
 };
@@ -38,19 +44,25 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
     { firstName: `Marta${tag}`, lastName: 'Cobro', document: `9${tag}`, documentType: 'CC' },
     true,
   )) as { id: string };
+  const jorge = (await call(
+    'POST',
+    '/customers',
+    { firstName: `Jorge${tag}`, lastName: 'AlDia', phone: '3152076648' },
+    true,
+  )) as { id: string };
   const product = (await call('POST', '/products', {
     name: `Arroz por cobrar ${tag}`,
     costPrice: 1000,
     salePrice: 10_000,
     currentStock: 100,
   })) as { id: string };
-  const sell = async (dueDate: string, quantity: number, paid: number) => {
-    await call(
+  const sell = async (dueDate: string, quantity: number, paid: number, customerId = marta.id) =>
+    (await call(
       'POST',
       '/sales',
       {
         sellerId: seller.id,
-        customerId: marta.id,
+        customerId,
         status: 'CREDIT',
         dueDate,
         saleDate: '2026-01-05T10:00:00-05:00',
@@ -58,11 +70,14 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
         payments: paid > 0 ? [{ paymentMethodId: cash.id, amount: paid }] : [],
       },
       true,
-    );
-  };
-  await sell('2026-01-20', 10, 20_000);
+    )) as { store: { id: string; name: string } };
+  const { store } = await sell('2026-01-20', 10, 20_000);
   await sell(bogotaDay(3), 12, 0);
   await sell(bogotaDay(30), 5, 0);
+  await sell(bogotaDay(10), 35, 0, jorge.id);
+  const stores = (await call('GET', '/stores?limit=100')) as { data: { id: string; name: string }[] };
+  const otherStore = stores.data.find((candidate) => candidate.id !== store.id);
+  if (!otherStore) throw new Error('La semilla necesita una segunda tienda');
   await call('PATCH', `/products/${product.id}`, { isActive: false });
 
   await page.getByRole('link', { name: 'Cuentas por cobrar' }).click();
@@ -83,8 +98,33 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(`Marta${tag} Cobro`);
 
+  await page.getByLabel('Buscar cliente').fill(`${tag}`);
+  await expect(row).toHaveCount(2);
+  await expect(row.nth(0)).toContainText(`Marta${tag} Cobro`);
+  await expect(row.nth(1)).toContainText(`Jorge${tag} AlDia`);
+  await expect(row.nth(1)).toContainText(money(350_000));
   await page.getByRole('button', { name: 'Vencidos' }).click();
   await expect(row).toHaveCount(1);
+  await expect(row).toContainText(`Marta${tag} Cobro`);
+  await page.getByRole('button', { name: 'Todos' }).click();
+  await expect(row).toHaveCount(2);
+
+  await page.getByLabel('Tienda').click();
+  await page.getByRole('option', { name: store.name, exact: true }).click();
+  const inStore = await customersIn(page, store.id);
+  await expect(page.getByTestId('receivable-count')).toHaveText(
+    `${inStore === 2 ? '2' : `2 de ${inStore}`} clientes en ${store.name}`,
+  );
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, store.id)));
+  await expect(row).toHaveCount(2);
+  await page.getByLabel('Tienda').click();
+  await page.getByRole('option', { name: otherStore.name, exact: true }).click();
+  await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page, otherStore.id)));
+  await expect(page.getByTestId('receivable-no-rows')).toHaveText(`Ningún cliente coincide con «${tag}».`);
+  await page.getByLabel('Tienda').click();
+  await page.getByRole('option', { name: 'Todas las tiendas' }).click();
+  await expect(row).toHaveCount(2);
+
   await page.getByLabel('Buscar cliente').fill('nadie-coincide-con-esto');
   await expect(page.getByTestId('receivable-no-rows')).toHaveText('Ningún cliente coincide con «nadie-coincide-con-esto».');
 

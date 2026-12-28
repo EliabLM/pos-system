@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   customerDetail,
+  errorTextOf,
+  screenStateOf,
+  storeLabel,
   customerName,
   customersText,
   dueText,
@@ -78,4 +81,44 @@ test('el pie dice cuántos se ven de cuántos, y la tienda si hay una', () => {
   assert.equal(footerText({ shown: 1, total: 6, store: null }), '1 de 6 clientes');
   assert.equal(footerText({ shown: 4, total: 4, store: { id: 's1', name: 'Tienda Centro' } }), '4 clientes en Tienda Centro');
   assert.equal(footerText({ shown: 0, total: 1, store: null }), '0 de 1 cliente');
+});
+
+test('mientras llegan las cifras de otra tienda, la pantalla carga en vez de mostrar las anteriores', () => {
+  const base = { isLoading: false, isPlaceholderData: false, error: null, hasData: true, owesNothing: false, filtered: false };
+  assert.equal(screenStateOf({ ...base, isLoading: true, hasData: false }), 'loading');
+  assert.equal(screenStateOf({ ...base, isPlaceholderData: true }), 'loading');
+  assert.equal(screenStateOf({ ...base, isPlaceholderData: true, owesNothing: true }), 'loading');
+  assert.equal(screenStateOf(base), 'ready');
+});
+
+test('sin nada por cobrar es el vacío solo sin filtro de tienda', () => {
+  const base = { isLoading: false, isPlaceholderData: false, error: null, hasData: true, owesNothing: true, filtered: false };
+  assert.equal(screenStateOf(base), 'empty');
+  assert.equal(screenStateOf({ ...base, filtered: true }), 'ready');
+});
+
+test('un error es error aunque haya cifras viejas', () => {
+  const base = { isLoading: false, isPlaceholderData: false, hasData: true, owesNothing: false, filtered: true };
+  assert.equal(screenStateOf({ ...base, error: { status: 404 } }), 'error');
+  assert.equal(screenStateOf({ ...base, hasData: false, error: new Error('red') }), 'error');
+});
+
+test('el error dice qué pasó: la tienda, la tienda asignada o la conexión', () => {
+  assert.deepEqual(errorTextOf({ status: 404 }), {
+    title: 'No encontramos esa tienda',
+    hint: 'Puede que la hayan borrado. Escoge otra tienda o todas.',
+  });
+  assert.deepEqual(errorTextOf({ status: 403 }), {
+    title: 'No tienes una tienda asignada',
+    hint: 'Pídele al propietario que te asigne una para ver lo que te deben.',
+  });
+  assert.deepEqual(errorTextOf(new Error('Failed to fetch')), {
+    title: 'No se pudo cargar lo que te deben',
+    hint: 'Revisa tu conexión e inténtalo de nuevo.',
+  });
+});
+
+test('el selector nombra las tiendas inactivas', () => {
+  assert.equal(storeLabel({ name: 'Norte', isActive: true }), 'Norte');
+  assert.equal(storeLabel({ name: 'Sur', isActive: false }), 'Sur (inactiva)');
 });
