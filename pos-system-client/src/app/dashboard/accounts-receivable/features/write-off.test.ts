@@ -10,6 +10,8 @@ import {
   writeOffToast,
   undoWriteOffToast,
   WRITTEN_OFF_ABONO_NOTICE,
+  WRITTEN_OFF_RAISE_NOTICE,
+  writeOffOutcome,
 } from './write-off';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
@@ -92,7 +94,7 @@ test('deshacer dice cuánto vuelve a deber y desde cuándo está vencido', () =>
   assert.equal(plain(sale.lead), 'Luis Herrera vuelve a deber $ 80.000 de V-0874,');
   assert.equal(sale.due, 'vencidos desde el 10 nov');
   assert.equal(sale.tail, '. Vuelve a sumar en Cuentas por cobrar y en el Aviso de vencimientos.');
-  assert.equal(sale.note, 'En Pérdidas y ganancias cuenta como recuperado hoy; diciembre no cambia si ya pasó.');
+  assert.equal('note' in sale, false);
 
   const later = undoWriteOffPrompt({
     kind: 'OPENING_BALANCE',
@@ -105,7 +107,6 @@ test('deshacer dice cuánto vuelve a deber y desde cuándo está vencido', () =>
   });
   assert.equal(plain(later.lead), 'Ferretería El Clavo vuelve a deber $ 400.000 del saldo inicial,');
   assert.equal(later.due, 'que vencen el 10 ene');
-  assert.equal(later.note, null);
 });
 
 test('solo el propietario da por perdida una venta a crédito con saldo que no está perdida', () => {
@@ -137,4 +138,12 @@ test('vencida es antes de hoy en Colombia', () => {
   assert.equal(isPastDueDay('2026-12-14', now), true);
   assert.equal(isPastDueDay('2026-12-15', now), false);
   assert.equal(isPastDueDay(null, now), false);
+});
+
+test('una marca sin respuesta queda congelada; un rechazo con motivo no', () => {
+  assert.equal(writeOffOutcome(null), 'UNKNOWN');
+  assert.equal(writeOffOutcome(502), 'UNKNOWN');
+  assert.equal(writeOffOutcome(409), 'REJECTED');
+  assert.equal(writeOffOutcome(422), 'REJECTED');
+  assert.equal(WRITTEN_OFF_RAISE_NOTICE, 'Mientras siga perdido, el abono puede bajar pero no subir.');
 });

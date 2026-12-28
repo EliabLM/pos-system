@@ -35,7 +35,7 @@ import { PaymentFormDialog, type EditablePayment } from '../../sales/features/sa
 import { accountPathOf, debtDueText, debtStateOf, paymentDay } from './customer-account'
 import { abonoShiftNotice, deleteText, notedText } from './opening-balance'
 import OpeningBalanceDialog from './opening-balance-dialog'
-import { isPastDueDay, WRITTEN_OFF_ABONO_NOTICE } from './write-off'
+import { isPastDueDay, WRITTEN_OFF_ABONO_NOTICE, WRITTEN_OFF_MAX_LABEL, WRITTEN_OFF_RAISE_NOTICE } from './write-off'
 import { UndoWriteOffDialog, WriteOffDialog, WrittenOffBanner, type WriteOffSubject } from './write-off-dialogs'
 
 const nameOf = (balance: CustomerOpeningBalanceView) => `${balance.customer.firstName} ${balance.customer.lastName}`.trim()
@@ -256,7 +256,9 @@ function Payments({ balance }: { balance: CustomerOpeningBalanceView }) {
       <PaymentFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
-        maxAmount={balance.balance + (editing?.amount ?? 0)}
+        maxAmount={writtenOff ? (editing?.amount ?? 0) : balance.balance + (editing?.amount ?? 0)}
+        overMaxMessage={writtenOff ? WRITTEN_OFF_RAISE_NOTICE : undefined}
+        maxLabel={writtenOff ? WRITTEN_OFF_MAX_LABEL : undefined}
         payment={editing}
         pending={add.isPending || update.isPending}
         onCreate={(abono) => add.mutateAsync(abono)}

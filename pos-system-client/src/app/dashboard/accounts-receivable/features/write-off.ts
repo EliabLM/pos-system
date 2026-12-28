@@ -4,21 +4,8 @@ import { shortDay } from '../../accounts-payable/features/accounts-payable';
 
 export const WRITE_OFF_REASON_MAX = 500;
 export const WRITTEN_OFF_ABONO_NOTICE = 'Mientras siga perdido no recibe abonos. Para cobrarlo, el propietario deshace la marca.';
-
-const MONTH_NAMES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-] as const;
+export const WRITTEN_OFF_RAISE_NOTICE = 'Mientras siga perdido, el abono puede bajar pero no subir.';
+export const WRITTEN_OFF_MAX_LABEL = 'Monto máximo mientras siga perdido:';
 
 export interface WriteOffView {
   reason: string;
@@ -86,9 +73,8 @@ export function writeOffBanner({ writeOff, balance }: { writeOff: WriteOffView; 
 
 export function undoWriteOffPrompt(
   target: WriteOffTarget & { dueDate: string | null; overdue: boolean; markedAt: string },
-): { lead: string; due: string | null; tail: string; note: string | null } {
+): { lead: string; due: string | null; tail: string } {
   const what = isSale(target) ? `de ${target.saleNumber ?? 'la venta'}` : 'del saldo inicial';
-  const month = MONTH_NAMES[Number(businessDayKey(new Date(target.markedAt)).slice(5, 7)) - 1] ?? 'ese mes';
   return {
     lead: `${target.customerName} vuelve a deber ${formatPurchaseMoney(target.balance)} ${what},`,
     due: target.dueDate
@@ -97,7 +83,6 @@ export function undoWriteOffPrompt(
         : `que vencen el ${shortDay(target.dueDate)}`
       : null,
     tail: '. Vuelve a sumar en Cuentas por cobrar y en el Aviso de vencimientos.',
-    note: isSale(target) ? `En Pérdidas y ganancias cuenta como recuperado hoy; ${month} no cambia si ya pasó.` : null,
   };
 }
 
@@ -120,3 +105,9 @@ export const undoWriteOffToast = (target: WriteOffTarget): string =>
   isSale(target)
     ? `${target.saleNumber ?? 'La venta'} vuelve a deber ${formatPurchaseMoney(target.balance)}.`
     : `${target.customerName} vuelve a deber ${formatPurchaseMoney(target.balance)} del saldo inicial.`;
+
+export const WRITE_OFF_UNKNOWN_NOTICE =
+  'No sabemos si quedó marcado: se cortó la conexión. Reintentar manda lo mismo y no lo marca dos veces; Descartar revisa cómo quedó.';
+
+export const writeOffOutcome = (status: number | null): 'UNKNOWN' | 'REJECTED' =>
+  status === null || status >= 500 ? 'UNKNOWN' : 'REJECTED';

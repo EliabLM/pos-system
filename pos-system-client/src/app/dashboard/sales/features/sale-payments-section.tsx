@@ -14,7 +14,7 @@ import { useStore } from '@/store';
 import { canManageSalePayments } from '@/lib/rbac';
 import { SalePaymentFormDialog, type EditablePayment } from './sale-payment-form-dialog';
 import { formatBusinessDateTime } from '@/lib/date-utils';
-import { WRITTEN_OFF_ABONO_NOTICE } from '../../accounts-receivable/features/write-off';
+import { WRITTEN_OFF_ABONO_NOTICE, WRITTEN_OFF_MAX_LABEL, WRITTEN_OFF_RAISE_NOTICE } from '../../accounts-receivable/features/write-off';
 
 type SectionPayment = Sale['payments'][number];
 
@@ -215,7 +215,9 @@ export function SalePaymentsSection({
           open={formOpen}
           onOpenChange={setFormOpen}
           saleId={saleId}
-          maxAmount={balance + (editing?.amount ?? 0)}
+          maxAmount={writtenOff ? (editing?.amount ?? 0) : balance + (editing?.amount ?? 0)}
+          overMaxMessage={writtenOff ? WRITTEN_OFF_RAISE_NOTICE : undefined}
+          maxLabel={writtenOff ? WRITTEN_OFF_MAX_LABEL : undefined}
           payment={editing}
         />
       )}

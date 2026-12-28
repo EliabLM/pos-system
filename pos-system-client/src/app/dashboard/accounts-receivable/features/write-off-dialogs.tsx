@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { ApiClientError } from '@pos/api-client'
 import { IconAlertTriangle, IconArrowBackUp } from '@tabler/icons-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -28,6 +30,8 @@ import {
   WRITE_OFF_REASON_MAX,
   writeOffBanner,
   writeOffPrompt,
+  WRITE_OFF_UNKNOWN_NOTICE,
+  writeOffOutcome,
   writeOffReasonError,
   writeOffToast,
   type WriteOffView,
@@ -43,10 +47,17 @@ const failureText = (failure: unknown, fallback: string) =>
 function useWriteOff(kind: WriteOffSubject['kind']) {
   const sale = useWriteOffSale()
   const openingBalance = useWriteOffOpeningBalance()
+  const queryClient = useQueryClient()
   return {
     pending: sale.isPending || openingBalance.isPending,
     run: (id: string, reason: string) =>
       kind === 'SALE' ? sale.mutateAsync({ saleId: id, reason }) : openingBalance.mutateAsync({ id, reason }),
+    reread: () =>
+      Promise.all([
+        queryClient.refetchQueries({ queryKey: ['sale'] }, { throwOnError: true }),
+        queryClient.refetchQueries({ queryKey: ['sales'] }, { throwOnError: true }),
+      ]),
+    forget: () => (kind === 'SALE' ? sale.forget() : openingBalance.forget()),
   }
 }
 
@@ -69,9 +80,12 @@ export function WriteOffDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const writeOff = useWriteOff(subject.kind)
+  const undo = useUndo(subject.kind)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [frozen, setFrozen] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
   const prompt = writeOffPrompt(subject)
 
   useEffect(() => {
@@ -79,7 +93,17 @@ export function WriteOffDialog({
     setReason('')
     setReasonError(null)
     setFailure(null)
+    setFrozen(false)
   }, [open])
+
+  const undoFromToast = async () => {
+    try {
+      await undo.run(subject.id)
+      toast.success(undoWriteOffToast(subject))
+    } catch (error) {
+      toast.error(failureText(error, 'No se pudo deshacer. Inténtalo de nuevo.'))
+    }
+  }
 
   const confirm = async () => {
     const invalid = writeOffReasonError(reason)
@@ -88,15 +112,41 @@ export function WriteOffDialog({
     setFailure(null)
     try {
       await writeOff.run(subject.id, reason.trim())
-      toast.success(writeOffToast(subject))
+      setFrozen(false)
+      toast.success(writeOffToast(subject), {
+        duration: 10_000,
+        action: { label: 'Deshacer', onClick: () => void undoFromToast() },
+      })
       onOpenChange(false)
     } catch (error) {
-      setFailure(failureText(error, 'No se pudo dar por perdido. Inténtalo de nuevo.'))
+      const status = error instanceof ApiClientError ? error.status : null
+      const unknown = writeOffOutcome(status) === 'UNKNOWN'
+      setFrozen(unknown)
+      setFailure(unknown ? WRITE_OFF_UNKNOWN_NOTICE : failureText(error, 'No se pudo dar por perdido. Inténtalo de nuevo.'))
     }
   }
 
+  const discard = async () => {
+    setDiscarding(true)
+    try {
+      await writeOff.reread()
+      writeOff.forget()
+      setFrozen(false)
+      onOpenChange(false)
+    } catch {
+      setFailure('No pudimos revisar cómo quedó. Revisa tu conexión y vuelve a intentarlo.')
+    } finally {
+      setDiscarding(false)
+    }
+  }
+
+  const changeOpen = (next: boolean) => {
+    if (!next && (frozen || writeOff.pending)) return
+    onOpenChange(next)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-testid="write-off-dialog">
         <DialogHeader>
           <DialogTitle className="break-words">{prompt.title}</DialogTitle>
@@ -138,6 +188,7 @@ export function WriteOffDialog({
             placeholder="¿Por qué no va a pagar?"
             aria-invalid={reasonError !== null}
             aria-describedby="write-off-reason-hint"
+            readOnly={frozen}
             className={cn('min-h-20', reasonError && 'border-red-500 focus-visible:ring-red-500/30')}
             onChange={(event) => {
               setReason(event.target.value)
@@ -154,17 +205,23 @@ export function WriteOffDialog({
         </div>
 
         {failure && (
-          <Alert variant="destructive" role="alert">
+          <Alert variant="destructive" role="alert" data-testid={frozen ? 'write-off-frozen' : undefined}>
             <AlertDescription>{failure}</AlertDescription>
           </Alert>
         )}
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button type="button" variant="destructive" disabled={writeOff.pending} onClick={() => void confirm()}>
-            {writeOff.pending ? 'Guardando...' : prompt.confirm}
+          {frozen ? (
+            <Button type="button" variant="outline" disabled={discarding || writeOff.pending} onClick={() => void discard()}>
+              {discarding ? 'Revisando...' : 'Descartar'}
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+          )}
+          <Button type="button" variant="destructive" disabled={writeOff.pending || discarding} onClick={() => void confirm()}>
+            {writeOff.pending ? 'Guardando...' : frozen ? 'Reintentar' : prompt.confirm}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -216,7 +273,6 @@ export function UndoWriteOffDialog({
             {prompt.tail}
           </DialogDescription>
         </DialogHeader>
-        {prompt.note && <p className="text-sm text-muted-foreground">{prompt.note}</p>}
         {failure && (
           <Alert variant="destructive" role="alert">
             <AlertDescription>{failure}</AlertDescription>

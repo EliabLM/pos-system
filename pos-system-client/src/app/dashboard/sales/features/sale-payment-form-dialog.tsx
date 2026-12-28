@@ -58,6 +58,8 @@ interface SalePaymentFormDialogProps {
   onOpenChange: (open: boolean) => void;
   saleId: string;
   maxAmount: number;
+  overMaxMessage?: string;
+  maxLabel?: string;
   payment?: EditablePayment;
 }
 
@@ -65,6 +67,8 @@ interface PaymentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   maxAmount: number;
+  overMaxMessage?: string;
+  maxLabel?: string;
   payment?: EditablePayment;
   pending: boolean;
   onCreate: (abono: NewAbono) => Promise<unknown>;
@@ -108,6 +112,8 @@ export function PaymentFormDialog(props: PaymentFormDialogProps) {
 function PaymentForm({
   onOpenChange,
   maxAmount,
+  overMaxMessage = 'El monto excede el saldo pendiente',
+  maxLabel = 'Saldo disponible para abonar:',
   payment,
   pending: isPending,
   onCreate,
@@ -133,7 +139,7 @@ function PaymentForm({
     amount === undefined || amount <= 0
       ? 'Ingresa un monto mayor a 0'
       : amount > maxAmount
-        ? 'El monto excede el saldo pendiente'
+        ? overMaxMessage
         : null;
   const methodError = !isEdit && !methodId ? 'Selecciona un método de pago' : null;
   const canSubmit = !amountError && !methodError && !isPending;
@@ -186,7 +192,7 @@ function PaymentForm({
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Editar abono' : 'Registrar abono'}</DialogTitle>
           <DialogDescription>
-            Saldo disponible para abonar:{' '}
+            {maxLabel}{' '}
             <NumericFormat
               value={maxAmount}
               prefix="$"

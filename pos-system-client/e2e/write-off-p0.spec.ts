@@ -59,7 +59,9 @@ test('P0 saldo perdido: el propietario da por perdidos $80.000 de una venta, sin
   await dialog.getByLabel('Motivo').fill('Se fue de la ciudad y no contesta el teléfono.');
   await dialog.getByRole('button', { name: `Dar por perdido ${money(80_000)}` }).click();
 
-  await expect(page.getByText(`Saldo de ${sale.saleNumber} dado por perdido: ${money(80_000)}. El stock no cambió.`)).toBeVisible();
+  const marked = page.locator('[data-sonner-toast]').filter({ hasText: `Saldo de ${sale.saleNumber} dado por perdido: ${money(80_000)}. El stock no cambió.` });
+  await expect(marked).toBeVisible();
+  await expect(marked.getByRole('button', { name: 'Deshacer' })).toBeVisible();
   await expect(page.getByTestId('account-no-debts')).toBeVisible();
   expect(await stockOf()).toBe(stockBefore);
 
@@ -74,10 +76,17 @@ test('P0 saldo perdido: el propietario da por perdidos $80.000 de una venta, sin
   );
   await expect(page.getByRole('button', { name: 'Registrar abono' })).toHaveCount(0);
 
+  await page.getByRole('button', { name: /^Editar abono de / }).first().click();
+  const edit = page.getByRole('dialog', { name: 'Editar abono' });
+  await edit.getByLabel(/Monto/).fill('999999');
+  await expect(edit).toContainText('Mientras siga perdido, el abono puede bajar pero no subir.');
+  await edit.getByRole('button', { name: 'Cancelar' }).click();
+
   await banner.getByRole('button', { name: 'Deshacer' }).click();
   const undo = page.getByTestId('undo-write-off-dialog');
   await expect(undo).toContainText(`vuelve a deber ${money(80_000)} de ${sale.saleNumber},`);
   await expect(undo).toContainText('vencidos desde el 10 nov');
+  await expect(undo).not.toContainText('Pérdidas y ganancias');
   await undo.getByRole('button', { name: 'Deshacer' }).click();
   await expect(page.getByText(`${sale.saleNumber} vuelve a deber ${money(80_000)}.`)).toBeVisible();
   await expect(banner).toHaveCount(0);
