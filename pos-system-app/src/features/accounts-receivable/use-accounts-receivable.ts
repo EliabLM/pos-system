@@ -8,7 +8,7 @@ import type {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { api, queryClient } from '@/features/session/app-session';
-import { isOutcomeUnknown, useIdempotentMutation } from '@/features/session/idempotent-mutation';
+import { useIdempotentMutation } from '@/features/session/idempotent-mutation';
 import { WITHOUT_CUSTOMER_TARGET } from './figures';
 
 const ROOT = ['accounts-receivable'] as const;
@@ -54,15 +54,17 @@ export const useCustomerAllocation = (customerId: string, amount: number | null)
     retry: false,
   });
 
-const afterAbono = (error: Error | null) => {
-  if (error && isOutcomeUnknown(error)) return;
+const afterAbono = () => {
   void queryClient.invalidateQueries({ queryKey: ROOT });
   void queryClient.invalidateQueries({ queryKey: ['shift'] });
   void queryClient.invalidateQueries({ queryKey: ['sales'] });
   void queryClient.invalidateQueries({ queryKey: ['customer'] });
 };
 
-export const rereadAbonos = () => queryClient.refetchQueries({ queryKey: ROOT }, { throwOnError: true });
+export const rereadAbonos = () =>
+  Promise.all(
+    [ROOT, ['shift'], ['sales'], ['customer']].map((queryKey) => queryClient.refetchQueries({ queryKey }, { throwOnError: true })),
+  );
 
 export const useRecordSplitAbono = (customerId: string) =>
   useIdempotentMutation(
@@ -73,7 +75,7 @@ export const useRecordSplitAbono = (customerId: string) =>
           body,
         }),
       ),
-    { onSettled: (_, error) => afterAbono(error) },
+    { onSettled: afterAbono },
   );
 
 export const useOpeningBalance = (id: string) =>
@@ -94,7 +96,7 @@ export const useAddOpeningPayment = (id: string) =>
           body,
         }),
       ),
-    { onSuccess: showOpening(id), onSettled: (_, error) => afterAbono(error) },
+    { onSuccess: showOpening(id), onSettled: afterAbono },
   );
 
 export const useUpdateOpeningPayment = (id: string, paymentId: string) =>
@@ -106,7 +108,7 @@ export const useUpdateOpeningPayment = (id: string, paymentId: string) =>
           body,
         }),
       ),
-    { onSuccess: showOpening(id), onSettled: (_, error) => afterAbono(error) },
+    { onSuccess: showOpening(id), onSettled: afterAbono },
   );
 
 export const useDeleteOpeningPayment = (id: string) =>
@@ -117,5 +119,5 @@ export const useDeleteOpeningPayment = (id: string) =>
           params: { path: { id, paymentId }, header: { 'Idempotency-Key': key } },
         }),
       ),
-    { onSuccess: showOpening(id), onSettled: (_, error) => afterAbono(error) },
+    { onSuccess: showOpening(id), onSettled: afterAbono },
   );

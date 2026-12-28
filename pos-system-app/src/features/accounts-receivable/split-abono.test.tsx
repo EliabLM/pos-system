@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { CustomerAccount, CustomerOpeningBalance } from '@pos/dto-types';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { queryClient, signIn, signOut } from '@/features/session/app-session';
@@ -330,6 +330,121 @@ describe('Abono repartido: sin turno', () => {
   });
 });
 
+describe('En duda: el intento se conserva aunque el turno cambie', () => {
+  const closeShiftBehindTheSheet = async () => {
+    api.offline = false;
+    api.currentShift = null;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['shift'] });
+    });
+    await waitFor(() => expect(screen.queryByText(/Entra en tu turno/)).toBeNull());
+  };
+
+  it('el reparto: si el turno releído ya no está abierto, sigue Reintentar con la misma clave y no cobra dos veces', async () => {
+    await openAbono();
+    await previewOf('150.000', 3);
+    api.dropNextAnswer = true;
+    await pressLast(/^Recibir \$\s?150\.000$/);
+    expect(await screen.findByText(/No sabemos si el abono quedó\./)).toBeTruthy();
+    await closeShiftBehindTheSheet();
+
+    expect(screen.queryByText(/No tienes un turno abierto\./)).toBeNull();
+    await pressLast('Reintentar');
+    expect(await screen.findByText(/^Abono recibido: 2 abonos\. Marta queda debiendo \$\s?100\.000\.$/)).toBeTruthy();
+    expect(api.customerPaymentRequests).toHaveLength(2);
+    expect(api.customerPaymentRequests[1]?.key).toBe(api.customerPaymentRequests[0]?.key);
+    expect(api.customerAccounts.get('c-Marta')?.payments).toHaveLength(2);
+  });
+
+  it('el reparto: mientras hay duda muestra el reparto enviado y no uno recalculado con el saldo ya descontado', async () => {
+    await openAbono();
+    await previewOf('150.000', 3);
+    api.dropNextAnswer = true;
+    await pressLast(/^Recibir \$\s?150\.000$/);
+    expect(await screen.findByText(/No sabemos si el abono quedó\./)).toBeTruthy();
+
+    api.offline = false;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['accounts-receivable'] });
+    });
+
+    const box = screen.getByLabelText('Así se reparte');
+    expect(within(box).getByLabelText(/^V-0961 · vence 12 dic, se abona \$\s?80\.000/)).toBeTruthy();
+    expect(within(box).getByLabelText(/^V-1002 · vence 2 ene, se abona \$\s?70\.000/)).toBeTruthy();
+    expect(screen.queryByText(/Escribe \$\s?\d[\d.]* o menos/)).toBeNull();
+  });
+
+  it('Descartar relee el turno, las ventas, la ficha y las cuentas antes de soltar el intento', async () => {
+    await openAbono();
+    await previewOf('150.000', 3);
+    api.dropNextAnswer = true;
+    await pressLast(/^Recibir \$\s?150\.000$/);
+    expect(await screen.findByText(/No sabemos si el abono quedó\./)).toBeTruthy();
+    api.offline = false;
+    const before = api.requests.length;
+
+    await pressLast('Descartar');
+
+    await waitFor(() => expect(screen.queryByLabelText('Monto que entregó')).toBeNull());
+    const reads = api.requests.slice(before);
+    expect(reads).toContain('GET /api/v1/shifts/current');
+    expect(reads).toContain('GET /api/v1/accounts-receivable/customers/c-Marta');
+  });
+
+  const openingDoubt = async (action: () => Promise<void>) => {
+    await open('/accounts-receivable/opening/ob-1');
+    await action();
+    expect(await screen.findByText(/No sabemos si/)).toBeTruthy();
+    await closeShiftBehindTheSheet();
+    expect(screen.queryByText(/No tienes un turno abierto\./)).toBeNull();
+  };
+
+  it('abono a un saldo inicial: Reintentar sigue con la misma clave aunque el turno se haya cerrado', async () => {
+    await openingDoubt(async () => {
+      await press('Recibir abono');
+      await type('Monto que entregó', '100.000');
+      api.dropNextAnswer = true;
+      await pressLast(/^Recibir \$\s?100\.000$/);
+    });
+    await pressLast('Reintentar');
+
+    expect(await screen.findByText('Abono recibido. El saldo inicial quedó pagado.')).toBeTruthy();
+    expect(api.openingPaymentRequests).toHaveLength(2);
+    expect(api.openingPaymentRequests[1]?.key).toBe(api.openingPaymentRequests[0]?.key);
+    expect(api.openingBalances.get('ob-1')?.payments).toHaveLength(2);
+  });
+
+  it('editar un abono de saldo inicial: Reintentar manda la misma clave y el mismo cuerpo', async () => {
+    await openingDoubt(async () => {
+      await press('Editar abono de Nequi');
+      await type('Monto', '40.000');
+      api.dropNextAnswer = true;
+      await press('Guardar cambios');
+    });
+    await pressLast('Reintentar');
+
+    expect(await screen.findByText('Abono actualizado')).toBeTruthy();
+    expect(api.openingPaymentRequests).toHaveLength(2);
+    expect(api.openingPaymentRequests[1]?.key).toBe(api.openingPaymentRequests[0]?.key);
+    expect(api.openingPaymentRequests[1]?.body).toEqual({ amount: 40_000 });
+    expect(api.openingBalances.get('ob-1')?.paid).toBe(40_000);
+  });
+
+  it('borrar un abono de saldo inicial: Reintentar manda la misma clave', async () => {
+    await openingDoubt(async () => {
+      await press('Eliminar abono de Nequi');
+      api.dropNextAnswer = true;
+      await press('Eliminar');
+    });
+    await pressLast('Reintentar');
+
+    expect(await screen.findByText('Abono eliminado')).toBeTruthy();
+    expect(api.openingPaymentRequests).toHaveLength(2);
+    expect(api.openingPaymentRequests[1]?.key).toBe(api.openingPaymentRequests[0]?.key);
+    expect(api.openingBalances.get('ob-1')?.payments).toHaveLength(0);
+  });
+});
+
 describe('Cuenta del cliente: quién puede abonar', () => {
   it('Sin cliente no ofrece abono repartido: cada venta se abona sola', async () => {
     api.customerAccounts.set('without-customer', {
@@ -385,6 +500,24 @@ describe('Abono a un saldo inicial', () => {
       paymentMethodId: 'pm-Nequi',
       allocation: [{ openingBalanceId: 'ob-1', amount: 50_000 }],
     });
+  });
+});
+
+describe('Mensajes de la hoja', () => {
+  it('con el monto vacío al pulsar dice qué falta', async () => {
+    await openAbono();
+    await pressLast('Recibir abono');
+
+    expect(await screen.findByText('Escribe el monto que entregó.')).toBeTruthy();
+    expect(api.customerPaymentRequests).toEqual([]);
+  });
+
+  it('al administrador le dice que Marta le debe eso en su tienda', async () => {
+    api.role = 'ADMIN';
+    api.customerAccounts.set('c-Marta', adminMarta());
+    await openAbono();
+
+    expect(await screen.findByText(/^Marta te debe \$\s?130\.000 en Tienda Centro$/)).toBeTruthy();
   });
 });
 

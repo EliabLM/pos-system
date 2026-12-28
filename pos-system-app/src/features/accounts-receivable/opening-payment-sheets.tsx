@@ -51,10 +51,12 @@ export function ReceiveOpeningPaymentSheet({ opening, onClose }: { opening: Cust
   const options = (methods.data ?? []).filter((method) => method.type !== 'CREDIT').map((method) => ({ value: method.id, label: method.name }));
   const selected = methodId ?? methods.data?.find((method) => method.type === 'CASH')?.id ?? options[0]?.value ?? '';
 
-  if (shift.data === undefined) {
-    return <CheckingShiftSheet title={title} error={shift.error} loading={shift.isFetching} onRetry={() => void shift.refetch()} onClose={onClose} />;
+  if (!add.inDoubt) {
+    if (shift.data === undefined) {
+      return <CheckingShiftSheet title={title} error={shift.error} loading={shift.isFetching} onRetry={() => void shift.refetch()} onClose={onClose} />;
+    }
+    if (noShift || !shift.data || shift.data.status !== 'OPEN') return <NoShiftSheet title={title} onClose={onClose} />;
   }
-  if (noShift || !shift.data || shift.data.status !== 'OPEN') return <NoShiftSheet title={title} onClose={onClose} />;
 
   const edit =
     <Value,>(set: (value: Value) => void) =>
@@ -81,7 +83,8 @@ export function ReceiveOpeningPaymentSheet({ opening, onClose }: { opening: Cust
     add.mutate({ paymentMethodId: selected, amount }, { onSuccess: saved, onError: review });
   }
 
-  const shownError = amountError && (submitted || capped) ? amountError : null;
+  const emptyError = submitted && Number.isNaN(amount) ? 'Escribe el monto que entregó.' : null;
+  const shownError = add.inDoubt ? null : (emptyError ?? (amountError && (submitted || capped) ? amountError : null));
 
   return (
     <FormSheet title={title} locked={add.locked} onClose={onClose}>
@@ -112,7 +115,7 @@ export function ReceiveOpeningPaymentSheet({ opening, onClose }: { opening: Cust
         options={options}
       />
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>Crédito no aplica para abonos.</Text>
-      <ShiftNote shift={shift.data} />
+      {shift.data && <ShiftNote shift={shift.data} />}
       {add.isError && !add.inDoubt && !noShift && (
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
           {failureOf(add.error)}

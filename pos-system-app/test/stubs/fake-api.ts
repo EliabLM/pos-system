@@ -132,6 +132,7 @@ export function fakeApi() {
   const receiveReplies = new Map<string, Purchase & { belowCost: PurchaseBelowCostProduct[] }>();
   const purchaseReplies = new Map<string, { body: string; purchase: Purchase }>();
   const payableReplies = new Map<string, { body: string; answer: unknown }>();
+  const openingReplies = new Map<string, CustomerOpeningBalance>();
   const customerPaymentReplies = new Map<string, { body: string; answer: SplitCustomerPayment }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
@@ -2737,6 +2738,8 @@ export function fakeApi() {
     const key = request.headers.get('idempotency-key');
     const body: unknown = request.method === 'DELETE' ? null : await request.json();
     api.openingPaymentRequests.push({ method: request.method, openingBalanceId: id, paymentId, key, body });
+    const replay = key ? openingReplies.get(key) : undefined;
+    if (replay) return Response.json(replay, { status: request.method === 'POST' ? 201 : 200 });
     const refused = shiftRefusal();
     if (refused) return refused;
     const sent = body as { paymentMethodId?: string; amount?: number; reference?: string | null; notes?: string | null } | null;
@@ -2761,6 +2764,7 @@ export function fakeApi() {
     const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);
     const saved: CustomerOpeningBalance = { ...found, payments, paid, balance: found.amount - paid, canChange: payments.length === 0 };
     api.openingBalances.set(id, saved);
+    if (key) openingReplies.set(key, saved);
     return Response.json(saved, { status: request.method === 'POST' ? 201 : 200 });
   };
 

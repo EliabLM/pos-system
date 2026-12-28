@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { announce } from '@/features/expenses/notice';
+import { purchaseMoney } from '@/features/purchases/purchase-payments';
 import { FormSheet, TextField } from '@/features/purchases/form-sheet';
 import { usePaymentMethods } from '@/features/sell/use-sell';
 import { InDoubt } from '@/features/session/in-doubt';
@@ -23,10 +24,10 @@ import {
   abonoLineTitle,
   abonoSavedText,
   abonoSubmitLabel,
+  type AbonoLine,
   allocationHint,
   owedHint,
 } from './split-abono';
-import { purchaseMoney } from '../purchases/purchase-payments';
 import { rereadAbonos, useCustomerAllocation, useRecordSplitAbono } from './use-accounts-receivable';
 
 interface SplitAbonoSheetProps {
@@ -50,13 +51,14 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
   const [submitted, setSubmitted] = useState(false);
   const [changed, setChanged] = useState(false);
   const [noShift, setNoShift] = useState(false);
+  const [sent, setSent] = useState<AbonoLine[] | null>(null);
 
   const amount = parseAmount(amountText) ?? Number.NaN;
   const positive = Number.isFinite(amount) && amount > 0;
   const allocation = useCustomerAllocation(customer.id, positive ? amount : null);
   const balance = allocation.data?.balance ?? initialBalance;
   const preview = positive && allocation.data?.amount === amount ? allocation.data : undefined;
-  const previewError = positive && !preview && allocation.isError ? failureOf(allocation.error) : null;
+  const previewError = positive && !preview && allocation.isError && !record.inDoubt ? failureOf(allocation.error) : null;
   const capped = positive && cents(amount) > cents(balance);
   const amountError = abonoAmountError(amount, balance, customer.firstName, store);
   const options = (methods.data ?? []).filter((method) => method.type !== 'CREDIT').map((method) => ({ value: method.id, label: method.name }));
@@ -65,10 +67,13 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
   const waiting = positive && !preview && !previewError;
 
   const openShift = shift.data;
-  if (shift.data === undefined) {
-    return <CheckingShiftSheet title={title} error={shift.error} loading={shift.isFetching} onRetry={() => void shift.refetch()} onClose={onClose} />;
+  if (!record.inDoubt) {
+    if (openShift === undefined) {
+      return <CheckingShiftSheet title={title} error={shift.error} loading={shift.isFetching} onRetry={() => void shift.refetch()} onClose={onClose} />;
+    }
+    if (noShift || !openShift || openShift.status !== 'OPEN') return <NoShiftSheet title={title} onClose={onClose} />;
   }
-  if (noShift || !openShift || openShift.status !== 'OPEN') return <NoShiftSheet title={title} onClose={onClose} />;
+  const lines = record.inDoubt && sent ? sent : (preview?.lines ?? []);
 
   const edit =
     <Value,>(set: (value: Value) => void) =>
@@ -100,6 +105,7 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
   function save() {
     setSubmitted(true);
     if (record.locked || !canSave || !preview) return;
+    setSent(preview.lines);
     record.mutate(
       { amount, paymentMethodId: selected, allocation: abonoAllocationOf(preview.lines) },
       { onSuccess: saved, onError: (error) => void review(error) },
@@ -107,7 +113,8 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
   }
 
   const failure = record.isError && !changed && !record.inDoubt ? failureOf(record.error) : null;
-  const shownError = amountError && (submitted || capped) ? amountError : null;
+  const emptyError = submitted && Number.isNaN(amount) ? 'Escribe el monto que entregó.' : null;
+  const shownError = record.inDoubt ? null : (emptyError ?? (amountError && (submitted || capped) ? amountError : null));
 
   return (
     <FormSheet title={title} locked={record.locked} onClose={onClose}>
@@ -131,7 +138,7 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
         value={amountText}
         onChangeText={edit(setAmountText)}
         error={shownError}
-        hint={owedHint(customer.firstName, balance, null)}
+        hint={owedHint(customer.firstName, balance, store)}
       />
       <SelectField
         label="Medio de pago"
@@ -144,7 +151,7 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
         options={options}
       />
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>Crédito no aplica para abonos.</Text>
-      <ShiftNote shift={openShift} />
+      {openShift && <ShiftNote shift={openShift} />}
       <View accessibilityLabel="Así se reparte" style={[styles.allocation, { backgroundColor: colors.page, borderColor: colors.border }]}>
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={[styles.bold, { color: colors.text }]}>
@@ -152,7 +159,7 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
           </Text>
           {(allocation.isFetching || waiting) && <ActivityIndicator size="small" color={colors.textMuted} />}
         </View>
-        <Text style={[styles.small, { color: colors.textMuted }]}>{allocationHint({ capped, store, lines: preview?.lines ?? [] })}</Text>
+        <Text style={[styles.small, { color: colors.textMuted }]}>{allocationHint({ capped: capped && !record.inDoubt, store, lines })}</Text>
         {previewError ? (
           <>
             <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
@@ -160,12 +167,12 @@ export function SplitAbonoSheet({ customer, balance: initialBalance, store, onCl
             </Text>
             <Button title="Reintentar" variant="outline" loading={allocation.isFetching} onPress={() => void allocation.refetch()} />
           </>
-        ) : !preview ? (
+        ) : lines.length === 0 ? (
           <Text style={[styles.small, { color: colors.textMuted }]}>
             {waiting ? 'Calculando el reparto…' : 'Escribe el monto para ver cómo se reparte.'}
           </Text>
         ) : (
-          preview.lines.map((line) => (
+          lines.map((line) => (
             <View
               key={line.saleId ?? line.openingBalanceId}
               accessible

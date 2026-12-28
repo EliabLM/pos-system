@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 
 import { Notice } from '@/features/expenses/notice';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
+import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Row } from '@/features/shift/row';
 import { Button } from '@/ui/button';
@@ -23,7 +24,14 @@ export function OpeningBalanceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const opening = useOpeningBalance(id);
 
-  if (opening.data) return <Detail opening={opening.data} refreshing={opening.isRefetching} onRefresh={() => void opening.refetch()} />;
+  if (opening.data) {
+    const notice = opening.isError && (
+      <Text accessibilityRole="alert" style={[styles.notice, { color: colors.destructive }]}>
+        {failureOf(opening.error)} Se muestra lo último que se vio.
+      </Text>
+    );
+    return <Detail opening={opening.data} notice={notice} refreshing={opening.isRefetching} onRefresh={() => void opening.refetch()} />;
+  }
   return (
     <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
       {opening.isPending ? (
@@ -40,16 +48,18 @@ export function OpeningBalanceScreen() {
   );
 }
 
-function Detail({ opening, refreshing, onRefresh }: { opening: CustomerOpeningBalance; refreshing: boolean; onRefresh: () => void }) {
+function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerOpeningBalance; notice: React.ReactNode; refreshing: boolean; onRefresh: () => void }) {
   const colors = useColors();
   const [receiving, setReceiving] = useState(false);
   const [editing, setEditing] = useState<Payment | null>(null);
   const [deleting, setDeleting] = useState<Payment | null>(null);
   const name = customerName(opening.customer);
+  const owner = useKnownRole() === 'OWNER';
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        {notice}
         <View style={styles.identity}>
           <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
             {`Saldo inicial de ${name}`}
@@ -84,7 +94,9 @@ function Detail({ opening, refreshing, onRefresh }: { opening: CustomerOpeningBa
         {opening.payments.length > 0 && (
           <View style={styles.info}>
             <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.textMuted} size={16} />
-            <Text style={[styles.small, { color: colors.text }]}>Ya tiene abonos: no se puede editar ni borrar.</Text>
+            <Text style={[styles.small, { color: colors.text }]}>
+              {owner ? 'Ya tiene abonos: no se puede editar ni borrar.' : 'Solo el propietario edita o borra un saldo inicial, y no si ya tiene abonos.'}
+            </Text>
           </View>
         )}
       </ScrollView>
@@ -148,6 +160,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   message: { padding: 16, gap: 12, justifyContent: 'center' },
   content: { padding: 16, gap: 16, width: '100%', maxWidth: 432, alignSelf: 'center' },
+  notice: { fontSize: 14 },
   identity: { gap: 2 },
   name: { fontSize: 22, fontWeight: '700' },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 12 },
