@@ -1,0 +1,7 @@
+Consulta: SELECT l.created_at::timestamp(0) AS cuando, u.name AS quien, s.name AS tienda, l.new_values->>'report' AS reporte, (l.new_values->'filters'->>'storeId') = l.store_id::text AS filtro_igual_a_tienda FROM audit_logs l LEFT JOIN users u ON u.id = l.actor_user_id LEFT JOIN stores s ON s.id = l.store_id WHERE l.metadata->>'event' = 'report.exported' ORDER BY l.sequence
+
+       cuando        |       quien        |    tienda     |      reporte      | filtro_igual_a_tienda 
+---------------------+--------------------+---------------+-------------------+-----------------------
+ 2026-12-28 14:58:50 | Ada Administradora | Store Central | receivables.debts | t
+(1 row)
+
