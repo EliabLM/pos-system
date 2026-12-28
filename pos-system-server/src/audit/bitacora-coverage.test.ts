@@ -369,6 +369,9 @@ const NOT_BUSINESS_WRITES = new Set([
 
 const READS_AND_LOCKS = new Set([
   'accounts-payable:loadPayableDebts',
+  'accounts-receivable:getAccountsReceivable',
+  'accounts-receivable:loadDueReceivables',
+  'accounts-receivable:loadReceivableSales',
   'due-notices:listDueNoticeOrganizations',
   'due-notices:loadOrganizationNotices',
   'email-quota:emailQuotaDay',
@@ -540,7 +543,6 @@ const READS_AND_LOCKS = new Set([
   'sale-queries:isOverdue',
   'sale-queries:listSales',
   'sale-queries:listOverdueTotal',
-  'sale-queries:loadDueReceivables',
   'sale-queries:overdueReceivable',
   'sale-queries:overdueWhere',
   'sale-queries:saleScope',

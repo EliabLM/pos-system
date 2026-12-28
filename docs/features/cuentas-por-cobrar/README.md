@@ -1,0 +1,24 @@
+# Cuentas por cobrar
+
+Lo que los clientes le deben al negocio por ventas a crédito (GLOSSARY.md: «Cuentas por cobrar», «Saldo por cobrar»). El saldo es de cada venta y se calcula, no se guarda ([ADR 0012](../../adr/0012-el-credito-es-estado-de-la-venta.md)). Spec #893.
+
+## Ver quién debe (#897)
+
+- **Núcleo:** `@pos/core/receivable-figures` (`accountsReceivableOf`) es el único cálculo de las cifras ([ADR 0015](../../adr/0015-una-cifra-se-calcula-en-un-solo-lugar.md)): total por cobrar, lo vencido, lo de los próximos 7 días y una fila por cliente con su saldo, lo vencido, cuántas ventas suma y el vencimiento más viejo. El Aviso de vencimientos ya toma de ahí sus montos de «Por cobrar a clientes» (`receivablesDue` y `loadDueReceivables`); lo usarán también la cuenta del cliente, la tarjeta del Panel, el Excel y el asistente. La condición de vencido es `dueStateOf` / `isPastDue`, la misma de `isOverdue` en las ventas. `@pos/core/accounts-receivable` lee las ventas (`loadReceivableSales`: una línea por venta con saldo, con su tienda, para el Excel) y arma la vista (`getAccountsReceivable`).
+- **Qué suma:** las ventas a crédito (`PENDING` u `OVERDUE`) con total mayor que 0, sin borrar ni anular, con saldo mayor que 0. Los pagos con un medio de tipo crédito no cuentan como cobrados. Un cliente desactivado sigue saliendo mientras deba. Las ventas viejas sin cliente van juntas en la fila «Sin cliente».
+- **Lo vencido** es el saldo de las ventas cuyo vencimiento ya pasó en Colombia: es el mismo total de Ventas filtrada por «Vencida». **Próximos 7 días** va de hoy a siete días después, ambos incluidos, sin lo vencido (la misma ventana de Cuentas por pagar).
+- **Orden:** primero las filas con algo vencido, del vencimiento más viejo al más nuevo; después las demás por vencimiento, y las que no tienen fecha al final.
+- **Tiendas:** el propietario ve todas o filtra por una; el administrador recibe siempre solo lo de su tienda, aunque pida otra, y si un cliente debe en dos tiendas ve solo su parte.
+- **Búsqueda:** por nombre, documento o teléfono, sin distinguir mayúsculas ni tildes; los números se comparan sin espacios ni signos. Solo filtra las filas: el resumen no cambia.
+
+### API
+
+`GET /api/v1/accounts-receivable` (`storeId?`, `search?`), cualquier miembro: `{ store, summary, customers }`. `store` es la tienda que se ve (`null` si son todas); `summary` trae `total`, `overdue`, `customers`, `overdueCustomers`, `withoutCustomer` (lo de «Sin cliente», ya incluido) y `upcoming` (`from`, `to`, `amount`, `count`). 404 «Tienda no encontrada» con una tienda de otro negocio. Es una lectura: no deja registro en la Bitácora.
+
+### Web
+
+`/dashboard/accounts-receivable`, en el menú para el propietario y el administrador: las tarjetas Total por cobrar, Vencido y Próximos 7 días; el buscador, el filtro de tienda (solo el propietario) y Todos o Vencidos; una fila por cliente con documento y teléfono, saldo, lo vencido, ventas y el vencimiento más viejo. El administrador ve un aviso de que solo ve su tienda. Sin nada por cobrar, la pantalla dice «Ningún cliente te debe». Mientras llegan las cifras de otra tienda muestra carga, no las anteriores; un error deja visibles el buscador y el selector, con un texto para la tienda que no existe (404), el administrador sin tienda (403) y la conexión. El selector lista también las tiendas inactivas, porque el total las incluye. Se vuelve a pedir sola cada 30 s ([ADR 0048](../../adr/0048-las-pantallas-que-otros-cambian-se-vuelven-a-pedir-solas.md)).
+
+### Pendiente en otros tickets del spec #893
+
+La cuenta de un cliente (#898), el abono repartido (#899), los saldos iniciales (#900), WhatsApp (#903), la tarjeta del Panel (#904), el Excel, el asistente y la pantalla de la app.

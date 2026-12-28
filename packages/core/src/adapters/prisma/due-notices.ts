@@ -4,7 +4,7 @@ import { dueNoticeOf, isFirstMorningAfter, type DueNotice } from '../../domain/d
 import { REQUESTED_NONCE_PREFIX } from '../auth/email-confirmation.js';
 import { loadPayableDebts } from './accounts-payable.js';
 import { loadDueLoans } from './loans.js';
-import { loadDueReceivables } from './sale-queries.js';
+import { loadDueReceivables } from './accounts-receivable.js';
 import { ACTIVE_MEMBERSHIP_WHERE } from './membership-rules.js';
 
 export const NOTICE_DELIVERY_LEASE_MS = 5 * 60 * 1000;

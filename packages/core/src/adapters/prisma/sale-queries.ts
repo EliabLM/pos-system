@@ -1,8 +1,7 @@
 import { Prisma, type PrismaClient, type SaleStatus } from '../../generated/prisma/client.js';
 import type { Actor } from '../../domain/actor.js';
-import { addDaysToBusinessDay, businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
-import { upcomingWindow } from '../../domain/payable-figures.js';
-import type { DueReceivable } from '../../domain/receivables-due.js';
+import { businessDayBounds, businessDayKey, businessDayStart } from '../../domain/business-day.js';
+import { isPastDue } from '../../domain/receivable-figures.js';
 import { NO_ASSIGNED_STORE_MESSAGE, RuleError } from '../../domain/errors.js';
 import { paymentLockReason } from '../../domain/sale-access.js';
 import { decodeCursor, encodeCursor, InvalidCursorError, type Page, type PageRequest } from '../../domain/pagination.js';
@@ -42,7 +41,7 @@ export function isOverdue(
     AS_CREDIT.includes(sale.status) &&
     Number(sale.total) > 0 &&
     !!sale.dueDate &&
-    businessDayKey(sale.dueDate) < businessDayKey(now)
+    isPastDue(businessDayKey(sale.dueDate), now)
   );
 }
 
@@ -227,44 +226,6 @@ export async function overdueReceivable(
     customersCount: customers.size,
     withoutCustomerCount: sales.filter((sale) => !sale.customerId).length,
   };
-}
-
-export async function loadDueReceivables(db: SaleDb, organizationId: string, now: Date = new Date()): Promise<DueReceivable[]> {
-  const { from, to } = upcomingWindow(now);
-  const sales = await db.sale.findMany({
-    where: {
-      organizationId,
-      isDeleted: false,
-      OR: [
-        overdueWhere(now),
-        {
-          status: { in: AS_CREDIT },
-          total: { gt: 0 },
-          dueDate: { gte: businessDayStart(from), lt: businessDayStart(addDaysToBusinessDay(to, 1)) },
-        },
-      ],
-    },
-    select: {
-      status: true,
-      total: true,
-      dueDate: true,
-      customerId: true,
-      customer: { select: { firstName: true, lastName: true } },
-      salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
-    },
-  });
-  return sales.flatMap((sale) => {
-    const { balance } = balanceOf(sale);
-    if (!sale.dueDate || !balance.greaterThan(0)) return [];
-    return [
-      {
-        customerId: sale.customerId,
-        customerName: sale.customer ? `${sale.customer.firstName} ${sale.customer.lastName}`.trim() : null,
-        dueDate: businessDayKey(sale.dueDate),
-        balance: balance.toNumber(),
-      },
-    ];
-  });
 }
 
 export async function listOverdueTotal(
