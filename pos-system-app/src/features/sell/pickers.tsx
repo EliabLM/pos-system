@@ -71,9 +71,11 @@ export function ProductPicker({
 
 export function CustomerPicker({
   disabled,
+  required,
   onSelect,
 }: {
   disabled: boolean;
+  required: boolean;
   onSelect: (customer: { id: string; name: string }) => void;
 }) {
   const colors = useColors();
@@ -84,7 +86,7 @@ export function CustomerPicker({
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.text }]}>Cliente (opcional)</Text>
+      <Text style={[styles.label, { color: colors.text }]}>{required ? 'Cliente (obligatorio a crédito)' : 'Cliente (opcional)'}</Text>
       <TextInput
         accessibilityLabel="Buscar cliente"
         placeholder="Nombre, documento o teléfono"

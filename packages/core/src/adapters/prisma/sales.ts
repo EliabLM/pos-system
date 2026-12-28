@@ -14,6 +14,7 @@ export const PAID_WITHOUT_PAYMENTS_MESSAGE = 'Una venta pagada necesita sus pago
 export const PAYMENTS_MISMATCH_MESSAGE = 'El total de pagos no coincide con el total de la venta';
 export const PAYMENTS_OVER_TOTAL_MESSAGE = 'El total de pagos excede el total de la venta';
 export const DUE_DATE_REQUIRED_MESSAGE = 'La venta a crédito necesita la fecha de vencimiento';
+export const CUSTOMER_REQUIRED_MESSAGE = 'La venta a crédito necesita un cliente: escoge a quién se le vende';
 export const CREDIT_METHOD_MESSAGE =
   'El medio de pago Crédito ya no se usa: deja la venta a crédito y registra solo lo que el cliente pagó';
 export const CUSTOMER_MISSING_MESSAGE = 'El cliente especificado no existe';
@@ -124,6 +125,7 @@ export async function checkSale(tx: Prisma.TransactionClient, actor: Actor, inpu
   const orgId = actor.organizationId;
   if (input.items.length === 0) throw new RuleError('INVALID', 'La venta debe tener al menos un artículo');
   if (input.status === 'PENDING' && !input.dueDate) throw new RuleError('INVALID', DUE_DATE_REQUIRED_MESSAGE);
+  if (input.status === 'PENDING' && !input.customerId) throw new RuleError('INVALID', CUSTOMER_REQUIRED_MESSAGE);
   if (input.status === 'PAID' && input.payments.length === 0) {
     throw new RuleError('INVALID', PAID_WITHOUT_PAYMENTS_MESSAGE);
   }

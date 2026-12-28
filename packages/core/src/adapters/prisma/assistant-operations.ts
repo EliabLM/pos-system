@@ -19,7 +19,7 @@ import { findPurchase, receivePurchase, PURCHASE_NOT_FOUND_MESSAGE } from './pur
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
 import { findSalesStore, storeLabels } from './sales-day.js';
-import { checkSale, createSale, DUE_DATE_REQUIRED_MESSAGE, type CreateSaleInput } from './sales.js';
+import { checkSale, createSale, CUSTOMER_REQUIRED_MESSAGE, DUE_DATE_REQUIRED_MESSAGE, type CreateSaleInput } from './sales.js';
 import { recordShiftMovement } from './shift-movements.js';
 import { findCurrentShift, getShiftOptions, openShift, SHIFT_IN_CLOSING_MESSAGE, toMoney, type ShiftWithRelations } from './shifts.js';
 import { stockShortages } from './stock.js';
@@ -429,6 +429,7 @@ export async function prepareSale(
 ): Promise<Prepared<SaleOperation, SalePreview>> {
   const credit = request.credit === true;
   if (credit && !request.dueDate) throw new RuleError('INVALID', DUE_DATE_REQUIRED_MESSAGE);
+  if (credit && !request.customer?.trim()) throw new RuleError('INVALID', CUSTOMER_REQUIRED_MESSAGE);
   const shift = await requireOpenShift(db, actor);
 
   return dryRun(db, async (tx) => {

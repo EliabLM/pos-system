@@ -43,6 +43,8 @@ async function createPendingSaleOfProductA(page: Page): Promise<void> {
   await page.getByRole('option', { name: 'Pendiente' }).click();
   const due = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   await page.getByLabel('Seleccionar fecha de vencimiento').fill(due);
+  await page.getByRole('combobox', { name: 'Buscar cliente' }).fill('Juan');
+  await page.getByRole('listbox', { name: 'Lista de clientes' }).getByRole('option', { name: /Juan/ }).first().click();
   await page.getByRole('button', { name: 'Crear Factura' }).click();
   await expect(page).toHaveURL(/\/dashboard\/sales(?:\?|$)/);
 }

@@ -31,8 +31,8 @@ const businessDay = z.iso.date('Usa el formato AAAA-MM-DD');
 
 export const saleRequestFields = z.strictObject({
   sellerId: z.uuid().describe('Vendedor activo a quien se atribuye la venta'),
-  customerId: z.uuid().nullish().describe('Cliente de la venta, si se quiere'),
-  status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial'),
+  customerId: z.uuid().nullish().describe('Cliente de la venta. Obligatorio a crédito; una venta pagada puede ir sin cliente'),
+  status: z.enum(['PAID', 'CREDIT']).describe('`PAID`: los pagos suman el total. `CREDIT`: exige `customerId` y `dueDate`; los pagos son el pago inicial'),
   saleDate: z.iso
     .datetime({ offset: true, message: 'Usa una fecha y hora ISO 8601' })
     .optional()
@@ -328,7 +328,7 @@ export const createSaleRoutes = (actors: ActorResolver) => [
     operationId: 'createSale',
     tag: TAG,
     summary:
-      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 422 si el cliente está desactivado; 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock`',
+      'Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con cliente y vencimiento. 422 si a crédito falta el cliente o el vencimiento, o si el cliente está desactivado; 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock`',
     access: 'session',
     body: saleRequest,
     idempotent: true,

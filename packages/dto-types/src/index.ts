@@ -1706,7 +1706,7 @@ export interface paths {
         /** Ventas de la más reciente a la más antigua: las de su tienda para el administrador, las de todas para el propietario */
         get: operations["listSales"];
         put?: never;
-        /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con vencimiento. 422 si el cliente está desactivado; 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock` */
+        /** Vender en el turno abierto propio, en su tienda: pagada con pagos que suman el total, o a crédito con cliente y vencimiento. 422 si a crédito falta el cliente o el vencimiento, o si el cliente está desactivado; 409 sin turno abierto, con el turno en cierre o sin stock (con `shortages`; el propietario la repite con `approveWithoutStock` para aprobarla); 403 si el administrador cambia el precio o envía `approveWithoutStock` */
         post: operations["createSale"];
         delete?: never;
         options?: never;
@@ -3075,10 +3075,10 @@ export interface components {
              * @description Vendedor activo a quien se atribuye la venta
              */
             sellerId: string;
-            /** @description Cliente de la venta, si se quiere */
+            /** @description Cliente de la venta. Obligatorio a crédito; una venta pagada puede ir sin cliente */
             customerId?: string | null;
             /**
-             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial
+             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `customerId` y `dueDate`; los pagos son el pago inicial
              * @enum {string}
              */
             status: "PAID" | "CREDIT";
@@ -5819,10 +5819,10 @@ export interface components {
              * @description Vendedor activo a quien se atribuye la venta
              */
             sellerId: string;
-            /** @description Cliente de la venta, si se quiere */
+            /** @description Cliente de la venta. Obligatorio a crédito; una venta pagada puede ir sin cliente */
             customerId?: string | null;
             /**
-             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `dueDate`; los pagos son el pago inicial
+             * @description `PAID`: los pagos suman el total. `CREDIT`: exige `customerId` y `dueDate`; los pagos son el pago inicial
              * @enum {string}
              */
             status: "PAID" | "CREDIT";

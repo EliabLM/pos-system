@@ -404,6 +404,15 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
       expect(missing.isError).toBe(true);
       expect(missing.text).toContain('necesita la fecha de vencimiento');
 
+      const noCustomer = await call(client, 'preparar_venta', {
+        items: [{ product: 'Nike Zoom', quantity: 1 }],
+        credit: true,
+        dueDate: '2026-12-31',
+      });
+      expect(noCustomer.isError).toBe(true);
+      expect(noCustomer.text).toContain('La venta a crédito necesita un cliente: escoge a quién se le vende');
+      expect(await db().sale.count({ where: { organizationId: alpha.organization.id, customerId: null, status: 'PENDING' } })).toBe(0);
+
       const { prepared, text } = await prepare(client, 'preparar_venta', {
         items: [{ product: 'Nike Zoom', quantity: 1 }],
         customer: '1010',
@@ -416,6 +425,13 @@ describe('asistente por MCP: preparar y confirmar (#334)', { timeout: 60_000 }, 
 
       const done = await confirm(client, prepared.key);
       expect(done.data).toMatchObject({ kind: 'sale', credit: true, dueDate: '2026-12-31', balance: 100_000 });
+    });
+
+    it('una venta pagada sin cliente se prepara como siempre', async () => {
+      const { prepared } = await prepare(await as(alpha.admin), 'preparar_venta', {
+        items: [{ product: 'Nike Zoom', quantity: 1 }],
+      });
+      expect(prepared.summary).toMatchObject({ credit: false, customer: null });
     });
 
     it('el administrador vende a precio de lista; el propietario cambia el precio y queda auditado con el canal', async () => {

@@ -24,6 +24,7 @@ interface CustomerComboboxProps {
   onValueChange: (customerId: string | null) => void;
   onCreateClick: () => void;
   disabled?: boolean;
+  required?: boolean;
   className?: string;
 }
 
@@ -32,6 +33,7 @@ export function CustomerCombobox({
   onValueChange,
   onCreateClick,
   disabled = false,
+  required = false,
   className,
 }: CustomerComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
@@ -158,7 +160,7 @@ export function CustomerCombobox({
   return (
     <div ref={containerRef} className={cn('space-y-2', className)}>
       <Label htmlFor="customer-filter" className="text-sm font-medium">
-        Cliente (Opcional)
+        {required ? 'Cliente (obligatorio a crédito)' : 'Cliente (Opcional)'}
       </Label>
 
       {selectedCustomer ? (

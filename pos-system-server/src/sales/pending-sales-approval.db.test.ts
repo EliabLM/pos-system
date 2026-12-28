@@ -228,8 +228,12 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
     it('una venta a crédito queda con su saldo y su vencimiento', async () => {
       const { cashier } = await cashierWithShift('alfa-credito-aprobado');
       const aceite = await product('Aceite fiado', 0);
+      const customer = await db.customer.create({
+        data: { organizationId: alpha.organization.id, firstName: 'Ana', lastName: 'Pérez' },
+      });
       const id = await sendSale(cashier, [{ id: aceite.id, quantity: 2 }], {
         status: 'CREDIT',
+        customerId: customer.id,
         dueDate: '2027-01-15',
         payments: [{ paymentMethodId: cash, amount: 1_000 }],
       });
@@ -241,6 +245,31 @@ describe('ventas por aprobar: aprobar y rechazar', { timeout: 20_000 }, () => {
         dueDate: '2027-01-15',
         total: 6_000,
         balance: 5_000,
+      });
+    });
+
+    it('una venta a crédito sin cliente que ya esperaba se aprueba como siempre', async () => {
+      const { cashier } = await cashierWithShift('alfa-credito-vieja');
+      const sal = await product('Sal vieja', 0);
+      const customer = await db.customer.create({
+        data: { organizationId: alpha.organization.id, firstName: 'Ana', lastName: 'Pérez' },
+      });
+      const id = await sendSale(cashier, [{ id: sal.id, quantity: 2 }], {
+        status: 'CREDIT',
+        customerId: customer.id,
+        dueDate: '2027-01-15',
+        payments: [],
+      });
+      await db.pendingSale.update({ where: { id }, data: { customerId: null } });
+
+      const res = await approve(alpha.owner, id);
+
+      expect(res.status).toBe(200);
+      expect((await saleOf(alpha.owner, res.body.saleId)).body).toMatchObject({
+        status: 'CREDIT',
+        customer: null,
+        total: 6_000,
+        balance: 6_000,
       });
     });
 

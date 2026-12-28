@@ -79,6 +79,9 @@ const SALE_STATUS_LABELS: Record<string, string> = {
   PENDING: 'Pendiente',
 };
 
+const CREDIT_CUSTOMER_MESSAGE =
+  'Escoge el cliente: una venta a crédito necesita saber a quién cobrarle';
+
 const schema = yup.object().shape({
   store: yup
     .string()
@@ -183,6 +186,7 @@ export const NewSaleForm = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
     null
   );
+  const [customerMissing, setCustomerMissing] = useState(false);
   const [createCustomerDialogOpen, setCreateCustomerDialogOpen] =
     useState(false);
 
@@ -351,6 +355,7 @@ export const NewSaleForm = () => {
   };
 
   const handleCustomerCreated = (customerId: string) => {
+    setCustomerMissing(false);
     setSelectedCustomerId(customerId);
     toast.success('Cliente seleccionado para esta venta');
   };
@@ -372,6 +377,12 @@ export const NewSaleForm = () => {
   };
 
   const onSubmit = async (data: SaleFormData) => {
+    if (data.status === 'PENDING' && !selectedCustomerId) {
+      setCustomerMissing(true);
+      toast.error(CREDIT_CUSTOMER_MESSAGE);
+      return;
+    }
+
     if (selectedProducts.length === 0) {
       toast.error('Debes agregar al menos un producto a la venta');
       return;
@@ -735,14 +746,37 @@ export const NewSaleForm = () => {
             <CardTitle className="flex items-center gap-2 text-lg">
               <IconUserHeart className="h-5 w-5 text-primary" />
               Cliente
+              {form.watch('status') === 'PENDING' && (
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <CustomerCombobox
+              required={form.watch('status') === 'PENDING'}
               value={selectedCustomerId}
-              onValueChange={setSelectedCustomerId}
+              onValueChange={(customerId) => {
+                setCustomerMissing(false);
+                setSelectedCustomerId(customerId);
+              }}
               onCreateClick={() => setCreateCustomerDialogOpen(true)}
             />
+            {form.watch('status') === 'PENDING' && !selectedCustomerId && (
+              <p
+                role={customerMissing ? 'alert' : undefined}
+                className={
+                  customerMissing
+                    ? 'text-sm font-medium text-destructive'
+                    : 'text-xs text-muted-foreground'
+                }
+              >
+                {customerMissing
+                  ? CREDIT_CUSTOMER_MESSAGE
+                  : 'Una venta a crédito necesita cliente para saber a quién cobrarle.'}
+              </p>
+            )}
             {selectedCustomerId && (
               <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-sm">
                 <IconUserHeart className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />

@@ -119,6 +119,24 @@ describe('ventas: el propietario vende sin stock', { timeout: 20_000 }, () => {
     expect(await salesOf(alphaShop.shiftId)).toBe(sales);
   });
 
+  it('la propia a crédito sin cliente se rechaza (422) y no mueve stock', async () => {
+    const harina = await product('Harina fiada', 1);
+
+    const res = await sell(
+      alpha.owner,
+      saleOfUnits(alphaShop, [{ id: harina.id, quantity: 3 }], {
+        status: 'CREDIT',
+        dueDate: '2027-01-15',
+        payments: [],
+        approveWithoutStock: true,
+      }),
+    );
+
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toBe('La venta a crédito necesita un cliente: escoge a quién se le vende');
+    expect(await stockOf(harina.id)).toBe(1);
+  });
+
   it('con la aprobación registra la venta, la entrada solo por lo que falta y la marca Aprobada sin stock', async () => {
     const panela = await product('Panela aprobada', 2);
     const arroz = await product('Arroz que alcanza', 10);
