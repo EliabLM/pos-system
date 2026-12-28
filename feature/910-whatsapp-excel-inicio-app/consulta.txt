@@ -1,0 +1,7 @@
+Consulta: SELECT customer_id, opened_at, opened_on FROM customer_collection_contacts ORDER BY opened_at
+
+             customer_id              |         opened_at          | opened_on  
+--------------------------------------+----------------------------+------------
+ 01a2bd81-1621-7ab2-85f5-56a9f6dfc15f | 2026-12-28 11:36:31.782-05 | 2026-12-28
+(1 row)
+
