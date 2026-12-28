@@ -9,8 +9,8 @@ import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { CustomerActions, InactiveBanner } from './customer-actions';
-import { CustomerBalanceSection, CustomerPaymentsSection } from './customer-balance';
 import { RecentPurchasesSection } from './customer-purchases';
+import { CustomerReceivableSection } from './customer-receivable';
 import { CustomerStatisticsSection } from './customer-statistics';
 import { documentTypeLabel, fullName, initials } from './format';
 import { useCustomer } from './use-customer';
@@ -79,9 +79,8 @@ function Detail({ customer, notice }: { customer: CustomerDetail; notice: ReactN
         {!customer.isActive && <InactiveBanner />}
 
         {owner && <CustomerStatisticsSection customerId={customer.id} />}
-        <CustomerBalanceSection customerId={customer.id} />
+        <CustomerReceivableSection customerId={customer.id} />
         {owner && <RecentPurchasesSection customerId={customer.id} />}
-        <CustomerPaymentsSection customerId={customer.id} />
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Field label="Tipo de documento" value={documentTypeLabel(customer.documentType) ?? EMPTY} />

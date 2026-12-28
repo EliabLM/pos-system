@@ -1,0 +1,289 @@
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { StoreSelector, type StoreChoice } from '@/features/home/store-selector';
+import { useSettled } from '@/features/products/use-products';
+import { purchaseMoney } from '@/features/purchases/purchase-payments';
+import { useKnownRole } from '@/features/session/app-session';
+import { failureOf } from '@/features/shift/failure';
+import { Button } from '@/ui/button';
+import { radius, useColors } from '@/ui/theme';
+import { Pill } from '../accounts-payable/payables-ui';
+import {
+  customerName,
+  footerText,
+  rowSubtitle,
+  totalHint,
+  visibleRows,
+  WITHOUT_CUSTOMER_TARGET,
+  type ReceivableFilter,
+} from './figures';
+import { askReceivableAgain, useAccountsReceivable } from './use-accounts-receivable';
+
+const FILTERS: { value: ReceivableFilter; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'OVERDUE', label: 'Vencidos' },
+];
+
+export function AccountsReceivableScreen() {
+  const colors = useColors();
+  const owner = useKnownRole() === 'OWNER';
+  const [store, setStore] = useState<StoreChoice | null>(null);
+  const [typed, setTyped] = useState('');
+  const [filter, setFilter] = useState<ReceivableFilter>('ALL');
+  const search = useSettled(typed.trim());
+  const storeId = owner ? (store?.id ?? null) : null;
+  const receivable = useAccountsReceivable({ storeId, search });
+  const reread = useCallback(() => void askReceivableAgain(), []);
+  useFocusEffect(reread);
+
+  const data = receivable.data;
+  const error = receivable.error;
+  const sameScope = !owner || (data?.store?.id ?? null) === storeId;
+  const owesNothing = !!data && data.summary.customers === 0 && storeId === null && search === '';
+  const rows = data ? visibleRows(data.customers, filter) : [];
+  const total = data ? (filter === 'OVERDUE' ? data.summary.overdueCustomers : data.summary.customers) : 0;
+
+  if (receivable.isPending && !error) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: colors.page }]}>
+        <ActivityIndicator accessibilityLabel="Cargando cuentas por cobrar" color={colors.primary} />
+      </View>
+    );
+  }
+
+  const failure = error && (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+        {failureOf(error)}
+      </Text>
+      <Button title="Reintentar" loading={receivable.isFetching} onPress={() => void receivable.refetch()} />
+    </View>
+  );
+
+  if (!data) return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
+  if (owesNothing) {
+    return (
+      <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
+        <Empty />
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <FlatList
+        accessibilityLabel="Clientes con saldo"
+        data={rows}
+        keyExtractor={(item) => item.customer?.id ?? WITHOUT_CUSTOMER_TARGET}
+        renderItem={({ item, index }) => <CustomerRow row={item} first={index === 0} last={index === rows.length - 1} />}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        refreshing={receivable.isRefetching}
+        onRefresh={reread}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {failure}
+            {sameScope && <Figures data={data} />}
+            {!owner && data.store && (
+              <View style={styles.notice}>
+                <SymbolView name={{ ios: 'storefront', android: 'storefront' }} tintColor={colors.textMuted} size={18} />
+                <Text style={[styles.noticeText, { color: colors.text }]}>
+                  Ves solo lo que deben en <Text style={styles.bold}>{data.store.name}</Text>.
+                </Text>
+              </View>
+            )}
+            <TextInput
+              accessibilityLabel="Buscar cliente"
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              placeholder="Nombre, documento o teléfono"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="search"
+              value={typed}
+              onChangeText={setTyped}
+              style={[styles.search, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
+            />
+            {owner && (
+              <View style={styles.storeLine}>
+                <StoreSelector selected={store} onSelect={setStore} />
+              </View>
+            )}
+            <View style={styles.chips}>
+              {FILTERS.map(({ value, label }) => {
+                const selected = filter === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected }}
+                    onPress={() => setFilter(value)}
+                    style={[
+                      styles.chip,
+                      { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.accentSoft : colors.card },
+                    ]}>
+                    <Text style={[styles.chipText, { color: selected ? colors.successText : colors.text }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <Text style={[styles.none, { color: colors.textMuted }]}>
+            {search !== ''
+              ? `Ningún cliente coincide con «${search}».`
+              : filter === 'OVERDUE'
+                ? 'Nadie tiene algo vencido.'
+                : data.store
+                  ? `Nadie te debe en ${data.store.name}.`
+                  : 'Nadie te debe.'}
+          </Text>
+        }
+        ListFooterComponent={
+          <Text style={[styles.footer, { color: colors.textMuted }]}>
+            {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
+          </Text>
+        }
+      />
+    </View>
+  );
+}
+
+function Figures({ data }: { data: NonNullable<ReturnType<typeof useAccountsReceivable>['data']> }) {
+  const colors = useColors();
+  const { summary } = data;
+  const total = purchaseMoney(summary.total);
+  const overdue = purchaseMoney(summary.overdue);
+  const upcoming = purchaseMoney(summary.upcoming.amount);
+  const late = summary.overdue > 0;
+  return (
+    <View style={styles.figures}>
+      <View
+        accessible
+        accessibilityLabel={`Total por cobrar: ${total}`}
+        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>Total por cobrar</Text>
+        <Text style={[styles.big, { color: colors.text }]}>{total}</Text>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{totalHint(summary, data.store)}</Text>
+      </View>
+      <View style={styles.pair}>
+        <View
+          accessible
+          accessibilityLabel={`Vencido: ${overdue}`}
+          style={[
+            styles.card,
+            styles.half,
+            late
+              ? { backgroundColor: colors.destructiveWash, borderColor: colors.destructive }
+              : { backgroundColor: colors.card, borderColor: colors.border },
+          ]}>
+          <Text style={[styles.caption, { color: late ? colors.down : colors.textMuted }]}>Vencido</Text>
+          <Text style={[styles.medium, { color: late ? colors.down : colors.text }]}>{overdue}</Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`Próximos 7 días: ${upcoming}`}
+          style={[styles.card, styles.half, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>Próximos 7 días</Text>
+          <Text style={[styles.medium, { color: colors.text }]}>{upcoming}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+type Row = NonNullable<ReturnType<typeof useAccountsReceivable>['data']>['customers'][number];
+
+function CustomerRow({ row, first, last }: { row: Row; first: boolean; last: boolean }) {
+  const colors = useColors();
+  const name = customerName(row.customer);
+  const balance = purchaseMoney(row.balance);
+  const overdue = purchaseMoney(row.overdue);
+  const subtitle = rowSubtitle(row);
+  const late = row.overdue > 0;
+  const label = [
+    name,
+    `saldo ${balance}`,
+    ...(late ? [`vencido ${overdue}`] : []),
+    subtitle.replace(' · ', ', '),
+    ...(row.customer && !row.customer.isActive ? ['desactivado'] : []),
+  ].join(', ');
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() =>
+        router.push({ pathname: '/accounts-receivable/[target]', params: { target: row.customer?.id ?? WITHOUT_CUSTOMER_TARGET } })
+      }
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }, first && styles.first, last && styles.last]}>
+      <View style={styles.line}>
+        <View style={[styles.nameLine, styles.shrink]}>
+          <Text style={[styles.strong, styles.shrink, { color: row.customer ? colors.text : colors.textMuted }]}>{name}</Text>
+          {row.customer && !row.customer.isActive && <Pill label="Desactivado" tone="plain" />}
+        </View>
+        <Text style={[styles.strong, { color: colors.text }]}>{balance}</Text>
+      </View>
+      <View style={styles.line}>
+        <Text style={[styles.small, styles.shrink, { color: late ? colors.down : colors.textMuted }]}>{subtitle}</Text>
+        {late && <Pill label={`Vencido ${overdue}`} tone="danger" />}
+      </View>
+    </Pressable>
+  );
+}
+
+function Empty() {
+  const colors = useColors();
+  return (
+    <View style={[styles.card, styles.centered, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <SymbolView name={{ ios: 'checkmark.circle', android: 'check_circle' }} tintColor={colors.successText} size={40} />
+      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>
+        Ningún cliente te debe
+      </Text>
+      <Text style={[styles.centeredText, { color: colors.textMuted }]}>
+        Cuando vendas a crédito y quede saldo, o anotes un saldo inicial, aparece aquí.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  message: { padding: 16, gap: 12, width: '100%', maxWidth: 432, alignSelf: 'center' },
+  list: { padding: 16, flexGrow: 1, width: '100%', maxWidth: 432, alignSelf: 'center' },
+  header: { gap: 12, paddingBottom: 12 },
+  figures: { gap: 12 },
+  pair: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
+  card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 4 },
+  centered: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  centeredText: { textAlign: 'center' },
+  caption: { fontSize: 13 },
+  big: { fontSize: 32, fontWeight: '700' },
+  medium: { fontSize: 20, fontWeight: '700' },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  noticeText: { flex: 1, fontSize: 14 },
+  bold: { fontWeight: '700' },
+  search: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 12, fontSize: 16 },
+  storeLine: { flexDirection: 'row' },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { minHeight: 40, justifyContent: 'center', borderWidth: 1, borderRadius: 20, paddingHorizontal: 14 },
+  chipText: { fontSize: 14, fontWeight: '500' },
+  row: { borderWidth: 1, borderBottomWidth: 0, padding: 12, gap: 4 },
+  first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  strong: { fontSize: 15, fontWeight: '600' },
+  shrink: { flexShrink: 1 },
+  small: { fontSize: 13 },
+  none: { textAlign: 'center', paddingVertical: 24 },
+  footer: { fontSize: 14, paddingTop: 12 },
+  emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
+});
