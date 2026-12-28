@@ -38,6 +38,26 @@ La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y admi
 
 `/dashboard/accounts-receivable/{cliente}` y `/sin-cliente`: saldo con Vencido y Próximos 7 días, «Lo que debe» y «Abonos». Se abre desde una fila de la lista o con «Ver cuenta» en la ficha del cliente; cada venta o abono abre el detalle de la venta. Un aviso explica lo del administrador, lo de «Sin cliente» y lo del cliente desactivado. Se vuelve a pedir sola cada 30 s.
 
+## Recibir un abono repartido (#899)
+
+- **Núcleo:** `@pos/core/receivable-allocation` (cálculo puro: ordena y reparte) y `@pos/core/customer-payment-allocation` (`previewCustomerPayment` y `recordCustomerPayment`). La vista previa y el guardado usan el mismo `loadReceivableSales` de la cuenta y el mismo reparto.
+- **Orden:** primero el vencimiento más viejo; lo que no tiene vencimiento va al final y los empates van por la fecha de la venta. Queda un abono en cada venta que recibe algo.
+- **Tope:** no recibe más de lo que el cliente debe en lo que ve quien cobra. El propietario cobra en todas las tiendas; el administrador solo en la suya (en el ejemplo de #893, el de Centro llega a $130.000).
+- **Turno:** todos los abonos entran en el turno abierto propio; sin turno, o con el turno en cierre, responde 409. El medio Crédito no se acepta.
+- **Concurrencia (ADR 0010):** bloquea las ventas a crédito del cliente por id y luego el turno, y vuelve a calcular el reparto. Si ya no es el de la vista previa, 409 sin guardar nada; dos abonos repartidos a la vez se esperan y el segundo no guarda nada.
+- **Todo o nada** con `Idempotency-Key` (ADR 0003): reintentar con la misma clave no cobra dos veces.
+- **Después:** cada abono es uno normal y se corrige o se borra en su venta con las reglas de hoy. En la Bitácora queda un `sale_payment.created` por venta, con la tienda de la venta y el mismo `allocationId` cuando hay más de una parte.
+- **«Sin cliente»** no admite abono repartido: no hay ruta, y su cuenta sigue con «Abonar» venta por venta.
+
+### API (abono repartido)
+
+- `GET /api/v1/accounts-receivable/customers/{id}/payment-allocation?amount=`: `{ customerId, amount, balance, store, lines }`. Cada línea trae `saleId`, `saleNumber`, `saleDate`, `dueDate`, `state`, `store`, `balance`, `amount` (0 si no alcanza) y `remaining`. Si `amount` pasa de `balance`, reparte hasta `balance` y no da error: la pantalla muestra el máximo.
+- `POST /api/v1/accounts-receivable/customers/{id}/payments` con `Idempotency-Key`: `{ amount, paymentMethodId, reference?, notes?, allocation: [{ saleId, amount }] }`, el reparto de la vista previa solo con las ventas que reciben algo. 201 con `{ allocationId, customerId, amount, balance, payments: [{ id, saleId, saleNumber, amount, remaining }] }`. 409 sin turno, en cierre o con el reparto cambiado; 422 si pasa del saldo, no debe nada, el reparto no suma o el medio es Crédito; 404 con un cliente de otro negocio.
+
+### Web (abono repartido)
+
+«Recibir abono» en la cuenta de un cliente con saldo abre el diálogo: monto que entregó, medio de pago (Efectivo por defecto, sin Crédito), nota, el turno donde entra y «Así se reparte» con lo que se abona y lo que queda en cada venta. Si el monto pasa de lo que debe, el campo dice el máximo, el reparto se ve con el máximo y el botón queda deshabilitado. Si el reparto cambió, dice qué abono entró mientras tanto y pide confirmar; sin turno ofrece «Abrir turno»; si se cae la conexión, «Reintentar» usa la misma clave. Al guardar, un aviso dice cuántos abonos quedaron, cuánto sigue debiendo y qué ventas quedaron pagadas.
+
 ### Pendiente en otros tickets del spec #893
 
-El abono repartido, con sus botones «Recibir abono» y «Cobrar por WhatsApp» de la cuenta (#899), los saldos iniciales (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app.
+Los saldos iniciales en el reparto y en la cuenta (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app (el abono repartido de la app va en #908).
