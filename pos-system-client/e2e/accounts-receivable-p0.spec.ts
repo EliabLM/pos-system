@@ -80,7 +80,7 @@ test('P0 cuentas por cobrar: el propietario ve quién debe, busca y filtra lo ve
   if (!otherStore) throw new Error('La semilla necesita una segunda tienda');
   await call('PATCH', `/products/${product.id}`, { isActive: false });
 
-  await page.getByRole('link', { name: 'Cuentas por cobrar' }).click();
+  await page.getByRole('link', { name: 'Cuentas por cobrar', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/accounts-receivable$/);
   await expect(page.getByRole('heading', { name: 'Cuentas por cobrar' })).toBeVisible();
   await expect(page.getByTestId('receivable-overdue')).toHaveText(money(await overdueOfSales(page)));
