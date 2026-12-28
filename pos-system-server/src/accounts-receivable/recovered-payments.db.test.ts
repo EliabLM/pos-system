@@ -309,6 +309,43 @@ describe('recibir un abono de un saldo perdido (#913)', { timeout: 120_000 }, ()
       expect(row).toMatchObject({ balance: 30_000, overdue: 30_000 });
     });
 
+    it('dos abonos a la vez que juntos pasan lo que falta: entra uno y el otro dice cuánto falta', async () => {
+      const { saleId } = await luis(main);
+      const other = await counter('alfa-recuperado-otro-cajero');
+
+      const answers = await Promise.all([abonar(main, saleId, 50_000), abonar(other, saleId, 50_000)]);
+
+      expect(answers.map((res) => res.status).sort()).toEqual([201, 422]);
+      expect(answers.find((res) => res.status === 422)?.body.detail).toBe('El abono supera el saldo por cobrar de $ 30.000');
+      expect(await saleOf(saleId)).toMatchObject({ paid: 170_000, writeOff: { recovered: 50_000, stillLost: 30_000 } });
+    });
+
+    it('reintentar con la misma clave no lo cobra dos veces', async () => {
+      const { saleId } = await luis(main);
+      const key = randomUUID();
+      const body = { paymentMethodId: main.cashId, amount: 50_000 };
+
+      const first = await send('post', SALE_PAYMENTS, main.member, { id: saleId, key, body });
+      const again = await send('post', SALE_PAYMENTS, main.member, { id: saleId, key, body });
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(again.body).toEqual(first.body);
+      expect(await saleOf(saleId)).toMatchObject({ paid: 170_000, writeOff: { recovered: 50_000, stillLost: 30_000 } });
+    });
+
+    it('el administrador de otra tienda no le abona', async () => {
+      const { saleId } = await luis(main);
+      const organizationId = alpha.organization.id;
+      const north = await db.store.create({ data: { organizationId, name: 'Tienda Norte', address: 'Calle 80' } });
+      const stranger = await fixtures.createUser('alfa-recuperado-norte');
+      await db.membership.create({ data: { userId: stranger.id, organizationId, role: 'ADMIN', defaultStoreId: north.id } });
+
+      const res = await send('post', SALE_PAYMENTS, stranger, { id: saleId, key: randomUUID(), body: { paymentMethodId: main.cashId, amount: 10_000 } });
+
+      expect(res.status).toBe(403);
+      expect((await saleOf(saleId)).paid).toBe(120_000);
+    });
+
     it('otra organización no le abona', async () => {
       const { saleId } = await luis(main);
       const cash = await db.paymentMethod.create({ data: { organizationId: beta.organization.id, name: 'Efectivo beta', type: 'CASH' } });
