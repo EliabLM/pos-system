@@ -242,7 +242,7 @@ const toAccount = (account: CustomerAccount): z.output<typeof accountSchema> => 
     state: debt.state,
     store: debt.store,
   })),
-  payments: account.payments.map((payment) => ({
+  payments: account.payments.map(({ reference: _reference, ...payment }) => ({
     ...payment,
     paymentDate: payment.paymentDate.toISOString(),
     paymentMethod: { ...payment.paymentMethod, type: payment.paymentMethod.type as z.output<typeof accountSchema>['payments'][number]['paymentMethod']['type'] },

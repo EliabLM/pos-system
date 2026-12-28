@@ -153,6 +153,7 @@ _Evitar_: margen negativo, pérdida (a secas)
 
 **Cuentas por cobrar**:
 Lo que los clientes le deben al negocio: la suma de los saldos por cobrar de sus ventas a crédito y de sus saldos iniciales, sin los saldos perdidos. El propietario ve todas las tiendas y el administrador, la suya. Lo **vencido** es el saldo cuya fecha de vencimiento ya pasó en Colombia; lo de **próximos 7 días** va desde hoy hasta siete días después, ambos incluidos. Se descarga en Excel (una fila por venta o saldo inicial con saldo y una fila **Total** que es la cifra de la pantalla); el administrador descarga solo su tienda.
+El asistente también la consulta (`cuentas_por_cobrar`, con las mismas cifras y por tienda para el administrador; `detalle_cliente` suma los saldos iniciales); solo lee: no reparte abonos ni crea saldos iniciales.
 _Evitar_: cartera, deudas, fiados
 
 **Cuenta de un cliente**:

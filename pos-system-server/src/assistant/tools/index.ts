@@ -1,4 +1,5 @@
 import type { AnyAssistantTool } from '../tool.js';
+import { accountsReceivableTool } from './accounts-receivable.js';
 import { accountsPayableTool } from './accounts-payable.js';
 import { customerDetailTool, searchCustomersTool } from './customers.js';
 import {
@@ -30,6 +31,7 @@ export const ASSISTANT_TOOLS: readonly AnyAssistantTool[] = [
   salesSummaryTool as unknown as AnyAssistantTool,
   stockAlertsTool as unknown as AnyAssistantTool,
   pendingPurchasesTool as unknown as AnyAssistantTool,
+  accountsReceivableTool as unknown as AnyAssistantTool,
   accountsPayableTool as unknown as AnyAssistantTool,
   loansTool as unknown as AnyAssistantTool,
   pendingSalesTool as unknown as AnyAssistantTool,

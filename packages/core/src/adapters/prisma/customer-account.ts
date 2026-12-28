@@ -18,6 +18,7 @@ type Db = Pick<PrismaClient, 'sale' | 'salePayment' | 'store' | 'customer' | 'cu
 const paymentSelect = {
   id: true,
   amount: true,
+  reference: true,
   paymentDate: true,
   allocationId: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
@@ -32,6 +33,7 @@ export interface CustomerAccountPayment {
   paymentDate: Date;
   amount: number;
   allocationId: string | null;
+  reference: string | null;
   paymentMethod: { id: string; name: string; type: string };
   sale: { id: string; saleNumber: string } | null;
   openingBalance: { id: string } | null;
@@ -133,6 +135,7 @@ export async function getCustomerAccount(
           paymentDate: payment.paymentDate,
           amount: payment.amount.toNumber(),
           allocationId: payment.allocationId,
+          reference: payment.reference,
           paymentMethod: payment.paymentMethod,
           sale: payment.sale ? { id: payment.sale.id, saleNumber: payment.sale.saleNumber } : null,
           openingBalance: payment.openingBalance ? { id: payment.openingBalance.id } : null,

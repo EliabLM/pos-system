@@ -160,6 +160,14 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 - **Web:** en Cuentas por cobrar, el botón «Descargar Excel» (a la izquierda de «Anotar saldo inicial», lo ven el propietario y el administrador cuando hay saldo) pasa a «Preparando Excel…» con un indicador y al terminar avisa «Se descargó cuentas-por-cobrar-28-dic-2026.xlsx: una fila por venta o saldo inicial con saldo, y el total.». El propietario con una tienda escogida descarga solo esa tienda.
 - **Pruebas:** `accounts-receivable-excel.db.test.ts` contra Postgres (cifras exactas, tipos de celda, paridad, filtro de tienda, administrador de cada tienda, saldo inicial con abono, otra organización, Bitácora, 401 y contrato) y un P0 de la web que descarga el archivo como propietario y como administrador.
 
+### Consultar con el asistente (#906)
+
+- **Herramienta `cuentas_por_cobrar`** (alcance Consultar, propietario y administrador): da el total por cobrar, lo vencido (y cuántos clientes), los próximos 7 días y los clientes con saldo, primero los que tienen algo vencido, con las cifras de `GET /api/v1/accounts-receivable` (`getAccountsReceivable` de `@pos/core/accounts-receivable`; el asistente no suma nada). Con `search` filtra las filas por nombre, documento o teléfono y el resumen no cambia. Pagina con `limit` (10, máx. 20) y `cursor`.
+- **El administrador** recibe solo lo de su tienda (`saleScope` del núcleo), con el nombre de la tienda en la respuesta; el propietario, todas.
+- **`detalle_cliente`** (la consulta del saldo de un cliente) ahora sale de `getCustomerAccount` (`@pos/core/customer-account`): suma sus saldos iniciales y trae cada línea con `kind` (`SALE` u `OPENING_BALANCE`), y sus abonos también los de saldos iniciales (`saleNumber` vacío). El saldo es el mismo de su fila en Cuentas por cobrar.
+- **Solo lectura:** no reparte abonos ni crea saldos iniciales. La descripción de la herramienta y su respuesta lo dicen, y mandan a Cuentas por cobrar de POS; con Operar siguen sin existir esas herramientas.
+- **Pruebas:** `pos-system-server/src/assistant/accounts-receivable.db.test.ts` contra Postgres con propietario y administrador: cifras exactas, paridad con la API, tienda, búsqueda, cursor, saldos iniciales con abono, otra organización y negocio sin deudas.
+
 ### Pendiente en otros tickets del spec #893
 
-El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Queda el asistente; el abono repartido de la app es #908, los saldos iniciales en la app son #909 y WhatsApp, el Excel y la tarjeta de Inicio en la app son #910.
+El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. El asistente ya consulta (#906, abajo); el abono repartido de la app es #908, los saldos iniciales en la app son #909 y WhatsApp, el Excel y la tarjeta de Inicio en la app son #910.
