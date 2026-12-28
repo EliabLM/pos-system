@@ -100,8 +100,8 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
   const totalOf = async (member: Member, query: Record<string, string | number> = {}) =>
     (await list(member, { status: 'OVERDUE', ...query })).body.overdue?.total as number | null;
   const countsOf = async (member: Member, query: Record<string, string | number> = {}) => {
-    const { total, ...counts } = (await list(member, { status: 'OVERDUE', ...query })).body.overdue;
-    return counts;
+    const { salesCount, customersCount, withoutCustomerCount } = (await list(member, { status: 'OVERDUE', ...query })).body.overdue;
+    return { salesCount, customersCount, withoutCustomerCount };
   };
 
   beforeAll(async () => {
