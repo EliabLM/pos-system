@@ -173,5 +173,12 @@ export function useDashboardUpdatedAt(): number {
 
 export function useInvalidateDashboard() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      queryClient.invalidateQueries({
+        queryKey: ['sales'],
+        predicate: (query) => query.queryKey[2] === 'accounts-receivable',
+      }),
+    ]);
 }

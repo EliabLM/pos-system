@@ -7,7 +7,15 @@ import { useStore } from '@/store';
 
 export type AccountsReceivableView = AccountsReceivable;
 
-export const useAccountsReceivable = ({ storeId, search }: { storeId?: string | undefined; search?: string | undefined }) => {
+export const useAccountsReceivable = ({
+  storeId,
+  search,
+  enabled = true,
+}: {
+  storeId?: string | undefined;
+  search?: string | undefined;
+  enabled?: boolean;
+}) => {
   const organizationId = useStore((state) => state.user?.organizationId);
   const query = search?.trim() ?? '';
   return useQuery({
@@ -18,7 +26,7 @@ export const useAccountsReceivable = ({ storeId, search }: { storeId?: string | 
           params: { query: { ...(storeId ? { storeId } : {}), ...(query ? { search: query } : {}) } },
         }),
       ),
-    enabled: !!organizationId,
+    enabled: !!organizationId && enabled,
     placeholderData: keepPreviousData,
     ...liveQuery('dashboard'),
   });
