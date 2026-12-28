@@ -96,8 +96,10 @@ export function debtLine(debt: Pick<DebtView, 'dueDate' | 'total' | 'paid' | 'st
 
 const bogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' });
 
+export const bogotaDay = (iso: string): string => bogota.format(new Date(iso));
+
 export const paymentTitle = (payment: { paymentDate: string; paymentMethod: { name: string } }): string =>
-  `${dayText(bogota.format(new Date(payment.paymentDate)))} · ${payment.paymentMethod.name}`;
+  `${dayText(bogotaDay(payment.paymentDate))} · ${payment.paymentMethod.name}`;
 
 export const paymentSubtitle = (payment: { sale: { saleNumber: string } | null; store: { name: string } }): string =>
   `${payment.sale ? payment.sale.saleNumber : 'Saldo inicial'} · ${payment.store.name}`;

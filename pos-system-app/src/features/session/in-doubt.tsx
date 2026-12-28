@@ -11,9 +11,10 @@ interface InDoubtProps {
   reread: () => Promise<unknown>;
   onRetry?: () => void;
   onDiscarded: () => void;
+  explained?: boolean;
 }
 
-export function InDoubt({ write, review, reread, onRetry, onDiscarded }: InDoubtProps) {
+export function InDoubt({ write, review, reread, onRetry, onDiscarded, explained = false }: InDoubtProps) {
   const colors = useColors();
   const discard = useMutation({
     mutationFn: reread,
@@ -31,9 +32,11 @@ export function InDoubt({ write, review, reread, onRetry, onDiscarded }: InDoubt
 
   return (
     <>
-      <Text style={{ color: colors.textMuted }}>
-        No sabemos si se guardó. Reintenta, o descártalo y revisa {review} antes de registrarlo otra vez.
-      </Text>
+      {!explained && (
+        <Text style={{ color: colors.textMuted }}>
+          No sabemos si se guardó. Reintenta, o descártalo y revisa {review} antes de registrarlo otra vez.
+        </Text>
+      )}
       {discard.isError && (
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
           No se pudo revisar {review}, así que todavía no se puede descartar. {failureOf(discard.error)}

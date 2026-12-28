@@ -1,9 +1,10 @@
 import type { CustomerAccount } from '@pos/dto-types';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -20,6 +21,7 @@ import {
   paymentTitle,
   WITHOUT_CUSTOMER_TARGET,
 } from './figures';
+import { SplitAbonoSheet } from './split-abono-sheet';
 import { askReceivableAgain, useCustomerAccount } from './use-accounts-receivable';
 
 export function CustomerAccountScreen() {
@@ -64,6 +66,8 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
   const balance = purchaseMoney(summary.balance);
   const title = accountTitle(customer);
   const subtitle = accountSubtitle(customer);
+  const [receiving, setReceiving] = useState(false);
+  const canReceive = customer !== null && summary.balance > 0;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -140,6 +144,17 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
           )}
         </Section>
       </ScrollView>
+      {canReceive && (
+        <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+          <View style={styles.footerButton}>
+            <Button title="Recibir abono" onPress={() => setReceiving(true)} />
+          </View>
+        </View>
+      )}
+      <Notice />
+      {receiving && customer && (
+        <SplitAbonoSheet customer={customer} balance={summary.balance} store={store} onClose={() => setReceiving(false)} />
+      )}
     </View>
   );
 }
@@ -174,8 +189,8 @@ function DebtRow({ debt, first }: { debt: CustomerAccount['debts'][number]; firs
   );
   const rowStyle = [styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }];
   const label = `${debt.saleId ? `Venta ${debt.saleNumber}` : 'Saldo inicial'}, ${debt.store.name}, ${state.label}, ${debtLine(debt).replace(' · ', ', ').toLowerCase()}, falta ${purchaseMoney(debt.balance)}`;
-  const saleId = debt.saleId;
-  if (!saleId) {
+  const { saleId, openingBalanceId } = debt;
+  if (!saleId && !openingBalanceId) {
     return (
       <View accessible accessibilityLabel={label} style={rowStyle}>
         {body}
@@ -186,7 +201,11 @@ function DebtRow({ debt, first }: { debt: CustomerAccount['debts'][number]; firs
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => router.push({ pathname: '/sales/[id]', params: { id: saleId } })}
+      onPress={() =>
+        saleId
+          ? router.push({ pathname: '/sales/[id]', params: { id: saleId } })
+          : router.push({ pathname: '/accounts-receivable/opening/[id]', params: { id: openingBalanceId ?? '' } })
+      }
       style={rowStyle}>
       {body}
     </Pressable>
@@ -234,6 +253,8 @@ const styles = StyleSheet.create({
   identity: { gap: 2 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontSize: 22, fontWeight: '700', flexShrink: 1 },
+  footer: { borderTopWidth: 1, padding: 16 },
+  footerButton: { width: '100%', maxWidth: 432, alignSelf: 'center' },
   info: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   infoText: { flex: 1, fontSize: 14 },
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 4 },

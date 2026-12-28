@@ -13,6 +13,10 @@ import type {
   AccountsPayableSummary,
   AccountsReceivable,
   CustomerAccount,
+  CustomerOpeningBalance,
+  CustomerPaymentAllocation,
+  SplitCustomerPayment,
+  SplitCustomerPaymentRequest,
   EmailConfirmation,
   AssistantConnection,
   AuditLogDetail,
@@ -128,6 +132,7 @@ export function fakeApi() {
   const receiveReplies = new Map<string, Purchase & { belowCost: PurchaseBelowCostProduct[] }>();
   const purchaseReplies = new Map<string, { body: string; purchase: Purchase }>();
   const payableReplies = new Map<string, { body: string; answer: unknown }>();
+  const customerPaymentReplies = new Map<string, { body: string; answer: SplitCustomerPayment }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
@@ -314,6 +319,12 @@ export function fakeApi() {
     receivableQueries: [] as URLSearchParams[],
     customerAccounts: new Map<string, CustomerAccount>(),
     accountReads: [] as string[],
+    customerAllocationReads: [] as { customerId: string; amount: number }[],
+    customerPaymentRequests: [] as { customerId: string; key: string | null; body: SplitCustomerPaymentRequest }[],
+    customerPaymentConflict: null as (() => void) | null,
+    dropNextCustomerPaymentAnswer: false,
+    openingBalances: new Map<string, CustomerOpeningBalance>(),
+    openingPaymentRequests: [] as { method: string; openingBalanceId: string; paymentId: string | null; key: string | null; body: unknown }[],
     failReceivable: null as number | null,
     holdReceivable: null as Promise<void> | null,
     payablesExports: 0,
@@ -1123,6 +1134,10 @@ export function fakeApi() {
           api.receivableQueries.push(url.searchParams);
           return Response.json(api.receivable);
         }
+        const split = /^\/api\/v1\/accounts-receivable\/customers\/([^/]+)\/(payment-allocation|payments)$/.exec(pathname);
+        if (split?.[1]) return answerCustomerPayment(request, decodeURIComponent(split[1]), split[2] ?? '');
+        const opening = /^\/api\/v1\/accounts-receivable\/opening-balances\/([^/]+)(?:\/payments(?:\/([^/]+))?)?$/.exec(pathname);
+        if (opening?.[1]) return answerOpeningBalance(request, decodeURIComponent(opening[1]), opening[2] ? decodeURIComponent(opening[2]) : null);
         const target = decodeURIComponent(pathname.split('/').at(-1) ?? '');
         api.accountReads.push(target);
         const account = api.customerAccounts.get(target);
@@ -2596,6 +2611,158 @@ export function fakeApi() {
     api.failNextWriteAnswer = null;
     return problem(status, 'Ocurrió un error inesperado');
   }
+
+  const shiftRefusal = (): Response | null => {
+    if (!api.currentShift) return problem(409, 'No tienes un turno abierto. Abre un turno para registrar abonos');
+    if (api.currentShift.status === 'CLOSING') return problem(409, 'Este turno está en cierre');
+    return null;
+  };
+
+  const receivableLeft = (account: CustomerAccount): Pick<CustomerAccount['summary'], 'balance' | 'overdue'> => ({
+    balance: account.debts.reduce((sum, debt) => sum + debt.balance, 0),
+    overdue: account.debts.filter((debt) => debt.state === 'OVERDUE').reduce((sum, debt) => sum + debt.balance, 0),
+  });
+
+  const allocationFor = (customerId: string, account: CustomerAccount, amount: number): CustomerPaymentAllocation => {
+    let left = amount;
+    const lines = account.debts.map((debt) => {
+      const taken = Math.min(left, debt.balance);
+      left -= taken;
+      return {
+        kind: debt.kind,
+        saleId: debt.saleId,
+        saleNumber: debt.saleNumber,
+        openingBalanceId: debt.openingBalanceId,
+        saleDate: debt.saleDate,
+        dueDate: debt.dueDate,
+        state: debt.state,
+        store: debt.store,
+        balance: debt.balance,
+        amount: taken,
+        remaining: debt.balance - taken,
+      };
+    });
+    return { customerId, amount, balance: account.summary.balance, store: account.store, lines };
+  };
+
+  const answerCustomerPayment = async (request: Request, customerId: string, kind: string): Promise<Response> => {
+    const account = api.customerAccounts.get(customerId);
+    if (!account) return problem(404, 'Cliente no encontrado');
+    if (kind === 'payment-allocation') {
+      const amount = Number(new URL(request.url).searchParams.get('amount'));
+      api.customerAllocationReads.push({ customerId, amount });
+      if (account.summary.balance === 0) return problem(422, 'Este cliente no debe nada');
+      return Response.json(allocationFor(customerId, account, amount));
+    }
+    const body = (await request.json()) as SplitCustomerPaymentRequest;
+    const key = request.headers.get('idempotency-key');
+    api.customerPaymentRequests.push({ customerId, key, body });
+    if (!key) return problem(400, 'Falta el encabezado Idempotency-Key');
+    const replay = customerPaymentReplies.get(key);
+    if (replay) return Response.json(replay.answer, { status: 201 });
+    const refused = shiftRefusal();
+    if (refused) return refused;
+    if (api.customerPaymentConflict) {
+      const change = api.customerPaymentConflict;
+      api.customerPaymentConflict = null;
+      change();
+      return problem(409, 'El reparto cambió: alguien registró otro abono mientras tanto. No se guardó nada: revisa cómo queda y confirma');
+    }
+    const fresh = api.customerAccounts.get(customerId) ?? account;
+    if (body.amount > fresh.summary.balance) {
+      return problem(422, `El abono supera lo que debe el cliente: ${expenseMoney.format(fresh.summary.balance)}`);
+    }
+    const expected = allocationFor(customerId, fresh, body.amount).lines.filter((line) => line.amount > 0);
+    const sent = body.allocation.map((part) => [part.saleId ?? part.openingBalanceId, part.amount]);
+    if (JSON.stringify(expected.map((line) => [line.saleId ?? line.openingBalanceId, line.amount])) !== JSON.stringify(sent)) {
+      return problem(409, 'El reparto cambió: alguien registró otro abono mientras tanto. No se guardó nada: revisa cómo queda y confirma');
+    }
+    const method = api.paymentMethods.find((item) => item.id === body.paymentMethodId);
+    if (!method) return problem(422, 'El medio de pago no existe o está inactivo');
+    const debts = fresh.debts.flatMap((debt) => {
+      const part = expected.find((line) => (line.saleId ?? line.openingBalanceId) === (debt.saleId ?? debt.openingBalanceId));
+      if (!part) return [debt];
+      const left = debt.balance - part.amount;
+      return left > 0 ? [{ ...debt, paid: debt.paid + part.amount, balance: left }] : [];
+    });
+    const payments = expected.map((line, index) => ({
+      id: `ab-split-${api.customerPaymentRequests.length}-${index}`,
+      kind: line.kind,
+      saleId: line.saleId,
+      saleNumber: line.saleNumber,
+      openingBalanceId: line.openingBalanceId,
+      amount: line.amount,
+      remaining: line.remaining,
+    }));
+    const figures = receivableLeft({ ...fresh, debts });
+    api.customerAccounts.set(customerId, {
+      ...fresh,
+      debts,
+      summary: { ...fresh.summary, ...figures },
+      payments: [
+        ...expected
+          .map((line, index) => ({
+            id: payments[index]?.id ?? '',
+            paymentDate: '2026-12-28T15:00:00.000Z',
+            amount: line.amount,
+            paymentMethod: { id: method.id, name: method.name, type: method.type },
+            sale: line.saleId ? { id: line.saleId, saleNumber: line.saleNumber ?? '' } : null,
+            openingBalance: line.openingBalanceId ? { id: line.openingBalanceId } : null,
+            store: line.store,
+          }))
+          .reverse(),
+        ...fresh.payments,
+      ],
+    });
+    const answer: SplitCustomerPayment = {
+      allocationId: payments.length > 1 ? `al-${api.customerPaymentRequests.length}` : null,
+      customerId,
+      amount: body.amount,
+      balance: figures.balance,
+      payments,
+    };
+    customerPaymentReplies.set(key, { body: JSON.stringify(body), answer });
+    if (api.dropNextCustomerPaymentAnswer) {
+      api.dropNextCustomerPaymentAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
+    return Response.json(answer, { status: 201 });
+  };
+
+  const answerOpeningBalance = async (request: Request, id: string, paymentId: string | null): Promise<Response> => {
+    const found = api.openingBalances.get(id);
+    if (!found) return problem(404, 'Saldo inicial no encontrado');
+    if (request.method === 'GET') return Response.json(found);
+    const key = request.headers.get('idempotency-key');
+    const body: unknown = request.method === 'DELETE' ? null : await request.json();
+    api.openingPaymentRequests.push({ method: request.method, openingBalanceId: id, paymentId, key, body });
+    const refused = shiftRefusal();
+    if (refused) return refused;
+    const sent = body as { paymentMethodId?: string; amount?: number; reference?: string | null; notes?: string | null } | null;
+    const method = api.paymentMethods.find((item) => item.id === sent?.paymentMethodId);
+    const payments =
+      request.method === 'POST'
+        ? [
+            {
+              id: `ab-ob-${found.payments.length + 1}`,
+              paymentDate: '2026-12-28T15:00:00.000Z',
+              amount: sent?.amount ?? 0,
+              paymentMethod: { id: method?.id ?? '', name: method?.name ?? '', type: method?.type ?? 'CASH' },
+              reference: sent?.reference ?? null,
+              notes: sent?.notes ?? null,
+              lockReason: null,
+            },
+            ...found.payments,
+          ]
+        : request.method === 'DELETE'
+          ? found.payments.filter((payment) => payment.id !== paymentId)
+          : found.payments.map((payment) => (payment.id === paymentId ? { ...payment, ...(sent ?? {}) } : payment));
+    const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);
+    const saved: CustomerOpeningBalance = { ...found, payments, paid, balance: found.amount - paid, canChange: payments.length === 0 };
+    api.openingBalances.set(id, saved);
+    return Response.json(saved, { status: request.method === 'POST' ? 201 : 200 });
+  };
 
   const answerPayables = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);

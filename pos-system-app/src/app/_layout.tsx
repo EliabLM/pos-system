@@ -381,6 +381,17 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="accounts-receivable/opening/[id]"
+          options={{
+            headerShown: true,
+            title: 'Saldo inicial',
+            headerBackTitle: 'Cliente',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="accounts-payable/index"
           options={{
             headerShown: true,
