@@ -457,6 +457,7 @@ const READS_AND_LOCKS = new Set([
   'catalogs:listUnitMeasures',
   'customer-balance:getCustomerBalance',
   'customer-account:getCustomerAccount',
+  'customer-credit-warning:getCreditWarning',
   'customer-opening-balances:getCustomerOpeningBalance',
   'customer-opening-balances:loadReceivableOpeningBalances',
   'collection-contacts:getCollectionMessage',
