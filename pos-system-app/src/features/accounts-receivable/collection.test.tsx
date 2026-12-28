@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { AccountsReceivable, CollectionMessage, CustomerAccount, CustomerReceivable } from '@pos/dto-types';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { renderRouter } from 'expo-router/testing-library';
 import * as Sharing from 'expo-sharing';
@@ -158,6 +158,28 @@ describe('Cobrar por WhatsApp', () => {
     await waitFor(() => expect(api.collectionOpened).toEqual(['c-Marta']));
     expect(await screen.findByText('Se abrió WhatsApp con el mensaje para Marta.')).toBeTruthy();
     expect(screen.queryByRole('header', { name: 'Cobrar por WhatsApp' })).toBeNull();
+  });
+
+  it('un doble toque rápido en Abrir WhatsApp lo abre y lo anota una sola vez', async () => {
+    let release: () => void = () => undefined;
+    openURL.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await openAccount();
+    await press('Cobrar por WhatsApp');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir WhatsApp' })).toBeEnabled());
+    const button = screen.getByRole('button', { name: 'Abrir WhatsApp' });
+
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    await act(async () => release());
+
+    expect(await screen.findByText('Se abrió WhatsApp con el mensaje para Marta.')).toBeTruthy();
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(api.collectionOpened).toEqual(['c-Marta']);
   });
 
   it('muestra las advertencias de la API sin bloquear y el botón dice Abrir de todos modos', async () => {

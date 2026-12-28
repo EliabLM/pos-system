@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { announce } from '@/features/expenses/notice';
@@ -26,15 +26,18 @@ export function CollectionSheet({ customerId, name, onClose }: { customerId: str
   const { data, isFetching, isError, refetch } = useCollectionMessage(customerId);
   const record = useRecordCollectionOpened(customerId);
   const [installed, setInstalled] = useState(true);
+  const opening = useRef(false);
   const panel = collectionPanelOf({ data, isError });
   const preview = panel === 'ready' && data?.phone && data.message ? { ...data, phone: data.phone, message: data.message } : null;
 
   const open = async () => {
-    if (!preview) return;
+    if (!preview || opening.current) return;
+    opening.current = true;
     try {
       await Linking.openURL(whatsAppLink(preview));
     } catch {
       setInstalled(false);
+      opening.current = false;
       return;
     }
     onClose();
