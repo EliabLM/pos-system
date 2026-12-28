@@ -1,0 +1,20 @@
+# Saldos iniciales (#909): llamadas a la API real de pnpm verificar; datos de prueba
+## POST con cliente nuevo, Idempotency-Key K1
+{"customer":{"firstName":"Pedro","lastName":"Vargas","documentType":"CC","document":"1143880214","phone":"3127740951"},"storeId":"01a2bd49-b35b-76d6-86f1-e9b7d3c0e83f","amount":90000,"dueDate":"2026-12-30","notes":null}
+{"id":"01a2bd4b-fdaf-7b5d-9c7d-858c8ec941f9","customer":{"id":"01a2bd4b-fda9-7ba5-9f44-4c8663d4b4cb","firstName":"Pedro","lastName":"Vargas","document":"1143880214","documentType":"CC","phone":"3127740951","isActive":true},"store":{"id":"01a2bd49-b35b-76d6-86f1-e9b7d3c0e83f","name":"Store Central"},"amount":90000,"paid":0,"balance":90000,"dueDate":"2026-12-30","state":"UPCOMING","notes":null,"createdAt":"2026-12-28T15:36:43.695Z","createdBy":{"id":"01a2bd49-b986-71f7-854a-acf58eba9cc1","name":"Olga Propietaria"},"payments":[],"canChange":true}
+HTTP 201
+## Mismo POST y misma clave (reintento): misma respuesta, sin duplicar
+{"id":"01a2bd4b-fdaf-7b5d-9c7d-858c8ec941f9","paid":0,"notes":null,"state":"UPCOMING","store":{"id":"01a2bd49-b35b-76d6-86f1-e9b7d3c0e83f","name":"Store Central"},"amount":90000,"balance":90000,"dueDate":"2026-12-30","customer":{"id":"01a2bd4b-fda9-7ba5-9f44-4c8663d4b4cb","phone":"3127740951","document":"1143880214","isActive":true,"lastName":"Vargas","firstName":"Pedro","documentType":"CC"},"payments":[],"canChange":true,"createdAt":"2026-12-28T15:36:43.695Z","createdBy":{"id":"01a2bd49-b986-71f7-854a-acf58eba9cc1","name":"Olga Propietaria"}}
+HTTP 201
+## Administrador intenta crear: 403
+{"type":"urn:pos-agil:problem:forbidden","title":"Acción no autorizada","status":403,"detail":"Acción no autorizada"}
+HTTP 403
+## PATCH monto
+{"id":"01a2bd4b-fdaf-7b5d-9c7d-858c8ec941f9","customer":{"id":"01a2bd4b-fda9-7ba5-9f44-4c8663d4b4cb","firstName":"Pedro","lastName":"Vargas","document":"1143880214","documentType":"CC","phone":"3127740951","isActive":true},"store":{"id":"01a2bd49-b35b-76d6-86f1-e9b7d3c0e83f","name":"Store Central"},"amount":120000,"paid":0,"balance":120000,"dueDate":"2026-12-30","state":"UPCOMING","notes":null,"createdAt":"2026-12-28T15:36:43.695Z","createdBy":{"id":"01a2bd49-b986-71f7-854a-acf58eba9cc1","name":"Olga Propietaria"},"payments":[],"canChange":true}
+HTTP 200
+## DELETE
+{"id":"01a2bd4b-fdaf-7b5d-9c7d-858c8ec941f9"}
+HTTP 200
+## GET tras borrar
+{"type":"urn:pos-agil:problem:not-found","title":"No encontrado","status":404,"detail":"Saldo inicial no encontrado"}
+HTTP 404
