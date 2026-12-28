@@ -102,4 +102,14 @@ test('P0 abono de un saldo inicial: entra en el reparto por vencimiento, se corr
   await expect(page.getByRole('button', { name: 'Recibir abono' })).toHaveCount(0);
 
   expect((await inflows()) - before).toBe(150_000);
+
+  await page.getByRole('button', { name: `Eliminar abono de ${cash.name}` }).first().click();
+  await page.getByRole('button', { name: 'Confirmar eliminación del abono' }).click();
+  await expect(page.getByText('Abono eliminado')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('opening-balance-payment')).toHaveCount(1);
+  const left = (await inflows()) - before;
+  expect(left).toBeGreaterThan(0);
+  expect(left).toBeLessThan(150_000);
+  await expect(page.getByTestId('opening-balance-balance')).toHaveText(money(150_000 - left));
+  await expect(page.getByRole('button', { name: 'Recibir abono' })).toBeVisible();
 });
