@@ -17,6 +17,7 @@ export interface ReceivableRowView {
   balance: number;
   overdue: number;
   salesCount: number;
+  openingBalancesCount: number;
   oldestDueDate: string | null;
 }
 
@@ -38,8 +39,11 @@ export function dueText({ overdue, oldestDueDate }: Pick<ReceivableRowView, 'ove
 
 export const customersText = (count: number): string => (count === 1 ? '1 cliente' : `${count} clientes`);
 
-export const totalHint = ({ customers }: { customers: number }, store: { id: string; name: string } | null): string =>
-  store ? `${customersText(customers)} · ${store.name}` : customersText(customers);
+export const totalHint = (
+  { customers, openingBalances }: { customers: number; openingBalances?: { count: number } | null },
+  store: { id: string; name: string } | null,
+): string =>
+  [customersText(customers), store?.name, openingBalances ? 'incluye saldos iniciales' : null].filter(Boolean).join(' · ');
 
 export function overdueHint(summary: {
   overdue: number;

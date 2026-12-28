@@ -29,6 +29,13 @@ import type { CustomerView } from '@/hooks/useCustomers';
 
 type CustomerWithIncludes = CustomerView;
 
+const hasOpeningBalances = (message: string): boolean => message.includes('saldos iniciales');
+
+const deactivationText = (name: string, isActive: boolean): string =>
+  isActive
+    ? `Tiene saldos iniciales. Puedes desactivar a ${name}: no saldrá al vender, pero su saldo sigue en Cuentas por cobrar.`
+    : `Tiene saldos iniciales. Ya está desactivado: no sale al vender, pero su saldo sigue en Cuentas por cobrar.`;
+
 export const CustomerActions = ({
   item,
   setItemSelected,
@@ -100,6 +107,28 @@ export const CustomerActions = ({
     }
   };
 
+  const offerDeactivation = () => {
+    const name = `${item.firstName} ${item.lastName}`.trim();
+    Swal.fire({
+      title: `No se puede borrar a ${name}`,
+      text: deactivationText(name, item.isActive),
+      confirmButtonText: item.isActive ? 'Desactivar' : 'Entendido',
+      cancelButtonText: 'Cancelar',
+      showCancelButton: item.isActive,
+      showLoaderOnConfirm: item.isActive,
+      preConfirm: () =>
+        item.isActive
+          ? confirmWrite(
+              () => toggleActiveStatusMutation.mutateAsync({ customerId: item.id, isActive: item.isActive }),
+              'Ha ocurrido un error al cambiar el estado del cliente'
+            )
+          : true,
+      allowOutsideClick: () => !Swal.isLoading(),
+    }).then((result) => {
+      if (result.isConfirmed && item.isActive) toast.success('Cliente desactivado exitosamente');
+    });
+  };
+
   const handleSoftDelete = async () => {
     try {
       if (!user) {
@@ -119,23 +148,27 @@ export const CustomerActions = ({
         confirmButtonColor: '#dc2626',
         preConfirm: async () => {
           try {
-            const response = await softDeleteMutation.mutateAsync({
+            await softDeleteMutation.mutateAsync({
               customerId: item.id,
             });
 
-            return response;
+            return 'deleted' as const;
           } catch (error) {
-            console.error('🚀 ~ handleSoftDelete ~ error:', error);
             const errorMessage =
               error instanceof Error
                 ? error.message
                 : 'Ha ocurrido un error eliminando el cliente';
+            if (hasOpeningBalances(errorMessage)) return 'has-opening-balances' as const;
             Swal.showValidationMessage(errorMessage);
             return false;
           }
         },
         allowOutsideClick: () => !Swal.isLoading(),
       }).then((result) => {
+        if (result.value === 'has-opening-balances') {
+          offerDeactivation();
+          return;
+        }
         if (result.isConfirmed) {
           toast.success('Cliente eliminado exitosamente');
         }

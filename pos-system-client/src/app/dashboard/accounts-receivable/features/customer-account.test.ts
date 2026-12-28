@@ -44,6 +44,8 @@ test('cuántas ventas y en cuántas tiendas, o en la tienda del administrador', 
   assert.equal(salesInStoresText({ salesCount: 1, storesCount: 1 }, null), '1 venta en 1 tienda');
   assert.equal(salesInStoresText({ salesCount: 2, storesCount: 1 }, centro), '2 ventas en Tienda Centro');
   assert.equal(salesInStoresText({ salesCount: 0, storesCount: 0 }, null), '');
+  assert.equal(salesInStoresText({ salesCount: 0, openingBalancesCount: 1, storesCount: 1 }, null), '1 saldo inicial en 1 tienda');
+  assert.equal(salesInStoresText({ salesCount: 2, openingBalancesCount: 1, storesCount: 2 }, null), '2 ventas y 1 saldo inicial en 2 tiendas');
 });
 
 test('las etiquetas del saldo: vencido y próximos 7 días solo si hay monto', () => {
@@ -64,6 +66,7 @@ test('el vencimiento y la línea de cada venta', () => {
   assert.equal(debtDueText({ dueDate: '2026-12-12' }), '12 dic 2026');
   assert.equal(debtDueText({ dueDate: null }), 'Sin vencimiento');
   assert.equal(debtSubtitle({ saleDate: '2026-11-28', store: centro }), 'Venta del 28 nov 2026 · Tienda Centro');
+  assert.equal(debtSubtitle({ kind: 'OPENING_BALANCE', saleDate: '2026-12-20', store: centro }), 'Saldo inicial · Tienda Centro');
 });
 
 test('el día de un abono es el de Colombia, no el de UTC', () => {

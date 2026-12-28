@@ -1,10 +1,13 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap } from '@pos/api-client';
 import type {
   AccountsReceivable,
+  CreateCustomerOpeningBalanceRequest,
   CustomerAccount,
+  CustomerOpeningBalance,
   CustomerPaymentAllocation,
   SplitCustomerPaymentRequest,
+  UpdateCustomerOpeningBalanceRequest,
 } from '@pos/dto-types';
 import { useIdempotentMutation } from '@/hooks/useIdempotentMutation';
 import { api } from '@/lib/api/client';
@@ -93,4 +96,70 @@ export const useRecordSplitCustomerPayment = (customerId: string) => {
       },
     },
   );
+};
+
+export type CustomerOpeningBalanceView = CustomerOpeningBalance;
+
+const openingBalanceKey = (organizationId: string | undefined, id: string) => [
+  'sales',
+  organizationId,
+  'accounts-receivable',
+  'opening-balance',
+  id,
+];
+
+export const useCustomerOpeningBalance = (id: string) => {
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useQuery({
+    queryKey: openingBalanceKey(organizationId, id),
+    queryFn: () => unwrap(api.GET('/api/v1/accounts-receivable/opening-balances/{id}', { params: { path: { id } } })),
+    enabled: !!organizationId && !!id,
+    ...liveQuery('dashboard'),
+  });
+};
+
+const useRefreshReceivable = () => {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return (balance?: CustomerOpeningBalance) => {
+    if (balance) queryClient.setQueryData(openingBalanceKey(organizationId, balance.id), balance);
+    void queryClient.invalidateQueries({ queryKey: ['sales', organizationId, 'accounts-receivable'] });
+    void queryClient.invalidateQueries({ queryKey: ['customers', organizationId] });
+  };
+};
+
+export const useCreateCustomerOpeningBalance = () => {
+  const refresh = useRefreshReceivable();
+  return useIdempotentMutation(
+    async (input: CreateCustomerOpeningBalanceRequest, idempotencyKey) =>
+      unwrap(
+        api.POST('/api/v1/accounts-receivable/opening-balances', {
+          params: { header: { 'Idempotency-Key': idempotencyKey } },
+          body: input,
+        }),
+      ),
+    { onSuccess: (created) => refresh(created) },
+  );
+};
+
+export const useUpdateCustomerOpeningBalance = (id: string) => {
+  const refresh = useRefreshReceivable();
+  return useMutation({
+    mutationFn: (changes: UpdateCustomerOpeningBalanceRequest) =>
+      unwrap(api.PATCH('/api/v1/accounts-receivable/opening-balances/{id}', { params: { path: { id } }, body: changes })),
+    onSuccess: (updated) => refresh(updated),
+  });
+};
+
+export const useDeleteCustomerOpeningBalance = (id: string) => {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  const refresh = useRefreshReceivable();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/accounts-receivable/opening-balances/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: openingBalanceKey(organizationId, id) });
+      refresh();
+    },
+  });
 };

@@ -24,6 +24,7 @@ import {
   salesInStoresText,
   summaryBadges,
 } from './customer-account'
+import { openingBalancePath } from './opening-balance'
 
 type Account = CustomerAccountView
 
@@ -57,7 +58,7 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
     <Card>
       <CardHeader>
         <CardTitle>Lo que debe</CardTitle>
-        <CardDescription>Ventas a crédito con saldo, primero lo que vence antes.</CardDescription>
+        <CardDescription>Ventas a crédito y saldos iniciales con saldo, primero lo que vence antes.</CardDescription>
       </CardHeader>
       <CardContent>
         {account.debts.length === 0 ? (
@@ -70,7 +71,7 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
         ) : (
           <div className="text-sm">
             <div className={cn('hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid', grid)}>
-              <span>Venta</span>
+              <span>{withoutCustomer ? 'Venta' : 'Venta o saldo inicial'}</span>
               <span>Vence</span>
               <span className="text-right">Total</span>
               <span className="text-right">Abonado</span>
@@ -80,24 +81,42 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
             </div>
             {account.debts.map((debt) => {
               const state = debtStateOf(debt.state)
+              const saleId = debt.saleId
+              const openingBalanceId = debt.openingBalanceId
+              const heading = (
+                <>
+                  <p className="font-medium">{saleId ? debt.saleNumber : 'Saldo inicial'}</p>
+                  <p className="break-words text-xs text-muted-foreground">{debtSubtitle(debt)}</p>
+                </>
+              )
               return (
                 <div
-                  key={debt.saleId}
+                  key={saleId ?? openingBalanceId ?? ''}
                   data-testid="account-debt"
                   className={cn(
                     'grid grid-cols-2 items-center gap-x-4 gap-y-1 border-b px-3 py-3 hover:bg-muted/50',
                     grid,
                   )}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpen(debt.saleId)}
-                    aria-label={`Abrir la venta ${debt.saleNumber}`}
-                    className="col-span-2 min-w-0 text-left md:col-span-1"
-                  >
-                    <p className="font-medium">{debt.saleNumber}</p>
-                    <p className="break-words text-xs text-muted-foreground">{debtSubtitle(debt)}</p>
-                  </button>
+                  {saleId ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpen(saleId)}
+                      aria-label={`Abrir la venta ${debt.saleNumber}`}
+                      className="col-span-2 min-w-0 text-left md:col-span-1"
+                    >
+                      {heading}
+                    </button>
+                  ) : (
+                    <Link
+                      href={openingBalancePath(openingBalanceId ?? '')}
+                      aria-label="Abrir el saldo inicial"
+                      data-testid="account-opening-balance"
+                      className="col-span-2 min-w-0 text-left md:col-span-1"
+                    >
+                      {heading}
+                    </Link>
+                  )}
                   <p className={cn(debt.state === 'OVERDUE' && 'font-semibold text-red-600 dark:text-red-400')}>
                     <span className="mr-1 text-muted-foreground md:hidden">Vence</span>
                     {debtDueText(debt)}
@@ -119,9 +138,9 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
                       {state.label}
                     </Badge>
                   </div>
-                  {withoutCustomer && (
+                  {withoutCustomer && saleId && (
                     <div className="col-span-2 md:col-span-1 md:text-right">
-                      <Button variant="outline" size="sm" onClick={() => onOpen(debt.saleId)}>
+                      <Button variant="outline" size="sm" onClick={() => onOpen(saleId)}>
                         Abonar
                       </Button>
                     </div>

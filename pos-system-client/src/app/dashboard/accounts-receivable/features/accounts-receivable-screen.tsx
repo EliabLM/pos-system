@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { IconAlertTriangle, IconBuildingStore, IconCheck, IconRefresh, IconSearch } from '@tabler/icons-react'
+import { IconAlertTriangle, IconBuildingStore, IconCheck, IconPlus, IconRefresh, IconSearch } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,6 +17,8 @@ import { useStore } from '@/store'
 import { upcomingText } from '../../accounts-payable/features/accounts-payable'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
 import { accountPathOf } from './customer-account'
+import { debtsCountLongText, debtsCountText } from './opening-balance'
+import OpeningBalanceDialog from './opening-balance-dialog'
 import {
   customerDetail,
   customerName,
@@ -118,7 +120,9 @@ function Empty() {
         </div>
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Ningún cliente te debe</h2>
-          <p className="text-sm text-muted-foreground">Cuando vendas a crédito y quede saldo, aparece aquí.</p>
+          <p className="text-sm text-muted-foreground">
+            Cuando vendas a crédito y quede saldo, o anotes un saldo inicial, aparece aquí.
+          </p>
         </div>
       </CardContent>
     </Card>
@@ -139,6 +143,7 @@ export default function AccountsReceivableScreen() {
   const [storeId, setStoreId] = useState<string>(ALL_STORES)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ReceivableFilter>('ALL')
+  const [noting, setNoting] = useState(false)
   const debouncedSearch = useDebounced(search)
   const stores = useStores(undefined, false, isOwner)
   const receivable = useAccountsReceivable({
@@ -165,10 +170,19 @@ export default function AccountsReceivableScreen() {
 
   return (
     <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cuentas por cobrar</h1>
-        <p className="text-sm text-muted-foreground">Lo que te deben tus clientes por ventas a crédito.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cuentas por cobrar</h1>
+          <p className="text-sm text-muted-foreground">Lo que te deben tus clientes por ventas a crédito y saldos iniciales.</p>
+        </div>
+        {isOwner && (
+          <Button variant="outline" className="self-start sm:self-auto" onClick={() => setNoting(true)}>
+            <IconPlus className="size-4" aria-hidden="true" />
+            Anotar saldo inicial
+          </Button>
+        )}
       </div>
+      {isOwner && <OpeningBalanceDialog open={noting} onOpenChange={setNoting} />}
 
       {state === 'loading' && !controlsInUse ? (
         <Loading />
@@ -341,10 +355,8 @@ export default function AccountsReceivableScreen() {
                               )}
                             </span>
                             <span className="text-muted-foreground md:text-foreground">
-                              <span className="md:hidden">
-                                {row.salesCount === 1 ? '1 venta' : `${row.salesCount} ventas`}
-                              </span>
-                              <span className="hidden md:inline">{row.salesCount}</span>
+                              <span className="md:hidden">{debtsCountLongText(row)}</span>
+                              <span className="hidden md:inline">{debtsCountText(row)}</span>
                             </span>
                             <span
                               className={cn(

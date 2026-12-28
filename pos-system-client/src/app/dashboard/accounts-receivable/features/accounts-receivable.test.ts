@@ -29,6 +29,7 @@ const row = (customer: typeof marta | null, overdue: number, oldestDueDate: stri
   balance: 250_000,
   overdue,
   salesCount: 3,
+  openingBalancesCount: 0,
   oldestDueDate,
 });
 
@@ -59,6 +60,10 @@ test('los clientes se cuentan en singular y plural', () => {
 test('la tarjeta del total dice cuántos clientes y, si hay una, la tienda', () => {
   assert.equal(totalHint({ customers: 6 }, null), '6 clientes');
   assert.equal(totalHint({ customers: 4 }, { id: 's1', name: 'Tienda Centro' }), '4 clientes · Tienda Centro');
+  assert.equal(
+    totalHint({ customers: 6, openingBalances: { count: 2 } }, null),
+    '6 clientes · incluye saldos iniciales',
+  );
 });
 
 test('la tarjeta de lo vencido cuenta «Sin cliente» solo cuando tiene algo vencido', () => {
