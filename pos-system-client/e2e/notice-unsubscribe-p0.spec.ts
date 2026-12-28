@@ -4,7 +4,7 @@ import { noticeUnsubscribeToken } from '@pos/core/notice-unsubscribe';
 import { OWNER, loginUI } from './fixtures/auth';
 
 const db = createPrismaClient();
-const LABEL = 'Avisarme por correo de las cuentas por pagar';
+const LABEL = 'Avisarme por correo de lo que debo y lo que me deben';
 
 const membershipOf = async (email: string) => {
   const user = await db.user.findFirstOrThrow({ where: { email, isDeleted: false }, select: { id: true } });
@@ -43,6 +43,8 @@ test('P0 apagar el aviso desde el correo: abrir el enlace no cambia nada y el bo
   await page.goto(link(token));
   await expect(page.getByRole('heading', { name: '¿Dejar de recibir el aviso de vencimientos?' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(membership.organization.name).first()).toBeVisible();
+  await expect(page.getByText('Es el aviso de lo que debes y lo que te deben en')).toBeVisible();
+  await expect(page.getByText('Se apaga todo: cuentas por pagar, préstamos y ventas a crédito')).toBeVisible();
   await expect(page.getByText('Solo se apaga el tuyo; los demás propietarios lo siguen recibiendo.')).toBeVisible();
   await fitsTheScreen(page);
   await page.reload();

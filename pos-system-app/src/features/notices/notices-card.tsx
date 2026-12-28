@@ -10,7 +10,7 @@ import { EmailReminder } from './email-reminder';
 import { EmailStopBox } from './email-stop-box';
 import { useEmailConfirmation, useNoticePreferences, useSetDueNotice } from './use-notices';
 
-const LABEL = 'Avisarme por correo de las cuentas por pagar';
+const LABEL = 'Avisarme por correo de lo que debo y lo que me deben';
 
 export function NoticesCard() {
   const colors = useColors();
@@ -52,7 +52,7 @@ export function NoticesCard() {
               <View style={styles.grow}>
                 <Text style={[styles.title, { color: colors.text }]}>{LABEL}</Text>
                 <Text style={[styles.hint, { color: colors.textMuted }]}>
-                  A las 7:00 a. m., cuando una cuota vence en 3 días, hoy o ayer, y cada lunes si algo sigue vencido. Solo cambia el tuyo.
+                  A las 7:00 a. m., cuando una cuota vence en 3 días, hoy o ayer, o una venta a crédito venció ayer, y cada lunes si algo sigue vencido. Apaga todo el aviso. Solo cambia el tuyo.
                 </Text>
               </View>
               <Switch

@@ -112,9 +112,10 @@ export function NoticeUnsubscribeView({ token }: { token: string | null }) {
                 </Icon>
                 <h1 className="text-2xl font-bold tracking-tight">¿Dejar de recibir el aviso de vencimientos?</h1>
                 <p className="text-muted-foreground break-words">
-                  Es el aviso de las cuentas por pagar de{' '}
-                  <strong className="text-foreground font-semibold">{link.data.organizationName}</strong>. Solo se
-                  apaga el tuyo; los demás propietarios lo siguen recibiendo.
+                  Es el aviso de lo que debes y lo que te deben en{' '}
+                  <strong className="text-foreground font-semibold">{link.data.organizationName}</strong>. Se apaga todo:
+                  cuentas por pagar, préstamos y ventas a crédito. Solo se apaga el tuyo; los demás propietarios lo
+                  siguen recibiendo.
                 </p>
                 {off.isError ? (
                   <p role="alert" className="text-destructive text-sm">

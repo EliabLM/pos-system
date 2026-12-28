@@ -4,7 +4,7 @@ import { createPrismaClient } from '@pos/core/prisma-client';
 import { ADMIN, OWNER, loginUI } from './fixtures/auth';
 
 const db = createPrismaClient();
-const LABEL = 'Avisarme por correo de las cuentas por pagar';
+const LABEL = 'Avisarme por correo de lo que debo y lo que me deben';
 const TITLE = 'Confirma tu correo para recibir el aviso de vencimientos';
 
 test.describe.configure({ mode: 'serial' });

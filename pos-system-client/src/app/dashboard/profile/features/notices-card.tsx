@@ -30,11 +30,12 @@ export default function NoticesCard() {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1">
               <p id={labelId} className="font-semibold">
-                Avisarme por correo de las cuentas por pagar
+                Avisarme por correo de lo que debo y lo que me deben
               </p>
               <p id={hintId} className="text-sm text-muted-foreground">
-                Te llega a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, y cada lunes si algo
-                sigue vencido. Solo cambia el tuyo, no el de otros propietarios.
+                Te llega a las 7:00 a. m. cuando una cuota vence en 3 días, vence hoy o venció ayer, o cuando una venta a
+                crédito venció ayer, y cada lunes si algo sigue vencido. Apaga todo el aviso. Solo cambia el tuyo, no el
+                de otros propietarios.
               </p>
               <p className="text-sm text-muted-foreground">
                 Se envía a <strong className="font-semibold text-foreground">{data.email}</strong>.

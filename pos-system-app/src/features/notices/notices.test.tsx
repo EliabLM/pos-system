@@ -8,7 +8,7 @@ import { fakeApi, ME, PASSWORD } from '../../../test/stubs/fake-api';
 
 let api: ReturnType<typeof fakeApi>;
 
-const SWITCH = 'Avisarme por correo de las cuentas por pagar';
+const SWITCH = 'Avisarme por correo de lo que debo y lo que me deben';
 const ADDRESS = ME.user.email;
 
 async function openApp() {
@@ -50,7 +50,7 @@ describe('el interruptor de Avisos en Mi perfil', () => {
     expect(await screen.findByRole('switch', { name: SWITCH }, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByRole('switch', { name: SWITCH, checked: true })).toBeTruthy();
     expect(
-      screen.getByText('A las 7:00 a. m., cuando una cuota vence en 3 días, hoy o ayer, y cada lunes si algo sigue vencido. Solo cambia el tuyo.'),
+      screen.getByText('A las 7:00 a. m., cuando una cuota vence en 3 días, hoy o ayer, o una venta a crédito venció ayer, y cada lunes si algo sigue vencido. Apaga todo el aviso. Solo cambia el tuyo.'),
     ).toBeTruthy();
   });
 
