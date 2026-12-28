@@ -9,6 +9,8 @@ import {
 } from '../../domain/receivable-figures.js';
 import { loadReceivableDebts, type ReceivableLine } from './accounts-receivable.js';
 import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+import { loadWrittenOffRows, type WrittenOffRow } from './written-off-receivables.js';
+import { writtenOffSummaryOf, type WrittenOffSummary } from '../../domain/written-off-figures.js';
 
 export const RECEIVABLE_CUSTOMER_NOT_FOUND_MESSAGE = 'No existe ese cliente';
 export const ACCOUNT_PAYMENTS_LIMIT = 50;
@@ -52,6 +54,7 @@ export interface CustomerAccount {
     upcoming: { from: string; to: string; amount: number; count: number };
   };
   debts: CustomerAccountDebt[];
+  writtenOff: { summary: WrittenOffSummary; rows: WrittenOffRow[] };
   payments: CustomerAccountPayment[];
 }
 
@@ -92,6 +95,7 @@ export async function getCustomerAccount(
     : null;
 
   const lines = await loadReceivableDebts(db, { ...scope, customerId });
+  const writtenOff = await loadWrittenOffRows(db, { ...scope, customerId });
   const { summary } = accountsReceivableOf(lines, now);
   const payments = await db.salePayment.findMany({
     where: {
@@ -126,6 +130,7 @@ export async function getCustomerAccount(
       upcoming: { from: summary.upcoming.from, to: summary.upcoming.to, amount: summary.upcoming.amount, count: summary.upcoming.count },
     },
     debts: lines.map((line) => ({ ...line, state: dueStateOf(line.dueDate, now) })),
+    writtenOff: { summary: writtenOffSummaryOf(writtenOff), rows: writtenOff },
     payments: payments.flatMap((payment) => {
       const store = payment.sale?.store ?? payment.openingBalance?.store;
       if (!store) return [];

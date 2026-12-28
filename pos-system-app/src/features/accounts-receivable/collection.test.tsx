@@ -67,6 +67,7 @@ const account = (fields: Partial<CustomerAccount> = {}): CustomerAccount => ({
   debts: [
     { kind: 'SALE', saleId: 'v-V-0961', saleNumber: 'V-0961', openingBalanceId: null, saleDate: '2026-11-20', dueDate: '2026-12-12', total: 180_000, paid: 100_000, balance: 80_000, state: 'OVERDUE', store: centro },
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [],
   ...fields,
 });

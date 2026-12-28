@@ -24,6 +24,7 @@ import {
   loansList,
   payablesDebts,
   receivablesDebts,
+  writtenOffDebts,
   salesByCategory,
   salesByPaymentMethod,
   salesByProduct,
@@ -161,6 +162,18 @@ export const createReceivableExcelRoutes = (actors: ActorResolver) => {
       query,
       parse: plain(query) as (input: unknown) => Query & { storeId?: string },
       sheet: (context, filters) => receivablesDebts(context, filters.storeId),
+    }),
+    defineExport(actors)({
+      report: 'receivables.written_off',
+      path: '/accounts-receivable/written-off/export',
+      operationId: 'exportWrittenOffReceivables',
+      what: 'saldos perdidos: una fila por venta o saldo inicial perdido, con cliente, fecha, motivo, lo perdido y lo recuperado, y una fila Total, con las mismas cifras de la pantalla',
+      tag: 'Cuentas por cobrar',
+      fileSuffix: dayInWords,
+      members: true,
+      query,
+      parse: plain(query) as (input: unknown) => Query & { storeId?: string },
+      sheet: (context, filters) => writtenOffDebts(context, filters.storeId),
     }),
   ];
 };

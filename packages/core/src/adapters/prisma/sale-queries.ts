@@ -120,13 +120,24 @@ export const listSelect = {
   seller: { select: { id: true, name: true } },
   customer: { select: { id: true, firstName: true, lastName: true } },
   user: { select: { id: true, name: true } },
-  salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+  salePayments: { where: COLLECTED_PAYMENT, select: { amount: true, createdAt: true } },
   pendingSale: { select: { id: true } },
   writeOffs: activeWriteOff,
   _count: { select: { saleItems: { where: { isDeleted: false } } } },
 } satisfies Prisma.SaleSelect;
 
-export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> & SaleBalance;
+export type SaleListItem = Prisma.SaleGetPayload<{ select: typeof listSelect }> &
+  SaleBalance & { writeOff: RecoveredWriteOff | null };
+
+export const listWriteOffOf = (sale: {
+  status: SaleStatus;
+  total: Prisma.Decimal;
+  writeOffs: ActiveWriteOff[];
+  salePayments: { amount: Prisma.Decimal; createdAt: Date }[];
+}): RecoveredWriteOff | null => {
+  const active = sale.status === 'CANCELLED' ? null : (sale.writeOffs[0] ?? null);
+  return active && withFigures(active, sale.total, sale.salePayments);
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -224,7 +235,7 @@ export async function listSales(
   const { data, nextCursor } = await salesAfterCursor(db, scope, page, (paging) =>
     db.sale.findMany({ where: listWhere(actor, filters, new Date()), select: listSelect, ...paging }),
   );
-  return { data: data.map((sale) => ({ ...sale, ...balanceOf(sale) })), nextCursor };
+  return { data: data.map((sale) => ({ ...sale, ...balanceOf(sale), writeOff: listWriteOffOf(sale) })), nextCursor };
 }
 
 function listWhere(actor: Actor, filters: SaleListFilters, now: Date): Prisma.SaleWhereInput {

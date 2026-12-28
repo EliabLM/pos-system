@@ -118,6 +118,9 @@ const summaryFields = {
   customer: reference.nullable(),
   createdBy: z.object({ id: z.string(), name: z.string() }).describe('Quién la registró'),
   itemsCount: z.int().describe('Cuántas líneas de producto tiene'),
+  writeOff: writeOffSchema
+    .nullable()
+    .describe('Saldo perdido vigente; `null` si no está perdido o si la venta está anulada. Una venta perdida no está vencida'),
 };
 
 export const writeOffSchema = component(
@@ -226,7 +229,6 @@ export const saleSchema = component(
       }),
     ),
     createdAt: z.string().describe('ISO 8601'),
-    writeOff: writeOffSchema.nullable().describe('Saldo perdido vigente; `null` si no está perdido o si la venta está anulada'),
   }),
   'Una venta con sus productos y pagos',
 );
@@ -254,6 +256,7 @@ export const toSummary = (sale: SaleListItem | SaleDetail): z.output<typeof sale
   },
   createdBy: sale.user,
   itemsCount: '_count' in sale ? sale._count.saleItems : sale.saleItems.length,
+  writeOff: toWriteOff(sale.writeOff),
 });
 
 export const toSale = (sale: SaleDetail): SaleBody => ({
@@ -301,7 +304,6 @@ export const toSale = (sale: SaleDetail): SaleBody => ({
     recovered: payment.recovered,
   })),
   createdAt: sale.createdAt.toISOString(),
-  writeOff: toWriteOff(sale.writeOff),
 });
 
 const listFilters = z.object({

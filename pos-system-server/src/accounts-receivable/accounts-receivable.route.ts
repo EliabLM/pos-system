@@ -2,6 +2,8 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { getAccountsReceivable } from '@pos/core/accounts-receivable';
+import { getWrittenOffReceivables, type WrittenOffRow } from '@pos/core/written-off-receivables';
+import { receivableName } from '@pos/core/receivable-figures';
 import { ACCOUNT_PAYMENTS_LIMIT, getCustomerAccount, type CustomerAccount } from '@pos/core/customer-account';
 import { getCollectionMessage, recordCollectionOpened } from '@pos/core/collection-contacts';
 import {
@@ -115,6 +117,66 @@ const receivableSchema = component(
   'Cuentas por cobrar: el resumen y quién debe',
 );
 
+const writtenOffSummarySchema = component(
+  'WrittenOffSummary',
+  z.object({
+    count: z.int().describe('Cuántos saldos perdidos vigentes'),
+    salesCount: z.int().describe('Cuántos son ventas a crédito'),
+    openingBalancesCount: z.int().describe('Cuántos son saldos iniciales'),
+    lost: z.number().describe('Lo que se perdió al marcarlos: el saldo de cada uno ese día'),
+    recovered: z.number().describe('Lo abonado después de la marca'),
+    stillLost: z.number().describe('Lo que sigue perdido: `lost` menos `recovered`; no suma en lo que se debe'),
+  }),
+  'Las cifras de los saldos perdidos de lo que se ve',
+);
+
+const writtenOffRowSchema = component(
+  'WrittenOffReceivable',
+  z.object({
+    kind: z.enum(['SALE', 'OPENING_BALANCE']).describe('`SALE` una venta a crédito; `OPENING_BALANCE` un saldo inicial'),
+    id: z.string().describe('El id de la venta o del saldo inicial, según `kind`'),
+    number: z.string().nullable().describe('Número de la venta; `null` en un saldo inicial'),
+    customer: z.object({ id: z.string(), name: z.string() }).nullable().describe('`null` en una venta vieja sin cliente'),
+    store: z.object({ id: z.string(), name: z.string() }),
+    dueDate: z.iso.date().nullable().describe('El vencimiento de siempre (AAAA-MM-DD, Colombia): el que vuelve si se deshace la marca; `null` si no tiene'),
+    markedAt: z.string().describe('ISO 8601: cuándo se dio por perdido'),
+    reason: z.string(),
+    markedBy: z.object({ id: z.string(), name: z.string() }).describe('Quién lo marcó: siempre un propietario'),
+    lost: z.number().describe('Lo que se perdió: el saldo del día de la marca, sin los abonos anteriores'),
+    recovered: z.number().describe('Lo abonado después de la marca'),
+    stillLost: z.number().describe('Lo que sigue perdido: `lost` menos `recovered`'),
+  }),
+  'Un saldo perdido vigente',
+);
+
+const writtenOffSchema = component(
+  'WrittenOffReceivables',
+  z.object({
+    store: z
+      .object({ id: z.string(), name: z.string() })
+      .nullable()
+      .describe('La tienda que se ve: la pedida por el propietario o la del administrador; `null` si son todas'),
+    summary: writtenOffSummarySchema,
+    rows: z.array(writtenOffRowSchema).describe('Los saldos perdidos vigentes, el más reciente primero'),
+  }),
+  'Los saldos perdidos: cifras y filas',
+);
+
+const toWrittenOffRow = (row: WrittenOffRow): z.output<typeof writtenOffRowSchema> => ({
+  kind: row.kind,
+  id: row.id,
+  number: row.number,
+  customer: row.customer && { id: row.customer.id, name: receivableName(row.customer) ?? '' },
+  store: row.store,
+  dueDate: row.dueDate,
+  markedAt: row.markedAt.toISOString(),
+  reason: row.reason,
+  markedBy: row.markedBy,
+  lost: row.lost,
+  recovered: row.recovered,
+  stillLost: row.stillLost,
+});
+
 const customerParams = z.object({ id: z.uuid().describe('Id del cliente') });
 
 const storeRef = z.object({ id: z.string(), name: z.string() });
@@ -170,6 +232,9 @@ const accountSchema = component(
         }),
       )
       .describe('Las ventas y los saldos iniciales con saldo, lo que vence primero a lo último y lo que no tiene fecha al final'),
+    writtenOff: z
+      .object({ summary: writtenOffSummarySchema, rows: z.array(writtenOffRowSchema) })
+      .describe('Lo que se dio por perdido de este cliente, aparte: no suma en `summary` ni en `debts`'),
     payments: z
       .array(
         z.object({
@@ -230,6 +295,7 @@ const toAccount = (account: CustomerAccount): z.output<typeof accountSchema> => 
   customer: account.customer ? { ...account.customer, createdAt: account.customer.createdAt.toISOString() } : null,
   store: account.store,
   summary: account.summary,
+  writtenOff: { summary: account.writtenOff.summary, rows: account.writtenOff.rows.map(toWrittenOffRow) },
   debts: account.debts.map((debt) => ({
     kind: debt.kind,
     saleId: debt.kind === 'SALE' ? debt.saleId : null,
@@ -532,6 +598,23 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     const filters = validate(receivableQuery, req.query);
     return { status: 200, body: await getAccountsReceivable(prisma, actor, filters) };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/accounts-receivable/written-off',
+    operationId: 'getWrittenOffReceivables',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Los saldos perdidos vigentes (el filtro «Perdidos»): una fila por venta o saldo inicial con cliente, fecha, motivo, lo perdido y lo recuperado, y las tarjetas con sus sumas. Cualquier miembro: el propietario ve todas las tiendas o una; el administrador, solo la suya. `search` solo filtra las filas. 404 si la tienda pedida no es del negocio',
+    access: 'session',
+    query: receivableQuery,
+    problems: [404],
+    responses: { 200: { description: 'Los saldos perdidos', schema: writtenOffSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const filters = validate(receivableQuery, req.query);
+    const { rows, ...rest } = await getWrittenOffReceivables(prisma, actor, filters);
+    return { status: 200, body: { ...rest, rows: rows.map(toWrittenOffRow) } };
   }),
   defineRoute({
     method: 'get',

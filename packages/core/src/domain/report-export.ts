@@ -20,6 +20,7 @@ export const EXCEL_REPORTS = {
   'payables.debts': { label: 'Cuentas por pagar', ranged: false },
   'loans.list': { label: 'Préstamos', ranged: false },
   'receivables.debts': { label: 'Cuentas por cobrar', ranged: false, admin: true },
+  'receivables.written_off': { label: 'Saldos perdidos', ranged: false, admin: true },
 } as const satisfies Record<string, { label: string; ranged: boolean; admin?: boolean }>;
 
 export type ExcelReport = keyof typeof EXCEL_REPORTS;
