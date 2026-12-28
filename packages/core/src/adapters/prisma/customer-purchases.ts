@@ -4,7 +4,7 @@ import { RuleError } from '../../domain/errors.js';
 import { assertOwner } from '../../domain/owner-only.js';
 import type { Page, PageRequest } from '../../domain/pagination.js';
 import { CUSTOMER_NOT_FOUND_MESSAGE } from './customers.js';
-import { isOverdue, salesAfterCursor } from './sale-queries.js';
+import { activeWriteOff, isOverdue, salesAfterCursor } from './sale-queries.js';
 
 async function assertCustomer(db: Pick<PrismaClient, 'customer'>, actor: Actor, id: string): Promise<void> {
   assertOwner(actor);
@@ -85,6 +85,7 @@ export async function findCustomerPurchases(
           where: { isDeleted: false },
           include: { paymentMethod: { select: { id: true, name: true, type: true } } },
         },
+        writeOffs: activeWriteOff,
       },
       orderBy: NEWEST_FIRST,
       skip: (page - 1) * limit,
@@ -101,6 +102,7 @@ const summarySelect = {
   saleDate: true,
   dueDate: true,
   total: true,
+  writeOffs: activeWriteOff,
 } satisfies Prisma.SaleSelect;
 
 export type CustomerPurchase = Prisma.SaleGetPayload<{ select: typeof summarySelect }> & { overdue: boolean };

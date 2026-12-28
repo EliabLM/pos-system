@@ -10478,6 +10478,235 @@
         }
       }
     },
+    "/api/v1/accounts-receivable/opening-balances/{id}/write-off": {
+      "post": {
+        "operationId": "writeOffCustomerOpeningBalance",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Dar por perdido todo lo que falta de un saldo inicial, vencido o no, con su motivo. Deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos; no recibe abonos ni se edita mientras siga perdido. Bloquea el saldo inicial antes de leer sus abonos. Queda en la Bitácora. 409 si ya está pagado o perdido. Solo el propietario (403)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del saldo inicial",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOffRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "El saldo inicial perdido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "undoCustomerOpeningBalanceWriteOff",
+        "tags": [
+          "Cuentas por cobrar"
+        ],
+        "summary": "Deshacer el saldo inicial perdido: lo que falta vuelve a deber con su vencimiento de siempre y se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del saldo inicial",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El saldo inicial otra vez por cobrar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOpeningBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts-receivable/opening-balances/{id}/payments": {
       "post": {
         "operationId": "addCustomerOpeningBalancePayment",
@@ -16620,6 +16849,235 @@
         }
       }
     },
+    "/api/v1/sales/{id}/write-off": {
+      "post": {
+        "operationId": "writeOffSale",
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Dar por perdido todo lo que falta de una venta a crédito, vencida o no, con su motivo. No cambia el stock, los abonos, el turno ni el estado de la venta, y funciona aunque su turno esté cerrado: deja de sumar en Cuentas por cobrar, lo vencido y el Aviso de vencimientos, y no recibe abonos mientras siga perdido. Bloquea la venta antes de leer sus abonos. Queda en la Bitácora. 409 si está pagada, anulada o ya perdida. Solo el propietario (403)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la venta",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOffRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La venta con su saldo perdido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "undoSaleWriteOff",
+        "tags": [
+          "Ventas"
+        ],
+        "summary": "Deshacer el saldo perdido: lo que falta vuelve a deber con su vencimiento de siempre. La marca queda en el historial y la venta se puede volver a dar por perdido. Queda en la Bitácora. Sin `Idempotency-Key`. 409 si no está perdido. Solo el propietario (403)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador de la venta",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La venta otra vez por cobrar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/{id}/payments": {
       "post": {
         "operationId": "addSalePayment",
@@ -18595,6 +19053,10 @@
                 "customer_opening_balance.created",
                 "customer_opening_balance.updated",
                 "customer_opening_balance.deleted",
+                "sale.written_off",
+                "sale.write_off_undone",
+                "customer_opening_balance.written_off",
+                "customer_opening_balance.write_off_undone",
                 "shift.opened",
                 "shift.counted",
                 "shift.closed",
@@ -25321,6 +25783,54 @@
           "payments"
         ]
       },
+      "ReceivableWriteOff": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Por qué se dio por perdido"
+          },
+          "markedAt": {
+            "type": "string",
+            "description": "ISO 8601: cuándo se marcó"
+          },
+          "markedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Quién lo marcó: siempre un propietario"
+          }
+        },
+        "required": [
+          "reason",
+          "markedAt",
+          "markedBy"
+        ]
+      },
+      "WriteOffRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Por qué no se va a cobrar; queda en la venta o el saldo inicial y en la Bitácora"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "SaleSummary": {
         "type": "object",
         "properties": {
@@ -25823,6 +26333,17 @@
           "createdAt": {
             "type": "string",
             "description": "ISO 8601"
+          },
+          "writeOff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableWriteOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo perdido vigente; `null` si no está perdido o si la venta está anulada"
           }
         },
         "required": [
@@ -25847,7 +26368,8 @@
           "cashInClosedShifts",
           "items",
           "payments",
-          "createdAt"
+          "createdAt",
+          "writeOff"
         ]
       },
       "CancelSaleRequest": {
@@ -33989,9 +34511,10 @@
               "OVERDUE",
               "UPCOMING",
               "LATER",
-              "UNDATED"
+              "UNDATED",
+              "WRITTEN_OFF"
             ],
-            "description": "`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después"
+            "description": "`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `WRITTEN_OFF` se dio por perdido y no está vencido"
           },
           "notes": {
             "type": [
@@ -34095,7 +34618,18 @@
           },
           "canChange": {
             "type": "boolean",
-            "description": "Si quien pregunta puede editarlo o borrarlo: solo el propietario y mientras no tenga abonos"
+            "description": "Si quien pregunta puede editarlo o borrarlo: solo el propietario, mientras no tenga abonos ni esté perdido"
+          },
+          "writeOff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableWriteOff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo perdido vigente; `null` si no está perdido"
           }
         },
         "required": [
@@ -34111,7 +34645,8 @@
           "createdAt",
           "createdBy",
           "payments",
-          "canChange"
+          "canChange",
+          "writeOff"
         ]
       },
       "CustomerOpeningBalanceRemoved": {

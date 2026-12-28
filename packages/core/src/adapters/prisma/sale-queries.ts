@@ -25,22 +25,51 @@ export function saleScope(actor: Actor, storeId?: string): { organizationId: str
 
 export const AS_CREDIT: SaleStatus[] = ['PENDING', 'OVERDUE'];
 
+export const ACTIVE_WRITE_OFF = { undoneAt: null } satisfies Prisma.ReceivableWriteOffWhereInput;
+
+export const NOT_WRITTEN_OFF = { writeOffs: { none: ACTIVE_WRITE_OFF } } satisfies Prisma.SaleWhereInput;
+
+export const activeWriteOff = {
+  where: ACTIVE_WRITE_OFF,
+  select: { id: true, reason: true, markedAt: true, markedBy: { select: { id: true, name: true } } },
+  take: 1,
+} satisfies Prisma.Sale$writeOffsArgs;
+
+export const WRITTEN_OFF_ABONO_MESSAGE =
+  'Este saldo se dio por perdido y no recibe abonos. Para cobrarlo, el propietario deshace la marca';
+
+export const WRITTEN_OFF_RAISE_MESSAGE =
+  'Este saldo se dio por perdido: el abono no puede subir. Para cobrarlo, el propietario deshace la marca';
+
+export async function assertNotWrittenOff(
+  db: Pick<PrismaClient, 'receivableWriteOff'>,
+  target: { saleId: string } | { customerOpeningBalanceId: string },
+  message: string = WRITTEN_OFF_ABONO_MESSAGE,
+): Promise<void> {
+  const count = await db.receivableWriteOff.count({ where: { ...target, ...ACTIVE_WRITE_OFF } });
+  if (count > 0) throw new RuleError('CONFLICT', message);
+}
+
+export type ActiveWriteOff = Prisma.ReceivableWriteOffGetPayload<{ select: typeof activeWriteOff.select }>;
+
 export function overdueWhere(now: Date = new Date()) {
   return {
     status: { in: AS_CREDIT },
     dueDate: { lt: businessDayStart(businessDayKey(now)) },
     total: { gt: 0 },
+    ...NOT_WRITTEN_OFF,
   } satisfies Prisma.SaleWhereInput;
 }
 
 export function isOverdue(
-  sale: { status: SaleStatus; total: Prisma.Decimal; dueDate: Date | null },
+  sale: { status: SaleStatus; total: Prisma.Decimal; dueDate: Date | null; writeOffs: unknown[] },
   now: Date = new Date(),
 ): boolean {
   return (
     AS_CREDIT.includes(sale.status) &&
     Number(sale.total) > 0 &&
     !!sale.dueDate &&
+    sale.writeOffs.length === 0 &&
     isPastDue(businessDayKey(sale.dueDate), now)
   );
 }
@@ -50,6 +79,7 @@ interface MoneyOfSale {
   total: Prisma.Decimal;
   dueDate: Date | null;
   salePayments: { amount: Prisma.Decimal }[];
+  writeOffs: unknown[];
 }
 
 export interface SaleBalance {
@@ -79,6 +109,7 @@ export const listSelect = {
   user: { select: { id: true, name: true } },
   salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
   pendingSale: { select: { id: true } },
+  writeOffs: activeWriteOff,
   _count: { select: { saleItems: { where: { isDeleted: false } } } },
 } satisfies Prisma.SaleSelect;
 
@@ -217,6 +248,7 @@ export async function overdueReceivable(
       dueDate: true,
       customerId: true,
       salePayments: { where: COLLECTED_PAYMENT, select: { amount: true } },
+      writeOffs: activeWriteOff,
     },
   });
   const customers = new Set(sales.flatMap((sale) => (sale.customerId ? [sale.customerId] : [])));
@@ -249,7 +281,7 @@ function withOverdue<Include extends Prisma.SaleInclude>(sale: Parameters<typeof
   return { ...sale, overdue: isOverdue(sale) } as unknown as SaleRecord<Include>;
 }
 
-export async function findSaleRecord<Include extends Prisma.SaleInclude>(
+export async function findSaleRecord<Include extends Prisma.SaleInclude & { writeOffs: typeof activeWriteOff }>(
   db: SaleDb,
   actor: Actor,
   by: { id: string } | { storeId: string; saleNumber: string },
@@ -258,7 +290,7 @@ export async function findSaleRecord<Include extends Prisma.SaleInclude>(
   const scope = saleScope(actor);
   if ('storeId' in by && scope.storeId && by.storeId !== scope.storeId) return null;
   const sale = await db.sale.findFirst({ where: { ...by, ...scope, isDeleted: false }, include });
-  return sale && withOverdue<Include>(sale);
+  return sale && withOverdue<Include>(sale as unknown as Parameters<typeof isOverdue>[0]);
 }
 
 export const saleDetailInclude = {
@@ -277,6 +309,7 @@ export const saleDetailInclude = {
   },
   user: { select: { id: true, name: true } },
   pendingSale: { select: { id: true } },
+  writeOffs: activeWriteOff,
   saleItems: {
     where: { isDeleted: false },
     include: {
@@ -310,6 +343,7 @@ export type SaleDetail = Omit<SaleWithRelations, 'salePayments'> &
   SaleBalance & {
     salePayments: (SaleWithRelations['salePayments'][number] & { lockReason: string | null })[];
     cashInClosedShifts: Prisma.Decimal;
+    writeOff: ActiveWriteOff | null;
   };
 
 export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<SaleDetail | null> {
@@ -326,5 +360,6 @@ export async function findSale(db: SaleDb, actor: Actor, id: string): Promise<Sa
     ...payment,
     lockReason: paymentLockReason(actor, payment.shift),
   }));
-  return { ...sale, salePayments, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts };
+  const writeOff = sale.status === 'CANCELLED' ? null : (sale.writeOffs[0] ?? null);
+  return { ...sale, salePayments, ...balanceOf({ ...sale, salePayments: collected }), cashInClosedShifts, writeOff };
 }

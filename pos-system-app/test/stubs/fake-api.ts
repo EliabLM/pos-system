@@ -984,6 +984,7 @@ export function fakeApi() {
           paid,
           balance: total - paid,
           approvedWithoutStock: shortages.length > 0,
+          writeOff: null,
           shiftId: shift.id,
           cashInClosedShifts: 0,
           store: shift.store,
@@ -2792,6 +2793,7 @@ export function fakeApi() {
       createdBy: { id: ME.user.id, name: ME.user.name },
       payments: [],
       canChange: true,
+      writeOff: null,
     };
     api.openingBalances.set(created.id, created);
     if (key) openingReplies.set(key, created);
@@ -3508,6 +3510,7 @@ export const sale = (saleNumber: string, { customer, items, ...fields }: SaleFie
   ],
   createdAt: '2026-12-09T15:00:00.000Z',
   ...fields,
+  writeOff: fields.writeOff ?? null,
 });
 
 export const pendingSale = (id: string, fields: Partial<PendingSale> = {}): PendingSale => ({

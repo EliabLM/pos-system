@@ -449,7 +449,8 @@ export const ModelName = {
   Loan: 'Loan',
   LoanPayment: 'LoanPayment',
   LoanDiscount: 'LoanDiscount',
-  CustomerOpeningBalance: 'CustomerOpeningBalance'
+  CustomerOpeningBalance: 'CustomerOpeningBalance',
+  ReceivableWriteOff: 'ReceivableWriteOff'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -465,7 +466,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "customerCollectionContact" | "loan" | "loanPayment" | "loanDiscount" | "customerOpeningBalance"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "customerCollectionContact" | "loan" | "loanPayment" | "loanDiscount" | "customerOpeningBalance" | "receivableWriteOff"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4391,6 +4392,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ReceivableWriteOff: {
+      payload: Prisma.$ReceivableWriteOffPayload<ExtArgs>
+      fields: Prisma.ReceivableWriteOffFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ReceivableWriteOffFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ReceivableWriteOffFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        findFirst: {
+          args: Prisma.ReceivableWriteOffFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ReceivableWriteOffFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        findMany: {
+          args: Prisma.ReceivableWriteOffFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>[]
+        }
+        create: {
+          args: Prisma.ReceivableWriteOffCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        createMany: {
+          args: Prisma.ReceivableWriteOffCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ReceivableWriteOffCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>[]
+        }
+        delete: {
+          args: Prisma.ReceivableWriteOffDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        update: {
+          args: Prisma.ReceivableWriteOffUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        deleteMany: {
+          args: Prisma.ReceivableWriteOffDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ReceivableWriteOffUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ReceivableWriteOffUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>[]
+        }
+        upsert: {
+          args: Prisma.ReceivableWriteOffUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReceivableWriteOffPayload>
+        }
+        aggregate: {
+          args: Prisma.ReceivableWriteOffAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReceivableWriteOff>
+        }
+        groupBy: {
+          args: Prisma.ReceivableWriteOffGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReceivableWriteOffGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ReceivableWriteOffCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReceivableWriteOffCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5406,6 +5481,21 @@ export const CustomerOpeningBalanceScalarFieldEnum = {
 export type CustomerOpeningBalanceScalarFieldEnum = (typeof CustomerOpeningBalanceScalarFieldEnum)[keyof typeof CustomerOpeningBalanceScalarFieldEnum]
 
 
+export const ReceivableWriteOffScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  saleId: 'saleId',
+  customerOpeningBalanceId: 'customerOpeningBalanceId',
+  reason: 'reason',
+  markedById: 'markedById',
+  markedAt: 'markedAt',
+  undoneById: 'undoneById',
+  undoneAt: 'undoneAt'
+} as const
+
+export type ReceivableWriteOffScalarFieldEnum = (typeof ReceivableWriteOffScalarFieldEnum)[keyof typeof ReceivableWriteOffScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -6055,6 +6145,7 @@ export type GlobalOmitConfig = {
   loanPayment?: Prisma.LoanPaymentOmit
   loanDiscount?: Prisma.LoanDiscountOmit
   customerOpeningBalance?: Prisma.CustomerOpeningBalanceOmit
+  receivableWriteOff?: Prisma.ReceivableWriteOffOmit
 }
 
 /* Types for Logging */

@@ -1,6 +1,6 @@
 # Un saldo perdido no cambia los meses anteriores
 
-> **Fecha:** 2026-12-27 · **Estado:** Propuesta (spec #894).
+> **Fecha:** 2026-12-27 · **Estado:** Aceptada (spec #894; la marca se guarda desde #911).
 > **Aplica a:** ventas a crédito, saldos iniciales de clientes, Cuentas por cobrar, Pérdidas y ganancias y el Aviso de vencimientos.
 
 Una venta a crédito cuenta como ingreso el día en que se vende. Si el cliente nunca paga, anularla devolvía al stock mercancía que no volvió, y dejarla la mantenía vencida para siempre. En el grill del 27-dic con Eliab se decidió cómo darla por perdida.
@@ -26,3 +26,4 @@ Una venta a crédito cuenta como ingreso el día en que se vende. Si el cliente 
 - "Saldos perdidos" puede salir a favor en un mes en que se recupera más de lo que se pierde.
 - Anular una venta con saldo perdido sí quita la pérdida del mes en que se marcó, igual que la venta anulada deja de contar en el suyo.
 - Un abono a un saldo perdido no puede tener una fecha anterior al día en que se marcó.
+- Hasta que exista recibir abonos de lo perdido (#913), un abono a un saldo perdido se rechaza y el propietario deshace la marca para cobrarlo.

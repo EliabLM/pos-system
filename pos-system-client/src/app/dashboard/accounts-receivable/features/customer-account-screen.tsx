@@ -9,6 +9,8 @@ import {
   IconBrandWhatsapp,
   IconBuildingStore,
   IconCheck,
+  IconDots,
+  IconEye,
   IconInfoCircle,
   IconRefresh,
 } from '@tabler/icons-react'
@@ -16,6 +18,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useCollectionMessage, useCustomerAccount, type CustomerAccountView, WITHOUT_CUSTOMER_TARGET } from '@/hooks/useAccountsReceivable'
 import { useStore } from '@/store'
 import { cn } from '@/lib/utils'
@@ -38,10 +46,11 @@ import {
   summaryBadges,
 } from './customer-account'
 import { openingBalancePath } from './opening-balance'
+import { WriteOffDialog, type WriteOffSubject } from './write-off-dialogs'
 
 type Account = CustomerAccountView
 
-const DEBT_GRID = 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem]'
+const DEBT_GRID = 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem_2.5rem]'
 const PAYMENT_GRID = 'md:grid-cols-[8rem_minmax(0,1.2fr)_11rem_minmax(0,1fr)_8rem]'
 
 function Back() {
@@ -64,9 +73,19 @@ function Notice({ children, testId }: { children: React.ReactNode; testId: strin
   )
 }
 
-function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string) => void }) {
+function Debts({
+  account,
+  onOpen,
+  onWriteOff,
+}: {
+  account: Account
+  onOpen: (saleId: string) => void
+  onWriteOff: ((subject: WriteOffSubject) => void) | null
+}) {
+  const router = useRouter()
   const withoutCustomer = account.customer === null
-  const grid = withoutCustomer ? 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem_6rem]' : DEBT_GRID
+  const grid = withoutCustomer ? 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem_6rem_2.5rem]' : DEBT_GRID
+  const customerName = accountTitle(account.customer)
   return (
     <Card>
       <CardHeader>
@@ -91,6 +110,7 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
               <span className="text-right">Falta</span>
               <span>Estado</span>
               {withoutCustomer && <span />}
+              <span className="sr-only">Acciones</span>
             </div>
             {account.debts.map((debt) => {
               const state = debtStateOf(debt.state)
@@ -152,12 +172,57 @@ function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string)
                     </Badge>
                   </div>
                   {withoutCustomer && saleId && (
-                    <div className="col-span-2 md:col-span-1 md:text-right">
+                    <div className="md:text-right">
                       <Button variant="outline" size="sm" onClick={() => onOpen(saleId)}>
                         Abonar
                       </Button>
                     </div>
                   )}
+                  <div className="col-start-2 justify-self-end md:col-start-auto">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          aria-label={`Acciones de ${saleId ? debt.saleNumber : 'el saldo inicial'}`}
+                          data-testid="account-debt-menu"
+                        >
+                          <IconDots className="size-4" aria-hidden="true" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onSelect={() => (saleId ? onOpen(saleId) : router.push(openingBalancePath(openingBalanceId ?? '')))}
+                        >
+                          <IconEye className="size-4" aria-hidden="true" />
+                          Ver detalle
+                        </DropdownMenuItem>
+                        {onWriteOff && (
+                          <DropdownMenuItem
+                            className="text-red-600 focus:text-red-700 dark:text-red-400"
+                            onSelect={() =>
+                              onWriteOff(
+                                saleId
+                                  ? { kind: 'SALE', id: saleId, saleNumber: debt.saleNumber ?? '', customerName, balance: debt.balance, paid: debt.paid }
+                                  : {
+                                      kind: 'OPENING_BALANCE',
+                                      id: openingBalanceId ?? '',
+                                      saleNumber: null,
+                                      customerName,
+                                      balance: debt.balance,
+                                      paid: debt.paid,
+                                    },
+                              )
+                            }
+                          >
+                            <IconAlertTriangle className="size-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+                            Dar por perdido
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               )
             })}
@@ -229,6 +294,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
   const [openSaleId, setOpenSaleId] = useState<string | null>(null)
   const [receiving, setReceiving] = useState(false)
   const [collecting, setCollecting] = useState(false)
+  const [writingOff, setWritingOff] = useState<WriteOffSubject | null>(null)
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
   const collectionTarget = account ? collectionTargetOf(account.customer, account.summary.balance) : null
@@ -378,7 +444,7 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
         </CardContent>
       </Card>
 
-      <Debts account={account} onOpen={setOpenSaleId} />
+      <Debts account={account} onOpen={setOpenSaleId} onWriteOff={isOwner ? setWritingOff : null} />
       <Payments account={account} onOpen={setOpenSaleId} />
 
       {customer && receiving && (
@@ -389,6 +455,10 @@ export default function CustomerAccountScreen({ target }: { target: string }) {
           balance={summary.balance}
           store={store}
         />
+      )}
+
+      {writingOff && (
+        <WriteOffDialog subject={writingOff} open onOpenChange={(open) => !open && setWritingOff(null)} />
       )}
 
       {collecting && collectionTarget && (

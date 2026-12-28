@@ -8,7 +8,7 @@ import { dueStateOf, type DueState, type ReceivableCustomer } from '../../domain
 import { audit, auditChanges } from './audit.js';
 import { createCustomer, type NewCustomer } from './customers.js';
 import { paymentLockReason } from '../../domain/sale-access.js';
-import { COLLECTED_PAYMENT, saleScope } from './sale-queries.js';
+import { ACTIVE_WRITE_OFF, activeWriteOff, COLLECTED_PAYMENT, saleScope, type ActiveWriteOff } from './sale-queries.js';
 
 export const CUSTOMER_OPENING_BALANCE_NOT_FOUND_MESSAGE = 'Saldo inicial no encontrado';
 export const OPENING_BALANCE_CUSTOMER_MISSING_MESSAGE = 'El cliente no existe';
@@ -17,6 +17,8 @@ export const OPENING_BALANCE_DUE_DATE_MESSAGE = 'La fecha de vencimiento no es v
 export const OPENING_BALANCE_ONE_CUSTOMER_MESSAGE = 'Escoge un cliente o crea uno nuevo, no las dos cosas';
 export const OPENING_BALANCE_NO_CHANGES_MESSAGE = 'Envía lo que quieres cambiar';
 export const OPENING_BALANCE_HAS_PAYMENTS_MESSAGE = 'Este saldo inicial ya tiene abonos: no se puede editar ni borrar';
+export const OPENING_BALANCE_WRITTEN_OFF_MESSAGE =
+  'Este saldo inicial se dio por perdido: deshaz la marca para editarlo o borrarlo';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,6 +75,7 @@ const detailSelect = {
     },
     orderBy: [{ paymentDate: 'desc' }, { id: 'desc' }],
   },
+  writeOffs: activeWriteOff,
 } satisfies Prisma.CustomerOpeningBalanceSelect;
 
 export interface CustomerOpeningBalancePayment {
@@ -93,12 +96,13 @@ export interface CustomerOpeningBalanceDetail {
   paid: number;
   balance: number;
   dueDate: string;
-  state: DueState;
+  state: DueState | 'WRITTEN_OFF';
   notes: string | null;
   createdAt: Date;
   createdBy: { id: string; name: string };
   payments: CustomerOpeningBalancePayment[];
   canChange: boolean;
+  writeOff: ActiveWriteOff | null;
 }
 
 export interface ReceivableOpeningBalanceLine {
@@ -164,6 +168,7 @@ const toDetail = (
   const amount = row.amount.toNumber();
   const paid = collectedCents(row.payments) / 100;
   const dueDate = dayOfDate(row.dueDate);
+  const writeOff = row.writeOffs[0] ?? null;
   return {
     id: row.id,
     customer: row.customer,
@@ -172,7 +177,7 @@ const toDetail = (
     paid,
     balance: (centsOf(amount) - centsOf(paid)) / 100,
     dueDate,
-    state: dueStateOf(dueDate, now),
+    state: writeOff ? 'WRITTEN_OFF' : dueStateOf(dueDate, now),
     notes: row.notes,
     createdAt: row.createdAt,
     createdBy: row.createdBy,
@@ -185,7 +190,8 @@ const toDetail = (
       paymentMethod: payment.paymentMethod,
       lockReason: paymentLockReason(actor, payment.shift),
     })),
-    canChange: actor.role === 'OWNER' && row.payments.length === 0,
+    canChange: actor.role === 'OWNER' && row.payments.length === 0 && !writeOff,
+    writeOff,
   };
 };
 
@@ -209,7 +215,7 @@ export async function loadReceivableOpeningBalances(
 ): Promise<ReceivableOpeningBalanceLine[]> {
   if (scope.customerId === null) return [];
   const rows = await db.customerOpeningBalance.findMany({
-    where: { ...scope, customerId: scope.customerId, isDeleted: false },
+    where: { ...scope, customerId: scope.customerId, isDeleted: false, writeOffs: { none: ACTIVE_WRITE_OFF } },
     select: {
       id: true,
       amount: true,
@@ -286,6 +292,8 @@ async function lockBalance(tx: Prisma.TransactionClient, organizationId: string,
   const row = await lockBalanceRow(tx, organizationId, id);
   const paid = await tx.salePayment.count({ where: { customerOpeningBalanceId: row.id, isDeleted: false } });
   if (paid > 0) throw new RuleError('CONFLICT', OPENING_BALANCE_HAS_PAYMENTS_MESSAGE);
+  const lost = await tx.receivableWriteOff.count({ where: { customerOpeningBalanceId: row.id, ...ACTIVE_WRITE_OFF } });
+  if (lost > 0) throw new RuleError('CONFLICT', OPENING_BALANCE_WRITTEN_OFF_MESSAGE);
   return row;
 }
 

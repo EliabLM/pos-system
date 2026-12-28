@@ -34,6 +34,7 @@ Una compra se bloquea antes que sus productos al recibirla. Un pago a proveedor 
 ## Consecuencias
 
 - Un abono y una anulación bloquean la venta antes de leer su estado y sus pagos: lo que comprueban es lo definitivo. La web ya no edita el estado de una venta a mano (#665).
+- Dar por perdido un saldo (y deshacerlo) bloquea la venta o el saldo inicial antes de leer sus abonos, como el abono: una marca y un abono a la vez se esperan, y el segundo ve lo que dejó el primero (#911).
 - Lo que se leyó antes de un bloqueo se vuelve a leer después: pudo cambiar durante la espera. Los abonos y el borrado de un movimiento de stock lo hacen así.
 - Las reglas de la venta, el turno y los pagos se comprueban antes de la primera escritura. Un rechazo no llega después de un error de PostgreSQL, que deja la transacción inservible ([0003](./0003-idempotencia-de-las-escrituras.md)). El cierre forzado guarda el conteo antes de exigir la nota de un descuadre ([0011](./0011-el-conteo-del-cierre-es-ciego.md)); si falta, la transacción lo deshace.
 - **El stock es la excepción:** `recordStockLines` lo comprueba dentro de su bloqueo, cuando la venta, sus ítems y el contador ya están escritos. Su error (`InsufficientStockError` u otro `RuleError`) tiene que salir de la transacción y revertirla. Capturarlo dentro y seguir guardaría una venta sin descontar stock.
