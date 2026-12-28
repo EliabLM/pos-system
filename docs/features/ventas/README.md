@@ -267,3 +267,9 @@ crédito y sus abonos.
 La pestaña **Vender** (`pos-system-app/src/features/sell/`): carrito con la búsqueda
 de productos, vendedor obligatorio, cliente opcional, cobro con uno o varios medios
 o a crédito con vencimiento. Ver `pos-system-app/README.md`.
+
+## Total vencido por cobrar (#884, spec #882)
+
+- **API:** `GET /api/v1/sales?status=OVERDUE` responde, además de la página, `overdue`: `total` (la suma del saldo de cada venta vencida que cumple los filtros, de **todas** las páginas), `salesCount`, `customersCount` (clientes distintos) y `withoutCustomerCount` (ventas sin cliente). Con cualquier otro estado, o sin estado, `overdue` es `null`. Respeta tienda, cliente, fechas, valor y búsqueda; el administrador solo ve lo de su tienda. Lo calcula `overdueReceivable(db, where, now)` de `@pos/core/sale-queries`, con la misma regla de vencida (`overdueWhere(now)`, `isOverdue(sale, now)`) y el mismo saldo (`balanceOf`: total menos los pagos no borrados que no son del medio Crédito; una anulada no debe nada) de la lista. `now` es el momento a evaluar (por defecto, ahora) y los días son los de Colombia: el aviso por correo (#887) lo reutiliza.
+- **Web:** la dirección `/dashboard/sales?status=OVERDUE` abre Ventas con el Estado «Vencida» puesto y los filtros a la vista; es la del botón del correo. Sin sesión, el login (`/auth/login?redirect=…`) conserva la ruta con su filtro y, al entrar, vuelve a esa misma vista (`safeReturnPath` solo acepta rutas de `/dashboard`). Con «Vencida» la tarjeta «Vencido por cobrar» va entre los filtros y la tabla: el total, «N ventas de M clientes y K sin cliente» y, en cada fila, «Debe $X · venció el D mes». Estados: cargando, sin vencidas («Nada vencido por cobrar con estos filtros.») y error con «Reintentar». El administrador ve «Vencido por cobrar en <su tienda>» y no tiene el filtro de tienda.
+- **Pendiente:** el total en la app es #886; el correo, #887.
