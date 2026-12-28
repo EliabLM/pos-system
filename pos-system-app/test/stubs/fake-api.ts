@@ -325,6 +325,7 @@ export function fakeApi() {
     customerPaymentConflict: null as (() => void) | null,
     dropNextCustomerPaymentAnswer: false,
     openingBalances: new Map<string, CustomerOpeningBalance>(),
+    openingBalanceRequests: [] as { method: string; id: string | null; body: unknown; key: string | null }[],
     openingPaymentRequests: [] as { method: string; openingBalanceId: string; paymentId: string | null; key: string | null; body: unknown }[],
     failReceivable: null as number | null,
     holdReceivable: null as Promise<void> | null,
@@ -1137,6 +1138,7 @@ export function fakeApi() {
         }
         const split = /^\/api\/v1\/accounts-receivable\/customers\/([^/]+)\/(payment-allocation|payments)$/.exec(pathname);
         if (split?.[1]) return answerCustomerPayment(request, decodeURIComponent(split[1]), split[2] ?? '');
+        if (pathname === '/api/v1/accounts-receivable/opening-balances' && request.method === 'POST') return createOpeningBalance(request);
         const opening = /^\/api\/v1\/accounts-receivable\/opening-balances\/([^/]+)(?:\/payments(?:\/([^/]+))?)?$/.exec(pathname);
         if (opening?.[1]) return answerOpeningBalance(request, decodeURIComponent(opening[1]), opening[2] ? decodeURIComponent(opening[2]) : null);
         const target = decodeURIComponent(pathname.split('/').at(-1) ?? '');
@@ -2731,10 +2733,70 @@ export function fakeApi() {
     return Response.json(answer, { status: 201 });
   };
 
+  const createOpeningBalance = async (request: Request): Promise<Response> => {
+    const body = (await request.json()) as Record<string, unknown>;
+    const key = request.headers.get('idempotency-key');
+    api.openingBalanceRequests.push({ method: 'POST', id: null, body, key });
+    if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+    const replay = key ? openingReplies.get(key) : undefined;
+    if (replay) return Response.json(replay, { status: 201 });
+    const store = api.stores.find((item) => item.id === body.storeId);
+    if (!store) return problem(422, 'La tienda no existe');
+    const sent = body.customer as { firstName: string; lastName: string; document?: string | null; documentType?: string | null; phone?: string | null } | undefined;
+    if (sent) api.customers.push(customer(sent.firstName, sent.lastName, { id: `c-${sent.firstName}`, ...sent }));
+    const person = api.customers.find((item) => item.id === (sent ? `c-${sent.firstName}` : body.customerId));
+    if (!person) return problem(422, 'El cliente no existe');
+    const amount = Number(body.amount);
+    const created: CustomerOpeningBalance = {
+      id: `ob-${api.openingBalances.size + 1}`,
+      customer: { id: person.id, firstName: person.firstName, lastName: person.lastName, document: person.document, documentType: person.documentType, phone: person.phone, isActive: person.isActive },
+      store: { id: store.id, name: store.name },
+      amount,
+      paid: 0,
+      balance: amount,
+      dueDate: String(body.dueDate),
+      state: String(body.dueDate) < '2026-12-28' ? 'OVERDUE' : 'LATER',
+      notes: (body.notes as string | null | undefined) ?? null,
+      createdAt: '2026-12-28T15:00:00.000Z',
+      createdBy: { id: ME.user.id, name: ME.user.name },
+      payments: [],
+      canChange: true,
+    };
+    api.openingBalances.set(created.id, created);
+    if (key) openingReplies.set(key, created);
+    return Response.json(created, { status: 201 });
+  };
+
+  const changeOpeningBalance = async (request: Request, current: CustomerOpeningBalance): Promise<Response> => {
+    const changes = request.method === 'DELETE' ? {} : ((await request.json()) as Record<string, unknown>);
+    api.openingBalanceRequests.push({ method: request.method, id: current.id, body: request.method === 'DELETE' ? undefined : changes, key: request.headers.get('idempotency-key') });
+    if (api.role !== 'OWNER') return problem(403, 'No tienes permiso para hacer esto');
+    if (!current.canChange) return problem(409, 'Ya tiene abonos: no se puede cambiar ni borrar.');
+    if (request.method === 'DELETE') {
+      api.openingBalances.delete(current.id);
+      return Response.json({ id: current.id });
+    }
+    const store = api.stores.find((item) => item.id === changes.storeId);
+    const person = api.customers.find((item) => item.id === changes.customerId);
+    const amount = typeof changes.amount === 'number' ? changes.amount : current.amount;
+    const changed: CustomerOpeningBalance = {
+      ...current,
+      ...(store ? { store: { id: store.id, name: store.name } } : {}),
+      ...(person ? { customer: { ...current.customer, id: person.id, firstName: person.firstName, lastName: person.lastName } } : {}),
+      amount,
+      balance: amount,
+      ...(typeof changes.dueDate === 'string' ? { dueDate: changes.dueDate } : {}),
+      ...('notes' in changes ? { notes: changes.notes as string | null } : {}),
+    };
+    api.openingBalances.set(current.id, changed);
+    return Response.json(changed);
+  };
+
   const answerOpeningBalance = async (request: Request, id: string, paymentId: string | null): Promise<Response> => {
     const found = api.openingBalances.get(id);
     if (!found) return problem(404, 'Saldo inicial no encontrado');
     if (request.method === 'GET') return Response.json(found);
+    if (!new URL(request.url).pathname.includes('/payments')) return changeOpeningBalance(request, found);
     const key = request.headers.get('idempotency-key');
     const body: unknown = request.method === 'DELETE' ? null : await request.json();
     api.openingPaymentRequests.push({ method: request.method, openingBalanceId: id, paymentId, key, body });

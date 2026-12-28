@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Notice } from '@/features/expenses/notice';
 import { StoreSelector, type StoreChoice } from '@/features/home/store-selector';
 import { useSettled } from '@/features/products/use-products';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
@@ -71,6 +72,8 @@ export function AccountsReceivableScreen() {
       <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
         {failure}
         <Empty />
+        {owner && <NewOpeningBalance />}
+        <Notice />
       </View>
     );
   }
@@ -153,13 +156,17 @@ export function AccountsReceivableScreen() {
           )
         }
         ListFooterComponent={
-          data && !switching ? (
-            <Text style={[styles.footer, { color: colors.textMuted }]}>
-              {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
-            </Text>
-          ) : undefined
+          <View>
+            {data && !switching && (
+              <Text style={[styles.footer, { color: colors.textMuted }]}>
+                {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
+              </Text>
+            )}
+            {owner && <NewOpeningBalance />}
+          </View>
         }
       />
+      <Notice />
     </View>
   );
 }
@@ -247,6 +254,20 @@ function CustomerRow({ row, first, last }: { row: Row; first: boolean; last: boo
   );
 }
 
+function NewOpeningBalance() {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Anotar saldo inicial"
+      onPress={() => router.push('/accounts-receivable/opening/new')}
+      style={[styles.add, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text style={{ color: colors.text, fontSize: 20 }}>+</Text>
+      <Text style={{ color: colors.text, fontSize: 16 }}>Anotar saldo inicial</Text>
+    </Pressable>
+  );
+}
+
 function Empty() {
   const colors = useColors();
   return (
@@ -295,5 +316,6 @@ const styles = StyleSheet.create({
   small: { fontSize: 13 },
   none: { textAlign: 'center', paddingVertical: 24 },
   footer: { fontSize: 14, paddingTop: 12 },
+  add: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderRadius: radius.card, marginTop: 16 },
   emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
 });

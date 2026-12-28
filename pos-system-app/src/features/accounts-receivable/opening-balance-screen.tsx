@@ -1,10 +1,11 @@
 import type { CustomerOpeningBalance } from '@pos/dto-types';
-import { useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Notice } from '@/features/expenses/notice';
+import { announce, Notice } from '@/features/expenses/notice';
+import { Sheet } from '@/features/products/sheet';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
 import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
@@ -15,7 +16,9 @@ import { dayText } from '../accounts-payable/figures';
 import { Rows, Section } from '../accounts-payable/payables-ui';
 import { bogotaDay, customerName, paymentTitle } from './figures';
 import { DeleteOpeningPaymentSheet, EditOpeningPaymentSheet, ReceiveOpeningPaymentSheet } from './opening-payment-sheets';
+import { deleteText } from './opening-balance';
 import { useOpeningBalance } from './use-accounts-receivable';
+import { useDeleteOpeningBalance } from './use-opening-balance';
 
 type Payment = CustomerOpeningBalance['payments'][number];
 
@@ -53,11 +56,29 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
   const [receiving, setReceiving] = useState(false);
   const [editing, setEditing] = useState<Payment | null>(null);
   const [deleting, setDeleting] = useState<Payment | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const remove = useDeleteOpeningBalance(opening.id);
   const name = customerName(opening.customer);
   const owner = useKnownRole() === 'OWNER';
+  const changeable = owner && opening.canChange;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
+      <Stack.Screen
+        options={{
+          headerRight: changeable
+            ? () => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Editar"
+                  hitSlop={8}
+                  onPress={() => router.push({ pathname: '/accounts-receivable/opening/[id]/edit', params: { id: opening.id } })}>
+                  <Text style={{ color: colors.primary, fontSize: 16 }}>Editar</Text>
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         {notice}
         <View style={styles.identity}>
@@ -71,6 +92,7 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           <Row label="Tienda" value={opening.store.name} />
           <Row label="Monto" value={purchaseMoney(opening.amount)} />
           <Row label="Vence" value={dayText(opening.dueDate, true)} />
+          {opening.paid > 0 && <Row label="Abonado" value={purchaseMoney(opening.paid)} />}
           <Row label="Falta" value={purchaseMoney(opening.balance)} strong />
           {opening.notes && <Row label="Nota" value={opening.notes} />}
           <Row label="Anotado" value={`${dayText(bogotaDay(opening.createdAt))} · ${opening.createdBy.name}`} />
@@ -91,13 +113,27 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           )}
         </Section>
 
-        {opening.payments.length > 0 && (
+        {(opening.payments.length > 0 || !owner) && (
           <View style={styles.info}>
             <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.textMuted} size={16} />
             <Text style={[styles.small, { color: colors.text }]}>
-              {owner ? 'Ya tiene abonos: no se puede editar ni borrar.' : 'Solo el propietario edita o borra un saldo inicial, y no si ya tiene abonos.'}
+              {!owner
+                ? opening.payments.length > 0
+                  ? 'Solo el propietario edita o borra un saldo inicial, y no si ya tiene abonos.'
+                  : 'Solo el propietario anota, edita o borra saldos iniciales.'
+                : 'Ya tiene abonos: no se puede editar ni borrar.'}
             </Text>
           </View>
+        )}
+        {changeable && (
+          <Button
+            title="Borrar saldo inicial"
+            variant="danger"
+            onPress={() => {
+              remove.reset();
+              setRemoving(true);
+            }}
+          />
         )}
       </ScrollView>
       {opening.balance > 0 && (
@@ -108,6 +144,31 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
         </View>
       )}
       <Notice />
+      {removing && (
+        <Sheet title={`¿Borrar el saldo inicial de ${name}?`} onClose={() => setRemoving(false)}>
+          <Text style={{ color: colors.text }}>{deleteText(opening.amount)}</Text>
+          {remove.isError && (
+            <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+              {failureOf(remove.error)}
+            </Text>
+          )}
+          <Button
+            title="Borrar"
+            variant="destructive"
+            loading={remove.isPending}
+            onPress={() =>
+              remove.mutate(undefined, {
+                onSuccess: () => {
+                  setRemoving(false);
+                  announce('Saldo inicial borrado.');
+                  router.replace('/accounts-receivable');
+                },
+              })
+            }
+          />
+          <Button title="No" variant="outline" disabled={remove.isPending} onPress={() => setRemoving(false)} />
+        </Sheet>
+      )}
       {receiving && <ReceiveOpeningPaymentSheet opening={opening} onClose={() => setReceiving(false)} />}
       {editing && <EditOpeningPaymentSheet opening={opening} payment={editing} onClose={() => setEditing(null)} />}
       {deleting && <DeleteOpeningPaymentSheet opening={opening} payment={deleting} onClose={() => setDeleting(null)} />}
