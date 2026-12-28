@@ -1,0 +1,8 @@
+Consulta: SELECT s.sale_number, w.reason, w.marked_at::date AS marcado, w.undone_at FROM receivable_write_offs w JOIN sales s ON s.id = w.sale_id ORDER BY w.marked_at DESC
+
+ sale_number |                     reason                     |  marcado   | undone_at 
+-------------+------------------------------------------------+------------+-----------
+ SC-000005   | Murió; la familia no responde por la deuda.    | 2026-12-28 | 
+ SC-000004   | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 | 
+(2 rows)
+
