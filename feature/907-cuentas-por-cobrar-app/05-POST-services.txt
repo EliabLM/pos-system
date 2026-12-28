@@ -1,0 +1,32 @@
+POST /services
+Estado: 400
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 10.391049,
+  "originLng": -75.479426,
+  "destLat": 10.423456,
+  "destLng": -75.548765,
+  "description": "El carro no prende",
+  "vehicleType": "BOAT",
+  "vehicleDescription": "Lancha"
+}
+Recibido: {
+  "error": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "issues": [
+    {
+      "code": "invalid_value",
+      "values": [
+        "MOTORCYCLE",
+        "CAR",
+        "PICKUP_SUV",
+        "VAN",
+        "TRUCK_BUS"
+      ],
+      "path": [
+        "vehicleType"
+      ],
+      "message": "Invalid option: expected one of \"MOTORCYCLE\"|\"CAR\"|\"PICKUP_SUV\"|\"VAN\"|\"TRUCK_BUS\""
+    }
+  ]
+}
