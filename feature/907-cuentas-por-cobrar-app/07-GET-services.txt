@@ -1,0 +1,40 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy6jldbs0000w4wgf6ud3uj9",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 10.391049,
+      "originLng": -75.479426,
+      "destLat": 10.423456,
+      "destLng": -75.548765,
+      "description": "El carro no prende",
+      "photoUrl": null,
+      "vehicleType": "PICKUP_SUV",
+      "vehicleDescription": "Toyota Fortuner",
+      "expiresAt": "2026-12-28T00:46:56.342Z",
+      "createdAt": "2026-12-28T00:31:56.344Z",
+      "paymentDueAt": null
+    },
+    {
+      "id": "cmy6jlb1p0004tzwgcvvupfao",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "vehicleType": null,
+      "vehicleDescription": null,
+      "expiresAt": "2026-12-29T00:31:53.386Z",
+      "createdAt": "2026-12-28T00:31:53.389Z",
+      "paymentDueAt": null
+    }
+  ],
+  "nextCursor": null
+}
