@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { IconAlertTriangle, IconClock, IconInfoCircle, IconLoader2, IconRefresh } from '@tabler/icons-react';
 import { NumericFormat, type NumberFormatValues } from 'react-number-format';
-import { moneyInputProps } from '@/lib/money-input';
+import { moneyInputProps, moneyInputValue } from '@/lib/money-input';
 import { toast } from 'sonner';
 
 import {
@@ -256,7 +256,7 @@ function PaymentForm({
               </Label>
               <NumericFormat
                 id="abono-amount"
-                value={amount ?? ''}
+                value={moneyInputValue(amount)}
                 onValueChange={(values: NumberFormatValues) => setAmount(values.floatValue)}
                 customInput={Input}
                 prefix="$ "
