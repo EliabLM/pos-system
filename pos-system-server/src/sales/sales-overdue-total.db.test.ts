@@ -11,6 +11,7 @@ const SALES = '/api/v1/sales';
 
 interface Counter {
   cashier: Member;
+  organizationId: string;
   storeId: string;
   sellerId: string;
   productId: string;
@@ -59,6 +60,7 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
     const cash = await db.paymentMethod.create({ data: { organizationId, name: `Efectivo ${label}`, type: 'CASH' } });
     return {
       cashier,
+      organizationId,
       storeId,
       sellerId: seller.id,
       productId: product.id,
@@ -73,13 +75,17 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
     dueDate: string,
     { quantity = 2, paid = 0, customerId, notes }: { quantity?: number; paid?: number; customerId?: string; notes?: string } = {},
   ) => {
+    const organizationId = counter.organizationId;
+    const placeholder = customerId
+      ? null
+      : await db.customer.create({ data: { organizationId, firstName: 'Antes', lastName: randomUUID() } });
     const res = await request(app)
       .post(SALES)
       .set('cookie', await as(counter.cashier))
       .set('idempotency-key', randomUUID())
       .send({
         sellerId: counter.sellerId,
-        customerId,
+        customerId: customerId ?? placeholder?.id,
         status: 'CREDIT',
         dueDate,
         notes,
@@ -88,6 +94,7 @@ describe('ventas: total vencido por cobrar', { timeout: 30_000 }, () => {
         payments: paid > 0 ? [{ paymentMethodId: counter.cashId, amount: paid }] : [],
       });
     if (res.status !== 201) throw new Error(`sell ${res.status}: ${res.text}`);
+    if (placeholder) await db.sale.update({ where: { id: res.body.id as string }, data: { customerId: null } });
     return res.body.id as string;
   };
 
