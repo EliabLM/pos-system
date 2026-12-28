@@ -94,6 +94,12 @@ test('los textos de error', () => {
 });
 
 test('un abono dice a qué se aplicó: la venta o el saldo inicial', () => {
-  assert.equal(paymentDebtLabel({ sale: { saleNumber: 'V-0961' }, openingBalance: null }), 'V-0961');
-  assert.equal(paymentDebtLabel({ sale: null, openingBalance: { id: 'b1' } }), 'Saldo inicial');
+  assert.equal(paymentDebtLabel({ sale: { saleNumber: 'V-0961' }, openingBalance: null, allocationId: null }), 'V-0961');
+  assert.equal(paymentDebtLabel({ sale: null, openingBalance: { id: 'b1' }, allocationId: null }), 'Saldo inicial');
+});
+
+test('el abono de un reparto lo dice entre paréntesis, también en un saldo inicial', () => {
+  const allocationId = '0198a3c4-7d11-7c0e-9a52-4f6b2d1e8a90';
+  assert.equal(paymentDebtLabel({ sale: { saleNumber: 'V-0961' }, openingBalance: null, allocationId }), 'V-0961 (repartido)');
+  assert.equal(paymentDebtLabel({ sale: null, openingBalance: { id: 'b1' }, allocationId }), 'Saldo inicial (repartido)');
 });

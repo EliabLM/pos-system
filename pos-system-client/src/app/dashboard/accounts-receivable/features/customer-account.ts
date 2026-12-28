@@ -88,5 +88,14 @@ export function accountErrorTextOf(error: unknown): { title: string; hint: strin
 
 export { WITHOUT_CUSTOMER };
 
-export const paymentDebtLabel = ({ sale }: { sale: { saleNumber: string } | null; openingBalance: { id: string } | null }): string =>
-  sale ? sale.saleNumber : 'Saldo inicial';
+export const paymentDebtLabel = ({
+  sale,
+  allocationId,
+}: {
+  sale: { saleNumber: string } | null;
+  openingBalance: { id: string } | null;
+  allocationId: string | null;
+}): string => {
+  const debt = sale ? sale.saleNumber : 'Saldo inicial';
+  return allocationId ? `${debt} (repartido)` : debt;
+};
