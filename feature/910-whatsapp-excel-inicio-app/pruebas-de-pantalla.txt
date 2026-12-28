@@ -1,0 +1,16 @@
+$ npx jest src/features/home/home-accounts-receivable.test.tsx src/features/accounts-receivable/collection.test.tsx
+Test Suites: 2 passed, 2 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        9.663 s, estimated 11 s
+Ran all test suites matching src/features/home/home-accounts-receivable.test.tsx|src/features/accounts-receivable/collection.test.tsx.
+
+$ npx jest   (suite completa de la app)
+Test Suites: 67 passed, 67 total
+Tests:       1179 passed, 1179 total
+
+$ npx tsc --noEmit
+sin errores
+
+$ npx eslint .   y   pnpm lint:comments
+sin errores; base de comentarios: 0 (antes 0)
