@@ -124,6 +124,10 @@ Producción ya está activa. Estos pasos son para reconstruirla o montar otra.
 
    Todos los conteos deben ser `0`. Si alguno no lo es, **parar** y llevar el
    caso al usuario: hay filas que apuntan a otra organización.
+
+   Con la migración `20261228140000` ya aplicada, `tenant-preflight-saldo-inicial.sql`
+   revisa igual los abonos de un saldo inicial (#930), que el script anterior no
+   ve porque une por la venta.
 2. Respaldo manual de la base (`pg_dump -Fc`).
 3. Ejecutar la imagen `migrate:<sha>`. Si una migración falla, PostgreSQL la
    revierte entera; corregida la causa,
