@@ -1,0 +1,28 @@
+POST /services
+Estado: 400
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 10.391049,
+  "originLng": -75.479426,
+  "destLat": 10.423456,
+  "destLng": -75.548765,
+  "description": "El carro no prende",
+  "vehicleType": "CAR",
+  "vehicleDescription": "   "
+}
+Recibido: {
+  "error": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "issues": [
+    {
+      "origin": "string",
+      "code": "too_small",
+      "minimum": 1,
+      "inclusive": true,
+      "path": [
+        "vehicleDescription"
+      ],
+      "message": "Too small: expected string to have >=1 characters"
+    }
+  ]
+}
