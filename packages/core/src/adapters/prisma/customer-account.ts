@@ -19,6 +19,7 @@ const paymentSelect = {
   id: true,
   amount: true,
   paymentDate: true,
+  allocationId: true,
   paymentMethod: { select: { id: true, name: true, type: true } },
   sale: { select: { id: true, saleNumber: true, store: { select: { id: true, name: true } } } },
   openingBalance: { select: { id: true, store: { select: { id: true, name: true } } } },
@@ -30,6 +31,7 @@ export interface CustomerAccountPayment {
   id: string;
   paymentDate: Date;
   amount: number;
+  allocationId: string | null;
   paymentMethod: { id: string; name: string; type: string };
   sale: { id: string; saleNumber: string } | null;
   openingBalance: { id: string } | null;
@@ -130,6 +132,7 @@ export async function getCustomerAccount(
           id: payment.id,
           paymentDate: payment.paymentDate,
           amount: payment.amount.toNumber(),
+          allocationId: payment.allocationId,
           paymentMethod: payment.paymentMethod,
           sale: payment.sale ? { id: payment.sale.id, saleNumber: payment.sale.saleNumber } : null,
           openingBalance: payment.openingBalance ? { id: payment.openingBalance.id } : null,

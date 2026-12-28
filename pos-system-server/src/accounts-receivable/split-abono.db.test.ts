@@ -463,6 +463,37 @@ describe('cuentas por cobrar: repartir un abono entre las ventas de un cliente (
     expect([await collected(v1), await collected(v2)]).toEqual([100_000, 60_000]);
   });
 
+  it('la cuenta del cliente dice con qué reparto se hizo cada abono: el del reparto lo trae, los demás null (#939)', async () => {
+    const { customerId, v2 } = await marta();
+    const seen = await preview(example.owner, customerId, 150_000);
+    const saved = await split(example.owner, customerId, {
+      amount: 150_000,
+      paymentMethodId: owner.cashId,
+      allocation: allocationOf(seen.body.lines as Line[]),
+    });
+    const single = await split(example.owner, customerId, {
+      amount: 10_000,
+      paymentMethodId: owner.cashId,
+      allocation: [{ saleId: v2, amount: 10_000 }],
+    });
+
+    const res = await request(app).get(`${RECEIVABLE}/customers/${customerId}`).set('cookie', await as(example.owner));
+
+    expect(res.status, res.text).toBe(200);
+    assertMatchesContract(contract, res, 'get', `${RECEIVABLE}/customers/{id}`);
+    expect(typeof saved.body.allocationId).toBe('string');
+    expect(single.body.allocationId).toBeNull();
+    const byAmount = (res.body.payments as { amount: number; allocationId: string | null; sale: { saleNumber: string } | null }[])
+      .map((payment) => [payment.amount, payment.allocationId])
+      .sort((a, b) => Number(a[0]) - Number(b[0]));
+    expect(byAmount).toEqual([
+      [10_000, null],
+      [70_000, saved.body.allocationId],
+      [80_000, saved.body.allocationId],
+      [100_000, null],
+    ]);
+  });
+
   it('a un cliente desactivado se le sigue recibiendo, y uno que no debe nada no admite abono', async () => {
     const { customerId, v3 } = await marta();
     await db.customer.update({ where: { id: customerId }, data: { isActive: false } });

@@ -175,6 +175,10 @@ const accountSchema = component(
           id: z.string(),
           paymentDate: z.string().describe('ISO 8601'),
           amount: z.number(),
+          allocationId: z
+            .string()
+            .nullable()
+            .describe('El reparto que lo hizo, el mismo `allocationId` de `POST /customers/{id}/payments`; `null` si no vino de un reparto o es anterior a #939'),
           paymentMethod: z.object({
             id: z.string(),
             name: z.string(),

@@ -5613,6 +5613,8 @@ export interface components {
                 /** @description ISO 8601 */
                 paymentDate: string;
                 amount: number;
+                /** @description El reparto que lo hizo, el mismo `allocationId` de `POST /customers/{id}/payments`; `null` si no vino de un reparto o es anterior a #939 */
+                allocationId: string | null;
                 paymentMethod: {
                     id: string;
                     name: string;
