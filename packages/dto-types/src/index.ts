@@ -1105,6 +1105,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/customers/{id}/payment-allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta. No guarda nada. El administrador reparte solo entre las ventas de su tienda. 404 si el cliente no es del negocio */
+        get: operations["previewCustomerPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/customers/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recibir un abono y repartirlo entre las ventas con saldo del cliente: queda un abono en cada venta, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta. Bloquea las ventas del cliente por id y luego el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda */
+        post: operations["recordSplitCustomerPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -5452,6 +5486,81 @@ export interface components {
                     id: string;
                     name: string;
                 };
+            }[];
+        };
+        CustomerPaymentAllocation: {
+            customerId: string;
+            /** @description El monto pedido */
+            amount: number;
+            /** @description Lo que debe el cliente en lo que ve quien cobra: es lo máximo que se puede recibir. Si `amount` lo pasa, `lines` reparte solo hasta aquí */
+            balance: number;
+            /** @description La tienda del administrador, la única que cobra; `null` para el propietario, que cobra en todas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Cada venta con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta */
+            lines: {
+                saleId: string;
+                saleNumber: string;
+                /**
+                 * Format: date
+                 * @description Día de la venta en Colombia
+                 */
+                saleDate: string;
+                /** @description Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene */
+                dueDate: string | null;
+                /**
+                 * @description `OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `UNDATED` sin vencimiento
+                 * @enum {string}
+                 */
+                state: "OVERDUE" | "UPCOMING" | "LATER" | "UNDATED";
+                store: {
+                    id: string;
+                    name: string;
+                };
+                /** @description Lo que falta antes del abono */
+                balance: number;
+                /** @description Lo que se le abona; 0 si el monto no alcanza a llegar */
+                amount: number;
+                /** @description Lo que queda después del abono */
+                remaining: number;
+            }[];
+        };
+        SplitCustomerPaymentRequest: {
+            /** @description Lo que entregó el cliente; no puede pasar de lo que debe en lo que ve quien cobra */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description Medio de pago activo; «Crédito» se rechaza
+             */
+            paymentMethodId: string;
+            reference?: string | null;
+            /** @description Va en cada abono del reparto */
+            notes?: string | null;
+            /** @description El reparto de la vista previa, solo las ventas que reciben algo y en su orden. Si ya no es el que calcula POS, 409 sin guardar nada */
+            allocation: {
+                /** Format: uuid */
+                saleId: string;
+                amount: number;
+            }[];
+        };
+        SplitCustomerPayment: {
+            /** @description Une los abonos del reparto en la Bitácora; `null` si quedó en una sola venta */
+            allocationId: string | null;
+            customerId: string;
+            amount: number;
+            /** @description Lo que el cliente sigue debiendo en lo que ve quien cobra */
+            balance: number;
+            /** @description Un abono por venta, en el orden del reparto */
+            payments: {
+                /** @description Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}` */
+                id: string;
+                saleId: string;
+                saleNumber: string;
+                amount: number;
+                /** @description Lo que le queda a la venta; 0 si quedó pagada */
+                remaining: number;
             }[];
         };
         PaymentReceiptUpload: {
@@ -14147,6 +14256,179 @@ export interface operations {
             };
             /** @description Acción no autorizada */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewCustomerPayment: {
+        parameters: {
+            query: {
+                /** @description Lo que entregó el cliente, en COP */
+                amount: number;
+            };
+            header?: never;
+            path: {
+                /** @description Id del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El reparto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPaymentAllocation"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordSplitCustomerPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID nuevo por cada intento de la operación; un reintento envía el mismo. Con la misma clave y el mismo cuerpo se repite la respuesta guardada sin repetir la operación; con otro cuerpo, 422. Cuenta 24 horas, por organización y persona */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Id del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitCustomerPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Los abonos y lo que sigue debiendo el cliente */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitCustomerPayment"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23438,6 +23720,7 @@ export type CustomerBalance = components['schemas']['CustomerBalance'];
 export type CustomerCohortsReport = components['schemas']['CustomerCohortsReport'];
 export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+export type CustomerPaymentAllocation = components['schemas']['CustomerPaymentAllocation'];
 export type CustomerPurchase = components['schemas']['CustomerPurchase'];
 export type CustomerPurchasePage = components['schemas']['CustomerPurchasePage'];
 export type CustomerReceivable = components['schemas']['CustomerReceivable'];
@@ -23561,6 +23844,8 @@ export type ShiftSummary = components['schemas']['ShiftSummary'];
 export type SignInRequest = components['schemas']['SignInRequest'];
 export type SignInResponse = components['schemas']['SignInResponse'];
 export type SignOutResponse = components['schemas']['SignOutResponse'];
+export type SplitCustomerPayment = components['schemas']['SplitCustomerPayment'];
+export type SplitCustomerPaymentRequest = components['schemas']['SplitCustomerPaymentRequest'];
 export type SplitSupplierPayment = components['schemas']['SplitSupplierPayment'];
 export type StockAdjustmentRequest = components['schemas']['StockAdjustmentRequest'];
 export type StockEntryRequest = components['schemas']['StockEntryRequest'];

@@ -3,10 +3,19 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { getAccountsReceivable } from '@pos/core/accounts-receivable';
 import { ACCOUNT_PAYMENTS_LIMIT, getCustomerAccount, type CustomerAccount } from '@pos/core/customer-account';
+import {
+  previewCustomerPayment,
+  recordCustomerPayment,
+  type CustomerPaymentPreview,
+  type RecordedSplitAbono,
+} from '@pos/core/customer-payment-allocation';
 import { prisma } from '@pos/core/db';
+import { runIdempotent } from '@pos/core/idempotency';
 import { defineRoute } from '../contract/route.js';
 import { component } from '../contract/schemas.js';
+import { idempotencyKeyOf } from '../shared/infra/http/idempotency.js';
 import { validate } from '../shared/infra/http/validate.js';
+import { money, optionalText } from '../sales/sales.route.js';
 
 const receivableQuery = z.object({
   storeId: z
@@ -176,6 +185,108 @@ const toAccount = (account: CustomerAccount): z.output<typeof accountSchema> => 
   })),
 });
 
+const abonoAmount = money.positive('El monto del abono debe ser mayor que cero');
+
+const allocationQuery = z.object({
+  amount: z.coerce
+    .number()
+    .positive('El monto del abono debe ser mayor que cero')
+    .max(9_999_999_999.99, 'El monto es demasiado grande')
+    .multipleOf(0.01, 'El monto admite como mucho dos decimales')
+    .describe('Lo que entregó el cliente, en COP'),
+});
+
+const dueState = z
+  .enum(['OVERDUE', 'UPCOMING', 'LATER', 'UNDATED'])
+  .describe('`OVERDUE` ya venció; `UPCOMING` vence en los próximos 7 días; `LATER` después; `UNDATED` sin vencimiento');
+
+const allocationSchema = component(
+  'CustomerPaymentAllocation',
+  z.object({
+    customerId: z.string(),
+    amount: z.number().describe('El monto pedido'),
+    balance: z
+      .number()
+      .describe('Lo que debe el cliente en lo que ve quien cobra: es lo máximo que se puede recibir. Si `amount` lo pasa, `lines` reparte solo hasta aquí'),
+    store: storeRef
+      .nullable()
+      .describe('La tienda del administrador, la única que cobra; `null` para el propietario, que cobra en todas'),
+    lines: z
+      .array(
+        z.object({
+          saleId: z.string(),
+          saleNumber: z.string(),
+          saleDate: z.iso.date().describe('Día de la venta en Colombia'),
+          dueDate: z.iso.date().nullable().describe('Vencimiento (AAAA-MM-DD, Colombia); `null` si no tiene'),
+          state: dueState,
+          store: storeRef,
+          balance: z.number().describe('Lo que falta antes del abono'),
+          amount: z.number().describe('Lo que se le abona; 0 si el monto no alcanza a llegar'),
+          remaining: z.number().describe('Lo que queda después del abono'),
+        }),
+      )
+      .describe('Cada venta con saldo, en el orden del reparto: primero lo que vence antes, lo que no tiene vencimiento al final y los empates por fecha de la venta'),
+  }),
+  'Vista previa de un abono repartido: cómo quedaría cada venta',
+);
+
+const splitAbonoRequest = component(
+  'SplitCustomerPaymentRequest',
+  z.strictObject({
+    amount: abonoAmount.describe('Lo que entregó el cliente; no puede pasar de lo que debe en lo que ve quien cobra'),
+    paymentMethodId: z.uuid().describe('Medio de pago activo; «Crédito» se rechaza'),
+    reference: optionalText(255),
+    notes: optionalText(2000).describe('Va en cada abono del reparto'),
+    allocation: z
+      .array(z.object({ saleId: z.uuid(), amount: abonoAmount }))
+      .max(500)
+      .describe('El reparto de la vista previa, solo las ventas que reciben algo y en su orden. Si ya no es el que calcula POS, 409 sin guardar nada'),
+  }),
+  'Recibir un abono que POS reparte entre las ventas del cliente',
+);
+
+const splitAbonoResult = component(
+  'SplitCustomerPayment',
+  z.object({
+    allocationId: z.string().nullable().describe('Une los abonos del reparto en la Bitácora; `null` si quedó en una sola venta'),
+    customerId: z.string(),
+    amount: z.number(),
+    balance: z.number().describe('Lo que el cliente sigue debiendo en lo que ve quien cobra'),
+    payments: z
+      .array(
+        z.object({
+          id: z.string().describe('Id del abono: se corrige o se borra en `/sales/{id}/payments/{paymentId}`'),
+          saleId: z.string(),
+          saleNumber: z.string(),
+          amount: z.number(),
+          remaining: z.number().describe('Lo que le queda a la venta; 0 si quedó pagada'),
+        }),
+      )
+      .describe('Un abono por venta, en el orden del reparto'),
+  }),
+  'Los abonos que dejó el reparto',
+);
+
+const toAllocation = (preview: CustomerPaymentPreview): z.output<typeof allocationSchema> => ({
+  customerId: preview.customerId,
+  amount: preview.amount,
+  balance: preview.balance,
+  store: preview.store,
+  lines: preview.lines.map((line) => ({
+    saleId: line.saleId,
+    saleNumber: line.saleNumber,
+    saleDate: line.saleDate,
+    dueDate: line.dueDate,
+    state: line.state,
+    store: line.store,
+    balance: line.balance,
+    amount: line.amount,
+    remaining: line.remaining,
+  })),
+});
+
+const toSplit = (result: RecordedSplitAbono): z.output<typeof splitAbonoResult> => result;
+
 export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
   defineRoute({
     method: 'get',
@@ -219,5 +330,45 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
   }).handle(async (req) => {
     const actor = await actors.requireActor(fromNodeHeaders(req.headers));
     return { status: 200, body: toAccount(await getCustomerAccount(prisma, actor, { withoutCustomer: true })) };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/accounts-receivable/customers/:id/payment-allocation',
+    operationId: 'previewCustomerPayment',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Vista previa de un abono repartido: cómo se repartiría un monto entre las ventas con saldo del cliente. Primero lo que vence antes; lo que no tiene vencimiento va al final y los empates van por fecha de la venta. No guarda nada. El administrador reparte solo entre las ventas de su tienda. 404 si el cliente no es del negocio',
+    access: 'session',
+    params: customerParams,
+    query: allocationQuery,
+    responses: { 200: { description: 'El reparto', schema: allocationSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(customerParams, req.params);
+    const { amount } = validate(allocationQuery, req.query);
+    return { status: 200, body: toAllocation(await previewCustomerPayment(prisma, actor, id, amount)) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/accounts-receivable/customers/:id/payments',
+    operationId: 'recordSplitCustomerPayment',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Recibir un abono y repartirlo entre las ventas con saldo del cliente: queda un abono en cada venta, todos en el turno abierto propio, en una transacción y cada uno en la Bitácora; después cada abono se corrige o se borra por separado en su venta. Bloquea las ventas del cliente por id y luego el turno, y vuelve a calcular el reparto. 409 sin turno abierto, con el turno en cierre o si el reparto ya no es el que se envió (otro abono entró mientras tanto): no guarda nada y hay que pedir la vista previa otra vez. 422 si el monto pasa de lo que debe el cliente en lo que ve quien cobra, si no debe nada, si el reparto no suma el monto o si el medio de pago está inactivo o es Crédito. «Sin cliente» no admite abono repartido. El administrador, solo en las ventas de su tienda',
+    access: 'session',
+    params: customerParams,
+    body: splitAbonoRequest,
+    idempotent: true,
+    problems: [409],
+    responses: { 201: { description: 'Los abonos y lo que sigue debiendo el cliente', schema: splitAbonoResult } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const key = idempotencyKeyOf(req);
+    const { id } = validate(customerParams, req.params);
+    const input = validate(splitAbonoRequest, req.body);
+    return runIdempotent(prisma, actor, { key, operation: 'recordSplitCustomerPayment', payload: { id, ...input } }, async (tx) => ({
+      status: 201 as const,
+      body: toSplit(await recordCustomerPayment(tx, actor, id, input)),
+    }));
   }),
 ];
