@@ -43,6 +43,7 @@
     "./cash-registers": "./dist/adapters/prisma/cash-registers.js",
     "./catalog-writes": "./dist/adapters/prisma/catalog-writes.js",
     "./catalogs": "./dist/adapters/prisma/catalogs.js",
+    "./customer-credit-warning": "./dist/adapters/prisma/customer-credit-warning.js",
     "./customer-balance": "./dist/adapters/prisma/customer-balance.js",
     "./customer-purchases": "./dist/adapters/prisma/customer-purchases.js",
     "./customer-reports": "./dist/adapters/prisma/customer-reports.js",
