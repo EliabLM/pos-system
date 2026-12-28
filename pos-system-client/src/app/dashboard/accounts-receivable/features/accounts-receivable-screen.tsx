@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { IconAlertTriangle, IconBuildingStore, IconCheck, IconRefresh, IconSearch } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { SEARCH_MAX_LENGTH } from '@/lib/search-limit'
 import { useStore } from '@/store'
 import { upcomingText } from '../../accounts-payable/features/accounts-payable'
 import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
+import { accountPathOf } from './customer-account'
 import {
   customerDetail,
   customerName,
@@ -303,11 +305,12 @@ export default function AccountsReceivableScreen() {
                       </p>
                     ) : (
                       rows.map((row) => (
-                        <div
+                        <Link
                           key={row.customer?.id ?? 'sin-cliente'}
+                          href={accountPathOf(row.customer)}
                           data-testid="receivable-customer"
                           className={cn(
-                            'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b px-3 py-3',
+                            'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b px-3 py-3 hover:bg-muted/50',
                             GRID,
                           )}
                         >
@@ -351,7 +354,7 @@ export default function AccountsReceivableScreen() {
                               {dueText(row)}
                             </span>
                           </div>
-                        </div>
+                        </Link>
                       ))
                     )}
                   </div>

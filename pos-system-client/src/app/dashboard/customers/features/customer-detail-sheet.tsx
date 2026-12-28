@@ -36,6 +36,9 @@ import {
   useCustomerPurchaseHistory,
   type CustomerView,
 } from '@/hooks/useCustomers';
+import Link from 'next/link';
+import { useCustomerAccount } from '@/hooks/useAccountsReceivable';
+import { accountPathOf } from '../../accounts-receivable/features/customer-account';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { documentTypeLabel } from '@/lib/labels';
@@ -66,6 +69,7 @@ export default function CustomerDetailSheet({
   } = useCustomerPurchaseHistory(customer?.id ?? '', { page: 1, limit: 5 });
 
   const purchaseHistory = purchaseHistoryResponse?.sales ?? [];
+  const { data: account } = useCustomerAccount(customer?.id ?? '', !!customer);
 
   if (!customer && open) {
     return (
@@ -159,6 +163,31 @@ export default function CustomerDetailSheet({
 
         <ScrollArea className="flex-1 overflow-auto">
           <div className="space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+            {account && customer && (
+              <section
+                data-testid="customer-receivable"
+                className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 bg-muted/50 rounded-lg"
+              >
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">Saldo por cobrar</p>
+                  <p className="text-xl sm:text-2xl font-bold tabular-nums">
+                    {formatCOP(account.summary.balance)}
+                  </p>
+                  {account.summary.overdue > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="border-red-300 bg-red-500/10 text-red-600 dark:text-red-400"
+                    >
+                      Vencido {formatCOP(account.summary.overdue)}
+                    </Badge>
+                  )}
+                </div>
+                <Button variant="outline" asChild>
+                  <Link href={accountPathOf(customer)}>Ver cuenta</Link>
+                </Button>
+              </section>
+            )}
+
             <section className="space-y-3 sm:space-y-4">
               <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <IconUser

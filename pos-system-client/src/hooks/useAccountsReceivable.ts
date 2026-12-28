@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { unwrap } from '@pos/api-client';
-import type { AccountsReceivable } from '@pos/dto-types';
+import type { AccountsReceivable, CustomerAccount } from '@pos/dto-types';
 import { api } from '@/lib/api/client';
 import { liveQuery } from '@/lib/refresh';
 import { useStore } from '@/store';
@@ -28,6 +28,23 @@ export const useAccountsReceivable = ({
       ),
     enabled: !!organizationId && enabled,
     placeholderData: keepPreviousData,
+    ...liveQuery('dashboard'),
+  });
+};
+
+export type CustomerAccountView = CustomerAccount;
+
+export const WITHOUT_CUSTOMER_TARGET = 'sin-cliente';
+
+export const useCustomerAccount = (target: string, enabled = true) => {
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useQuery({
+    queryKey: ['sales', organizationId, 'accounts-receivable', 'account', target],
+    queryFn: () =>
+      target === WITHOUT_CUSTOMER_TARGET
+        ? unwrap(api.GET('/api/v1/accounts-receivable/without-customer'))
+        : unwrap(api.GET('/api/v1/accounts-receivable/customers/{id}', { params: { path: { id: target } } })),
+    enabled: !!organizationId && !!target && enabled,
     ...liveQuery('dashboard'),
   });
 };

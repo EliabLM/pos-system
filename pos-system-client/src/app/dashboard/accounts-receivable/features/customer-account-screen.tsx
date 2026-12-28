@@ -1,0 +1,306 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { IconAlertTriangle, IconArrowLeft, IconBuildingStore, IconCheck, IconInfoCircle, IconRefresh } from '@tabler/icons-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useCustomerAccount, type CustomerAccountView, WITHOUT_CUSTOMER_TARGET } from '@/hooks/useAccountsReceivable'
+import { cn } from '@/lib/utils'
+import { formatPurchaseMoney } from '../../purchases/features/purchase-payments'
+import { SaleDetailDialog } from '../../sales/features/sale-detail-dialog'
+import {
+  accountErrorTextOf,
+  accountSubtitle,
+  accountTitle,
+  debtDueText,
+  debtStateOf,
+  debtSubtitle,
+  noDebtsText,
+  paymentDay,
+  salesInStoresText,
+  summaryBadges,
+} from './customer-account'
+
+type Account = CustomerAccountView
+
+const DEBT_GRID = 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem]'
+const PAYMENT_GRID = 'md:grid-cols-[8rem_minmax(0,1.2fr)_8rem_minmax(0,1fr)_8rem]'
+
+function Back() {
+  return (
+    <Link
+      href="/dashboard/accounts-receivable"
+      className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+    >
+      <IconArrowLeft className="size-4" aria-hidden="true" />
+      Cuentas por cobrar
+    </Link>
+  )
+}
+
+function Notice({ children, testId }: { children: React.ReactNode; testId: string }) {
+  return (
+    <p data-testid={testId} className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm">
+      {children}
+    </p>
+  )
+}
+
+function Debts({ account, onOpen }: { account: Account; onOpen: (saleId: string) => void }) {
+  const withoutCustomer = account.customer === null
+  const grid = withoutCustomer ? 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem_6rem]' : DEBT_GRID
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Lo que debe</CardTitle>
+        <CardDescription>Ventas a crédito y saldos iniciales con saldo, primero lo que vence antes.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {account.debts.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-8 text-center" data-testid="account-no-debts">
+            <div className="flex size-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+              <IconCheck className="size-5" aria-hidden="true" />
+            </div>
+            <p className="text-sm text-muted-foreground">{noDebtsText(account.customer, account.store)}</p>
+          </div>
+        ) : (
+          <div className="text-sm">
+            <div className={cn('hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid', grid)}>
+              <span>Venta o saldo inicial</span>
+              <span>Vence</span>
+              <span className="text-right">Total</span>
+              <span className="text-right">Abonado</span>
+              <span className="text-right">Falta</span>
+              <span>Estado</span>
+              {withoutCustomer && <span />}
+            </div>
+            {account.debts.map((debt) => {
+              const state = debtStateOf(debt.state)
+              return (
+                <div
+                  key={debt.saleId}
+                  data-testid="account-debt"
+                  className={cn(
+                    'grid grid-cols-2 items-center gap-x-4 gap-y-1 border-b px-3 py-3 hover:bg-muted/50',
+                    grid,
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpen(debt.saleId)}
+                    aria-label={`Abrir la venta ${debt.saleNumber}`}
+                    className="col-span-2 min-w-0 text-left md:col-span-1"
+                  >
+                    <p className="font-medium">{debt.saleNumber}</p>
+                    <p className="break-words text-xs text-muted-foreground">{debtSubtitle(debt)}</p>
+                  </button>
+                  <p className={cn(debt.state === 'OVERDUE' && 'font-semibold text-red-600 dark:text-red-400')}>
+                    <span className="mr-1 text-muted-foreground md:hidden">Vence</span>
+                    {debtDueText(debt)}
+                  </p>
+                  <p className="text-right tabular-nums">
+                    <span className="mr-1 text-muted-foreground md:hidden">Total</span>
+                    {formatPurchaseMoney(debt.total)}
+                  </p>
+                  <p className="text-muted-foreground tabular-nums md:text-right md:text-foreground">
+                    <span className="mr-1 md:hidden">Abonado</span>
+                    {formatPurchaseMoney(debt.paid)}
+                  </p>
+                  <p className="text-right font-bold tabular-nums" data-testid="account-debt-balance">
+                    <span className="mr-1 text-sm font-normal text-muted-foreground md:hidden">Falta</span>
+                    {formatPurchaseMoney(debt.balance)}
+                  </p>
+                  <div>
+                    <Badge variant="outline" className={state.className}>
+                      {state.label}
+                    </Badge>
+                  </div>
+                  {withoutCustomer && (
+                    <div className="col-span-2 md:col-span-1 md:text-right">
+                      <Button variant="outline" size="sm" onClick={() => onOpen(debt.saleId)}>
+                        Abonar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function Payments({ account, onOpen }: { account: Account; onOpen: (saleId: string) => void }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Abonos</CardTitle>
+        <CardDescription>Cada abono se corrige o se borra desde su venta, mientras su turno siga abierto.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="text-sm">
+          <div className={cn('hidden gap-4 border-b px-3 py-2 text-muted-foreground md:grid', PAYMENT_GRID)}>
+            <span>Fecha</span>
+            <span>Medio de pago</span>
+            <span>Venta</span>
+            <span>Tienda</span>
+            <span className="text-right">Monto</span>
+          </div>
+          {account.payments.length === 0 ? (
+            <p className="px-3 py-6 text-muted-foreground" data-testid="account-no-payments">
+              Todavía no hay abonos.
+            </p>
+          ) : (
+            account.payments.map((payment) => (
+              <button
+                key={payment.id}
+                type="button"
+                data-testid="account-payment"
+                onClick={() => onOpen(payment.sale.id)}
+                className={cn(
+                  'grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 border-b px-3 py-3 text-left hover:bg-muted/50',
+                  PAYMENT_GRID,
+                )}
+              >
+                <span className="font-medium md:font-normal">{paymentDay(payment.paymentDate)}</span>
+                <span className="order-last col-span-2 text-muted-foreground md:order-none md:col-span-1 md:text-foreground">
+                  {payment.paymentMethod.name}
+                  <span className="md:hidden"> · {payment.sale.saleNumber} · {payment.store.name}</span>
+                </span>
+                <span className="hidden md:inline">{payment.sale.saleNumber}</span>
+                <span className="hidden md:inline">{payment.store.name}</span>
+                <span className="text-right tabular-nums">{formatPurchaseMoney(payment.amount)}</span>
+              </button>
+            ))
+          )}
+        </div>
+        {account.payments.length >= 50 && (
+          <p className="px-3 pt-3 text-xs text-muted-foreground">Se muestran los 50 abonos más recientes.</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+export default function CustomerAccountScreen({ target }: { target: string }) {
+  const [openSaleId, setOpenSaleId] = useState<string | null>(null)
+  const { data: account, isLoading, error, refetch } = useCustomerAccount(target)
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4 sm:p-8 sm:pt-6" aria-busy="true" aria-label="Cargando la cuenta">
+        <Back />
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+
+  if (error || !account) {
+    const { title, hint } = accountErrorTextOf(error)
+    return (
+      <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
+        <Back />
+        <Card className="gap-0 py-0">
+          <CardContent className="flex flex-col items-center gap-3 px-4 py-10 text-center" data-testid="account-error">
+            <IconAlertTriangle className="size-7 text-red-600 dark:text-red-400" aria-hidden="true" />
+            <div className="space-y-1" role="alert">
+              <h2 className="font-semibold">{title}</h2>
+              <p className="text-sm text-muted-foreground">{hint}</p>
+            </div>
+            <Button variant="outline" onClick={() => void refetch()}>
+              <IconRefresh className="h-4 w-4" aria-hidden="true" />
+              Reintentar
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const { customer, store, summary } = account
+  const withoutCustomer = target === WITHOUT_CUSTOMER_TARGET
+  const hint = salesInStoresText(summary, store)
+
+  return (
+    <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
+      <Back />
+      <div className="min-w-0 space-y-1">
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <span className="break-words" data-testid="account-title">
+            {accountTitle(customer)}
+          </span>
+          {customer && !customer.isActive && <Badge variant="secondary">Desactivado</Badge>}
+        </h1>
+        <p className="text-sm text-muted-foreground">{accountSubtitle(customer)}</p>
+      </div>
+
+      {store && (
+        <Notice testId="account-store-notice">
+          <IconBuildingStore className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {customer ? `Ves solo lo que ${customer.firstName} debe en` : 'Ves solo las ventas sin cliente de'}{' '}
+            <strong>{store.name}</strong>.
+          </span>
+        </Notice>
+      )}
+      {withoutCustomer && (
+        <Notice testId="account-without-customer-notice">
+          <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>Pueden ser personas distintas: aquí no hay abono repartido. Abona cada venta por separado.</span>
+        </Notice>
+      )}
+      {customer && !customer.isActive && (
+        <Notice testId="account-inactive-notice">
+          <IconInfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>Está desactivado: no se le puede vender, pero sí recibirle abonos.</span>
+        </Notice>
+      )}
+
+      <Card className="gap-0 py-0">
+        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 sm:p-6">
+          <div>
+            <p className="text-sm text-muted-foreground">Saldo por cobrar</p>
+            <p data-testid="account-balance" className="text-2xl font-bold tabular-nums sm:text-3xl">
+              {formatPurchaseMoney(summary.balance)}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {summaryBadges(summary).map((badge) => (
+              <Badge
+                key={badge.text}
+                variant="outline"
+                className={cn(badge.tone === 'danger' && 'border-red-300 bg-red-500/10 text-red-600 dark:text-red-400')}
+              >
+                {badge.text}
+              </Badge>
+            ))}
+            {hint && <span className="text-muted-foreground">{hint}</span>}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Debts account={account} onOpen={setOpenSaleId} />
+      <Payments account={account} onOpen={setOpenSaleId} />
+
+      {openSaleId && (
+        <SaleDetailDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setOpenSaleId(null)
+              void refetch()
+            }
+          }}
+          saleId={openSaleId}
+        />
+      )}
+    </div>
+  )
+}
