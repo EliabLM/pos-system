@@ -106,3 +106,12 @@ Jest: no hay una versión de Jest que ya los traiga resueltos.
 
 Se quitan cuando Jest, `babel-plugin-istanbul` y `eslint` pidan por sí mismos
 versiones sin avisos. Tras subir Jest, probar la app con `pnpm test`.
+
+### `mysql2` (#931)
+
+`prisma` 7.10.1 arrastra `mysql2` 3.24.4 por `@prisma/client` y la dejan como peer
+de `better-auth`. [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9)
+(alto) pide 3.25.0 o posterior; se fija 3.25.0, la primera sin el aviso, para no
+saltar de versión menor más de lo necesario. POS usa PostgreSQL: `mysql2` no se
+carga en ningún camino de ejecución. Se quita cuando `prisma` pida una versión sin
+el aviso. Prisma sigue en 7.10.1.
