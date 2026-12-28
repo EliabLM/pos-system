@@ -392,6 +392,28 @@ function SessionGate() {
           }}
         />
         <Stack.Screen
+          name="accounts-receivable/opening/new"
+          options={{
+            headerShown: true,
+            title: 'Anotar saldo inicial',
+            headerBackTitle: 'Cliente',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="accounts-receivable/opening/[id]/edit"
+          options={{
+            headerShown: true,
+            title: 'Editar saldo inicial',
+            headerBackTitle: 'Cliente',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="accounts-payable/index"
           options={{
             headerShown: true,
