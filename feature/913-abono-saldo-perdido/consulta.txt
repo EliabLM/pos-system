@@ -1,0 +1,12 @@
+Consulta: SELECT s.sale_number, s.status, s.total, sp.amount, sp.created_at > w.marked_at AS recuperado, w.reason, w.undone_at FROM sales s JOIN receivable_write_offs w ON w.sale_id = s.id JOIN sale_payments sp ON sp.sale_id = s.id AND sp.is_deleted = false ORDER BY s.sale_number, sp.created_at
+
+ sale_number | status |   total   |  amount   | recuperado |                     reason                     | undone_at 
+-------------+--------+-----------+-----------+------------+------------------------------------------------+-----------
+ SC-000002   | PAID   | 200000.00 | 120000.00 | f          | Se fue de la ciudad y no contesta el teléfono. | 
+ SC-000002   | PAID   | 200000.00 |  50000.00 | t          | Se fue de la ciudad y no contesta el teléfono. | 
+ SC-000002   | PAID   | 200000.00 |  30000.00 | t          | Se fue de la ciudad y no contesta el teléfono. | 
+ SC-000003   | PAID   | 200000.00 | 120000.00 | f          | Se fue de la ciudad y no contesta el teléfono. | 
+ SC-000003   | PAID   | 200000.00 |  50000.00 | t          | Se fue de la ciudad y no contesta el teléfono. | 
+ SC-000003   | PAID   | 200000.00 |  30000.00 | t          | Se fue de la ciudad y no contesta el teléfono. | 
+(6 rows)
+
