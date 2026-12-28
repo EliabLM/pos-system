@@ -680,7 +680,17 @@ export function fakeApi() {
             (!to || dayOf(item) <= to) &&
             (!storeId || item.store.id === storeId),
         );
-        return page<SaleSummary>(found.map(toSummary), query, api.pageSize);
+        const overdue =
+          status === 'OVERDUE'
+            ? {
+                total: found.reduce((sum, item) => sum + item.balance, 0),
+                salesCount: found.length,
+                customersCount: new Set(found.flatMap((item) => (item.customer ? [item.customer.id] : []))).size,
+                withoutCustomerCount: found.filter((item) => !item.customer).length,
+              }
+            : null;
+        const body = (await page<SaleSummary>(found.map(toSummary), query, api.pageSize).json()) as object;
+        return Response.json({ ...body, overdue });
       }
       const cancelId = /^\/api\/v1\/sales\/([^/]+)\/cancel$/.exec(pathname)?.[1];
       if (cancelId) {

@@ -11,16 +11,24 @@ import { parseDay } from '@/features/shift/parse-day';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
 import { day, statusLabel } from './format';
+import { OverdueCard } from './overdue-card';
+import { overdueCardState } from './overdue-summary';
 import { NO_FILTERS, SaleFilters } from './sale-filters';
-import { PAGE_SIZE, useSales } from './use-sales';
+import { PAGE_SIZE, useSales, useStores } from './use-sales';
 
 export function SalesScreen() {
   const colors = useColors();
+  const { data: me } = useMe();
+  const owner = me?.role === 'OWNER';
+  const stores = useStores(owner);
   const [filters, setFilters] = useState(NO_FILTERS);
   const from = parseDay(filters.from);
   const to = parseDay(filters.to);
   const sales = useSales({ status: filters.status, from, to, storeId: filters.storeId });
   const items = sales.data?.pages.flatMap((page) => page.data) ?? [];
+  const overdue = sales.data?.pages[0]?.overdue;
+  const storeName = owner ? stores.data?.find((store) => store.id === filters.storeId)?.name : me?.store?.name;
+  const totalFailed = filters.status === 'OVERDUE' && sales.isError && !sales.isFetchNextPageError;
   const filtered = Boolean(filters.status || from || to || filters.storeId);
 
   const failed = sales.error && (
@@ -47,7 +55,24 @@ export function SalesScreen() {
           <View>
             <PendingSalesSection />
             <SaleFilters value={filters} onChange={setFilters} />
-            {items.length > 0 && failed}
+            {filters.status === 'OVERDUE' && (
+              <OverdueCard
+                summary={overdue}
+                state={overdueCardState({
+                  isPending: sales.isPending,
+                  isPlaceholderData: sales.isPlaceholderData,
+                  isError: sales.isError,
+                  isFetchNextPageError: sales.isFetchNextPageError,
+                  hasData: Boolean(sales.data),
+                  overdue,
+                })}
+                onRetry={() => void sales.refetch()}
+                retrying={sales.isFetching}
+                storeName={storeName}
+                ownStore={!owner}
+              />
+            )}
+            {items.length > 0 && !totalFailed && failed}
           </View>
         }
         contentContainerStyle={styles.list}
