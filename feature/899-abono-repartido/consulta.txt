@@ -1,0 +1,10 @@
+Consulta: SELECT s.sale_number, s.status, s.total, p.amount, cr.name AS caja, p.notes, a.new_values->>'allocationId' IS NOT NULL AS repartido FROM sale_payments p JOIN sales s ON s.id = p.sale_id JOIN customers c ON c.id = s.customer_id JOIN cash_shifts sh ON sh.id = p.shift_id JOIN cash_registers cr ON cr.id = sh.cash_register_id LEFT JOIN audit_logs a ON a.target_id = p.id AND a.metadata->>'event' = 'sale_payment.created' WHERE c.first_name = 'Marta' AND p.is_deleted = false AND s.sale_number IN ('SC-000009','SC-000010','SC-000011') ORDER BY p.created_at
+
+ sale_number | status  |   total   |  amount   |  caja  |        notes        | repartido 
+-------------+---------+-----------+-----------+--------+---------------------+-----------
+ SC-000009   | PAID    | 180000.00 | 100000.00 | Caja 2 |                     | f
+ SC-000009   | PAID    | 180000.00 |  30000.00 | Caja 2 |                     | f
+ SC-000009   | PAID    | 180000.00 |  50000.00 | Caja 2 | Abono de fin de mes | t
+ SC-000010   | PENDING | 120000.00 | 100000.00 | Caja 2 | Abono de fin de mes | t
+(4 rows)
+
