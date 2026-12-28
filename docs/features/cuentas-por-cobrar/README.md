@@ -120,7 +120,7 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 - **Lista:** las tres cifras arriba, el buscador (la API busca por nombre, documento o teléfono; las cifras no cambian), el selector de tienda solo para el propietario, «Todos» y «Vencidos» (que solo deja las filas con algo vencido) y una fila por cliente en el orden de la API: nombre, saldo, «Desde el 12 dic · 3 ventas» y el chip «Vencido». «Sin cliente» y los desactivados con saldo salen igual que en la web. Al administrador le dice «Ves solo lo que deben en <tienda>» y no se le pide ninguna otra tienda.
 - **Cuenta:** el saldo con «Vencido» y «Próximos 7 días», lo que debe (ventas y saldos iniciales, con su estado) y los abonos. Una venta o un abono abre la venta; un saldo inicial abre su pantalla (#908). «Sin cliente» no tiene abono repartido: son personas distintas.
 - **Ficha del cliente:** la tarjeta «Saldo por cobrar» ya no viene de `GET /customers/{id}/balance`, que solo cuenta ventas, sino de la cuenta, así que suma los saldos iniciales como la ficha web; «Ver cuenta» abre la cuenta y las ventas y abonos se ven allí.
-- **Excel, la tarjeta de Inicio y WhatsApp** de la app van en #910, y crear, editar y borrar un saldo inicial en #909; la pestaña «Perdidos» del Design es del spec #894.
+- **Excel, la tarjeta de Inicio y WhatsApp** de la app van en #910, ; la pestaña «Perdidos» del Design es del spec #894.
 
 
 ## Abono repartido en la app (#908)
@@ -129,6 +129,16 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 - **Qué ve quien cobra:** «Monto que entregó» con «Marta te debe $ X», el medio de pago (Efectivo por defecto, sin Crédito), «Entra en tu turno: Caja 1 · Tienda Centro.» y «Así se reparte» con cada venta o saldo inicial, lo que se abona y lo que queda. El reparto es el de `GET /accounts-receivable/customers/{id}/payment-allocation` (la app no lo calcula); el administrador ve su tienda y el tope «En Tienda Centro Marta debe $ 130.000. Escribe $ 130.000 o menos.».
 - **Guardar:** `POST /accounts-receivable/customers/{id}/payments` con el reparto visto y una `Idempotency-Key`. Si no hubo respuesta, la hoja se bloquea, avisa «No sabemos si el abono quedó» y «Reintentar» manda la misma clave y el mismo cuerpo ([ADR 0051](../../adr/0051-la-app-conserva-el-intento-mientras-no-sabe-si-se-guardo.md)). Si el reparto cambió (409) no se guardó nada: muestra el nuevo con el mismo monto y «Confirmar». Sin turno abierto o con el turno en cierre lo dice y «Abrir turno» lleva a Turno.
 - **Saldo inicial:** su pantalla (`accounts-receivable/opening/[id]`) muestra tienda, monto, vencimiento, lo que falta, nota y quién lo anotó, y sus abonos con editar y borrar mientras el turno siga abierto (el motivo de `lockReason` cuando no se puede) y «Recibir abono» directo al saldo, sin pasar de lo que falta. Editar o borrar el saldo inicial y crearlo van en #909.
+
+## Saldos iniciales de clientes en la app (#909)
+
+- **Dónde:** «Anotar saldo inicial» al final de Cuentas por cobrar (también cuando nadie debe), solo para el propietario. El administrador no lo ve. Rutas `src/app/accounts-receivable/opening/` (`new` y `[id]/edit`; el detalle `[id]` es el de #908) y lógica en `src/features/accounts-receivable/opening-balance*.ts`.
+- **Formulario:** Cliente, Tienda, Monto, Vence y Nota. El vencimiento se escribe como DD/MM/AAAA, puede ser pasado y entonces dice «Ya pasó: saldrá vencido desde el 10 dic.». El cliente se busca por nombre, documento o teléfono (también desactivados); si no existe, «Crear cliente «Pedro»» abre Nombre, Documento y Celular en el mismo formulario y el botón pasa a «Crear cliente y guardar». El cliente nuevo viaja en el mismo `POST` y lo crea la API en la misma transacción, así que un reintento no deja un cliente suelto. Con una sola tienda queda escogida.
+- **Reintento sin duplicar:** el `POST` lleva `Idempotency-Key`, que se congela al fallar sin respuesta ([ADR 0051](../../adr/README.md)): el formulario se bloquea, avisa «No sabemos si quedó guardado» y «Reintentar» repite la misma clave. Salir mientras se duda pide confirmar. Un rechazo de la API (4xx) muestra el motivo y deja corregir.
+- **Detalle (el de #908, con Editar y Borrar):** «Editar» (arriba) y «Borrar saldo inicial» solo salen al propietario y solo si `canChange` (sin abonos); con abonos dice «Tiene abonos: ya no se puede editar ni borrar.» y al administrador «Solo el propietario anota, edita o borra saldos iniciales.». Editar manda solo lo que cambió (`PATCH`, sin `Idempotency-Key`); borrar pide confirmar en una hoja («Deja de contar en Cuentas por cobrar… Queda en la Bitácora.») y es lógico (`DELETE`).
+- **Después de guardar:** vuelve a la cuenta del cliente con el aviso «Saldo inicial anotado: $ 150.000, vence el 15 ene.» y la lista, la cuenta y la ficha del cliente se vuelven a leer.
+- **Pruebas:** `opening-balance.test.ts` (nombre y apellido, documento, errores, cambios, textos) y `opening-balance.test.tsx` con la API simulada (el caso de Carmen, validaciones, cliente nuevo, sin respuesta, rechazo, detalle con y sin abonos, administrador, editar y borrar).
+- **Cuando algo falla:** editar compara contra lo que abrió, no contra lo que se relee (si otro cambió el monto, guardar solo la nota no lo devuelve); el 404 al reintentar un borrado cuenta como borrado y sale; la hoja de borrar limpia su error al reabrirse; un 409 (ya tiene abonos) o un fallo de red se muestran y dejan reintentar.
 
 ## Descargar Cuentas por cobrar en Excel (#905)
 
@@ -142,4 +152,4 @@ Un botón en la cuenta de un cliente abre WhatsApp con el mensaje de cobro escri
 
 ### Pendiente en otros tickets del spec #893
 
-El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Quedan el asistente y el botón de Excel en la app (el abono repartido de la app es #908, crear un saldo inicial en la app es #909 y el Excel en la app es #910).
+El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. Quedan el asistente y el botón de Excel en la app (el abono repartido de la app es #908, crear, editar y borrar un saldo inicial en la app es #909 y el Excel en la app es #910).
