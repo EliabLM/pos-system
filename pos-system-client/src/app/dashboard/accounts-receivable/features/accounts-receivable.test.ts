@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   customerDetail,
   errorTextOf,
+  excelScopeNote,
   screenStateOf,
   storeLabel,
   customerName,
@@ -126,4 +127,24 @@ test('el error dice qué pasó: la tienda, la tienda asignada o la conexión', (
 test('el selector nombra las tiendas inactivas', () => {
   assert.equal(storeLabel({ name: 'Norte', isActive: true }), 'Norte');
   assert.equal(storeLabel({ name: 'Sur', isActive: false }), 'Sur (inactiva)');
+});
+
+test('con Vencidos activo el Excel avisa que trae todas las deudas de la tienda elegida', () => {
+  assert.equal(
+    excelScopeNote({ filter: 'OVERDUE', storeName: 'Tienda Centro' }),
+    'El Excel trae todas las deudas de Tienda Centro, no solo las vencidas.',
+  );
+  assert.equal(
+    excelScopeNote({ filter: 'OVERDUE', storeName: null }),
+    'El Excel trae todas las deudas de todas las tiendas, no solo las vencidas.',
+  );
+  assert.equal(
+    excelScopeNote({ filter: 'OVERDUE', storeName: null, ownStore: true }),
+    'El Excel trae todas las deudas de tu tienda, no solo las vencidas.',
+  );
+});
+
+test('con Todos no hay nada que aclarar junto al Excel', () => {
+  assert.equal(excelScopeNote({ filter: 'ALL', storeName: 'Tienda Centro' }), null);
+  assert.equal(excelScopeNote({ filter: 'ALL', storeName: null }), null);
 });

@@ -33,6 +33,7 @@ import {
   customerName,
   dueText,
   errorTextOf,
+  excelScopeNote,
   footerText,
   overdueHint,
   screenStateOf,
@@ -176,6 +177,18 @@ export default function AccountsReceivableScreen() {
   const cards = state !== 'error' && sameScope ? receivable.data : undefined
   const rows = data ? visibleRows(data.customers, filter) : []
   const searching = debouncedSearch.trim() !== ''
+  const showExcel = state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0
+  const excelNote = showExcel
+    ? excelScopeNote({
+        filter,
+        storeName: storeChosen
+          ? (stores.data?.find((store) => store.id === storeId)?.name ?? receivable.data?.store?.name ?? 'la tienda elegida')
+          : isOwner
+            ? null
+            : (receivable.data?.store?.name ?? null),
+        ownStore: !isOwner,
+      })
+    : null
   const total = data ? (filter === 'OVERDUE' ? data.summary.overdueCustomers : data.summary.customers) : 0
 
   return (
@@ -185,28 +198,36 @@ export default function AccountsReceivableScreen() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cuentas por cobrar</h1>
           <p className="text-sm text-muted-foreground">Lo que te deben tus clientes por ventas a crédito y saldos iniciales.</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-auto">
-          {state !== 'error' && (receivable.data?.summary.customers ?? 0) > 0 && (
-            <Button
-              variant="outline"
-              data-testid="receivable-excel"
-              disabled={excel.isDownloading}
-              aria-busy={excel.isDownloading}
-              onClick={() => void excel.download()}
-            >
-              {excel.isDownloading ? (
-                <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <IconFileTypeXls className="size-4" aria-hidden="true" />
-              )}
-              {excel.isDownloading ? 'Preparando Excel…' : 'Descargar Excel'}
-            </Button>
-          )}
-          {isOwner && (
-            <Button variant="outline" onClick={() => setNoting(true)}>
-              <IconPlus className="size-4" aria-hidden="true" />
-              Anotar saldo inicial
-            </Button>
+        <div className="flex shrink-0 flex-col gap-2 self-start sm:max-w-sm sm:items-end sm:self-auto">
+          <div className="flex flex-wrap gap-2">
+            {showExcel && (
+              <Button
+                variant="outline"
+                data-testid="receivable-excel"
+                aria-describedby={excelNote ? 'receivable-excel-note' : undefined}
+                disabled={excel.isDownloading}
+                aria-busy={excel.isDownloading}
+                onClick={() => void excel.download()}
+              >
+                {excel.isDownloading ? (
+                  <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <IconFileTypeXls className="size-4" aria-hidden="true" />
+                )}
+                {excel.isDownloading ? 'Preparando Excel…' : 'Descargar Excel'}
+              </Button>
+            )}
+            {isOwner && (
+              <Button variant="outline" onClick={() => setNoting(true)}>
+                <IconPlus className="size-4" aria-hidden="true" />
+                Anotar saldo inicial
+              </Button>
+            )}
+          </div>
+          {excelNote && (
+            <p id="receivable-excel-note" data-testid="receivable-excel-note" className="text-xs text-muted-foreground sm:text-right">
+              {excelNote}
+            </p>
           )}
         </div>
       </div>

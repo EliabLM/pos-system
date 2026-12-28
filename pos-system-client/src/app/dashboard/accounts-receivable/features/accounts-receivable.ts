@@ -107,3 +107,17 @@ export function errorTextOf(error: unknown): { title: string; hint: string } {
 
 export const storeLabel = ({ name, isActive }: { name: string; isActive: boolean }): string =>
   isActive ? name : `${name} (inactiva)`;
+
+export function excelScopeNote({
+  filter,
+  storeName,
+  ownStore = false,
+}: {
+  filter: ReceivableFilter;
+  storeName: string | null;
+  ownStore?: boolean;
+}): string | null {
+  if (filter !== 'OVERDUE') return null;
+  const scope = storeName ?? (ownStore ? 'tu tienda' : 'todas las tiendas');
+  return `El Excel trae todas las deudas de ${scope}, no solo las vencidas.`;
+}

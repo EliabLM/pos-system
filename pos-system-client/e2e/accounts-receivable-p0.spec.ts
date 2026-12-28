@@ -194,3 +194,40 @@ test('P0 cuentas por cobrar: el propietario y el administrador descargan el Exce
   await page.getByTestId('receivable-excel').click();
   expect((await adminDownload).suggestedFilename()).toMatch(/^cuentas-por-cobrar-\d{2}-[a-z]{3}-\d{4}\.xlsx$/);
 });
+
+test('P0 cuentas por cobrar: con Vencidos el Excel aclara que trae todo, sigue la tienda elegida y avisa si falla', async ({ page }) => {
+  await loginUI(page, OWNER);
+  await page.goto('/dashboard/accounts-receivable');
+  await expect(page.getByTestId('receivable-customer').first()).toBeVisible();
+  const note = page.getByTestId('receivable-excel-note');
+  await expect(note).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Vencidos' }).click();
+  await expect(note).toHaveText('El Excel trae todas las deudas de todas las tiendas, no solo las vencidas.');
+  await page.getByRole('button', { name: 'Todos' }).click();
+  await expect(note).toHaveCount(0);
+
+  await page.getByRole('combobox', { name: 'Tienda', exact: true }).click();
+  const option = page.getByRole('option').nth(1);
+  const storeName = (await option.textContent())?.trim() ?? '';
+  await option.click();
+  await page.getByRole('button', { name: 'Vencidos' }).click();
+  await expect(note).toContainText(storeName.replace(/ \(.*\)$/, ''));
+
+  const asked = page.waitForRequest((request) => request.url().includes('/accounts-receivable/export'));
+  const download = page.waitForEvent('download');
+  await page.getByTestId('receivable-excel').click();
+  expect(new URL((await asked).url()).searchParams.get('storeId')).not.toBeNull();
+  await download;
+
+  await page.route('**/accounts-receivable/export*', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'about:blank', title: 'Error interno', status: 500, detail: 'Error interno' }),
+    }),
+  );
+  await page.getByTestId('receivable-excel').click();
+  await expect(page.getByTestId('receivable-excel')).toBeEnabled();
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible();
+});
