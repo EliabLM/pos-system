@@ -470,6 +470,7 @@ export const SalePaymentScalarFieldEnum = {
   amount: 'amount',
   reference: 'reference',
   notes: 'notes',
+  allocationId: 'allocationId',
   paymentDate: 'paymentDate',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',

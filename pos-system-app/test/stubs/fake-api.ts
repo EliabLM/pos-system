@@ -2727,6 +2727,7 @@ export function fakeApi() {
       remaining: line.remaining,
     }));
     const figures = receivableLeft({ ...fresh, debts });
+    const allocationId = payments.length > 1 ? `al-${api.customerPaymentRequests.length}` : null;
     api.customerAccounts.set(customerId, {
       ...fresh,
       debts,
@@ -2737,6 +2738,7 @@ export function fakeApi() {
             id: payments[index]?.id ?? '',
             paymentDate: '2026-12-28T15:00:00.000Z',
             amount: line.amount,
+            allocationId,
             paymentMethod: { id: method.id, name: method.name, type: method.type },
             sale: line.saleId ? { id: line.saleId, saleNumber: line.saleNumber ?? '' } : null,
             openingBalance: line.openingBalanceId ? { id: line.openingBalanceId } : null,
@@ -2747,7 +2749,7 @@ export function fakeApi() {
       ],
     });
     const answer: SplitCustomerPayment = {
-      allocationId: payments.length > 1 ? `al-${api.customerPaymentRequests.length}` : null,
+      allocationId,
       customerId,
       amount: body.amount,
       balance: figures.balance,

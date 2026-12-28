@@ -42,7 +42,7 @@ import { openingBalancePath } from './opening-balance'
 type Account = CustomerAccountView
 
 const DEBT_GRID = 'md:grid-cols-[minmax(0,2fr)_8rem_7rem_7rem_7rem_7rem]'
-const PAYMENT_GRID = 'md:grid-cols-[8rem_minmax(0,1.2fr)_8rem_minmax(0,1fr)_8rem]'
+const PAYMENT_GRID = 'md:grid-cols-[8rem_minmax(0,1.2fr)_11rem_minmax(0,1fr)_8rem]'
 
 function Back() {
   return (

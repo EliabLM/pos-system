@@ -207,7 +207,7 @@ export async function recordCustomerPayment(
       notes,
       paymentDate,
     };
-    const payment = await tx.salePayment.create({ data, select: { id: true } });
+    const payment = await tx.salePayment.create({ data: { ...data, allocationId }, select: { id: true } });
     await audit(tx, actor, 'sale_payment.created', {
       targetType: 'sale_payment',
       targetId: payment.id,

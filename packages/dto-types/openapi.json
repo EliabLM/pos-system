@@ -33132,6 +33132,13 @@
                 "amount": {
                   "type": "number"
                 },
+                "allocationId": {
+                  "description": "El reparto que lo hizo, el mismo `allocationId` de `POST /customers/{id}/payments`; `null` si no vino de un reparto o es anterior a #939",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "paymentMethod": {
                   "type": "object",
                   "properties": {
@@ -33221,6 +33228,7 @@
                 "id",
                 "paymentDate",
                 "amount",
+                "allocationId",
                 "paymentMethod",
                 "sale",
                 "openingBalance",

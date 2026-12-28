@@ -66,7 +66,7 @@ const martaAccount = (fields: Partial<CustomerAccount> = {}): CustomerAccount =>
     { kind: 'SALE', saleId: 'v-V-1031', saleNumber: 'V-1031', openingBalanceId: null, saleDate: '2026-12-22', dueDate: '2027-01-20', total: 50_000, paid: 0, balance: 50_000, state: 'LATER', store: centro },
   ],
   payments: [
-    { id: 'ab-1', paymentDate: '2026-12-05T15:00:00.000Z', amount: 100_000, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, openingBalance: null, store: centro },
+    { id: 'ab-1', paymentDate: '2026-12-05T15:00:00.000Z', amount: 100_000, allocationId: null, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, openingBalance: null, store: centro },
   ],
   ...fields,
 });
@@ -79,7 +79,7 @@ const carmenAccount = (): CustomerAccount => ({
     { kind: 'OPENING_BALANCE', saleId: null, saleNumber: null, openingBalanceId: 'ob-1', saleDate: '2026-12-01', dueDate: '2027-01-15', total: 150_000, paid: 0, balance: 150_000, state: 'LATER', store: centro },
   ],
   payments: [
-    { id: 'ab-9', paymentDate: '2026-12-10T15:00:00.000Z', amount: 50_000, paymentMethod: { id: 'pm-1', name: 'Transferencia', type: 'TRANSFER' }, sale: null, openingBalance: { id: 'ob-1' }, store: centro },
+    { id: 'ab-9', paymentDate: '2026-12-10T15:00:00.000Z', amount: 50_000, allocationId: null, paymentMethod: { id: 'pm-1', name: 'Transferencia', type: 'TRANSFER' }, sale: null, openingBalance: { id: 'ob-1' }, store: centro },
   ],
 });
 
@@ -385,6 +385,27 @@ describe('Cuenta de un cliente', () => {
     expect(abono.getByText('5 dic · Efectivo')).toBeTruthy();
     expect(abono.getByText('V-0961 · Tienda Centro')).toBeTruthy();
     expect(abono.getByText(/^\$\s?100\.000$/)).toBeTruthy();
+  });
+
+  it('marca «(repartido)» los abonos de un reparto y deja la tienda en el abono suelto', async () => {
+    const account = martaAccount();
+    const cash = { id: 'pm-1', name: 'Efectivo', type: 'CASH' as const };
+    api.customerAccounts.set('c-Marta', {
+      ...account,
+      payments: [
+        { id: 'ab-3', paymentDate: '2026-12-28T15:00:00.000Z', amount: 70_000, allocationId: 'al-1', paymentMethod: cash, sale: { id: 'v-V-1002', saleNumber: 'V-1002' }, openingBalance: null, store: norte },
+        { id: 'ab-2', paymentDate: '2026-12-28T15:00:00.000Z', amount: 80_000, allocationId: 'al-1', paymentMethod: cash, sale: { id: 'v-V-0961', saleNumber: 'V-0961' }, openingBalance: null, store: centro },
+        ...account.payments,
+      ],
+    });
+    await openAccount('c-Marta');
+
+    const second = within(await screen.findByRole('button', { name: /^Abono de .* a la venta V-1002, .*, Tienda Norte, repartido$/ }));
+    expect(second.getByText('V-1002 (repartido)')).toBeTruthy();
+    expect(second.getByText(/^\$\s?70\.000$/)).toBeTruthy();
+    const first = within(screen.getByRole('button', { name: /^Abono de \$\s?80\.000 a la venta V-0961, .*, Tienda Centro, repartido$/ }));
+    expect(first.getByText('V-0961 (repartido)')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: /^Abono de \$\s?100\.000 a la venta V-0961, .*, Tienda Centro$/ })).getByText('V-0961 · Tienda Centro')).toBeTruthy();
   });
 
   it('abre la venta desde la deuda y desde el abono', async () => {

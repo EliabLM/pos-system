@@ -113,6 +113,13 @@ test('P0 abono repartido: reparte $150.000, avisa si el reparto cambió y Reinte
   expect(keys[1]).toBe(keys[0]);
   await expect(page.getByTestId('account-balance')).toHaveText(money(20_000));
   await expect(page.getByTestId('account-debt')).toHaveCount(1);
+  const payments = page.getByTestId('account-payment');
+  await expect(payments).toHaveCount(4);
+  const split = payments.filter({ hasText: '(repartido)' });
+  await expect(split).toHaveCount(2);
+  await expect(split.filter({ hasText: `${first.saleNumber} (repartido)` })).toContainText(money(50_000));
+  await expect(split.filter({ hasText: `${second.saleNumber} (repartido)` })).toContainText(money(100_000));
+  await expect(payments.filter({ hasText: money(30_000) })).not.toContainText('(repartido)');
   expect([await paidInShift(first.id), await paidInShift(second.id)]).toEqual([
     [...before[0], 30_000, 50_000],
     [...before[1], 100_000],
