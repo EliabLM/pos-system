@@ -282,6 +282,11 @@ export type PaymentReceipt = Prisma.PaymentReceiptModel
  */
 export type PaymentReceiptLink = Prisma.PaymentReceiptLinkModel
 /**
+ * Model CustomerCollectionContact
+ * Cada vez que alguien abre WhatsApp para cobrarle a un cliente (#903): solo el día y quién, nunca el texto ni si se envió.
+ */
+export type CustomerCollectionContact = Prisma.CustomerCollectionContactModel
+/**
  * Model Loan
  * 
  */

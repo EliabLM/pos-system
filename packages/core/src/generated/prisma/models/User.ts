@@ -290,6 +290,7 @@ export type UserWhereInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryListRelationFilter
   createdPaymentReceipts?: Prisma.PaymentReceiptListRelationFilter
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkListRelationFilter
+  collectionContactsOpened?: Prisma.CustomerCollectionContactListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -336,6 +337,7 @@ export type UserOrderByWithRelationInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryOrderByRelationAggregateInput
   createdPaymentReceipts?: Prisma.PaymentReceiptOrderByRelationAggregateInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkOrderByRelationAggregateInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -385,6 +387,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   noticeDeliveries?: Prisma.NoticeDeliveryListRelationFilter
   createdPaymentReceipts?: Prisma.PaymentReceiptListRelationFilter
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkListRelationFilter
+  collectionContactsOpened?: Prisma.CustomerCollectionContactListRelationFilter
 }, "id">
 
 export type UserOrderByWithAggregationInput = {
@@ -473,6 +476,7 @@ export type UserCreateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -519,6 +523,7 @@ export type UserUncheckedCreateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUpdateInput = {
@@ -565,6 +570,7 @@ export type UserUpdateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -611,6 +617,7 @@ export type UserUncheckedUpdateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1087,6 +1094,20 @@ export type UserUpdateOneRequiredWithoutCreatedPaymentReceiptLinksNestedInput = 
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedPaymentReceiptLinksInput, Prisma.UserUpdateWithoutCreatedPaymentReceiptLinksInput>, Prisma.UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput>
 }
 
+export type UserCreateNestedOneWithoutCollectionContactsOpenedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedCreateWithoutCollectionContactsOpenedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCollectionContactsOpenedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCollectionContactsOpenedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedCreateWithoutCollectionContactsOpenedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCollectionContactsOpenedInput
+  upsert?: Prisma.UserUpsertWithoutCollectionContactsOpenedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCollectionContactsOpenedInput, Prisma.UserUpdateWithoutCollectionContactsOpenedInput>, Prisma.UserUncheckedUpdateWithoutCollectionContactsOpenedInput>
+}
+
 export type UserCreateNestedOneWithoutCreatedLoansInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedLoansInput, Prisma.UserUncheckedCreateWithoutCreatedLoansInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedLoansInput
@@ -1186,6 +1207,7 @@ export type UserCreateWithoutOpenedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutOpenedShiftsInput = {
@@ -1231,6 +1253,7 @@ export type UserUncheckedCreateWithoutOpenedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutOpenedShiftsInput = {
@@ -1281,6 +1304,7 @@ export type UserCreateWithoutClosedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutClosedShiftsInput = {
@@ -1326,6 +1350,7 @@ export type UserUncheckedCreateWithoutClosedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutClosedShiftsInput = {
@@ -1387,6 +1412,7 @@ export type UserUpdateWithoutOpenedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
@@ -1432,6 +1458,7 @@ export type UserUncheckedUpdateWithoutOpenedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUpsertWithoutClosedShiftsInput = {
@@ -1488,6 +1515,7 @@ export type UserUpdateWithoutClosedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClosedShiftsInput = {
@@ -1533,6 +1561,7 @@ export type UserUncheckedUpdateWithoutClosedShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -1578,6 +1607,7 @@ export type UserCreateWithoutSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1623,6 +1653,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1684,6 +1715,7 @@ export type UserUpdateWithoutSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1729,6 +1761,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -1774,6 +1807,7 @@ export type UserCreateWithoutAuditLogsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -1819,6 +1853,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -1880,6 +1915,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -1925,6 +1961,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutSellersInput = {
@@ -1970,6 +2007,7 @@ export type UserCreateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutSellersInput = {
@@ -2015,6 +2053,7 @@ export type UserUncheckedCreateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutSellersInput = {
@@ -2076,6 +2115,7 @@ export type UserUpdateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSellersInput = {
@@ -2121,6 +2161,7 @@ export type UserUncheckedUpdateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutSalesInput = {
@@ -2166,6 +2207,7 @@ export type UserCreateWithoutSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutSalesInput = {
@@ -2211,6 +2253,7 @@ export type UserUncheckedCreateWithoutSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutSalesInput = {
@@ -2272,6 +2315,7 @@ export type UserUpdateWithoutSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSalesInput = {
@@ -2317,6 +2361,7 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutRequestedPendingSalesInput = {
@@ -2362,6 +2407,7 @@ export type UserCreateWithoutRequestedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutRequestedPendingSalesInput = {
@@ -2407,6 +2453,7 @@ export type UserUncheckedCreateWithoutRequestedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutRequestedPendingSalesInput = {
@@ -2457,6 +2504,7 @@ export type UserCreateWithoutResolvedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutResolvedPendingSalesInput = {
@@ -2502,6 +2550,7 @@ export type UserUncheckedCreateWithoutResolvedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutResolvedPendingSalesInput = {
@@ -2563,6 +2612,7 @@ export type UserUpdateWithoutRequestedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRequestedPendingSalesInput = {
@@ -2608,6 +2658,7 @@ export type UserUncheckedUpdateWithoutRequestedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUpsertWithoutResolvedPendingSalesInput = {
@@ -2664,6 +2715,7 @@ export type UserUpdateWithoutResolvedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResolvedPendingSalesInput = {
@@ -2709,6 +2761,7 @@ export type UserUncheckedUpdateWithoutResolvedPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutStockMovementsInput = {
@@ -2754,6 +2807,7 @@ export type UserCreateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutStockMovementsInput = {
@@ -2799,6 +2853,7 @@ export type UserUncheckedCreateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutStockMovementsInput = {
@@ -2860,6 +2915,7 @@ export type UserUpdateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStockMovementsInput = {
@@ -2905,6 +2961,7 @@ export type UserUncheckedUpdateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -2950,6 +3007,7 @@ export type UserCreateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -2995,6 +3053,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -3056,6 +3115,7 @@ export type UserUpdateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -3101,6 +3161,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutInvitationsInput = {
@@ -3146,6 +3207,7 @@ export type UserCreateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutInvitationsInput = {
@@ -3191,6 +3253,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutInvitationsInput = {
@@ -3252,6 +3315,7 @@ export type UserUpdateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInvitationsInput = {
@@ -3297,6 +3361,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -3342,6 +3407,7 @@ export type UserCreateWithoutAccountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -3387,6 +3453,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -3448,6 +3515,7 @@ export type UserUpdateWithoutAccountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -3493,6 +3561,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCashMovementsInput = {
@@ -3538,6 +3607,7 @@ export type UserCreateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCashMovementsInput = {
@@ -3583,6 +3653,7 @@ export type UserUncheckedCreateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCashMovementsInput = {
@@ -3644,6 +3715,7 @@ export type UserUpdateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCashMovementsInput = {
@@ -3689,6 +3761,7 @@ export type UserUncheckedUpdateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutIdempotencyKeysInput = {
@@ -3734,6 +3807,7 @@ export type UserCreateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
@@ -3779,6 +3853,7 @@ export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutIdempotencyKeysInput = {
@@ -3840,6 +3915,7 @@ export type UserUpdateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
@@ -3885,6 +3961,7 @@ export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutOauthClientsInput = {
@@ -3930,6 +4007,7 @@ export type UserCreateWithoutOauthClientsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutOauthClientsInput = {
@@ -3975,6 +4053,7 @@ export type UserUncheckedCreateWithoutOauthClientsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutOauthClientsInput = {
@@ -4036,6 +4115,7 @@ export type UserUpdateWithoutOauthClientsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthClientsInput = {
@@ -4081,6 +4161,7 @@ export type UserUncheckedUpdateWithoutOauthClientsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutOauthConsentsInput = {
@@ -4126,6 +4207,7 @@ export type UserCreateWithoutOauthConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutOauthConsentsInput = {
@@ -4171,6 +4253,7 @@ export type UserUncheckedCreateWithoutOauthConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutOauthConsentsInput = {
@@ -4232,6 +4315,7 @@ export type UserUpdateWithoutOauthConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthConsentsInput = {
@@ -4277,6 +4361,7 @@ export type UserUncheckedUpdateWithoutOauthConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutOauthRefreshTokensInput = {
@@ -4322,6 +4407,7 @@ export type UserCreateWithoutOauthRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutOauthRefreshTokensInput = {
@@ -4367,6 +4453,7 @@ export type UserUncheckedCreateWithoutOauthRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutOauthRefreshTokensInput = {
@@ -4428,6 +4515,7 @@ export type UserUpdateWithoutOauthRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthRefreshTokensInput = {
@@ -4473,6 +4561,7 @@ export type UserUncheckedUpdateWithoutOauthRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutOauthAccessTokensInput = {
@@ -4518,6 +4607,7 @@ export type UserCreateWithoutOauthAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutOauthAccessTokensInput = {
@@ -4563,6 +4653,7 @@ export type UserUncheckedCreateWithoutOauthAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutOauthAccessTokensInput = {
@@ -4624,6 +4715,7 @@ export type UserUpdateWithoutOauthAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthAccessTokensInput = {
@@ -4669,6 +4761,7 @@ export type UserUncheckedUpdateWithoutOauthAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedExpensesInput = {
@@ -4714,6 +4807,7 @@ export type UserCreateWithoutCreatedExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedExpensesInput = {
@@ -4759,6 +4853,7 @@ export type UserUncheckedCreateWithoutCreatedExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedExpensesInput = {
@@ -4820,6 +4915,7 @@ export type UserUpdateWithoutCreatedExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedExpensesInput = {
@@ -4865,6 +4961,7 @@ export type UserUncheckedUpdateWithoutCreatedExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedSupplierPaymentsInput = {
@@ -4910,6 +5007,7 @@ export type UserCreateWithoutCreatedSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedSupplierPaymentsInput = {
@@ -4955,6 +5053,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedSupplierPaymentsInput = {
@@ -5016,6 +5115,7 @@ export type UserUpdateWithoutCreatedSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedSupplierPaymentsInput = {
@@ -5061,6 +5161,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedSupplierDiscountsInput = {
@@ -5106,6 +5207,7 @@ export type UserCreateWithoutCreatedSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedSupplierDiscountsInput = {
@@ -5151,6 +5253,7 @@ export type UserUncheckedCreateWithoutCreatedSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedSupplierDiscountsInput = {
@@ -5212,6 +5315,7 @@ export type UserUpdateWithoutCreatedSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedSupplierDiscountsInput = {
@@ -5257,6 +5361,7 @@ export type UserUncheckedUpdateWithoutCreatedSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutNoticeDeliveriesInput = {
@@ -5302,6 +5407,7 @@ export type UserCreateWithoutNoticeDeliveriesInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutNoticeDeliveriesInput = {
@@ -5347,6 +5453,7 @@ export type UserUncheckedCreateWithoutNoticeDeliveriesInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutNoticeDeliveriesInput = {
@@ -5408,6 +5515,7 @@ export type UserUpdateWithoutNoticeDeliveriesInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNoticeDeliveriesInput = {
@@ -5453,6 +5561,7 @@ export type UserUncheckedUpdateWithoutNoticeDeliveriesInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedPaymentReceiptsInput = {
@@ -5498,6 +5607,7 @@ export type UserCreateWithoutCreatedPaymentReceiptsInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedPaymentReceiptsInput = {
@@ -5543,6 +5653,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptsInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedPaymentReceiptsInput = {
@@ -5604,6 +5715,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptsInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedPaymentReceiptsInput = {
@@ -5649,6 +5761,7 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptsInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedPaymentReceiptLinksInput = {
@@ -5694,6 +5807,7 @@ export type UserCreateWithoutCreatedPaymentReceiptLinksInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedPaymentReceiptLinksInput = {
@@ -5739,6 +5853,7 @@ export type UserUncheckedCreateWithoutCreatedPaymentReceiptLinksInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedPaymentReceiptLinksInput = {
@@ -5800,6 +5915,7 @@ export type UserUpdateWithoutCreatedPaymentReceiptLinksInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput = {
@@ -5845,6 +5961,207 @@ export type UserUncheckedUpdateWithoutCreatedPaymentReceiptLinksInput = {
   oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
+}
+
+export type UserCreateWithoutCollectionContactsOpenedInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  requestedPendingSales?: Prisma.PendingSaleCreateNestedManyWithoutRequestedByInput
+  resolvedPendingSales?: Prisma.PendingSaleCreateNestedManyWithoutResolvedByInput
+  createdExpenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
+  createdSupplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutCreatedByInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutCreatedByInput
+  createdLoans?: Prisma.LoanCreateNestedManyWithoutCreatedByInput
+  createdLoanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutCreatedByInput
+  createdLoanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutCreatedByInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
+  oauthClients?: Prisma.OauthClientCreateNestedManyWithoutUserInput
+  oauthConsents?: Prisma.OauthConsentCreateNestedManyWithoutUserInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutUserInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutUserInput
+  noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutCollectionContactsOpenedInput = {
+  id?: string
+  email: string
+  name: string
+  image?: string | null
+  emailVerified?: boolean
+  emailVerifiedAt?: Date | string | null
+  emailStoppedAt?: Date | string | null
+  emailStopReason?: $Enums.EmailStopReason | null
+  isActive?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastLoginAt?: Date | string | null
+  passwordChangedAt?: Date | string | null
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  requestedPendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutRequestedByInput
+  resolvedPendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutResolvedByInput
+  createdExpenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutCreatedByInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoans?: Prisma.LoanUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutCreatedByInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutCreatedByInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutCreatedByInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutUserInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput
+  openedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOpenedByInput
+  closedShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutClosedByInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutCreatedByInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
+  oauthClients?: Prisma.OauthClientUncheckedCreateNestedManyWithoutUserInput
+  oauthConsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutUserInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutUserInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutCollectionContactsOpenedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedCreateWithoutCollectionContactsOpenedInput>
+}
+
+export type UserUpsertWithoutCollectionContactsOpenedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedUpdateWithoutCollectionContactsOpenedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedCreateWithoutCollectionContactsOpenedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCollectionContactsOpenedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCollectionContactsOpenedInput, Prisma.UserUncheckedUpdateWithoutCollectionContactsOpenedInput>
+}
+
+export type UserUpdateWithoutCollectionContactsOpenedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  requestedPendingSales?: Prisma.PendingSaleUpdateManyWithoutRequestedByNestedInput
+  resolvedPendingSales?: Prisma.PendingSaleUpdateManyWithoutResolvedByNestedInput
+  createdExpenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutCreatedByNestedInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutCreatedByNestedInput
+  createdLoans?: Prisma.LoanUpdateManyWithoutCreatedByNestedInput
+  createdLoanPayments?: Prisma.LoanPaymentUpdateManyWithoutCreatedByNestedInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutCreatedByNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
+  oauthClients?: Prisma.OauthClientUpdateManyWithoutUserNestedInput
+  oauthConsents?: Prisma.OauthConsentUpdateManyWithoutUserNestedInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUpdateManyWithoutUserNestedInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutUserNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCollectionContactsOpenedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStoppedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailStopReason?: Prisma.NullableEnumEmailStopReasonFieldUpdateOperationsInput | $Enums.EmailStopReason | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  requestedPendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutRequestedByNestedInput
+  resolvedPendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutResolvedByNestedInput
+  createdExpenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdSupplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdSupplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoans?: Prisma.LoanUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdLoanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdCustomerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutCreatedByNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutUserNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput
+  openedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOpenedByNestedInput
+  closedShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutClosedByNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutCreatedByNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+  oauthClients?: Prisma.OauthClientUncheckedUpdateManyWithoutUserNestedInput
+  oauthConsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutUserNestedInput
+  oauthAccessTokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutUserNestedInput
+  oauthRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
+  createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCreatedLoansInput = {
@@ -5890,6 +6207,7 @@ export type UserCreateWithoutCreatedLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedLoansInput = {
@@ -5935,6 +6253,7 @@ export type UserUncheckedCreateWithoutCreatedLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedLoansInput = {
@@ -5996,6 +6315,7 @@ export type UserUpdateWithoutCreatedLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedLoansInput = {
@@ -6041,6 +6361,7 @@ export type UserUncheckedUpdateWithoutCreatedLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedLoanPaymentsInput = {
@@ -6086,6 +6407,7 @@ export type UserCreateWithoutCreatedLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedLoanPaymentsInput = {
@@ -6131,6 +6453,7 @@ export type UserUncheckedCreateWithoutCreatedLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedLoanPaymentsInput = {
@@ -6192,6 +6515,7 @@ export type UserUpdateWithoutCreatedLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedLoanPaymentsInput = {
@@ -6237,6 +6561,7 @@ export type UserUncheckedUpdateWithoutCreatedLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedLoanDiscountsInput = {
@@ -6282,6 +6607,7 @@ export type UserCreateWithoutCreatedLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedLoanDiscountsInput = {
@@ -6327,6 +6653,7 @@ export type UserUncheckedCreateWithoutCreatedLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedLoanDiscountsInput = {
@@ -6388,6 +6715,7 @@ export type UserUpdateWithoutCreatedLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedLoanDiscountsInput = {
@@ -6433,6 +6761,7 @@ export type UserUncheckedUpdateWithoutCreatedLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserCreateWithoutCreatedCustomerOpeningBalancesInput = {
@@ -6478,6 +6807,7 @@ export type UserCreateWithoutCreatedCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput = {
@@ -6523,6 +6853,7 @@ export type UserUncheckedCreateWithoutCreatedCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutUserInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutCreatedByInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOpenedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedCustomerOpeningBalancesInput = {
@@ -6584,6 +6915,7 @@ export type UserUpdateWithoutCreatedCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUpdateManyWithoutOpenedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput = {
@@ -6629,6 +6961,7 @@ export type UserUncheckedUpdateWithoutCreatedCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutUserNestedInput
   createdPaymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutCreatedByNestedInput
   createdPaymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  collectionContactsOpened?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOpenedByNestedInput
 }
 
 
@@ -6665,6 +6998,7 @@ export type UserCountOutputType = {
   noticeDeliveries: number
   createdPaymentReceipts: number
   createdPaymentReceiptLinks: number
+  collectionContactsOpened: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6696,6 +7030,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   noticeDeliveries?: boolean | UserCountOutputTypeCountNoticeDeliveriesArgs
   createdPaymentReceipts?: boolean | UserCountOutputTypeCountCreatedPaymentReceiptsArgs
   createdPaymentReceiptLinks?: boolean | UserCountOutputTypeCountCreatedPaymentReceiptLinksArgs
+  collectionContactsOpened?: boolean | UserCountOutputTypeCountCollectionContactsOpenedArgs
 }
 
 /**
@@ -6904,6 +7239,13 @@ export type UserCountOutputTypeCountCreatedPaymentReceiptLinksArgs<ExtArgs exten
   where?: Prisma.PaymentReceiptLinkWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCollectionContactsOpenedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerCollectionContactWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -6949,6 +7291,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   noticeDeliveries?: boolean | Prisma.User$noticeDeliveriesArgs<ExtArgs>
   createdPaymentReceipts?: boolean | Prisma.User$createdPaymentReceiptsArgs<ExtArgs>
   createdPaymentReceiptLinks?: boolean | Prisma.User$createdPaymentReceiptLinksArgs<ExtArgs>
+  collectionContactsOpened?: boolean | Prisma.User$collectionContactsOpenedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -7036,6 +7379,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   noticeDeliveries?: boolean | Prisma.User$noticeDeliveriesArgs<ExtArgs>
   createdPaymentReceipts?: boolean | Prisma.User$createdPaymentReceiptsArgs<ExtArgs>
   createdPaymentReceiptLinks?: boolean | Prisma.User$createdPaymentReceiptLinksArgs<ExtArgs>
+  collectionContactsOpened?: boolean | Prisma.User$collectionContactsOpenedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -7072,6 +7416,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     noticeDeliveries: Prisma.$NoticeDeliveryPayload<ExtArgs>[]
     createdPaymentReceipts: Prisma.$PaymentReceiptPayload<ExtArgs>[]
     createdPaymentReceiptLinks: Prisma.$PaymentReceiptLinkPayload<ExtArgs>[]
+    collectionContactsOpened: Prisma.$CustomerCollectionContactPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -7511,6 +7856,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   noticeDeliveries<T extends Prisma.User$noticeDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$noticeDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NoticeDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdPaymentReceipts<T extends Prisma.User$createdPaymentReceiptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdPaymentReceiptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentReceiptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdPaymentReceiptLinks<T extends Prisma.User$createdPaymentReceiptLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdPaymentReceiptLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentReceiptLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  collectionContactsOpened<T extends Prisma.User$collectionContactsOpenedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$collectionContactsOpenedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerCollectionContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8617,6 +8963,30 @@ export type User$createdPaymentReceiptLinksArgs<ExtArgs extends runtime.Types.Ex
   take?: number
   skip?: number
   distinct?: Prisma.PaymentReceiptLinkScalarFieldEnum | Prisma.PaymentReceiptLinkScalarFieldEnum[]
+}
+
+/**
+ * User.collectionContactsOpened
+ */
+export type User$collectionContactsOpenedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerCollectionContact
+   */
+  select?: Prisma.CustomerCollectionContactSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerCollectionContact
+   */
+  omit?: Prisma.CustomerCollectionContactOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerCollectionContactInclude<ExtArgs> | null
+  where?: Prisma.CustomerCollectionContactWhereInput
+  orderBy?: Prisma.CustomerCollectionContactOrderByWithRelationInput | Prisma.CustomerCollectionContactOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerCollectionContactWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerCollectionContactScalarFieldEnum | Prisma.CustomerCollectionContactScalarFieldEnum[]
 }
 
 /**

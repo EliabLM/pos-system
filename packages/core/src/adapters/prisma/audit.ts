@@ -31,6 +31,7 @@ const EVENTS = {
   'sale.approval_cancelled': { action: 'UPDATE', theme: 'SALES' },
   'sale.approval_approved': { action: 'UPDATE', theme: 'SALES' },
   'sale.approval_rejected': { action: 'UPDATE', theme: 'SALES' },
+  'customer_collection.opened': { action: 'CREATE', theme: 'SALES' },
   'sale_payment.created': { action: 'CREATE', theme: 'SALES' },
   'sale_payment.updated': { action: 'UPDATE', theme: 'SALES' },
   'sale_payment.deleted': { action: 'SOFT_DELETE', theme: 'SALES' },

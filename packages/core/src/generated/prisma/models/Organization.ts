@@ -307,6 +307,7 @@ export type OrganizationWhereInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryListRelationFilter
   paymentReceipts?: Prisma.PaymentReceiptListRelationFilter
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkListRelationFilter
+  customerCollectionContacts?: Prisma.CustomerCollectionContactListRelationFilter
   loans?: Prisma.LoanListRelationFilter
   loanPayments?: Prisma.LoanPaymentListRelationFilter
   loanDiscounts?: Prisma.LoanDiscountListRelationFilter
@@ -360,6 +361,7 @@ export type OrganizationOrderByWithRelationInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryOrderByRelationAggregateInput
   paymentReceipts?: Prisma.PaymentReceiptOrderByRelationAggregateInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkOrderByRelationAggregateInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactOrderByRelationAggregateInput
   loans?: Prisma.LoanOrderByRelationAggregateInput
   loanPayments?: Prisma.LoanPaymentOrderByRelationAggregateInput
   loanDiscounts?: Prisma.LoanDiscountOrderByRelationAggregateInput
@@ -416,6 +418,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   noticeDeliveries?: Prisma.NoticeDeliveryListRelationFilter
   paymentReceipts?: Prisma.PaymentReceiptListRelationFilter
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkListRelationFilter
+  customerCollectionContacts?: Prisma.CustomerCollectionContactListRelationFilter
   loans?: Prisma.LoanListRelationFilter
   loanPayments?: Prisma.LoanPaymentListRelationFilter
   loanDiscounts?: Prisma.LoanDiscountListRelationFilter
@@ -515,6 +518,7 @@ export type OrganizationCreateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -568,6 +572,7 @@ export type OrganizationUncheckedCreateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -621,6 +626,7 @@ export type OrganizationUpdateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -674,6 +680,7 @@ export type OrganizationUncheckedUpdateInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -1238,6 +1245,20 @@ export type OrganizationUpdateOneRequiredWithoutPaymentReceiptLinksNestedInput =
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPaymentReceiptLinksInput, Prisma.OrganizationUpdateWithoutPaymentReceiptLinksInput>, Prisma.OrganizationUncheckedUpdateWithoutPaymentReceiptLinksInput>
 }
 
+export type OrganizationCreateNestedOneWithoutCustomerCollectionContactsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedCreateWithoutCustomerCollectionContactsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutCustomerCollectionContactsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutCustomerCollectionContactsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedCreateWithoutCustomerCollectionContactsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutCustomerCollectionContactsInput
+  upsert?: Prisma.OrganizationUpsertWithoutCustomerCollectionContactsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutCustomerCollectionContactsInput, Prisma.OrganizationUpdateWithoutCustomerCollectionContactsInput>, Prisma.OrganizationUncheckedUpdateWithoutCustomerCollectionContactsInput>
+}
+
 export type OrganizationCreateNestedOneWithoutLoansInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutLoansInput, Prisma.OrganizationUncheckedCreateWithoutLoansInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutLoansInput
@@ -1340,6 +1361,7 @@ export type OrganizationCreateWithoutStoresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -1392,6 +1414,7 @@ export type OrganizationUncheckedCreateWithoutStoresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -1460,6 +1483,7 @@ export type OrganizationUpdateWithoutStoresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -1512,6 +1536,7 @@ export type OrganizationUncheckedUpdateWithoutStoresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -1564,6 +1589,7 @@ export type OrganizationCreateWithoutCashRegistersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -1616,6 +1642,7 @@ export type OrganizationUncheckedCreateWithoutCashRegistersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -1684,6 +1711,7 @@ export type OrganizationUpdateWithoutCashRegistersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -1736,6 +1764,7 @@ export type OrganizationUncheckedUpdateWithoutCashRegistersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -1788,6 +1817,7 @@ export type OrganizationCreateWithoutCashShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -1840,6 +1870,7 @@ export type OrganizationUncheckedCreateWithoutCashShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -1908,6 +1939,7 @@ export type OrganizationUpdateWithoutCashShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -1960,6 +1992,7 @@ export type OrganizationUncheckedUpdateWithoutCashShiftsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2012,6 +2045,7 @@ export type OrganizationCreateWithoutActiveSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -2064,6 +2098,7 @@ export type OrganizationUncheckedCreateWithoutActiveSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2132,6 +2167,7 @@ export type OrganizationUpdateWithoutActiveSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -2184,6 +2220,7 @@ export type OrganizationUncheckedUpdateWithoutActiveSessionsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2236,6 +2273,7 @@ export type OrganizationCreateWithoutCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -2288,6 +2326,7 @@ export type OrganizationUncheckedCreateWithoutCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2356,6 +2395,7 @@ export type OrganizationUpdateWithoutCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -2408,6 +2448,7 @@ export type OrganizationUncheckedUpdateWithoutCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2460,6 +2501,7 @@ export type OrganizationCreateWithoutBrandsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -2512,6 +2554,7 @@ export type OrganizationUncheckedCreateWithoutBrandsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2580,6 +2623,7 @@ export type OrganizationUpdateWithoutBrandsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -2632,6 +2676,7 @@ export type OrganizationUncheckedUpdateWithoutBrandsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2684,6 +2729,7 @@ export type OrganizationCreateWithoutUnitMeasuresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -2736,6 +2782,7 @@ export type OrganizationUncheckedCreateWithoutUnitMeasuresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2804,6 +2851,7 @@ export type OrganizationUpdateWithoutUnitMeasuresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -2856,6 +2904,7 @@ export type OrganizationUncheckedUpdateWithoutUnitMeasuresInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2908,6 +2957,7 @@ export type OrganizationCreateWithoutProductsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -2960,6 +3010,7 @@ export type OrganizationUncheckedCreateWithoutProductsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3028,6 +3079,7 @@ export type OrganizationUpdateWithoutProductsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -3080,6 +3132,7 @@ export type OrganizationUncheckedUpdateWithoutProductsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3132,6 +3185,7 @@ export type OrganizationCreateWithoutCustomersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -3184,6 +3238,7 @@ export type OrganizationUncheckedCreateWithoutCustomersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3252,6 +3307,7 @@ export type OrganizationUpdateWithoutCustomersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -3304,6 +3360,7 @@ export type OrganizationUncheckedUpdateWithoutCustomersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3356,6 +3413,7 @@ export type OrganizationCreateWithoutSuppliersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -3408,6 +3466,7 @@ export type OrganizationUncheckedCreateWithoutSuppliersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3476,6 +3535,7 @@ export type OrganizationUpdateWithoutSuppliersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -3528,6 +3588,7 @@ export type OrganizationUncheckedUpdateWithoutSuppliersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3580,6 +3641,7 @@ export type OrganizationCreateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -3632,6 +3694,7 @@ export type OrganizationUncheckedCreateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3700,6 +3763,7 @@ export type OrganizationUpdateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -3752,6 +3816,7 @@ export type OrganizationUncheckedUpdateWithoutSellersInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3804,6 +3869,7 @@ export type OrganizationCreateWithoutPaymentMethodsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -3856,6 +3922,7 @@ export type OrganizationUncheckedCreateWithoutPaymentMethodsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3924,6 +3991,7 @@ export type OrganizationUpdateWithoutPaymentMethodsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -3976,6 +4044,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentMethodsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4028,6 +4097,7 @@ export type OrganizationCreateWithoutPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -4080,6 +4150,7 @@ export type OrganizationUncheckedCreateWithoutPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4148,6 +4219,7 @@ export type OrganizationUpdateWithoutPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -4200,6 +4272,7 @@ export type OrganizationUncheckedUpdateWithoutPendingSalesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4252,6 +4325,7 @@ export type OrganizationCreateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -4304,6 +4378,7 @@ export type OrganizationUncheckedCreateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4372,6 +4447,7 @@ export type OrganizationUpdateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -4424,6 +4500,7 @@ export type OrganizationUncheckedUpdateWithoutStockMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4476,6 +4553,7 @@ export type OrganizationCreateWithoutSystemConfigsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -4528,6 +4606,7 @@ export type OrganizationUncheckedCreateWithoutSystemConfigsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4596,6 +4675,7 @@ export type OrganizationUpdateWithoutSystemConfigsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -4648,6 +4728,7 @@ export type OrganizationUncheckedUpdateWithoutSystemConfigsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4700,6 +4781,7 @@ export type OrganizationCreateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -4752,6 +4834,7 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4820,6 +4903,7 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -4872,6 +4956,7 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4924,6 +5009,7 @@ export type OrganizationCreateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -4976,6 +5062,7 @@ export type OrganizationUncheckedCreateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5044,6 +5131,7 @@ export type OrganizationUpdateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -5096,6 +5184,7 @@ export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5148,6 +5237,7 @@ export type OrganizationCreateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -5200,6 +5290,7 @@ export type OrganizationUncheckedCreateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5268,6 +5359,7 @@ export type OrganizationUpdateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -5320,6 +5412,7 @@ export type OrganizationUncheckedUpdateWithoutCashMovementsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5372,6 +5465,7 @@ export type OrganizationCreateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -5424,6 +5518,7 @@ export type OrganizationUncheckedCreateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5492,6 +5587,7 @@ export type OrganizationUpdateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -5544,6 +5640,7 @@ export type OrganizationUncheckedUpdateWithoutIdempotencyKeysInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5596,6 +5693,7 @@ export type OrganizationCreateWithoutAssistantConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -5648,6 +5746,7 @@ export type OrganizationUncheckedCreateWithoutAssistantConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5716,6 +5815,7 @@ export type OrganizationUpdateWithoutAssistantConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -5768,6 +5868,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantConsentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5820,6 +5921,7 @@ export type OrganizationCreateWithoutAssistantRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -5872,6 +5974,7 @@ export type OrganizationUncheckedCreateWithoutAssistantRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5940,6 +6043,7 @@ export type OrganizationUpdateWithoutAssistantRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -5992,6 +6096,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantRefreshTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6044,6 +6149,7 @@ export type OrganizationCreateWithoutAssistantAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -6096,6 +6202,7 @@ export type OrganizationUncheckedCreateWithoutAssistantAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6164,6 +6271,7 @@ export type OrganizationUpdateWithoutAssistantAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -6216,6 +6324,7 @@ export type OrganizationUncheckedUpdateWithoutAssistantAccessTokensInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6268,6 +6377,7 @@ export type OrganizationCreateWithoutExpenseCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -6320,6 +6430,7 @@ export type OrganizationUncheckedCreateWithoutExpenseCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6388,6 +6499,7 @@ export type OrganizationUpdateWithoutExpenseCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -6440,6 +6552,7 @@ export type OrganizationUncheckedUpdateWithoutExpenseCategoriesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6492,6 +6605,7 @@ export type OrganizationCreateWithoutExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -6544,6 +6658,7 @@ export type OrganizationUncheckedCreateWithoutExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6612,6 +6727,7 @@ export type OrganizationUpdateWithoutExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -6664,6 +6780,7 @@ export type OrganizationUncheckedUpdateWithoutExpensesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6716,6 +6833,7 @@ export type OrganizationCreateWithoutSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -6768,6 +6886,7 @@ export type OrganizationUncheckedCreateWithoutSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6836,6 +6955,7 @@ export type OrganizationUpdateWithoutSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -6888,6 +7008,7 @@ export type OrganizationUncheckedUpdateWithoutSupplierPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6940,6 +7061,7 @@ export type OrganizationCreateWithoutSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -6992,6 +7114,7 @@ export type OrganizationUncheckedCreateWithoutSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7060,6 +7183,7 @@ export type OrganizationUpdateWithoutSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -7112,6 +7236,7 @@ export type OrganizationUncheckedUpdateWithoutSupplierDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -7164,6 +7289,7 @@ export type OrganizationCreateWithoutNoticeDeliveriesInput = {
   supplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -7216,6 +7342,7 @@ export type OrganizationUncheckedCreateWithoutNoticeDeliveriesInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7284,6 +7411,7 @@ export type OrganizationUpdateWithoutNoticeDeliveriesInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -7336,6 +7464,7 @@ export type OrganizationUncheckedUpdateWithoutNoticeDeliveriesInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -7388,6 +7517,7 @@ export type OrganizationCreateWithoutPaymentReceiptsInput = {
   supplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutOrganizationInput
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -7440,6 +7570,7 @@ export type OrganizationUncheckedCreateWithoutPaymentReceiptsInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutOrganizationInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7508,6 +7639,7 @@ export type OrganizationUpdateWithoutPaymentReceiptsInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutOrganizationNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -7560,6 +7692,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentReceiptsInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -7612,6 +7745,7 @@ export type OrganizationCreateWithoutPaymentReceiptLinksInput = {
   supplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutOrganizationInput
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -7664,6 +7798,7 @@ export type OrganizationUncheckedCreateWithoutPaymentReceiptLinksInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutOrganizationInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7732,6 +7867,7 @@ export type OrganizationUpdateWithoutPaymentReceiptLinksInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutOrganizationNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -7784,6 +7920,235 @@ export type OrganizationUncheckedUpdateWithoutPaymentReceiptLinksInput = {
   supplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
+  loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
+  loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
+  loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutCustomerCollectionContactsInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutOrganizationInput
+  assistantConsents?: Prisma.OauthConsentCreateNestedManyWithoutOrganizationInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenCreateNestedManyWithoutOrganizationInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleCreateNestedManyWithoutOrganizationInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutOrganizationInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutOrganizationInput
+  supplierPayments?: Prisma.SupplierPaymentCreateNestedManyWithoutOrganizationInput
+  supplierDiscounts?: Prisma.SupplierDiscountCreateNestedManyWithoutOrganizationInput
+  noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
+  paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
+  loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
+  loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutCustomerCollectionContactsInput = {
+  id?: string
+  slug?: string
+  name: string
+  email: string
+  nit?: string | null
+  phone?: string | null
+  address?: string | null
+  city?: string | null
+  department?: string | null
+  taxId?: string | null
+  logo?: string | null
+  metadata?: string | null
+  isActive?: boolean
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  brands?: Prisma.BrandUncheckedCreateNestedManyWithoutOrganizationInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutOrganizationInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedCreateNestedManyWithoutOrganizationInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutOrganizationInput
+  sellers?: Prisma.SellerUncheckedCreateNestedManyWithoutOrganizationInput
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  stores?: Prisma.StoreUncheckedCreateNestedManyWithoutOrganizationInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutOrganizationInput
+  systemConfigs?: Prisma.SystemConfigUncheckedCreateNestedManyWithoutOrganizationInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedCreateNestedManyWithoutOrganizationInput
+  cashRegisters?: Prisma.CashRegisterUncheckedCreateNestedManyWithoutOrganizationInput
+  cashShifts?: Prisma.CashShiftUncheckedCreateNestedManyWithoutOrganizationInput
+  cashMovements?: Prisma.CashMovementUncheckedCreateNestedManyWithoutOrganizationInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantConsents?: Prisma.OauthConsentUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUncheckedCreateNestedManyWithoutOrganizationInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUncheckedCreateNestedManyWithoutOrganizationInput
+  pendingSales?: Prisma.PendingSaleUncheckedCreateNestedManyWithoutOrganizationInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutOrganizationInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutOrganizationInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedCreateNestedManyWithoutOrganizationInput
+  supplierDiscounts?: Prisma.SupplierDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
+  loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
+  loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutCustomerCollectionContactsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedCreateWithoutCustomerCollectionContactsInput>
+}
+
+export type OrganizationUpsertWithoutCustomerCollectionContactsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedUpdateWithoutCustomerCollectionContactsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedCreateWithoutCustomerCollectionContactsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutCustomerCollectionContactsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutCustomerCollectionContactsInput, Prisma.OrganizationUncheckedUpdateWithoutCustomerCollectionContactsInput>
+}
+
+export type OrganizationUpdateWithoutCustomerCollectionContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUpdateManyWithoutOrganizationNestedInput
+  products?: Prisma.ProductUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutOrganizationNestedInput
+  assistantConsents?: Prisma.OauthConsentUpdateManyWithoutOrganizationNestedInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUpdateManyWithoutOrganizationNestedInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUpdateManyWithoutOrganizationNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutOrganizationNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutOrganizationNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUpdateManyWithoutOrganizationNestedInput
+  supplierDiscounts?: Prisma.SupplierDiscountUpdateManyWithoutOrganizationNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
+  paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
+  loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
+  loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
+  customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutCustomerCollectionContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  nit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  brands?: Prisma.BrandUncheckedUpdateManyWithoutOrganizationNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedUpdateManyWithoutOrganizationNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutOrganizationNestedInput
+  sellers?: Prisma.SellerUncheckedUpdateManyWithoutOrganizationNestedInput
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  stores?: Prisma.StoreUncheckedUpdateManyWithoutOrganizationNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutOrganizationNestedInput
+  systemConfigs?: Prisma.SystemConfigUncheckedUpdateManyWithoutOrganizationNestedInput
+  unitMeasures?: Prisma.UnitMeasureUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashRegisters?: Prisma.CashRegisterUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashShifts?: Prisma.CashShiftUncheckedUpdateManyWithoutOrganizationNestedInput
+  cashMovements?: Prisma.CashMovementUncheckedUpdateManyWithoutOrganizationNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantConsents?: Prisma.OauthConsentUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantAccessTokens?: Prisma.OauthAccessTokenUncheckedUpdateManyWithoutOrganizationNestedInput
+  assistantRefreshTokens?: Prisma.OauthRefreshTokenUncheckedUpdateManyWithoutOrganizationNestedInput
+  pendingSales?: Prisma.PendingSaleUncheckedUpdateManyWithoutOrganizationNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutOrganizationNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutOrganizationNestedInput
+  supplierPayments?: Prisma.SupplierPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
+  supplierDiscounts?: Prisma.SupplierDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
+  noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -7837,6 +8202,7 @@ export type OrganizationCreateWithoutLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
@@ -7889,6 +8255,7 @@ export type OrganizationUncheckedCreateWithoutLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7957,6 +8324,7 @@ export type OrganizationUpdateWithoutLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
@@ -8009,6 +8377,7 @@ export type OrganizationUncheckedUpdateWithoutLoansInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -8061,6 +8430,7 @@ export type OrganizationCreateWithoutLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
@@ -8113,6 +8483,7 @@ export type OrganizationUncheckedCreateWithoutLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -8181,6 +8552,7 @@ export type OrganizationUpdateWithoutLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
@@ -8233,6 +8605,7 @@ export type OrganizationUncheckedUpdateWithoutLoanPaymentsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -8285,6 +8658,7 @@ export type OrganizationCreateWithoutLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceCreateNestedManyWithoutOrganizationInput
@@ -8337,6 +8711,7 @@ export type OrganizationUncheckedCreateWithoutLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -8405,6 +8780,7 @@ export type OrganizationUpdateWithoutLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUpdateManyWithoutOrganizationNestedInput
@@ -8457,6 +8833,7 @@ export type OrganizationUncheckedUpdateWithoutLoanDiscountsInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   customerOpeningBalances?: Prisma.CustomerOpeningBalanceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -8509,6 +8886,7 @@ export type OrganizationCreateWithoutCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountCreateNestedManyWithoutOrganizationInput
@@ -8561,6 +8939,7 @@ export type OrganizationUncheckedCreateWithoutCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedCreateNestedManyWithoutOrganizationInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedCreateNestedManyWithoutOrganizationInput
   loans?: Prisma.LoanUncheckedCreateNestedManyWithoutOrganizationInput
   loanPayments?: Prisma.LoanPaymentUncheckedCreateNestedManyWithoutOrganizationInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedCreateNestedManyWithoutOrganizationInput
@@ -8629,6 +9008,7 @@ export type OrganizationUpdateWithoutCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUpdateManyWithoutOrganizationNestedInput
@@ -8681,6 +9061,7 @@ export type OrganizationUncheckedUpdateWithoutCustomerOpeningBalancesInput = {
   noticeDeliveries?: Prisma.NoticeDeliveryUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceipts?: Prisma.PaymentReceiptUncheckedUpdateManyWithoutOrganizationNestedInput
   paymentReceiptLinks?: Prisma.PaymentReceiptLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  customerCollectionContacts?: Prisma.CustomerCollectionContactUncheckedUpdateManyWithoutOrganizationNestedInput
   loans?: Prisma.LoanUncheckedUpdateManyWithoutOrganizationNestedInput
   loanPayments?: Prisma.LoanPaymentUncheckedUpdateManyWithoutOrganizationNestedInput
   loanDiscounts?: Prisma.LoanDiscountUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -8721,6 +9102,7 @@ export type OrganizationCountOutputType = {
   noticeDeliveries: number
   paymentReceipts: number
   paymentReceiptLinks: number
+  customerCollectionContacts: number
   loans: number
   loanPayments: number
   loanDiscounts: number
@@ -8757,6 +9139,7 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   noticeDeliveries?: boolean | OrganizationCountOutputTypeCountNoticeDeliveriesArgs
   paymentReceipts?: boolean | OrganizationCountOutputTypeCountPaymentReceiptsArgs
   paymentReceiptLinks?: boolean | OrganizationCountOutputTypeCountPaymentReceiptLinksArgs
+  customerCollectionContacts?: boolean | OrganizationCountOutputTypeCountCustomerCollectionContactsArgs
   loans?: boolean | OrganizationCountOutputTypeCountLoansArgs
   loanPayments?: boolean | OrganizationCountOutputTypeCountLoanPaymentsArgs
   loanDiscounts?: boolean | OrganizationCountOutputTypeCountLoanDiscountsArgs
@@ -8979,6 +9362,13 @@ export type OrganizationCountOutputTypeCountPaymentReceiptLinksArgs<ExtArgs exte
 /**
  * OrganizationCountOutputType without action
  */
+export type OrganizationCountOutputTypeCountCustomerCollectionContactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CustomerCollectionContactWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
 export type OrganizationCountOutputTypeCountLoansArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.LoanWhereInput
 }
@@ -9052,6 +9442,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   noticeDeliveries?: boolean | Prisma.Organization$noticeDeliveriesArgs<ExtArgs>
   paymentReceipts?: boolean | Prisma.Organization$paymentReceiptsArgs<ExtArgs>
   paymentReceiptLinks?: boolean | Prisma.Organization$paymentReceiptLinksArgs<ExtArgs>
+  customerCollectionContacts?: boolean | Prisma.Organization$customerCollectionContactsArgs<ExtArgs>
   loans?: boolean | Prisma.Organization$loansArgs<ExtArgs>
   loanPayments?: boolean | Prisma.Organization$loanPaymentsArgs<ExtArgs>
   loanDiscounts?: boolean | Prisma.Organization$loanDiscountsArgs<ExtArgs>
@@ -9150,6 +9541,7 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   noticeDeliveries?: boolean | Prisma.Organization$noticeDeliveriesArgs<ExtArgs>
   paymentReceipts?: boolean | Prisma.Organization$paymentReceiptsArgs<ExtArgs>
   paymentReceiptLinks?: boolean | Prisma.Organization$paymentReceiptLinksArgs<ExtArgs>
+  customerCollectionContacts?: boolean | Prisma.Organization$customerCollectionContactsArgs<ExtArgs>
   loans?: boolean | Prisma.Organization$loansArgs<ExtArgs>
   loanPayments?: boolean | Prisma.Organization$loanPaymentsArgs<ExtArgs>
   loanDiscounts?: boolean | Prisma.Organization$loanDiscountsArgs<ExtArgs>
@@ -9191,6 +9583,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     noticeDeliveries: Prisma.$NoticeDeliveryPayload<ExtArgs>[]
     paymentReceipts: Prisma.$PaymentReceiptPayload<ExtArgs>[]
     paymentReceiptLinks: Prisma.$PaymentReceiptLinkPayload<ExtArgs>[]
+    customerCollectionContacts: Prisma.$CustomerCollectionContactPayload<ExtArgs>[]
     loans: Prisma.$LoanPayload<ExtArgs>[]
     loanPayments: Prisma.$LoanPaymentPayload<ExtArgs>[]
     loanDiscounts: Prisma.$LoanDiscountPayload<ExtArgs>[]
@@ -9637,6 +10030,7 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   noticeDeliveries<T extends Prisma.Organization$noticeDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$noticeDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NoticeDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   paymentReceipts<T extends Prisma.Organization$paymentReceiptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$paymentReceiptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentReceiptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   paymentReceiptLinks<T extends Prisma.Organization$paymentReceiptLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$paymentReceiptLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentReceiptLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  customerCollectionContacts<T extends Prisma.Organization$customerCollectionContactsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$customerCollectionContactsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomerCollectionContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   loans<T extends Prisma.Organization$loansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   loanPayments<T extends Prisma.Organization$loanPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loanPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   loanDiscounts<T extends Prisma.Organization$loanDiscountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$loanDiscountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoanDiscountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -10773,6 +11167,30 @@ export type Organization$paymentReceiptLinksArgs<ExtArgs extends runtime.Types.E
   take?: number
   skip?: number
   distinct?: Prisma.PaymentReceiptLinkScalarFieldEnum | Prisma.PaymentReceiptLinkScalarFieldEnum[]
+}
+
+/**
+ * Organization.customerCollectionContacts
+ */
+export type Organization$customerCollectionContactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CustomerCollectionContact
+   */
+  select?: Prisma.CustomerCollectionContactSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CustomerCollectionContact
+   */
+  omit?: Prisma.CustomerCollectionContactOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CustomerCollectionContactInclude<ExtArgs> | null
+  where?: Prisma.CustomerCollectionContactWhereInput
+  orderBy?: Prisma.CustomerCollectionContactOrderByWithRelationInput | Prisma.CustomerCollectionContactOrderByWithRelationInput[]
+  cursor?: Prisma.CustomerCollectionContactWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomerCollectionContactScalarFieldEnum | Prisma.CustomerCollectionContactScalarFieldEnum[]
 }
 
 /**

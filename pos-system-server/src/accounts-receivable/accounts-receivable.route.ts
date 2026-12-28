@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ActorResolver } from '@pos/core/actor';
 import { getAccountsReceivable } from '@pos/core/accounts-receivable';
 import { ACCOUNT_PAYMENTS_LIMIT, getCustomerAccount, type CustomerAccount } from '@pos/core/customer-account';
+import { getCollectionMessage, recordCollectionOpened } from '@pos/core/collection-contacts';
 import {
   previewCustomerPayment,
   recordCustomerPayment,
@@ -181,6 +182,37 @@ const accountSchema = component(
       .describe(`Los últimos ${ACCOUNT_PAYMENTS_LIMIT} abonos a sus ventas a crédito (también a las ya saldadas), del más reciente al más antiguo`),
   }),
   'La cuenta de un cliente: lo que debe venta por venta y sus abonos',
+);
+
+const warningSchema = z.object({
+  kind: z.enum(['SUNDAY', 'HOLIDAY', 'OUT_OF_HOURS', 'ALREADY_OPENED']),
+  title: z.string().describe('Lo principal de la advertencia, para ir en negrilla'),
+  detail: z.string().describe('El resto de la advertencia'),
+});
+
+const collectionMessageSchema = component(
+  'CollectionMessage',
+  z.object({
+    customer: z.object({ id: z.string(), firstName: z.string() }),
+    unavailable: z
+      .enum(['NO_PHONE', 'NO_BALANCE'])
+      .nullable()
+      .describe('Por qué no hay mensaje: `NO_PHONE` sin un celular colombiano de 10 dígitos, `NO_BALANCE` sin saldo en lo que se ve. `null` si hay mensaje'),
+    phone: z.string().nullable().describe('El celular para WhatsApp: indicativo 57 y 10 dígitos, sin espacios ni signos'),
+    phoneLabel: z.string().nullable().describe('El mismo celular para mostrar: +57 300 482 1937'),
+    message: z.string().nullable().describe('El texto de cobro, con las cifras que ve quien lo pide'),
+    url: z.string().nullable().describe('Enlace wa.me que abre WhatsApp con `message` escrito; POS no envía nada'),
+    warnings: z
+      .array(warningSchema)
+      .describe('Advertencias que no bloquean: fuera del horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy a ese cliente'),
+  }),
+  'El mensaje de cobro por WhatsApp de un cliente',
+);
+
+const collectionOpenedSchema = component(
+  'CollectionMessageOpened',
+  z.object({ openedAt: z.string().describe('ISO 8601') }),
+  'Se registró que se abrió el mensaje',
 );
 
 const toAccount = (account: CustomerAccount): z.output<typeof accountSchema> => ({
@@ -573,5 +605,37 @@ export const createAccountsReceivableRoutes = (actors: ActorResolver) => [
     const { id } = validate(openingBalanceParams, req.params);
     await prisma.$transaction((tx) => deleteCustomerOpeningBalance(tx, actor, id));
     return { status: 200, body: { id } };
+  }),
+  defineRoute({
+    method: 'get',
+    path: '/accounts-receivable/customers/:id/collection-message',
+    operationId: 'getCollectionMessage',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'El mensaje de cobro por WhatsApp de un cliente: el texto con las cifras que ve quien lo pide (el administrador, solo su tienda), el celular con indicativo 57, el enlace y las advertencias que no bloquean (horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy). Sin celular válido o sin saldo no hay mensaje (`unavailable`). 404 si el cliente no es del negocio. POS no envía nada',
+    access: 'session',
+    params: customerParams,
+    responses: { 200: { description: 'El mensaje y sus advertencias', schema: collectionMessageSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(customerParams, req.params);
+    return { status: 200, body: await getCollectionMessage(prisma, actor, id) };
+  }),
+  defineRoute({
+    method: 'post',
+    path: '/accounts-receivable/customers/:id/collection-message/opened',
+    operationId: 'recordCollectionMessageOpened',
+    tag: 'Cuentas por cobrar',
+    summary:
+      'Registrar que se abrió WhatsApp con el mensaje de cobro de un cliente: guarda el día y quién, nunca el texto ni si se envió, y queda en la Bitácora. Sirve para advertir de un segundo mensaje el mismo día. Sin `Idempotency-Key`: repetirlo solo agrega otro registro del mismo día. 409 si no hay celular válido o saldo; 404 si el cliente no es del negocio',
+    access: 'session',
+    params: customerParams,
+    problems: [409],
+    responses: { 201: { description: 'Registrado', schema: collectionOpenedSchema } },
+  }).handle(async (req) => {
+    const actor = await actors.requireActor(fromNodeHeaders(req.headers));
+    const { id } = validate(customerParams, req.params);
+    const { openedAt } = await prisma.$transaction((tx) => recordCollectionOpened(tx, actor, id));
+    return { status: 201, body: { openedAt: openedAt.toISOString() } };
   }),
 ];

@@ -445,6 +445,7 @@ export const ModelName = {
   EmailQuota: 'EmailQuota',
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink',
+  CustomerCollectionContact: 'CustomerCollectionContact',
   Loan: 'Loan',
   LoanPayment: 'LoanPayment',
   LoanDiscount: 'LoanDiscount',
@@ -464,7 +465,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "loan" | "loanPayment" | "loanDiscount" | "customerOpeningBalance"
+    modelProps: "organization" | "store" | "cashRegister" | "cashShift" | "user" | "session" | "auditLog" | "category" | "brand" | "unitMeasure" | "product" | "customer" | "supplier" | "seller" | "paymentMethod" | "sale" | "saleItem" | "salePayment" | "pendingSale" | "pendingSaleItem" | "pendingSalePayment" | "purchase" | "purchaseItem" | "stockMovement" | "systemConfig" | "membership" | "invitation" | "verification" | "account" | "legacyIdMap" | "cashMovement" | "idempotencyKey" | "jwks" | "oauthClient" | "oauthResource" | "oauthClientResource" | "oauthConsent" | "oauthRefreshToken" | "oauthAccessToken" | "oauthClientAssertion" | "expenseCategory" | "expense" | "supplierPayment" | "supplierDiscount" | "noticeDelivery" | "emailQuota" | "paymentReceipt" | "paymentReceiptLink" | "customerCollectionContact" | "loan" | "loanPayment" | "loanDiscount" | "customerOpeningBalance"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4020,6 +4021,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CustomerCollectionContact: {
+      payload: Prisma.$CustomerCollectionContactPayload<ExtArgs>
+      fields: Prisma.CustomerCollectionContactFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CustomerCollectionContactFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CustomerCollectionContactFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        findFirst: {
+          args: Prisma.CustomerCollectionContactFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CustomerCollectionContactFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        findMany: {
+          args: Prisma.CustomerCollectionContactFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>[]
+        }
+        create: {
+          args: Prisma.CustomerCollectionContactCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        createMany: {
+          args: Prisma.CustomerCollectionContactCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CustomerCollectionContactCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>[]
+        }
+        delete: {
+          args: Prisma.CustomerCollectionContactDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        update: {
+          args: Prisma.CustomerCollectionContactUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        deleteMany: {
+          args: Prisma.CustomerCollectionContactDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CustomerCollectionContactUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CustomerCollectionContactUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>[]
+        }
+        upsert: {
+          args: Prisma.CustomerCollectionContactUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomerCollectionContactPayload>
+        }
+        aggregate: {
+          args: Prisma.CustomerCollectionContactAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCustomerCollectionContact>
+        }
+        groupBy: {
+          args: Prisma.CustomerCollectionContactGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomerCollectionContactGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CustomerCollectionContactCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomerCollectionContactCountAggregateOutputType> | number
+        }
+      }
+    }
     Loan: {
       payload: Prisma.$LoanPayload<ExtArgs>
       fields: Prisma.LoanFieldRefs
@@ -5229,6 +5304,18 @@ export const PaymentReceiptLinkScalarFieldEnum = {
 export type PaymentReceiptLinkScalarFieldEnum = (typeof PaymentReceiptLinkScalarFieldEnum)[keyof typeof PaymentReceiptLinkScalarFieldEnum]
 
 
+export const CustomerCollectionContactScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  customerId: 'customerId',
+  openedById: 'openedById',
+  openedAt: 'openedAt',
+  openedOn: 'openedOn'
+} as const
+
+export type CustomerCollectionContactScalarFieldEnum = (typeof CustomerCollectionContactScalarFieldEnum)[keyof typeof CustomerCollectionContactScalarFieldEnum]
+
+
 export const LoanScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -5961,6 +6048,7 @@ export type GlobalOmitConfig = {
   emailQuota?: Prisma.EmailQuotaOmit
   paymentReceipt?: Prisma.PaymentReceiptOmit
   paymentReceiptLink?: Prisma.PaymentReceiptLinkOmit
+  customerCollectionContact?: Prisma.CustomerCollectionContactOmit
   loan?: Prisma.LoanOmit
   loanPayment?: Prisma.LoanPaymentOmit
   loanDiscount?: Prisma.LoanDiscountOmit

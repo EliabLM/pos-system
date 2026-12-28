@@ -99,6 +99,7 @@ export const ModelName = {
   EmailQuota: 'EmailQuota',
   PaymentReceipt: 'PaymentReceipt',
   PaymentReceiptLink: 'PaymentReceiptLink',
+  CustomerCollectionContact: 'CustomerCollectionContact',
   Loan: 'Loan',
   LoanPayment: 'LoanPayment',
   LoanDiscount: 'LoanDiscount',
@@ -993,6 +994,18 @@ export const PaymentReceiptLinkScalarFieldEnum = {
 } as const
 
 export type PaymentReceiptLinkScalarFieldEnum = (typeof PaymentReceiptLinkScalarFieldEnum)[keyof typeof PaymentReceiptLinkScalarFieldEnum]
+
+
+export const CustomerCollectionContactScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  customerId: 'customerId',
+  openedById: 'openedById',
+  openedAt: 'openedAt',
+  openedOn: 'openedOn'
+} as const
+
+export type CustomerCollectionContactScalarFieldEnum = (typeof CustomerCollectionContactScalarFieldEnum)[keyof typeof CustomerCollectionContactScalarFieldEnum]
 
 
 export const LoanScalarFieldEnum = {

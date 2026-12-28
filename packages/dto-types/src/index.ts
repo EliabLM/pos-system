@@ -1175,6 +1175,40 @@ export interface paths {
         patch: operations["updateCustomerOpeningBalance"];
         trace?: never;
     };
+    "/api/v1/accounts-receivable/customers/{id}/collection-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El mensaje de cobro por WhatsApp de un cliente: el texto con las cifras que ve quien lo pide (el administrador, solo su tienda), el celular con indicativo 57, el enlace y las advertencias que no bloquean (horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy). Sin celular válido o sin saldo no hay mensaje (`unavailable`). 404 si el cliente no es del negocio. POS no envía nada */
+        get: operations["getCollectionMessage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/customers/{id}/collection-message/opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar que se abrió WhatsApp con el mensaje de cobro de un cliente: guarda el día y quién, nunca el texto ni si se envió, y queda en la Bitácora. Sirve para advertir de un segundo mensaje el mismo día. Sin `Idempotency-Key`: repetirlo solo agrega otro registro del mismo día. 409 si no hay celular válido o saldo; 404 si el cliente no es del negocio */
+        post: operations["recordCollectionMessageOpened"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -5542,6 +5576,35 @@ export interface components {
                     name: string;
                 };
             }[];
+        };
+        CollectionMessage: {
+            customer: {
+                id: string;
+                firstName: string;
+            };
+            /** @description Por qué no hay mensaje: `NO_PHONE` sin un celular colombiano de 10 dígitos, `NO_BALANCE` sin saldo en lo que se ve. `null` si hay mensaje */
+            unavailable: ("NO_PHONE" | "NO_BALANCE") | null;
+            /** @description El celular para WhatsApp: indicativo 57 y 10 dígitos, sin espacios ni signos */
+            phone: string | null;
+            /** @description El mismo celular para mostrar: +57 300 482 1937 */
+            phoneLabel: string | null;
+            /** @description El texto de cobro, con las cifras que ve quien lo pide */
+            message: string | null;
+            /** @description Enlace wa.me que abre WhatsApp con `message` escrito; POS no envía nada */
+            url: string | null;
+            /** @description Advertencias que no bloquean: fuera del horario de la Ley 2300 de 2023, domingo, festivo o un mensaje ya abierto hoy a ese cliente */
+            warnings: {
+                /** @enum {string} */
+                kind: "SUNDAY" | "HOLIDAY" | "OUT_OF_HOURS" | "ALREADY_OPENED";
+                /** @description Lo principal de la advertencia, para ir en negrilla */
+                title: string;
+                /** @description El resto de la advertencia */
+                detail: string;
+            }[];
+        };
+        CollectionMessageOpened: {
+            /** @description ISO 8601 */
+            openedAt: string;
         };
         CustomerPaymentAllocation: {
             customerId: string;
@@ -14936,6 +14999,169 @@ export interface operations {
             };
         };
     };
+    getCollectionMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El mensaje y sus advertencias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionMessage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordCollectionMessageOpened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Registrado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionMessageOpened"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listExpenses: {
         parameters: {
             query?: {
@@ -20689,7 +20915,7 @@ export interface operations {
                 /** @description Cuántos elementos traer */
                 limit?: components["parameters"]["Limit"];
                 /** @description Solo esta acción */
-                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "customer_opening_balance.created" | "customer_opening_balance.updated" | "customer_opening_balance.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan.receipt_added" | "loan.receipt_removed" | "loan_plan.created" | "loan_plan.updated" | "loan_plan.removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "loan_payment.receipt_added" | "loan_payment.receipt_removed" | "loan_plan.replaced" | "loan_plan.restored" | "loan_prepayment.created" | "loan_prepayment.updated" | "loan_prepayment.deleted" | "loan_discount.created" | "loan_discount.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
+                event?: "auth.login" | "auth.logout" | "auth.login_failed" | "report.exported" | "invitation.created" | "invitation.cancelled" | "invitation.accepted" | "user.role_changed" | "user.password_changed" | "user.removed" | "user.restored" | "user.email_verified" | "sale.created" | "sale.updated" | "sale.cancelled" | "sale.discount_applied" | "sale.price_raised" | "sale.approval_requested" | "sale.approval_withdrawn" | "sale.approval_cancelled" | "sale.approval_approved" | "sale.approval_rejected" | "customer_collection.opened" | "sale_payment.created" | "sale_payment.updated" | "sale_payment.deleted" | "customer_opening_balance.created" | "customer_opening_balance.updated" | "customer_opening_balance.deleted" | "shift.opened" | "shift.counted" | "shift.closed" | "cash_movement.created" | "stock.adjusted" | "purchase.received" | "purchase.cancelled" | "product.price_changed" | "product.created" | "product.updated" | "product.deleted" | "category.created" | "category.updated" | "category.deleted" | "brand.created" | "brand.updated" | "brand.deleted" | "unit_measure.created" | "unit_measure.updated" | "unit_measure.deleted" | "payment_method.created" | "payment_method.updated" | "payment_method.deleted" | "seller.created" | "seller.updated" | "seller.deleted" | "customer.created" | "customer.updated" | "customer.deleted" | "supplier.created" | "supplier.updated" | "supplier.deleted" | "purchase.created" | "supplier_payment.created" | "supplier_payment.updated" | "supplier_payment.deleted" | "supplier_payment.receipt_added" | "supplier_payment.receipt_removed" | "supplier_discount.created" | "supplier_discount.updated" | "supplier_discount.deleted" | "payment_plan.created" | "payment_plan.updated" | "payment_plan.removed" | "opening_balance.created" | "opening_balance.updated" | "opening_balance.deleted" | "purchase.still_owed" | "purchase.still_owed_undone" | "stock_movement.created" | "stock_movement.deleted" | "store.created" | "store.updated" | "store.deleted" | "cash_register.created" | "cash_register.updated" | "business_setting.created" | "business_setting.updated" | "organization.created" | "user.updated" | "notice_preference.updated" | "assistant_connection.deleted" | "expense.created" | "expense.updated" | "expense.deleted" | "expense_category.created" | "expense_category.updated" | "expense_category.deleted" | "loan.created" | "loan.updated" | "loan.deleted" | "loan.receipt_added" | "loan.receipt_removed" | "loan_plan.created" | "loan_plan.updated" | "loan_plan.removed" | "loan_payment.created" | "loan_payment.updated" | "loan_payment.deleted" | "loan_payment.receipt_added" | "loan_payment.receipt_removed" | "loan_plan.replaced" | "loan_plan.restored" | "loan_prepayment.created" | "loan_prepayment.updated" | "loan_prepayment.deleted" | "loan_discount.created" | "loan_discount.deleted" | "assistant.sale_created" | "assistant.payment_added" | "assistant.shift_opened" | "assistant.cash_movement_recorded";
                 /** @description Solo este tema (sobre qué), también en los registros anteriores a los temas */
                 theme?: "SALES" | "CASH" | "INVENTORY" | "PURCHASES" | "EXPENSES" | "CATALOG" | "USERS" | "BUSINESS";
                 /** @description Solo lo que hizo esta persona */
@@ -24178,6 +24404,8 @@ export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type ChangeMemberPasswordRequest = components['schemas']['ChangeMemberPasswordRequest'];
 export type CloseShiftRequest = components['schemas']['CloseShiftRequest'];
 export type ClosedShift = components['schemas']['ClosedShift'];
+export type CollectionMessage = components['schemas']['CollectionMessage'];
+export type CollectionMessageOpened = components['schemas']['CollectionMessageOpened'];
 export type CountShiftRequest = components['schemas']['CountShiftRequest'];
 export type CreateBusinessSettingRequest = components['schemas']['CreateBusinessSettingRequest'];
 export type CreateCashRegisterRequest = components['schemas']['CreateCashRegisterRequest'];

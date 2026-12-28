@@ -163,3 +163,37 @@ export const useDeleteCustomerOpeningBalance = (id: string) => {
     },
   });
 };
+
+export const useCollectionMessage = (customerId: string | null) => {
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useQuery({
+    queryKey: ['sales', organizationId, 'accounts-receivable', 'collection-message', customerId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/accounts-receivable/customers/{id}/collection-message', {
+          params: { path: { id: customerId ?? '' } },
+        }),
+      ),
+    enabled: !!organizationId && !!customerId,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    retry: false,
+  });
+};
+
+export const useRecordCollectionOpened = (customerId: string) => {
+  const queryClient = useQueryClient();
+  const organizationId = useStore((state) => state.user?.organizationId);
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/accounts-receivable/customers/{id}/collection-message/opened', {
+          params: { path: { id: customerId } },
+        }),
+      ),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['sales', organizationId, 'accounts-receivable', 'collection-message', customerId],
+      }),
+  });
+};

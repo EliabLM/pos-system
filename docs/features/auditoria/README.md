@@ -40,6 +40,7 @@ El nombre del evento va en `metadata.event`; `action` usa el valor más cercano 
 | `sale.price_raised` | El propietario vende por encima del precio de lista (#335) | igual que el descuento |
 | `sale.approval_requested` | El administrador envía una venta sin stock para aprobación | todos los datos de la venta pendiente y lo que falta de stock (desde #599) |
 | `sale.approval_approved` | El propietario aprueba una venta sin stock, al decidir o al vender él mismo | antes: el stock de cada producto con Entrada automática; después: la venta y esas entradas |
+| `customer_collection.opened` | Se abre WhatsApp con el mensaje de cobro de un cliente (#903); no guarda el texto | cliente y día de Colombia |
 | `sale_payment.created` | Se registra un abono (#599) | venta, medio de pago, monto, referencia, nota, fecha, turno y caja |
 | `sale_payment.updated` | Se corrige un abono (#599); si no cambia nada, no se registra | solo lo que cambió |
 | `sale_payment.deleted` | Se borra un abono (#599) | todos sus datos |

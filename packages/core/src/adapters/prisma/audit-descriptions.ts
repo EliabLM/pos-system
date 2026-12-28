@@ -25,6 +25,7 @@ export const EVENT_LABELS: Record<AuditEvent, string> = {
   'sale.approval_cancelled': 'Venta pendiente cancelada por cierre de turno',
   'sale.approval_approved': 'Venta sin stock aprobada',
   'sale.approval_rejected': 'Venta pendiente rechazada',
+  'customer_collection.opened': 'Cobro por WhatsApp abierto',
   'sale_payment.created': 'Abono registrado',
   'sale_payment.updated': 'Abono corregido',
   'sale_payment.deleted': 'Abono borrado',
@@ -464,6 +465,8 @@ export const describeAuditEntry = (entry: AuditFacts): string => {
         ...('customerId' in after ? ['cliente cambiado'] : []),
         ...('notes' in after ? [`nota ${noteText(before.notes)} → ${noteText(after.notes)}`] : []),
       ].join(' · ');
+    case 'customer_collection.opened':
+      return text(after.openedOn);
     case 'sale_payment.created':
     case 'sale_payment.deleted': {
       const values = entry.event === 'sale_payment.deleted' ? before : after;
