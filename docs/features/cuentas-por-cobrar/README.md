@@ -19,6 +19,10 @@ Lo que los clientes le deben al negocio por ventas a crédito (GLOSSARY.md: «Cu
 
 `/dashboard/accounts-receivable`, en el menú para el propietario y el administrador: las tarjetas Total por cobrar, Vencido y Próximos 7 días; el buscador, el filtro de tienda (solo el propietario) y Todos o Vencidos; una fila por cliente con documento y teléfono, saldo, lo vencido, ventas y el vencimiento más viejo. El administrador ve un aviso de que solo ve su tienda. Sin nada por cobrar, la pantalla dice «Ningún cliente te debe». Mientras llegan las cifras de otra tienda muestra carga, no las anteriores; un error deja visibles el buscador y el selector, con un texto para la tienda que no existe (404), el administrador sin tienda (403) y la conexión. El selector lista también las tiendas inactivas, porque el total las incluye. Se vuelve a pedir sola cada 30 s ([ADR 0048](../../adr/0048-las-pantallas-que-otros-cambian-se-vuelven-a-pedir-solas.md)).
 
+### Tarjeta en el Panel (#904)
+
+La web muestra en el Panel la tarjeta «Cuentas por cobrar» (propietario y administrador), arriba de Cuentas por pagar y con otro color de icono: «Total por cobrar» y «Vencido» con sus clientes, y «Ver cuentas por cobrar» abre la pantalla. Lee `GET /api/v1/accounts-receivable`, el mismo cálculo de la pantalla, sin sumar nada aparte. A diferencia de Cuentas por pagar, sí sigue el filtro de tienda del Panel (el propietario); el administrador ve solo su tienda. Con nada por cobrar la tarjeta sigue ahí con $ 0 y «Nada vencido». Si no carga, solo la tarjeta muestra «No se pudo cargar lo que te deben» con «Reintentar», y el resto del Panel sigue. Se actualiza sola cada 30 s, con el botón de actualizar del Panel y al registrar, corregir o borrar un abono (comparte la clave `['sales', organización, 'accounts-receivable']` con la pantalla).
+
 ### Pendiente en otros tickets del spec #893
 
-La cuenta de un cliente (#898), el abono repartido (#899), los saldos iniciales (#900), WhatsApp (#903), la tarjeta del Panel (#904), el Excel, el asistente y la pantalla de la app.
+La cuenta de un cliente (#898), el abono repartido (#899), los saldos iniciales (#900), WhatsApp (#903), el Excel, el asistente y la pantalla de la app.
