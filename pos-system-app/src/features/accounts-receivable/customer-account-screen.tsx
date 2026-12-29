@@ -26,7 +26,7 @@ import {
   WITHOUT_CUSTOMER_TARGET,
 } from './figures';
 import { SplitAbonoSheet } from './split-abono-sheet';
-import { markedDay } from './write-off';
+import { markedDay, writtenOffRowNote } from './write-off';
 import { askReceivableAgain, useCustomerAccount } from './use-accounts-receivable';
 
 export function CustomerAccountScreen() {
@@ -277,7 +277,7 @@ function LostRow({ row, first }: { row: CustomerAccount['writtenOff']['rows'][nu
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, perdido ${amount}, ${note}`}
+      accessibilityLabel={`${title}, perdido ${amount}, ${note}${row.recovered > 0 ? `, ${writtenOffRowNote(row).toLowerCase()}` : ''}`}
       onPress={() =>
         row.kind === 'SALE'
           ? router.push({ pathname: '/sales/[id]', params: { id: row.id } })
@@ -294,6 +294,7 @@ function LostRow({ row, first }: { row: CustomerAccount['writtenOff']['rows'][nu
         </Text>
         <Pill label="Perdido" tone="muted" />
       </View>
+      {row.recovered > 0 && <Text style={[styles.small, { color: colors.successText }]}>{writtenOffRowNote(row)}</Text>}
     </Pressable>
   );
 }

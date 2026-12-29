@@ -2976,6 +2976,11 @@ export function fakeApi() {
     };
     api.openingBalances.set(id, saved);
     if (key) openingReplies.set(key, saved);
+    if (api.dropNextAbonoAnswer && request.method === 'POST') {
+      api.dropNextAbonoAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
     return Response.json(saved, { status: request.method === 'POST' ? 201 : 200 });
   };
 

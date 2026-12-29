@@ -251,6 +251,23 @@ describe('la cuenta del cliente con un saldo perdido', () => {
     expect(screen.getByText('No suman en lo que debe ni entran en el abono repartido.')).toBeTruthy();
   });
 
+  it('un saldo recuperado en parte muestra cuánto se recuperó', async () => {
+    api.customerAccounts.set(
+      'c-Luis',
+      marta({
+        writtenOff: {
+          summary: { count: 1, salesCount: 1, openingBalancesCount: 0, lost: 80_000, recovered: 20_000, stillLost: 60_000 },
+          rows: [rowOf({ recovered: 20_000, stillLost: 60_000 })],
+        },
+      }),
+    );
+    await signIn(ME.user.email, PASSWORD);
+    await renderRouter('./src/app', { initialUrl: '/accounts-receivable/c-Luis' });
+
+    expect(await screen.findByText(/^Recuperado \$\s?20\.000$/)).toBeTruthy();
+    expect(screen.getByText(/^Perdido \$\s?60\.000$/)).toBeTruthy();
+  });
+
   it('un cliente sin saldos perdidos no ve la sección ni la marca', async () => {
     api.customerAccounts.set(
       'c-Luis',
@@ -357,6 +374,39 @@ describe('un saldo inicial perdido', () => {
     expect(await screen.findByText('Abono recibido: $\u00a020.000 recuperados. Siguen perdidos $\u00a0100.000.')).toBeTruthy();
     expect(api.openingPaymentRequests).toHaveLength(1);
     expect(await screen.findByText(/recuperado \$\s?20\.000, siguen perdidos \$\s?100\.000/)).toBeTruthy();
+  });
+
+  it('si se corta la respuesta del abono, reintentar manda la misma clave y no cobra dos veces', async () => {
+    api.openingBalances.set('ob-9', lostAna());
+    await openOpening();
+    await press('Recibir abono');
+    await fireEvent.changeText(await screen.findByLabelText('Monto que entregó'), '20000');
+    api.dropNextAbonoAnswer = true;
+    await press(/^Recibir \$\s?20\.000$/);
+    await screen.findByText(/No sabemos si el abono quedó\./);
+    api.offline = false;
+
+    await press('Reintentar');
+
+    expect(await screen.findByText('Abono recibido: $\u00a020.000 recuperados. Siguen perdidos $\u00a0100.000.')).toBeTruthy();
+    expect(api.openingPaymentRequests.map((request) => request.key)).toEqual([api.sentKeys[0], api.sentKeys[0]]);
+    expect(api.openingBalances.get('ob-9')?.payments).toHaveLength(1);
+  });
+
+  it('un saldo inicial recuperado del todo ya no lleva la marca Perdido', async () => {
+    api.openingBalances.set(
+      'ob-9',
+      lostAna({
+        paid: 120_000,
+        balance: 0,
+        payments: [{ id: 'ab-1', paymentDate: '2026-12-20T15:00:00.000Z', amount: 120_000, paymentMethod: { id: 'pm-1', name: 'Efectivo', type: 'CASH' }, reference: null, notes: null, lockReason: null, recovered: true }],
+        writeOff: { reason: 'x', markedAt: '2026-12-15T15:00:00.000Z', markedBy: { id: 'u1', name: 'Luisa' }, lost: 120_000, recovered: 120_000, stillLost: 0 },
+      }),
+    );
+    await openOpening();
+
+    expect(await screen.findByText(/^Estuvo perdido del 15 dic 2026 al 20 dic 2026/)).toBeTruthy();
+    expect(screen.queryByText('Perdido')).toBeNull();
   });
 
   it('el administrador ve la marca y recibe abonos, pero no marca ni deshace', async () => {

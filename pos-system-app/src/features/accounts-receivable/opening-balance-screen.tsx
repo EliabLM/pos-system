@@ -113,7 +113,7 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           <Row label="Tienda" value={opening.store.name} />
           <Row label="Monto" value={purchaseMoney(opening.amount)} />
           <Row label={opening.writeOff ? 'Vencía' : 'Vence'} value={dayText(opening.dueDate, true)} />
-          {(opening.state === 'OVERDUE' || opening.state === 'WRITTEN_OFF') && (
+          {(opening.state === 'OVERDUE' || (opening.state === 'WRITTEN_OFF' && opening.balance > 0)) && (
             <View style={styles.mark}>
               <Pill label={debtStateOf(opening.state).label} tone={debtStateOf(opening.state).tone} />
             </View>
@@ -201,7 +201,7 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
         <UndoWriteOffSheet subject={subject} dueDate={opening.dueDate} overdue={isPastDueDay(opening.dueDate)} onClose={() => setSheet(null)} />
       )}
       {recovering && (
-        <RecoverySheet subject={{ kind: 'OPENING_BALANCE', id: opening.id, title: name, writeOff: recovering }} onClose={() => setRecovering(null)} />
+        <RecoverySheet subject={{ kind: 'OPENING_BALANCE', id: opening.id, title: name, writeOff: opening.writeOff ?? recovering }} onClose={() => setRecovering(null)} />
       )}
       {receiving && <ReceiveOpeningPaymentSheet opening={opening} onClose={() => setReceiving(false)} />}
       {editing && <EditOpeningPaymentSheet opening={opening} payment={editing} onClose={() => setEditing(null)} />}

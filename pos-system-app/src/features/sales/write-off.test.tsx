@@ -239,6 +239,28 @@ describe('deshacer el saldo perdido', () => {
     expect(api.writeOffRequests).toEqual([]);
   });
 
+  it('Deshacer queda fuera del bloque de texto de la marca, para llegar con lector de pantalla', async () => {
+    await openSale();
+
+    let node = (await screen.findByRole('button', { name: 'Deshacer el saldo perdido' })).parent;
+    while (node) {
+      expect(node.props.accessible).not.toBe(true);
+      node = node.parent;
+    }
+  });
+
+  it('si ya no estaba perdido, relee, avisa y cierra', async () => {
+    await openSale();
+    await press('Deshacer el saldo perdido');
+    api.sales = [credit()];
+
+    await press('Deshacer');
+
+    expect(await screen.findByText('Ese saldo ya no estaba perdido. Actualizamos la pantalla.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('¿Deshacer el saldo perdido?')).toBeNull());
+    expect(await screen.findByLabelText('Estado: Vencida')).toBeTruthy();
+  });
+
   it('al confirmar quita la marca sin clave y la venta vuelve a estar vencida', async () => {
     await openSale();
     await press('Deshacer el saldo perdido');
@@ -259,6 +281,42 @@ describe('deshacer el saldo perdido', () => {
 
     await waitFor(() => expect(screen.queryByText('¿Deshacer el saldo perdido?')).toBeNull());
     expect(api.writeOffRequests).toEqual([]);
+  });
+});
+
+describe('un abono en duda y el saldo perdido', () => {
+  const typeAmount = async (text: string) => fireEvent.changeText(await screen.findByLabelText('Monto del abono'), text);
+
+  async function abonoWithoutAnswer() {
+    await openSale();
+    await typeAmount('4000');
+    await screen.findByRole('radio', { name: 'Efectivo' });
+    api.dropNextAbonoAnswer = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Registrar abono' }));
+    await screen.findByText(/No se pudo conectar/);
+  }
+
+  it('mientras hay duda no ofrece dar por perdido', async () => {
+    await abonoWithoutAnswer();
+
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dar por perdido' })).toBeNull();
+  });
+
+  it('si la venta se marca perdida mientras tanto, el formulario sigue y reintentar usa la misma clave', async () => {
+    await abonoWithoutAnswer();
+    api.offline = false;
+    api.sales = api.sales.map((item) => ({ ...item, writeOff: lost().writeOff }));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['sales'] });
+    });
+
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.getByLabelText('Monto del abono').props.value).toBe('4000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('Abono registrado')).toBeTruthy();
+    expect(api.abonoRequests.map((request) => request.key)).toEqual([api.sentKeys[0], api.sentKeys[0]]);
   });
 });
 

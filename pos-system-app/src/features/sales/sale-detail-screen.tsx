@@ -49,6 +49,7 @@ function Detail({ sale }: { sale: Sale }) {
   const owner = useKnownRole() === 'OWNER';
   const [sheet, setSheet] = useState<'write' | 'undo' | null>(null);
   const [recovering, setRecovering] = useState<WriteOffView | null>(null);
+  const [abonoInDoubt, setAbonoInDoubt] = useState(false);
   const customerName = sale.customer?.name ?? 'Sin cliente';
   const subject: WriteOffSubject = {
     kind: 'SALE',
@@ -58,7 +59,7 @@ function Detail({ sale }: { sale: Sale }) {
     balance: sale.balance,
     paid: sale.paid,
   };
-  const canWriteOff = owner && sale.status === 'CREDIT' && sale.balance > 0 && !sale.writeOff;
+  const canWriteOff = owner && sale.status === 'CREDIT' && sale.balance > 0 && !sale.writeOff && !abonoInDoubt;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -117,14 +118,14 @@ function Detail({ sale }: { sale: Sale }) {
           ))}
         </Card>
 
-        {sale.writeOff ? (
+        {sale.writeOff && !abonoInDoubt ? (
           sale.balance > 0 && (
             <Card>
               <Button title="Recibir abono" onPress={() => setRecovering(sale.writeOff)} />
             </Card>
           )
         ) : (
-          <AbonoForm key={sale.id} sale={sale} />
+          <AbonoForm key={sale.id} sale={sale} onDoubt={setAbonoInDoubt} />
         )}
         {canWriteOff && <Button title="Dar por perdido" variant="danger" onPress={() => setSheet('write')} />}
 
@@ -151,7 +152,7 @@ function Detail({ sale }: { sale: Sale }) {
       )}
       {recovering && (
         <RecoverySheet
-          subject={{ kind: 'SALE', id: sale.id, title: sale.saleNumber, writeOff: recovering }}
+          subject={{ kind: 'SALE', id: sale.id, title: sale.saleNumber, writeOff: sale.writeOff ?? recovering }}
           onClose={() => setRecovering(null)}
         />
       )}

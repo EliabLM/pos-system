@@ -1,3 +1,4 @@
+import { ApiClientError } from '@pos/api-client';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -215,7 +216,7 @@ function UndoForm({
   overdue,
   undo,
   onClose,
-}: UndoProps & { undo: { isPending: boolean; isError: boolean; error: Error | null; mutate: (variables: void, options: { onSuccess: () => void }) => void } }) {
+}: UndoProps & { undo: { isPending: boolean; isError: boolean; error: Error | null; mutate: (variables: void, options: { onSuccess: () => void; onError: (error: Error) => void }) => void } }) {
   const colors = useColors();
   const prompt = undoWriteOffPrompt({ ...subject, dueDate, overdue });
 
@@ -239,6 +240,14 @@ function UndoForm({
               announce(undoWriteOffToast(subject));
               onClose();
             },
+            onError: (error) => {
+              if (error instanceof ApiClientError && error.status === 409) {
+                void rereadWriteOff().then(() => {
+                  announce('Ese saldo ya no estaba perdido. Actualizamos la pantalla.');
+                  onClose();
+                });
+              }
+            },
           })
         }
       />
@@ -251,16 +260,16 @@ export function WrittenOffBanner({ writeOff, onUndo }: { writeOff: WriteOffView;
   const colors = useColors();
   const banner = writeOffBanner(writeOff);
   return (
-    <View
-      accessible
-      accessibilityLabel={`${banner.title}, ${banner.amount}${banner.recovery ? `, ${banner.recovery}` : ''}. ${banner.detail}`}
-      style={[styles.banner, { backgroundColor: colors.track, borderColor: colors.border }]}>
-      <Text style={[styles.bannerTitle, { color: colors.text }]}>{`${banner.title} · ${banner.amount}`}</Text>
-      {banner.recovery && <Text style={{ color: colors.successText }}>{banner.recovery}</Text>}
-      <Text style={[styles.small, { color: colors.textMuted }]}>{banner.detail}</Text>
-      {onUndo && (
-        <Button title="Deshacer" variant="outline" accessibilityLabel="Deshacer el saldo perdido" onPress={onUndo} />
-      )}
+    <View style={[styles.banner, { backgroundColor: colors.track, borderColor: colors.border }]}>
+      <View
+        accessible
+        accessibilityLabel={`${banner.title}, ${banner.amount}${banner.recovery ? `, ${banner.recovery}` : ''}. ${banner.detail}`}
+        style={styles.bannerText}>
+        <Text style={[styles.bannerTitle, { color: colors.text }]}>{`${banner.title} · ${banner.amount}`}</Text>
+        {banner.recovery && <Text style={{ color: colors.successText }}>{banner.recovery}</Text>}
+        <Text style={[styles.small, { color: colors.textMuted }]}>{banner.detail}</Text>
+      </View>
+      {onUndo && <Button title="Deshacer" variant="outline" accessibilityLabel="Deshacer el saldo perdido" onPress={onUndo} />}
     </View>
   );
 }
@@ -283,6 +292,7 @@ const styles = StyleSheet.create({
   small: { fontSize: 13 },
   bold: { fontWeight: '700' },
   banner: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
+  bannerText: { gap: 8 },
   bannerTitle: { fontSize: 16, fontWeight: '700' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   grow: { flex: 1 },
