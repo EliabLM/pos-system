@@ -115,3 +115,12 @@ de `better-auth`. [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-
 saltar de versión menor más de lo necesario. POS usa PostgreSQL: `mysql2` no se
 carga en ningún camino de ejecución. Se quita cuando `prisma` pida una versión sin
 el aviso. Prisma sigue en 7.10.1.
+
+### `parse5` (#932)
+
+`jsdom` (que llega por `better-auth > vitest`) pide `parse5` 7.3.0.
+[GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
+(alto) afecta de la 7.0.0 a la 8.1.0 y pide 8.1.1 o posterior; se fija 8.1.1.
+`entities` sube a 9.0.0, que parse5 8 trae. Solo lo usan las pruebas de
+`jsdom`, no la ejecución del POS. Se quita cuando `jsdom` pida una versión sin
+el aviso.
