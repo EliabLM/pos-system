@@ -1,0 +1,7 @@
+pnpm typecheck (pos-system-app): sin errores
+pnpm lint (pos-system-app): sin errores
+pnpm lint:comments (raiz): Base de comentarios: 0 comentarios (antes 0)
+vitest write-off.test.ts + figures.test.ts: pasan
+jest accounts-receivable, sales, customers, home (19 suites): 304 passed
+jest split-abono.test.tsx: 32 passed
+jest written-off.test.tsx + sales/write-off.test.tsx (nuevas): 39 passed
