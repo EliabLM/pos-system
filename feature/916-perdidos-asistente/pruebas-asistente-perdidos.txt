@@ -1,0 +1,14 @@
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > el propietario ve lo perdido, lo recuperado y lo que sigue perdido fuera del total por cobrar 1062ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > son las cifras de las tarjetas del filtro Perdidos, de cada rol 4714ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > el administrador recibe solo lo perdido de su tienda 945ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > no mezcla lo perdido de otra organización 170ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > sin nada perdido no dice nada de perdidos 1517ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > cuentas_por_cobrar trae aparte lo perdido y lo recuperado > si piden marcar o deshacer, dice que solo consulta y que se hace en Cuentas por cobrar de POS 1095ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > a crédito con un cliente que debe y quedó mal, lleva los montos y la frase de la web y deja confirmar 185ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > son los mismos montos que el aviso de la web 489ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > el administrador ve solo lo de su tienda, con su nombre 1444ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > un cliente al día, una venta pagada o sin cliente no llevan aviso 151ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > si la venta va a aprobación, dice que puede enviarla igual 105ms
+ ✓ src/assistant/lost-balances.db.test.ts > asistente por MCP: saldos perdidos (#916) > preparar_venta avisa al fiar > la vista previa no cambia nada: ni el aviso registra ni lo perdido se mueve 125ms
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
