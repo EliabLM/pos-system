@@ -753,6 +753,21 @@ describe('estado de resultados', () => {
       expect(screen).toHavePathname('/accounts-receivable');
       expect(screen).toHaveSearchParams({ filtro: 'perdidos' });
     });
+
+    it('«Ver saldos perdidos» con una tienda escogida lleva la tienda', async () => {
+      api.salesReports.set(
+        'financial/profit-loss',
+        withLost({ writtenOff: 80000, recovered: 0, lostBalances: -80000 }, 4635700),
+      );
+      await openReport('profit-loss');
+      await press('Tienda: Todas las tiendas. Cambiar');
+      await press(STORE.name);
+      await waitFor(() => expect(lastQuery()).toMatchObject({ storeId: STORE.id }));
+      await press('Ver saldos perdidos');
+
+      expect(screen).toHavePathname('/accounts-receivable');
+      expect(screen).toHaveSearchParams({ filtro: 'perdidos', storeId: STORE.id });
+    });
   });
 
   it('con una tienda avisa que no incluye los gastos generales', async () => {

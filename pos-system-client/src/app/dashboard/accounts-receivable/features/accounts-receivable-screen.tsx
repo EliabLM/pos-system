@@ -174,9 +174,9 @@ function useDebounced(value: string, delay = 300): string {
 
 export default function AccountsReceivableScreen() {
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
-  const [storeId, setStoreId] = useState<string>(ALL_STORES)
-  const [search, setSearch] = useState('')
+    const [search, setSearch] = useState('')
   const searchParams = useSearchParams()
+  const [storeId, setStoreId] = useState<string>(() => searchParams.get('tienda') ?? ALL_STORES)
   const [filter, setFilter] = useState<ReceivableFilter>(() => filterFromQuery(searchParams.get('filtro')))
   const [noting, setNoting] = useState(false)
   const [undoing, setUndoing] = useState<WrittenOffRowView | null>(null)

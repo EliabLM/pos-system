@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { formatProfitLossMoney } from './profit-loss-money';
 
-export const LOST_BALANCES_HREF = '/dashboard/accounts-receivable?filtro=perdidos';
+export const lostBalancesHref = (storeId?: string): string =>
+  `/dashboard/accounts-receivable?filtro=perdidos${storeId ? `&tienda=${encodeURIComponent(storeId)}` : ''}`;
 
 export interface LostBalancesSummary {
   writtenOff: number;
@@ -77,7 +78,7 @@ export function LostBalancesKpi({ summary }: { summary: LostBalancesSummary }): 
   );
 }
 
-export function LostBalancesLine({ summary }: { summary: LostBalancesSummary }): React.ReactElement {
+export function LostBalancesLine({ summary, storeId }: { summary: LostBalancesSummary; storeId?: string }): React.ReactElement {
   const view = lostBalancesView(summary);
   const Icon = TONE_ICON[view.tone];
   return (
@@ -86,7 +87,7 @@ export function LostBalancesLine({ summary }: { summary: LostBalancesSummary }):
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-4">
           <Icon className={cn('size-4 shrink-0', TONE_TEXT[view.tone] || 'text-muted-foreground')} />
           <span className="text-muted-foreground">{view.label}</span>
-          <Link href={LOST_BALANCES_HREF} className="text-sm font-medium text-primary underline underline-offset-4">
+          <Link href={lostBalancesHref(storeId)} className="text-sm font-medium text-primary underline underline-offset-4">
             Ver saldos perdidos
           </Link>
         </div>

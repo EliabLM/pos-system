@@ -25,9 +25,11 @@ const REASON = 'Se fue de la ciudad y no contesta el teléfono.';
 const OCTOBER = new Date('2026-10-10T10:00:00-05:00');
 const MARKED = new Date('2026-12-15T09:30:00-05:00');
 const SAME_DAY = new Date('2026-12-15T17:45:00-05:00');
+const MARKED_LATE = new Date('2026-12-16T04:30:00.000Z');
 const JANUARY = new Date('2027-01-20T11:00:00-05:00');
 const FEBRUARY = new Date('2027-02-03T16:00:00-05:00');
 const FEBRUARY_LATER = new Date('2027-02-03T17:00:00-05:00');
+const FEBRUARY_LATE = new Date('2027-02-04T04:30:00.000Z');
 const FEBRUARY_LAST = new Date('2027-02-03T18:00:00-05:00');
 
 const MONTHS = {
@@ -210,6 +212,28 @@ describe('Saldos perdidos en Pérdidas y ganancias (#914)', { timeout: 180_000 }
     expect((await lostLine(tenant, { from: '2026-12-15', to: '2026-12-15' })).lostBalances).toBe(-80_000);
     expect((await lostLine(tenant, { from: '2027-02-02', to: '2027-02-02' })).lostBalances).toBe(0);
     expect((await lostLine(tenant, { from: '2027-02-03', to: '2027-02-03' })).lostBalances).toBe(50_000);
+  });
+
+  it('el borde de las 23:30 de Colombia: marca y abono cuentan en el día de Colombia, no en el siguiente de UTC', async () => {
+    const { tenant, main } = await business('pyg-borde');
+    const saleId = await sellToLuis(tenant, main);
+    await markLost(tenant, saleId, MARKED_LATE);
+    await pay(main, saleId, 50_000, FEBRUARY_LATE);
+
+    expect(await lostLine(tenant, { from: '2026-12-15', to: '2026-12-15' })).toEqual({
+      writtenOff: 80_000,
+      recovered: 0,
+      lostBalances: -80_000,
+      netProfit: -80_000,
+    });
+    expect((await lostLine(tenant, { from: '2026-12-16', to: '2026-12-16' })).lostBalances).toBe(0);
+    expect(await lostLine(tenant, { from: '2027-02-03', to: '2027-02-03' })).toEqual({
+      writtenOff: 0,
+      recovered: 50_000,
+      lostBalances: 50_000,
+      netProfit: 50_000,
+    });
+    expect((await lostLine(tenant, { from: '2027-02-04', to: '2027-02-04' })).lostBalances).toBe(0);
   });
 
   it('octubre no cambia al marcar en diciembre', async () => {
