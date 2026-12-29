@@ -93,6 +93,7 @@ test('los overrides viven en la raíz y no se pierde ninguno', () => {
     'cross-spawn@<7.1.1': '7.1.2',
     mysql2: '3.25.0',
     parse5: '8.1.1',
+    'css-select': '7.0.0',
   });
   assert.equal(readJson('pos-system-client/package.json').pnpm, undefined);
 });
