@@ -128,6 +128,22 @@ describe('el filtro Perdidos de Cuentas por cobrar', () => {
     expect(api.writtenOffQueries).toHaveLength(1);
   });
 
+  it('con filtro=perdidos, como lo abre «Ver saldos perdidos», arranca en Perdidos', async () => {
+    await signIn(ME.user.email, PASSWORD);
+    await renderRouter('./src/app', { initialUrl: '/accounts-receivable?filtro=perdidos' });
+
+    expect(await screen.findByLabelText(/^Siguen perdidos: \$\s?240\.000$/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Perdidos' }).props.accessibilityState?.selected).toBe(true);
+    expect(screen.queryByLabelText(/^Total por cobrar: /)).toBeNull();
+  });
+
+  it('sin el parámetro arranca en Todos', async () => {
+    await openList();
+
+    expect(await screen.findByLabelText(/^Total por cobrar: /)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Siguen perdidos: /)).toBeNull();
+  });
+
   it('los perdidos no se mezclan con la lista de lo que se debe', async () => {
     await openList();
     await screen.findByLabelText(/^Total por cobrar: /);

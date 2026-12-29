@@ -26,6 +26,7 @@ import type {
   CashMovement,
   CreatePendingSaleRequest,
   CreatePurchaseRequest,
+  CreditWarning,
   CreateSaleRequest,
   Customer,
   CustomerBalance,
@@ -166,6 +167,8 @@ export function fakeApi() {
     products: [] as Product[],
     details: new Map<string, ProductDetail>(),
     customers: [] as Customer[],
+    creditWarnings: new Map<string, CreditWarning | number>(),
+    creditWarningRequests: [] as string[],
     customerDetails: new Map<string, CustomerDetail>(),
     customerQueries: [] as URLSearchParams[],
     failCustomers: false,
@@ -1145,6 +1148,15 @@ export function fakeApi() {
           throw new TypeError('Network request failed');
         }
         return Response.json(saved);
+      }
+      const warningOf = /^\/api\/v1\/customers\/([^/]+)\/credit-warning$/.exec(pathname)?.[1];
+      if (warningOf) {
+        if (!valid) return problem(401, 'No autenticado');
+        const id = decodeURIComponent(warningOf);
+        api.creditWarningRequests.push(id);
+        const warning = api.creditWarnings.get(id);
+        if (typeof warning === 'number') return problem(warning, 'Ocurrió un error inesperado');
+        return Response.json(warning ?? { overdue: 0, lost: 0, store: null });
       }
       const balanceOf = /^\/api\/v1\/customers\/([^/]+)\/balance$/.exec(pathname)?.[1];
       if (balanceOf) {
