@@ -1,8 +1,13 @@
 import type { Sale } from '@pos/dto-types';
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { RecoverySheet } from '@/features/accounts-receivable/recovery-sheet';
+import { isPastDueDay, lastRecoveredAt, type WriteOffView } from '@/features/accounts-receivable/write-off';
+import { RecoveredNotice, UndoWriteOffSheet, WriteOffSheet, WrittenOffBanner, type WriteOffSubject } from '@/features/accounts-receivable/write-off-sheets';
 import { Notice } from '@/features/expenses/notice';
+import { useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { dateTime, money } from '@/features/shift/format';
 import { Row } from '@/features/shift/row';
@@ -41,6 +46,19 @@ export function SaleDetailScreen() {
 function Detail({ sale }: { sale: Sale }) {
   const colors = useColors();
   const heading = [styles.subtitle, { color: colors.text }];
+  const owner = useKnownRole() === 'OWNER';
+  const [sheet, setSheet] = useState<'write' | 'undo' | null>(null);
+  const [recovering, setRecovering] = useState<WriteOffView | null>(null);
+  const customerName = sale.customer?.name ?? 'Sin cliente';
+  const subject: WriteOffSubject = {
+    kind: 'SALE',
+    id: sale.id,
+    saleNumber: sale.saleNumber,
+    customerName,
+    balance: sale.balance,
+    paid: sale.paid,
+  };
+  const canWriteOff = owner && sale.status === 'CREDIT' && sale.balance > 0 && !sale.writeOff;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -60,12 +78,19 @@ function Detail({ sale }: { sale: Sale }) {
           </View>
         )}
 
+        {sale.writeOff && sale.balance > 0 && (
+          <WrittenOffBanner writeOff={sale.writeOff} onUndo={owner ? () => setSheet('undo') : null} />
+        )}
+        {sale.writeOff && sale.balance === 0 && (
+          <RecoveredNotice kind="SALE" writeOff={sale.writeOff} lastRecoveredAt={lastRecoveredAt(sale.payments)} />
+        )}
+
         <Card>
           <Row label="Estado" value={statusLabel(sale)} />
           {sale.approvedWithoutStock && <Text style={{ color: colors.primary }}>Aprobada sin stock</Text>}
           <Row label="Fecha" value={dateTime.format(new Date(sale.saleDate))} />
           {sale.status === 'CREDIT' && sale.dueDate && (
-            <Row label={sale.overdue ? 'Venció' : 'Vence'} value={day(sale.dueDate)} />
+            <Row label={sale.writeOff ? 'Vencía' : sale.overdue ? 'Venció' : 'Vence'} value={day(sale.dueDate)} />
           )}
           <Row label="Tienda" value={sale.store.name} />
           <Row label="Vendedor" value={sale.seller.name} />
@@ -92,7 +117,16 @@ function Detail({ sale }: { sale: Sale }) {
           ))}
         </Card>
 
-        <AbonoForm key={sale.id} sale={sale} />
+        {sale.writeOff ? (
+          sale.balance > 0 && (
+            <Card>
+              <Button title="Recibir abono" onPress={() => setRecovering(sale.writeOff)} />
+            </Card>
+          )
+        ) : (
+          <AbonoForm key={sale.id} sale={sale} />
+        )}
+        {canWriteOff && <Button title="Dar por perdido" variant="danger" onPress={() => setSheet('write')} />}
 
         {sale.notes && (
           <Card>
@@ -106,6 +140,21 @@ function Detail({ sale }: { sale: Sale }) {
         {sale.status !== 'CANCELLED' && <CancelSale sale={sale} />}
       </ScrollView>
       <Notice />
+      {sheet === 'write' && <WriteOffSheet subject={subject} onClose={() => setSheet(null)} />}
+      {sheet === 'undo' && (
+        <UndoWriteOffSheet
+          subject={subject}
+          dueDate={sale.dueDate}
+          overdue={isPastDueDay(sale.dueDate)}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {recovering && (
+        <RecoverySheet
+          subject={{ kind: 'SALE', id: sale.id, title: sale.saleNumber, writeOff: recovering }}
+          onClose={() => setRecovering(null)}
+        />
+      )}
     </View>
   );
 }

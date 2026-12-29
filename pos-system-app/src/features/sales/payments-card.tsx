@@ -35,6 +35,7 @@ export function PaymentsCard({ sale }: { sale: Sale }) {
           paymentDay.format(new Date(payment.paymentDate)),
           payment.reference ? `Ref. ${payment.reference}` : null,
           payment.shiftStatus === 'CLOSED' ? 'turno cerrado' : null,
+          payment.recovered ? 'recuperado' : null,
         ];
         return (
           <View key={payment.id} style={[styles.payment, { borderTopColor: colors.border }]}>

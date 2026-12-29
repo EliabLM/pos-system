@@ -26,6 +26,7 @@ import {
   WITHOUT_CUSTOMER_TARGET,
 } from './figures';
 import { SplitAbonoSheet } from './split-abono-sheet';
+import { markedDay } from './write-off';
 import { askReceivableAgain, useCustomerAccount } from './use-accounts-receivable';
 
 export function CustomerAccountScreen() {
@@ -67,6 +68,7 @@ interface DetailProps {
 function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: DetailProps) {
   const colors = useColors();
   const { customer, store, summary } = account;
+  const lost = account.writtenOff;
   const balance = purchaseMoney(summary.balance);
   const title = accountTitle(customer);
   const subtitle = accountSubtitle(customer);
@@ -147,6 +149,7 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
             {summary.upcoming.amount > 0 && (
               <Pill label={`Próximos 7 días: ${purchaseMoney(summary.upcoming.amount)}`} tone="plain" />
             )}
+            {lost.summary.stillLost > 0 && <Pill label={`Perdido ${purchaseMoney(lost.summary.stillLost)}`} tone="muted" />}
           </View>
         </View>
 
@@ -161,6 +164,17 @@ function Detail({ account, withoutCustomer, notice, refreshing, onRefresh }: Det
             </Rows>
           )}
         </Section>
+
+        {lost.rows.length > 0 && (
+          <Section title="Saldos perdidos">
+            <Rows>
+              {lost.rows.map((row, index) => (
+                <LostRow key={`${row.kind}-${row.id}`} row={row} first={index === 0} />
+              ))}
+            </Rows>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>No suman en lo que debe ni entran en el abono repartido.</Text>
+          </Section>
+        )}
 
         <Section title="Abonos">
           {account.payments.length === 0 ? (
@@ -251,6 +265,35 @@ function DebtRow({ debt, first }: { debt: CustomerAccount['debts'][number]; firs
       }
       style={rowStyle}>
       {body}
+    </Pressable>
+  );
+}
+
+function LostRow({ row, first }: { row: CustomerAccount['writtenOff']['rows'][number]; first: boolean }) {
+  const colors = useColors();
+  const title = row.kind === 'SALE' ? `${row.number ?? 'Venta'} · ${row.store.name}` : `Saldo inicial · ${row.store.name}`;
+  const note = `Desde el ${markedDay(row.markedAt)} · ${row.reason}`;
+  const amount = purchaseMoney(row.lost);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, perdido ${amount}, ${note}`}
+      onPress={() =>
+        row.kind === 'SALE'
+          ? router.push({ pathname: '/sales/[id]', params: { id: row.id } })
+          : router.push({ pathname: '/accounts-receivable/opening/[id]', params: { id: row.id } })
+      }
+      style={[styles.row, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+      <View style={styles.line}>
+        <Text style={[styles.strong, styles.shrink, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.strong, { color: colors.text }]}>{amount}</Text>
+      </View>
+      <View style={styles.line}>
+        <Text numberOfLines={2} style={[styles.small, styles.shrink, { color: colors.textMuted }]}>
+          {note}
+        </Text>
+        <Pill label="Perdido" tone="muted" />
+      </View>
     </Pressable>
   );
 }

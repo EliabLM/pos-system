@@ -10,7 +10,8 @@ import { dateTime, money } from '@/features/shift/format';
 import { parseDay } from '@/features/shift/parse-day';
 import { Button } from '@/ui/button';
 import { radius, useColors } from '@/ui/theme';
-import { day, statusLabel } from './format';
+import { writtenOffSaleText } from '@/features/accounts-receivable/write-off';
+import { day, isWrittenOff, statusLabel } from './format';
 import { OverdueCard } from './overdue-card';
 import { overdueCardState } from './overdue-summary';
 import { NO_FILTERS, SaleFilters } from './sale-filters';
@@ -108,7 +109,7 @@ function SaleRow({ sale }: { sale: SaleSummary }) {
   const { data: me } = useMe();
   const status = statusLabel(sale);
   const total = money.format(sale.total);
-  const statusColor = sale.overdue ? colors.destructive : sale.status === 'CREDIT' ? colors.primary : colors.textMuted;
+  const statusColor = sale.overdue ? colors.destructive : sale.status === 'CREDIT' && !isWrittenOff(sale) ? colors.primary : colors.textMuted;
 
   return (
     <Pressable
@@ -127,10 +128,13 @@ function SaleRow({ sale }: { sale: SaleSummary }) {
       {sale.approvedWithoutStock && <Text style={[styles.badge, { color: colors.primary }]}>Aprobada sin stock</Text>}
       <View style={styles.line}>
         <Text style={[styles.badge, { color: statusColor }]}>{status}</Text>
-        {sale.status === 'CREDIT' && sale.balance > 0 && (
+        {sale.status === 'CREDIT' && sale.balance > 0 && !sale.writeOff && (
           <Text style={[styles.small, { color: colors.text }]}>Debe {money.format(sale.balance)}</Text>
         )}
       </View>
+      {sale.writeOff && sale.status !== 'CANCELLED' && (
+        <Text style={[styles.small, { color: colors.textMuted }]}>{writtenOffSaleText(sale.writeOff)}</Text>
+      )}
       {sale.overdue && sale.dueDate && (
         <Text style={[styles.small, { color: colors.destructive }]}>Venció el {day(sale.dueDate)}</Text>
       )}
