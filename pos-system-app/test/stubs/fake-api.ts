@@ -15,6 +15,7 @@ import type {
   CollectionMessage,
   CustomerAccount,
   CustomerOpeningBalance,
+  WrittenOffReceivables,
   CustomerPaymentAllocation,
   SplitCustomerPayment,
   SplitCustomerPaymentRequest,
@@ -137,6 +138,7 @@ export function fakeApi() {
   const customerPaymentReplies = new Map<string, { body: string; answer: SplitCustomerPayment }>();
   const paymentReplies = new Map<string, { body: string; sale: Sale }>();
   const abonoReplies = new Map<string, { body: string; sale: Sale }>();
+  const writeOffReplies = new Map<string, { body: string; saved: Sale | CustomerOpeningBalance }>();
   const expenseReplies = new Map<string, { body: string; expense: Expense }>();
   const loanReplies = new Map<string, { body: string; loan: Loan }>();
   const loanPaymentReplies = new Map<string, { body: string; result: { payment: LoanPayment; loan: Loan } }>();
@@ -319,6 +321,11 @@ export function fakeApi() {
       customers: [],
     } as AccountsReceivable,
     receivableQueries: [] as URLSearchParams[],
+    writtenOff: { store: null, summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] } as WrittenOffReceivables,
+    writtenOffQueries: [] as URLSearchParams[],
+    writtenOffExports: [] as URLSearchParams[],
+    writeOffRequests: [] as { target: 'SALE' | 'OPENING_BALANCE'; id: string; method: string; key: string | null; body: { reason: string } | null }[],
+    dropNextWriteOffAnswer: false,
     receivableExports: [] as URLSearchParams[],
     collectionMessages: new Map<string, CollectionMessage>(),
     collectionReads: [] as string[],
@@ -724,6 +731,8 @@ export function fakeApi() {
         const body = (await page<SaleSummary>(found.map(toSummary), query, api.pageSize).json()) as object;
         return Response.json({ ...body, overdue });
       }
+      const writtenSale = /^\/api\/v1\/sales\/([^/]+)\/write-off$/.exec(pathname)?.[1];
+      if (writtenSale) return answerSaleWriteOff(request, decodeURIComponent(writtenSale));
       const cancelId = /^\/api\/v1\/sales\/([^/]+)\/cancel$/.exec(pathname)?.[1];
       if (cancelId) {
         if (!valid) return problem(401, 'No autenticado');
@@ -770,7 +779,7 @@ export function fakeApi() {
         if (!shift) return problem(409, 'No tienes un turno abierto. Abre un turno para registrar abonos');
         if (shift.status === 'CLOSING') return problem(409, 'Este turno está en cierre');
         if (api.rejectAbonos) return problem(422, api.rejectAbonos);
-        if (body.amount > found.balance) return problem(422, 'El abono supera el saldo por cobrar');
+        if (body.amount > (found.writeOff?.stillLost ?? found.balance)) return problem(422, 'El abono supera el saldo por cobrar');
         const method = api.paymentMethods.find((candidate) => candidate.id === body.paymentMethodId);
         if (!method) throw new Error(`medio de pago desconocido ${body.paymentMethodId}`);
         const balance = found.balance - body.amount;
@@ -780,6 +789,11 @@ export function fakeApi() {
           overdue: balance === 0 ? false : found.overdue,
           paid: found.paid + body.amount,
           balance,
+          writeOff: found.writeOff && {
+            ...found.writeOff,
+            recovered: found.writeOff.recovered + body.amount,
+            stillLost: found.writeOff.stillLost - body.amount,
+          },
           payments: [
             ...found.payments,
             {
@@ -1146,6 +1160,19 @@ export function fakeApi() {
           api.receivableQueries.push(url.searchParams);
           return Response.json(api.receivable);
         }
+        if (pathname === '/api/v1/accounts-receivable/written-off') {
+          api.writtenOffQueries.push(url.searchParams);
+          return Response.json(api.writtenOff);
+        }
+        if (pathname === '/api/v1/accounts-receivable/written-off/export') {
+          api.writtenOffExports.push(url.searchParams);
+          return new Response(new Uint8Array([80, 75, 3, 4]), {
+            headers: {
+              'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              'content-disposition': 'attachment; filename="saldos-perdidos-28-dic-2026.xlsx"',
+            },
+          });
+        }
         if (pathname === '/api/v1/accounts-receivable/export') {
           api.receivableExports.push(url.searchParams);
           return new Response(new Uint8Array([80, 75, 3, 4]), {
@@ -1171,6 +1198,8 @@ export function fakeApi() {
         const split = /^\/api\/v1\/accounts-receivable\/customers\/([^/]+)\/(payment-allocation|payments)$/.exec(pathname);
         if (split?.[1]) return answerCustomerPayment(request, decodeURIComponent(split[1]), split[2] ?? '');
         if (pathname === '/api/v1/accounts-receivable/opening-balances' && request.method === 'POST') return createOpeningBalance(request);
+        const writtenOpening = /^\/api\/v1\/accounts-receivable\/opening-balances\/([^/]+)\/write-off$/.exec(pathname)?.[1];
+        if (writtenOpening) return answerOpeningWriteOff(request, decodeURIComponent(writtenOpening));
         const opening = /^\/api\/v1\/accounts-receivable\/opening-balances\/([^/]+)(?:\/payments(?:\/([^/]+))?)?$/.exec(pathname);
         if (opening?.[1]) return answerOpeningBalance(request, decodeURIComponent(opening[1]), opening[2] ? decodeURIComponent(opening[2]) : null);
         const target = decodeURIComponent(pathname.split('/').at(-1) ?? '');
@@ -1185,6 +1214,7 @@ export function fakeApi() {
           store: null,
           summary: { balance: 0, overdue: 0, salesCount: 0, openingBalancesCount: 0, storesCount: 0, upcoming: none },
           debts: [],
+          writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
           payments: [],
         });
       }
@@ -2827,6 +2857,80 @@ export function fakeApi() {
     return Response.json(changed);
   };
 
+
+  const markWriteOff = (balance: number, lostFrom?: number) => ({
+    reason: '',
+    markedAt: '2026-12-28T15:00:00.000Z',
+    markedBy: { id: ME.user.id, name: ME.user.name },
+    lost: lostFrom ?? balance,
+    recovered: 0,
+    stillLost: lostFrom ?? balance,
+  });
+
+  const answerSaleWriteOff = async (request: Request, id: string): Promise<Response> => {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'POST' ? ((await request.json()) as { reason: string }) : null;
+    api.writeOffRequests.push({ target: 'SALE', id, method: request.method, key, body });
+    if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede dar por perdido un saldo');
+    const found = api.sales.find((item) => item.id === id);
+    if (!found) return problem(404, 'Venta no encontrada');
+    if (request.method === 'DELETE') {
+      if (!found.writeOff) return problem(409, 'Este saldo no está perdido');
+      const undone: Sale = { ...found, writeOff: null, overdue: found.status === 'CREDIT' && found.dueDate !== null && found.dueDate < '2026-12-28' };
+      api.sales = api.sales.map((item) => (item.id === id ? undone : item));
+      return Response.json(undone);
+    }
+    const sent = JSON.stringify(body);
+    const replay = key ? writeOffReplies.get(key) : undefined;
+    if (replay) {
+      if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+      return Response.json(replay.saved, { status: 201 });
+    }
+    if (found.status !== 'CREDIT' || found.balance <= 0) return problem(409, 'Solo se da por perdido el saldo de una venta a crédito con saldo');
+    if (found.writeOff) return problem(409, 'Este saldo ya está perdido');
+    const lost: Sale = { ...found, overdue: false, writeOff: { ...markWriteOff(found.balance), reason: body?.reason ?? '' } };
+    api.sales = api.sales.map((item) => (item.id === id ? lost : item));
+    if (key) writeOffReplies.set(key, { body: sent, saved: lost });
+    if (api.dropNextWriteOffAnswer) {
+      api.dropNextWriteOffAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
+    return Response.json(lost, { status: 201 });
+  };
+
+  const answerOpeningWriteOff = async (request: Request, id: string): Promise<Response> => {
+    const key = request.headers.get('idempotency-key');
+    const body = request.method === 'POST' ? ((await request.json()) as { reason: string }) : null;
+    api.writeOffRequests.push({ target: 'OPENING_BALANCE', id, method: request.method, key, body });
+    if (api.role !== 'OWNER') return problem(403, 'Solo el propietario puede dar por perdido un saldo');
+    const found = api.openingBalances.get(id);
+    if (!found) return problem(404, 'Saldo inicial no encontrado');
+    if (request.method === 'DELETE') {
+      if (!found.writeOff) return problem(409, 'Este saldo no está perdido');
+      const undone: CustomerOpeningBalance = { ...found, writeOff: null, state: found.dueDate < '2026-12-28' ? 'OVERDUE' : 'LATER' };
+      api.openingBalances.set(id, undone);
+      return Response.json(undone);
+    }
+    const sent = JSON.stringify(body);
+    const replay = key ? writeOffReplies.get(key) : undefined;
+    if (replay) {
+      if (replay.body !== sent) return problem(422, 'Esta Idempotency-Key ya se usó con otra petición');
+      return Response.json(replay.saved, { status: 201 });
+    }
+    if (found.balance <= 0) return problem(409, 'Este saldo inicial ya está pagado');
+    if (found.writeOff) return problem(409, 'Este saldo ya está perdido');
+    const lost: CustomerOpeningBalance = { ...found, state: 'WRITTEN_OFF', canChange: false, writeOff: { ...markWriteOff(found.balance), reason: body?.reason ?? '' } };
+    api.openingBalances.set(id, lost);
+    if (key) writeOffReplies.set(key, { body: sent, saved: lost });
+    if (api.dropNextWriteOffAnswer) {
+      api.dropNextWriteOffAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
+    return Response.json(lost, { status: 201 });
+  };
+
   const answerOpeningBalance = async (request: Request, id: string, paymentId: string | null): Promise<Response> => {
     const found = api.openingBalances.get(id);
     if (!found) return problem(404, 'Saldo inicial no encontrado');
@@ -2840,6 +2944,7 @@ export function fakeApi() {
     const refused = shiftRefusal();
     if (refused) return refused;
     const sent = body as { paymentMethodId?: string; amount?: number; reference?: string | null; notes?: string | null } | null;
+    if (request.method === 'POST' && found.writeOff && (sent?.amount ?? 0) > found.writeOff.stillLost) return problem(422, 'El abono supera lo que falta');
     const method = api.paymentMethods.find((item) => item.id === sent?.paymentMethodId);
     const payments =
       request.method === 'POST'
@@ -2860,9 +2965,22 @@ export function fakeApi() {
           ? found.payments.filter((payment) => payment.id !== paymentId)
           : found.payments.map((payment) => (payment.id === paymentId ? { ...payment, ...(sent ?? {}) } : payment));
     const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);
-    const saved: CustomerOpeningBalance = { ...found, payments, paid, balance: found.amount - paid, canChange: payments.length === 0 };
+    const recovered = request.method === 'POST' && found.writeOff ? found.writeOff.recovered + (sent?.amount ?? 0) : (found.writeOff?.recovered ?? 0);
+    const saved: CustomerOpeningBalance = {
+      ...found,
+      payments,
+      paid,
+      balance: found.amount - paid,
+      canChange: payments.length === 0,
+      ...(found.writeOff ? { writeOff: { ...found.writeOff, recovered, stillLost: found.writeOff.lost - recovered } } : {}),
+    };
     api.openingBalances.set(id, saved);
     if (key) openingReplies.set(key, saved);
+    if (api.dropNextAbonoAnswer && request.method === 'POST') {
+      api.dropNextAbonoAnswer = false;
+      api.offline = true;
+      throw new TypeError('Network request failed');
+    }
     return Response.json(saved, { status: request.method === 'POST' ? 201 : 200 });
   };
 

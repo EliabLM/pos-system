@@ -42,6 +42,7 @@ const martaAccount = (fields: Partial<CustomerAccount> = {}): CustomerAccount =>
     sale('V-1002', '2027-01-02', 120_000, 0, 'UPCOMING', norte),
     sale('V-1031', '2027-01-20', 50_000, 0, 'LATER'),
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [],
   ...fields,
 });
@@ -62,6 +63,7 @@ const carmenAccount = (): CustomerAccount => ({
   debts: [
     { kind: 'OPENING_BALANCE', saleId: null, saleNumber: null, openingBalanceId: 'ob-1', saleDate: '2026-12-01', dueDate: '2027-01-15', total: 150_000, paid: 0, balance: 150_000, state: 'LATER', store: centro },
   ],
+  writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
   payments: [],
 });
 
@@ -452,6 +454,7 @@ describe('Cuenta del cliente: quién puede abonar', () => {
       store: null,
       summary: { balance: 180_000, overdue: 180_000, salesCount: 1, openingBalancesCount: 0, storesCount: 1, upcoming: noUpcoming },
       debts: [sale('V-0944', '2026-12-18', 180_000, 0, 'OVERDUE')],
+      writtenOff: { summary: { count: 0, salesCount: 0, openingBalancesCount: 0, lost: 0, recovered: 0, stillLost: 0 }, rows: [] },
       payments: [],
     });
     await open('/accounts-receivable/sin-cliente');

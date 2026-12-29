@@ -72,6 +72,7 @@ describe('cifras de Cuentas por cobrar', () => {
     expect(debtStateOf('UPCOMING')).toEqual({ label: 'Vence pronto', tone: 'warning' });
     expect(debtStateOf('LATER')).toEqual({ label: 'Al día', tone: 'plain' });
     expect(debtStateOf('UNDATED')).toEqual({ label: 'Sin vencimiento', tone: 'plain' });
+    expect(debtStateOf('WRITTEN_OFF')).toEqual({ label: 'Perdido', tone: 'plain' });
   });
 
   it('titula y explica cada deuda', () => {

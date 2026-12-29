@@ -4,7 +4,7 @@ import { dayText } from '../accounts-payable/figures';
 export const WITHOUT_CUSTOMER = 'Sin cliente';
 export const WITHOUT_CUSTOMER_TARGET = 'sin-cliente';
 
-export type ReceivableFilter = 'ALL' | 'OVERDUE';
+export type ReceivableFilter = 'ALL' | 'OVERDUE' | 'LOST';
 export type DebtTone = 'danger' | 'warning' | 'plain';
 
 interface StoreRef {
@@ -62,7 +62,7 @@ export function accountSubtitle(customer: Person | null): string {
   return [document, customer.phone ?? (document ? null : 'Sin teléfono')].filter(Boolean).join(' · ');
 }
 
-export function debtStateOf(state: 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED'): { label: string; tone: DebtTone } {
+export function debtStateOf(state: 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED' | 'WRITTEN_OFF'): { label: string; tone: DebtTone } {
   switch (state) {
     case 'OVERDUE':
       return { label: 'Vencida', tone: 'danger' };
@@ -72,6 +72,8 @@ export function debtStateOf(state: 'OVERDUE' | 'UPCOMING' | 'LATER' | 'UNDATED')
       return { label: 'Al día', tone: 'plain' };
     case 'UNDATED':
       return { label: 'Sin vencimiento', tone: 'plain' };
+    case 'WRITTEN_OFF':
+      return { label: 'Perdido', tone: 'plain' };
   }
 }
 

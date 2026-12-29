@@ -6,8 +6,10 @@ const STATUS_LABEL: Record<SaleSummary['status'], string> = {
   CANCELLED: 'Anulada',
 };
 
-export const statusLabel = (sale: Pick<SaleSummary, 'status' | 'overdue'>) =>
-  sale.overdue ? 'Vencida' : STATUS_LABEL[sale.status];
+export const isWrittenOff = (sale: Pick<SaleSummary, 'balance' | 'writeOff'>) => sale.writeOff !== null && sale.balance > 0;
+
+export const statusLabel = (sale: Pick<SaleSummary, 'status' | 'overdue' | 'balance' | 'writeOff'>) =>
+  isWrittenOff(sale) ? 'Saldo perdido' : sale.overdue ? 'Vencida' : STATUS_LABEL[sale.status];
 
 export const day = (iso: string) => iso.split('-').reverse().join('/');
 

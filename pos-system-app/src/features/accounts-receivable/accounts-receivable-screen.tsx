@@ -19,14 +19,18 @@ import {
   rowSubtitle,
   totalHint,
   visibleRows,
+  WITHOUT_CUSTOMER,
   WITHOUT_CUSTOMER_TARGET,
   type ReceivableFilter,
 } from './figures';
 import { askReceivableAgain, useAccountsReceivable } from './use-accounts-receivable';
+import { useWrittenOff } from './use-write-off';
+import { writtenOffCards, writtenOffEmpty, writtenOffFooter, writtenOffRowNote, writtenOffRowTitle } from './write-off';
 
 const FILTERS: { value: ReceivableFilter; label: string }[] = [
   { value: 'ALL', label: 'Todos' },
   { value: 'OVERDUE', label: 'Vencidos' },
+  { value: 'LOST', label: 'Perdidos' },
 ];
 
 const excelSourceOf = (storeId: string | null) => ({
@@ -34,6 +38,15 @@ const excelSourceOf = (storeId: string | null) => ({
   excel: (_query: unknown, signal: AbortSignal) =>
     api.GET('/api/v1/accounts-receivable/export', { params: { query: storeId ? { storeId } : {} }, parseAs: 'arrayBuffer', signal }),
 });
+
+const lostExcelSourceOf = (storeId: string | null) => ({
+  slug: 'saldos-perdidos',
+  excel: (_query: unknown, signal: AbortSignal) =>
+    api.GET('/api/v1/accounts-receivable/written-off/export', { params: { query: storeId ? { storeId } : {} }, parseAs: 'arrayBuffer', signal }),
+});
+
+type Item = { type: 'customer'; row: Row } | { type: 'lost'; row: LostItem };
+type LostItem = NonNullable<ReturnType<typeof useWrittenOff>['data']>['rows'][number];
 
 export function AccountsReceivableScreen() {
   const colors = useColors();
@@ -46,7 +59,9 @@ export function AccountsReceivableScreen() {
   const receivable = useAccountsReceivable({ storeId, search });
   const reread = useCallback(() => void askReceivableAgain(), []);
   useFocusEffect(reread);
-  const excel = useExcelExport(excelSourceOf(storeId), { from: '', to: '' });
+  const lost = useWrittenOff({ storeId, search });
+  const showingLost = filter === 'LOST';
+  const excel = useExcelExport(showingLost ? lostExcelSourceOf(storeId) : excelSourceOf(storeId), { from: '', to: '' });
 
   const data = receivable.data;
   const error = receivable.error;
@@ -56,6 +71,14 @@ export function AccountsReceivableScreen() {
   const owesNothing = !!data && !switching && data.summary.customers === 0 && !controlsInUse;
   const rows = data && !switching ? visibleRows(data.customers, filter) : [];
   const total = data ? (filter === 'OVERDUE' ? data.summary.overdueCustomers : data.summary.customers) : 0;
+  const lostData = lost.data;
+  const lostSwitching = lost.isPlaceholderData;
+  const lostRows = lostData && !lostSwitching ? lostData.rows : [];
+  const hasLost = (lostData?.summary.count ?? 0) > 0;
+  const items: Item[] = showingLost
+    ? lostRows.map((row) => ({ type: 'lost', row }))
+    : rows.map((row) => ({ type: 'customer', row }));
+  const canShare = showingLost ? hasLost : !!data && data.summary.customers > 0;
 
   if (receivable.isPending && !error && !data) {
     return (
@@ -75,23 +98,37 @@ export function AccountsReceivableScreen() {
   );
 
   if (!data && !controlsInUse) return <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>{failure}</View>;
-  if (owesNothing) {
+  if (owesNothing && !hasLost && lost.isPending && !lost.isError) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: colors.page }]}>
+        <ActivityIndicator accessibilityLabel="Cargando cuentas por cobrar" color={colors.primary} />
+      </View>
+    );
+  }
+  if (owesNothing && !hasLost) {
     return (
       <View style={[styles.fill, styles.message, { backgroundColor: colors.page }]}>
         {failure}
+        {lost.isError && (
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+              No se pudieron leer los saldos perdidos. {failureOf(lost.error)}
+            </Text>
+            <Button title="Reintentar" loading={lost.isFetching} onPress={() => void lost.refetch()} />
+          </View>
+        )}
         <Empty />
         {owner && <NewOpeningBalance />}
         <Notice />
       </View>
     );
   }
-
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
       <Stack.Screen
         options={{
           headerRight:
-            data && data.summary.customers > 0
+            canShare
               ? () => (
                   <Pressable
                     accessibilityRole="button"
@@ -112,13 +149,19 @@ export function AccountsReceivableScreen() {
         }}
       />
       <FlatList
-        accessibilityLabel="Clientes con saldo"
-        data={rows}
-        keyExtractor={(item) => item.customer?.id ?? WITHOUT_CUSTOMER_TARGET}
-        renderItem={({ item, index }) => <CustomerRow row={item} first={index === 0} last={index === rows.length - 1} />}
+        accessibilityLabel={showingLost ? 'Saldos perdidos' : 'Clientes con saldo'}
+        data={items}
+        keyExtractor={(item) => (item.type === 'lost' ? `${item.row.kind}-${item.row.id}` : (item.row.customer?.id ?? WITHOUT_CUSTOMER_TARGET))}
+        renderItem={({ item, index }) =>
+          item.type === 'lost' ? (
+            <LostCustomerRow row={item.row} first={index === 0} last={index === items.length - 1} />
+          ) : (
+            <CustomerRow row={item.row} first={index === 0} last={index === items.length - 1} />
+          )
+        }
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        refreshing={receivable.isRefetching && !switching}
+        refreshing={(showingLost ? lost.isRefetching && !lostSwitching : receivable.isRefetching && !switching)}
         onRefresh={reread}
         ListHeaderComponent={
           <View style={styles.header}>
@@ -127,8 +170,17 @@ export function AccountsReceivableScreen() {
                 {excel.failure}
               </Text>
             )}
-            {failure}
-            {data && !error && sameScope && !switching && <Figures data={data} />}
+            {!showingLost && failure}
+            {showingLost && lost.isError && (
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+                  {failureOf(lost.error)}
+                </Text>
+                <Button title="Reintentar" loading={lost.isFetching} onPress={() => void lost.refetch()} />
+              </View>
+            )}
+            {!showingLost && data && !error && sameScope && !switching && <Figures data={data} />}
+            {showingLost && lostData && !lost.isError && !lostSwitching && hasLost && <LostFigures summary={lostData.summary} />}
             {!owner && data?.store && (
               <View style={styles.notice}>
                 <SymbolView name={{ ios: 'storefront', android: 'storefront' }} tintColor={colors.textMuted} size={18} />
@@ -177,7 +229,13 @@ export function AccountsReceivableScreen() {
           </View>
         }
         ListEmptyComponent={
-          switching || (receivable.isFetching && !data) ? (
+          showingLost ? (
+            lostSwitching || (lost.isFetching && !lostData) ? (
+              <ActivityIndicator accessibilityLabel="Cargando saldos perdidos" color={colors.primary} style={styles.none} />
+            ) : !lostData || lost.isError ? undefined : (
+              <LostEmpty text={writtenOffEmpty({ owner, store: lostData.store, searching: search === '' ? null : search })} />
+            )
+          ) : switching || (receivable.isFetching && !data) ? (
             <ActivityIndicator accessibilityLabel="Cargando clientes" color={colors.primary} style={styles.none} />
           ) : !data ? undefined : (
             <Text style={[styles.none, { color: colors.textMuted }]}>
@@ -193,7 +251,12 @@ export function AccountsReceivableScreen() {
         }
         ListFooterComponent={
           <View>
-            {data && !switching && (
+            {showingLost && lostData && !lostSwitching && lostRows.length > 0 && (
+              <Text style={[styles.footer, { color: colors.textMuted }]}>
+                {writtenOffFooter(lostRows.length, lostData.summary.count, owner)}
+              </Text>
+            )}
+            {!showingLost && data && !switching && (
               <Text style={[styles.footer, { color: colors.textMuted }]}>
                 {`${footerText({ shown: rows.length, total, store: owner ? data.store : null })} · primero lo vencido, de lo más viejo a lo más nuevo.`}
               </Text>
@@ -251,6 +314,79 @@ function Figures({ data }: { data: NonNullable<ReturnType<typeof useAccountsRece
 }
 
 type Row = NonNullable<ReturnType<typeof useAccountsReceivable>['data']>['customers'][number];
+
+function LostFigures({ summary }: { summary: NonNullable<ReturnType<typeof useWrittenOff>['data']>['summary'] }) {
+  const colors = useColors();
+  const cards = writtenOffCards(summary);
+  return (
+    <View style={styles.figures}>
+      <View
+        accessible
+        accessibilityLabel={`${cards.still.label}: ${cards.still.value}`}
+        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{cards.still.label}</Text>
+        <Text style={[styles.big, { color: colors.text }]}>{cards.still.value}</Text>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{cards.still.hint}</Text>
+      </View>
+      <View style={styles.pair}>
+        <View
+          accessible
+          accessibilityLabel={`${cards.lost.label}: ${cards.lost.value}`}
+          style={[styles.card, styles.half, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>{cards.lost.label}</Text>
+          <Text style={[styles.medium, { color: colors.text }]}>{cards.lost.value}</Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`${cards.recovered.label}: ${cards.recovered.value}`}
+          style={[styles.card, styles.half, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>{cards.recovered.label}</Text>
+          <Text style={[styles.medium, { color: colors.successText }]}>{cards.recovered.value}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function LostCustomerRow({ row, first, last }: { row: LostItem; first: boolean; last: boolean }) {
+  const colors = useColors();
+  const name = row.customer?.name ?? WITHOUT_CUSTOMER;
+  const amount = purchaseMoney(row.lost);
+  const title = writtenOffRowTitle(row);
+  const note = writtenOffRowNote(row);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, perdido ${amount}, ${title.replace(/ · /g, ', ')}, ${note.toLowerCase()}`}
+      onPress={() =>
+        row.kind === 'SALE'
+          ? router.push({ pathname: '/sales/[id]', params: { id: row.id } })
+          : router.push({ pathname: '/accounts-receivable/opening/[id]', params: { id: row.id } })
+      }
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }, first && styles.first, last && styles.last]}>
+      <View style={styles.line}>
+        <Text style={[styles.strong, styles.shrink, { color: row.customer ? colors.text : colors.textMuted }]}>{name}</Text>
+        <Text style={[styles.strong, { color: colors.text }]}>{amount}</Text>
+      </View>
+      <View style={styles.line}>
+        <Text style={[styles.small, styles.lostTitle, { color: colors.textMuted }]}>{title}</Text>
+        <Text style={[styles.small, styles.lostNote, { color: row.recovered > 0 ? colors.successText : colors.textMuted }]}>{note}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function LostEmpty({ text }: { text: { title: string; hint: string } }) {
+  const colors = useColors();
+  return (
+    <View style={styles.lostEmpty}>
+      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>
+        {text.title}
+      </Text>
+      <Text style={[styles.centeredText, { color: colors.textMuted }]}>{text.hint}</Text>
+    </View>
+  );
+}
 
 function CustomerRow({ row, first, last }: { row: Row; first: boolean; last: boolean }) {
   const colors = useColors();
@@ -355,4 +491,7 @@ const styles = StyleSheet.create({
   footer: { fontSize: 14, paddingTop: 12 },
   add: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1, borderRadius: radius.card, marginTop: 16 },
   emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  lostEmpty: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  lostTitle: { flex: 3 },
+  lostNote: { flex: 2, textAlign: 'right' },
 });

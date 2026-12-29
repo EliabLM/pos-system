@@ -1,6 +1,6 @@
 import type { Sale } from '@pos/dto-types';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import { Choices } from '@/features/sell/controls';
@@ -16,13 +16,18 @@ import { Card } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { rereadAfterAbono, useAddAbono } from './use-abono';
 
-export function AbonoForm({ sale }: { sale: Sale }) {
+export function AbonoForm({ sale, onDoubt }: { sale: Sale; onDoubt?: (doubt: boolean) => void }) {
   const colors = useColors();
   const router = useRouter();
   const current = useCurrentShift();
   const methods = usePaymentMethods();
   const add = useAddAbono(sale.id);
   useLeaveWarning(add.locked);
+  const inDoubt = add.inDoubt;
+  useEffect(() => {
+    onDoubt?.(inDoubt);
+    return () => onDoubt?.(false);
+  }, [inDoubt, onDoubt]);
   const [amountText, setAmountText] = useState('');
   const [methodId, setMethodId] = useState<string | null>(null);
   const [reference, setReference] = useState('');

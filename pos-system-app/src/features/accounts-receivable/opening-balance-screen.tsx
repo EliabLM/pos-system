@@ -17,6 +17,9 @@ import { Pill, Rows, Section } from '../accounts-payable/payables-ui';
 import { bogotaDay, customerName, debtStateOf, paymentTitle } from './figures';
 import { DeleteOpeningPaymentSheet, EditOpeningPaymentSheet, ReceiveOpeningPaymentSheet } from './opening-payment-sheets';
 import { deleteText } from './opening-balance';
+import { RecoverySheet } from './recovery-sheet';
+import { isPastDueDay, lastRecoveredAt, type WriteOffView } from './write-off';
+import { RecoveredNotice, UndoWriteOffSheet, WriteOffSheet, WrittenOffBanner, type WriteOffSubject } from './write-off-sheets';
 import { useOpeningBalance } from './use-accounts-receivable';
 import { useDeleteOpeningBalance } from './use-opening-balance';
 
@@ -61,6 +64,17 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
   const name = customerName(opening.customer);
   const owner = useKnownRole() === 'OWNER';
   const changeable = owner && opening.canChange;
+  const [sheet, setSheet] = useState<'write' | 'undo' | null>(null);
+  const [recovering, setRecovering] = useState<WriteOffView | null>(null);
+  const subject: WriteOffSubject = {
+    kind: 'OPENING_BALANCE',
+    id: opening.id,
+    saleNumber: null,
+    customerName: name,
+    balance: opening.balance,
+    paid: opening.paid,
+  };
+  const canWriteOff = owner && opening.balance > 0 && !opening.writeOff;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.page }]}>
@@ -88,11 +102,18 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           <Text style={{ color: colors.textMuted }}>Lo que debía antes de POS Ágil · no es una venta</Text>
         </View>
 
+        {opening.writeOff && opening.balance > 0 && (
+          <WrittenOffBanner writeOff={opening.writeOff} onUndo={owner ? () => setSheet('undo') : null} />
+        )}
+        {opening.writeOff && opening.balance === 0 && (
+          <RecoveredNotice kind="OPENING_BALANCE" writeOff={opening.writeOff} lastRecoveredAt={lastRecoveredAt(opening.payments)} />
+        )}
+
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Row label="Tienda" value={opening.store.name} />
           <Row label="Monto" value={purchaseMoney(opening.amount)} />
-          <Row label="Vence" value={dayText(opening.dueDate, true)} />
-          {opening.state === 'OVERDUE' && (
+          <Row label={opening.writeOff ? 'Vencía' : 'Vence'} value={dayText(opening.dueDate, true)} />
+          {(opening.state === 'OVERDUE' || (opening.state === 'WRITTEN_OFF' && opening.balance > 0)) && (
             <View style={styles.mark}>
               <Pill label={debtStateOf(opening.state).label} tone={debtStateOf(opening.state).tone} />
             </View>
@@ -130,6 +151,7 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
             </Text>
           </View>
         )}
+        {canWriteOff && <Button title="Dar por perdido" variant="danger" onPress={() => setSheet('write')} />}
         {changeable && (
           <Button
             title="Borrar saldo inicial"
@@ -144,7 +166,7 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
       {opening.balance > 0 && (
         <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
           <View style={styles.footerButton}>
-            <Button title="Recibir abono" onPress={() => setReceiving(true)} />
+            <Button title="Recibir abono" onPress={() => (opening.writeOff ? setRecovering(opening.writeOff) : setReceiving(true))} />
           </View>
         </View>
       )}
@@ -173,6 +195,13 @@ function Detail({ opening, notice, refreshing, onRefresh }: { opening: CustomerO
           />
           <Button title="No" variant="outline" disabled={remove.isPending} onPress={() => setRemoving(false)} />
         </Sheet>
+      )}
+      {sheet === 'write' && <WriteOffSheet subject={subject} onClose={() => setSheet(null)} />}
+      {sheet === 'undo' && (
+        <UndoWriteOffSheet subject={subject} dueDate={opening.dueDate} overdue={isPastDueDay(opening.dueDate)} onClose={() => setSheet(null)} />
+      )}
+      {recovering && (
+        <RecoverySheet subject={{ kind: 'OPENING_BALANCE', id: opening.id, title: name, writeOff: opening.writeOff ?? recovering }} onClose={() => setRecovering(null)} />
       )}
       {receiving && <ReceiveOpeningPaymentSheet opening={opening} onClose={() => setReceiving(false)} />}
       {editing && <EditOpeningPaymentSheet opening={opening} payment={editing} onClose={() => setEditing(null)} />}
