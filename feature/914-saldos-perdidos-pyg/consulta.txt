@@ -1,0 +1,10 @@
+Consulta: SELECT s.sale_number, s.total, s.status, w.reason, w.marked_at, w.undone_at FROM receivable_write_offs w JOIN sales s ON s.id = w.sale_id ORDER BY w.marked_at
+
+ sale_number |   total   | status  |                     reason                     |         marked_at          | undone_at 
+-------------+-----------+---------+------------------------------------------------+----------------------------+-----------
+ SC-000002   | 200000.00 | PENDING | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 19:06:25.963-05 | 
+ SC-000003   | 200000.00 | PENDING | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 19:07:15.108-05 | 
+ SC-000004   | 200000.00 | PENDING | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 19:07:40.491-05 | 
+ SC-000005   | 200000.00 | PENDING | Se fue de la ciudad y no contesta el teléfono. | 2026-12-28 19:08:08.94-05  | 
+(4 rows)
+
