@@ -51,7 +51,7 @@ test('P0 saldos perdidos en Pérdidas y ganancias: la línea resta lo dado por p
   await call('POST', `/sales/${sale.id}/write-off`, { reason: 'Se fue de la ciudad y no contesta el teléfono.' }, true);
 
   const report = page.waitForResponse(
-    (response) => response.url().includes('/reports/financial/profit-loss') && response.request().method() === 'GET' && response.ok(),
+    (response) => response.url().includes('/api/v1/reports/financial/profit-loss') && response.request().method() === 'GET' && response.ok(),
   );
   await page.goto('/dashboard/reports/financial/profit-loss');
   const { summary } = (await (await report).json()) as { summary: Summary };
