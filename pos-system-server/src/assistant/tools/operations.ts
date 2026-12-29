@@ -83,6 +83,14 @@ const saleSummary = z.object({
   payments: z.array(z.object({ method: z.string(), amount: z.number() })).describe('Pagos (a crédito, el pago inicial)'),
   paid: z.number(),
   balance: z.number().describe('Saldo por cobrar que queda (a crédito)'),
+  creditWarning: z
+    .object({
+      overdue: z.number().describe('Lo que el cliente tiene vencido, COP'),
+      lost: z.number().describe('Lo que sigue perdido, COP'),
+      store: z.object({ id: z.string(), name: z.string() }).nullable().describe('Tienda a la que se limitan las cifras (la del administrador); `null` son todas'),
+    })
+    .nullable()
+    .describe('Aviso al fiar: el cliente tiene algo vencido o perdido. No impide confirmar; `null` si está al día'),
   outcome: z
     .enum(['SALE', 'APPROVAL', 'APPROVE_SHORTAGE'])
     .describe(
@@ -94,6 +102,19 @@ const saleSummary = z.object({
     .describe('Lo que el stock no alcanza, por producto'),
 });
 
+function creditWarningText(preview: SalePreview): string[] {
+  const warning = preview.creditWarning;
+  if (!warning) return [];
+  const parts: string[] = [];
+  if (warning.overdue > 0) parts.push(`${cop(warning.overdue)} vencidos`);
+  if (warning.lost > 0) parts.push(`${cop(warning.lost)} perdidos`);
+  const lead = warning.overdue > 0 ? 'Debe' : 'Tiene';
+  const joined = warning.overdue > 0 && warning.lost > 0 ? `${parts[0]} y tiene ${parts[1]}` : parts.join('');
+  const where = warning.store ? ` en ${warning.store.name}` : '';
+  const hint = preview.outcome === 'APPROVAL' ? 'Puedes enviarla a aprobación igual.' : 'Puedes seguir con la venta.';
+  return [`Aviso: ${lead} ${joined}${where}. ${hint}`];
+}
+
 function saleText(preview: SalePreview, footer: string): string {
   const lines = [
     `Vista previa de la venta en ${preview.store} (${preview.cashRegister}). Vendedor: ${preview.seller}.` +
@@ -104,6 +125,7 @@ function saleText(preview: SalePreview, footer: string): string {
         (line.unitPrice !== line.listPrice ? ` (precio de lista ${cop(line.listPrice)}; el cambio queda en la auditoría)` : ''),
     ),
     `Total: ${cop(preview.total)}.`,
+    ...creditWarningText(preview),
   ];
   const payments = preview.payments.map((payment) => `${payment.method} ${cop(payment.amount)}`).join(', ');
   if (preview.credit) {
@@ -142,7 +164,8 @@ export const prepareSaleTool = defineTool({
     'clave. Por defecto: el vendedor propio de la persona, la tienda y la caja de su turno, y pago en efectivo por el ' +
     'total. Cada producto se dice por nombre, SKU, código de barras o id; si hay varios parecidos devuelve hasta 3 ' +
     'para preguntar cuál: nunca elijas uno por tu cuenta. A crédito exige `customer` y `dueDate`: si la persona no dijo ' +
-    'el cliente o la fecha, pregúntalos antes de preparar; una venta pagada no necesita cliente. Solo el ' +
+    'el cliente o la fecha, pregúntalos antes de preparar; una venta pagada no necesita cliente. Si el cliente tiene algo vencido o perdido, el resumen trae un aviso: ' +
+    'muéstralo; no impide confirmar, la persona decide. Solo el ' +
     'propietario cambia el precio de una línea. Sin turno abierto, ofrece `preparar_apertura`.',
   access: 'prepare',
   input: z.object({
