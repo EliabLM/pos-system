@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -53,7 +53,8 @@ export function AccountsReceivableScreen() {
   const owner = useKnownRole() === 'OWNER';
   const [store, setStore] = useState<StoreChoice | null>(null);
   const [typed, setTyped] = useState('');
-  const [filter, setFilter] = useState<ReceivableFilter>('ALL');
+  const { filtro } = useLocalSearchParams<{ filtro?: string }>();
+  const [filter, setFilter] = useState<ReceivableFilter>(filtro === 'perdidos' ? 'LOST' : 'ALL');
   const search = useSettled(typed.trim());
   const storeId = owner ? (store?.id ?? null) : null;
   const receivable = useAccountsReceivable({ storeId, search });
