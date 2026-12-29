@@ -1,5 +1,6 @@
 import { unwrap } from '@pos/api-client';
 import type { ProfitLossReport } from '@pos/dto-types';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { price } from '@/features/products/format';
@@ -11,19 +12,27 @@ import { percent } from '../format';
 import type { ReportQuery } from '../report-definition';
 import { periodLabel } from '../report-range';
 import { defineReport } from '../report-screen';
+import { lostBalancesView } from './lost-balances';
 import { expensesLink, outgoing, STORE_NOTE } from './shared';
 
 function Content({ data: { summary, data }, query }: { data: ProfitLossReport; query: ReportQuery }) {
   const colors = useColors();
   const categories = summary.expensesByCategory;
   const link = expensesLink(query);
+  const lost = lostBalancesView(summary);
   return (
     <>
       <Stats>
         <Stat label="Ingresos totales" value={price.format(summary.totalRevenue)} />
         <Stat label="Ganancia bruta" value={price.format(summary.grossProfit)} />
         <Stat label="Margen bruto" value={percent(summary.grossMargin)} />
-        <Stat label="Ganancia neta" value={price.format(summary.netProfit)} tone={toneOfProfit(summary.netProfit)} />
+        <Stat
+          label="Ganancia neta"
+          value={price.format(summary.netProfit)}
+          note="Ya descuenta gastos y saldos perdidos"
+          tone={toneOfProfit(summary.netProfit)}
+        />
+        <Stat label="Saldos perdidos" value={lost.amount} note="Dados por perdidos menos recuperados" tone={lost.tone} />
       </Stats>
       <Section
         title="Tendencia de P&G"
@@ -98,6 +107,13 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
                   },
                 ]
               : []),
+            { key: 'lost', label: lost.label, value: lost.amount, tone: lost.tone },
+            ...(lost.detailed
+              ? [
+                  { key: 'written-off', label: 'Dados por perdidos', value: lost.writtenOff, indent: true },
+                  { key: 'recovered', label: 'Recuperados', value: lost.recovered, tone: lost.recoveredTone, indent: true },
+                ]
+              : []),
             {
               key: 'net',
               label: 'Ganancia neta',
@@ -106,6 +122,11 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
               strong: true,
             },
           ]}
+        />
+        <Footnote text={lost.note} />
+        <Link
+          label="Ver saldos perdidos"
+          onPress={() => router.push({ pathname: '/accounts-receivable', params: { filtro: 'perdidos' } })}
         />
         {summary.loanInterest > 0 && (
           <Footnote text="Solo restan los intereses y otros cobros de tus préstamos. Recibir un préstamo no sube la ganancia y devolver el capital no la baja." />

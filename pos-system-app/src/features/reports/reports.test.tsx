@@ -681,6 +681,80 @@ describe('estado de resultados', () => {
     expect(trend).toMatch(/Ganancia neta -\$\s75\.000/);
   });
 
+  describe('saldos perdidos', () => {
+    const withLost = (lost: { writtenOff: number; recovered: number; lostBalances: number }, netProfit: number): ProfitLossReport => ({
+      ...profitLoss,
+      summary: { ...profitLoss.summary, ...lost, netProfit },
+    });
+
+    it('diciembre: resta lo dado por perdido, en rojo y con la ganancia neta de la API', async () => {
+      api.salesReports.set(
+        'financial/profit-loss',
+        withLost({ writtenOff: 80000, recovered: 0, lostBalances: -80000 }, 4635700),
+      );
+      await openReport('profit-loss');
+
+      expect((await card('Saldos perdidos')).getByText(/^− \$\s80\.000$/)).toBeTruthy();
+      expect((await card('Ganancia neta')).getByText(money('4.635.700'))).toBeTruthy();
+      const ledger = await card('Desglose del estado de resultados');
+      expect(ledger.getByText('(-) Saldos perdidos')).toBeTruthy();
+      expect(ledger.getAllByText(/^− \$\s80\.000$/)).toHaveLength(2);
+      expect(ledger.getByText('Dados por perdidos')).toBeTruthy();
+      expect(ledger.getByText('Recuperados')).toBeTruthy();
+      expect(ledger.getByText(/^\$\s0$/)).toBeTruthy();
+      expect(screen.getByText('Lo dado por perdido en el período, menos lo recuperado.')).toBeTruthy();
+    });
+
+    it('febrero: lo recuperado suma, en verde y con el signo más', async () => {
+      api.salesReports.set(
+        'financial/profit-loss',
+        withLost({ writtenOff: 0, recovered: 50000, lostBalances: 50000 }, 1650000),
+      );
+      await openReport('profit-loss');
+
+      expect((await card('Saldos perdidos')).getByText(/^\+ \$\s50\.000$/)).toBeTruthy();
+      expect((await card('Ganancia neta')).getByText(money('1.650.000'))).toBeTruthy();
+      const ledger = await card('Desglose del estado de resultados');
+      expect(ledger.getByText('(+) Saldos perdidos')).toBeTruthy();
+      expect(ledger.getAllByText(/^\+ \$\s50\.000$/)).toHaveLength(2);
+      expect(ledger.getByText(/^\$\s0$/)).toBeTruthy();
+    });
+
+    it('un período sin saldos perdidos muestra la línea en cero y no la desglosa', async () => {
+      await openReport('profit-loss');
+
+      expect((await card('Saldos perdidos')).getByText(/^\$\s0$/)).toBeTruthy();
+      const ledger = await card('Desglose del estado de resultados');
+      expect(ledger.getByText('(-) Saldos perdidos')).toBeTruthy();
+      expect(ledger.queryByText('Dados por perdidos')).toBeNull();
+      expect(screen.getByText('Nada dado por perdido ni recuperado en el período.')).toBeTruthy();
+    });
+
+    it('marcado y deshecho el mismo día queda en cero pero muestra las dos partes', async () => {
+      api.salesReports.set(
+        'financial/profit-loss',
+        withLost({ writtenOff: 80000, recovered: 80000, lostBalances: 0 }, 3195000),
+      );
+      await openReport('profit-loss');
+
+      const ledger = await card('Desglose del estado de resultados');
+      expect(ledger.getByText('Dados por perdidos')).toBeTruthy();
+      expect(ledger.getByText(/^\+ \$\s80\.000$/)).toBeTruthy();
+    });
+
+    it('«Ver saldos perdidos» abre Cuentas por cobrar en Perdidos', async () => {
+      api.salesReports.set(
+        'financial/profit-loss',
+        withLost({ writtenOff: 80000, recovered: 0, lostBalances: -80000 }, 4635700),
+      );
+      await openReport('profit-loss');
+      await press('Ver saldos perdidos');
+
+      expect(screen).toHavePathname('/accounts-receivable');
+      expect(screen).toHaveSearchParams({ filtro: 'perdidos' });
+    });
+  });
+
   it('con una tienda avisa que no incluye los gastos generales', async () => {
     await openReport('profit-loss');
     await press('Tienda: Todas las tiendas. Cambiar');
