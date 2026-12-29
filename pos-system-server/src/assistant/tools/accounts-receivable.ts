@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getAccountsReceivable } from '@pos/core/accounts-receivable';
 import { prisma } from '@pos/core/db';
 import { RuleError } from '@pos/core/errors';
+import { getWrittenOffReceivables } from '@pos/core/written-off-receivables';
 import { receivableName, WITHOUT_CUSTOMER } from '@pos/core/receivable-figures';
 import { cop } from '../format.js';
 import { defineTool } from '../tool.js';
@@ -74,7 +75,8 @@ export const accountsReceivableTool = defineTool({
     'Suma las ventas a crédito y los saldos iniciales (lo que debían antes de usar POS). Con `search` (nombre, documento ' +
     'o teléfono) filtra los clientes de la lista; el total, lo vencido y los próximos 7 días no cambian. Para ver las ventas de ' +
     'un cliente usa `detalle_cliente` con su `id`. Para el administrador cuenta solo lo de su tienda; para el propietario, ' +
-    'todas. Solo consulta: no reparte abonos ni crea saldos iniciales; si te lo piden, dilo y que lo hagan en Cuentas por cobrar de POS.',
+    'todas. Trae aparte `writtenOff`: los saldos dados por perdidos (fuera del total por cobrar), lo recuperado con abonos y lo que sigue perdido. ' +
+    'Solo consulta: no reparte abonos ni crea saldos iniciales, y tampoco marca ni deshace saldos perdidos; si te lo piden, dilo y que lo hagan en Cuentas por cobrar de POS.',
   access: 'read',
   input: z.object({
     search: z.string().trim().min(1).max(100).optional().describe('Parte del nombre, el documento o el teléfono del cliente'),
@@ -93,6 +95,17 @@ export const accountsReceivableTool = defineTool({
       .object({ balance: z.number(), overdue: z.number(), count: z.int() })
       .nullable()
       .describe('Los saldos iniciales, ya incluidos en el total; `null` si no hay'),
+    writtenOff: z
+      .object({
+        count: z.int().describe('Cuántos saldos están dados por perdidos'),
+        salesCount: z.int(),
+        openingBalancesCount: z.int(),
+        lost: z.number().describe('Lo dado por perdido, COP'),
+        recovered: z.number().describe('Lo recuperado con abonos después, COP'),
+        stillLost: z.number().describe('Lo que sigue perdido, COP'),
+      })
+      .nullable()
+      .describe('Los saldos perdidos, aparte del total por cobrar; `null` si no hay'),
     upcoming: z.object({
       amount: z.number().describe('Lo que vence entre `from` y `to`, sin lo vencido, COP'),
       count: z.int().describe('Cuántas ventas y saldos iniciales suman ese monto'),
@@ -106,6 +119,8 @@ export const accountsReceivableTool = defineTool({
   run: async ({ actor }, { search, limit, cursor }) => {
     const after = decodeCursor(cursor);
     const view = await getAccountsReceivable(prisma, actor, { search });
+    const lostSummary = (await getWrittenOffReceivables(prisma, actor)).summary;
+    const writtenOff = lostSummary.count > 0 ? lostSummary : null;
     const { summary } = view;
     const all = view.customers.map((entry) => ({
       id: entry.customer?.id ?? null,
@@ -135,15 +150,23 @@ export const accountsReceivableTool = defineTool({
       customers: summary.customers,
       withoutCustomer: summary.withoutCustomer,
       openingBalances: summary.openingBalances,
+      writtenOff,
       upcoming: summary.upcoming,
       store: view.store,
       rows,
       nextCursor: next,
     };
-    const readOnly = 'Solo consulto: no reparto abonos ni creo saldos iniciales; eso se hace en Cuentas por cobrar de POS.';
+    const readOnly =
+      'Solo consulto: no reparto abonos ni creo saldos iniciales, y tampoco marco ni deshago saldos perdidos; eso se hace en Cuentas por cobrar de POS.';
+    const lostLine = writtenOff
+      ? [
+          `Saldos perdidos: ${cop(writtenOff.stillLost)} siguen perdidos (${cop(writtenOff.lost)} dados por perdidos y ${cop(writtenOff.recovered)} recuperados, ` +
+            `${plural(writtenOff.count, 'saldo', 'saldos')}). No suman en lo que te deben.`,
+        ]
+      : [];
 
     if (summary.customers === 0) {
-      return { text: [`Nadie te debe nada${view.store ? ` en ${view.store.name}` : ''}: no hay saldos por cobrar.`, readOnly].join('\n'), data };
+      return { text: [`Nadie te debe nada${view.store ? ` en ${view.store.name}` : ''}: no hay saldos por cobrar.`, ...lostLine, readOnly].join('\n'), data };
     }
     const lines = [
       `Te deben ${cop(summary.total)}${view.store ? ` en ${view.store.name}` : ''}.`,
@@ -155,6 +178,7 @@ export const accountsReceivableTool = defineTool({
       ...(summary.openingBalances
         ? [`Incluye ${cop(summary.openingBalances.balance)} de ${plural(summary.openingBalances.count, 'saldo inicial', 'saldos iniciales')}.`]
         : []),
+      ...lostLine,
       search ? `Clientes con «${search}» (${view.customers.length}):` : `Clientes con saldo (${summary.customers}):`,
       ...(rows.length === 0
         ? [search ? `No hay clientes con saldo que coincidan con «${search}».` : 'No hay más clientes con saldo.']

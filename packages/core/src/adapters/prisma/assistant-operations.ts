@@ -15,6 +15,7 @@ import {
   type PendingSaleRecord,
 } from './pending-sales.js';
 import { purchasePayable } from '../../domain/purchase-payable.js';
+import { getCreditWarning, type CreditWarning } from './customer-credit-warning.js';
 import { findPurchase, receivePurchase, PURCHASE_NOT_FOUND_MESSAGE } from './purchases.js';
 import { addSalePayment } from './sale-payments.js';
 import { findSale, SALE_NOT_FOUND_MESSAGE } from './sale-queries.js';
@@ -108,6 +109,7 @@ export type AssistantOperation =
 export type SaleOutcome = 'SALE' | 'APPROVAL' | 'APPROVE_SHORTAGE';
 
 export interface SalePreview {
+  creditWarning: CreditWarning | null;
   store: string;
   cashRegister: string;
   seller: string;
@@ -489,10 +491,12 @@ export async function prepareSale(
       payments: input.payments.map((payment) => ({ paymentMethodId: payment.paymentMethodId, amount: payment.amount })),
       missing: shortageMap(shortages),
     };
+    const warning = credit && customer ? await getCreditWarning(tx, actor, customer.id) : null;
     const outcome: SaleOutcome = shortages.length === 0 ? 'SALE' : actor.role === 'OWNER' ? 'APPROVE_SHORTAGE' : 'APPROVAL';
     return {
       operation,
       preview: {
+        creditWarning: warning && (warning.overdue > 0 || warning.lost > 0) ? warning : null,
         store: shift.cashRegister.store.name,
         cashRegister: shift.cashRegister.name,
         seller: seller.name,
