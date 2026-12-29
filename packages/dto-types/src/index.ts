@@ -1784,6 +1784,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{id}/credit-warning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El aviso al vender a crédito: lo que el cliente tiene vencido y lo que sigue perdido, con los saldos iniciales y de la misma cuenta de Cuentas por cobrar. Cualquier miembro; el administrador solo ve lo de su tienda. No bloquea nada. 404 si el cliente no es del negocio */
+        get: operations["getCustomerCreditWarning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shifts/current": {
         parameters: {
             query?: never;
@@ -3345,6 +3362,17 @@ export interface components {
             storeId: string;
             storeName: string;
             isActive: boolean;
+        };
+        CreditWarning: {
+            /** @description Lo que tiene vencido, ventas y saldos iniciales, sin lo perdido */
+            overdue: number;
+            /** @description Lo que sigue perdido: lo dado por perdido menos lo recuperado */
+            lost: number;
+            /** @description La tienda a la que se limitan las cifras (la del administrador); null si son de todas */
+            store: {
+                id: string;
+                name: string;
+            } | null;
         };
         CreateSaleRequest: {
             /**
@@ -19222,6 +19250,83 @@ export interface operations {
             };
         };
     };
+    getCustomerCreditWarning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del cliente */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo vencido y lo perdido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditWarning"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acción no autorizada */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Datos inválidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Demasiadas peticiones */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCurrentShift: {
         parameters: {
             query?: never;
@@ -25582,6 +25687,7 @@ export type CreateSaleRequest = components['schemas']['CreateSaleRequest'];
 export type CreateStoreRequest = components['schemas']['CreateStoreRequest'];
 export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
 export type CreatedOrganization = components['schemas']['CreatedOrganization'];
+export type CreditWarning = components['schemas']['CreditWarning'];
 export type CurrentShift = components['schemas']['CurrentShift'];
 export type CurrentShiftSummary = components['schemas']['CurrentShiftSummary'];
 export type Customer = components['schemas']['Customer'];

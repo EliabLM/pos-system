@@ -15466,6 +15466,105 @@
         }
       }
     },
+    "/api/v1/customers/{id}/credit-warning": {
+      "get": {
+        "operationId": "getCustomerCreditWarning",
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "El aviso al vender a crédito: lo que el cliente tiene vencido y lo que sigue perdido, con los saldos iniciales y de la misma cuenta de Cuentas por cobrar. Cualquier miembro; el administrador solo ve lo de su tienda. No bloquea nada. 404 si el cliente no es del negocio",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del cliente",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lo vencido y lo perdido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditWarning"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no autorizada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shifts/current": {
       "get": {
         "operationId": "getCurrentShift",
@@ -25833,6 +25932,47 @@
           "storeId",
           "storeName",
           "isActive"
+        ]
+      },
+      "CreditWarning": {
+        "type": "object",
+        "properties": {
+          "overdue": {
+            "type": "number",
+            "description": "Lo que tiene vencido, ventas y saldos iniciales, sin lo perdido"
+          },
+          "lost": {
+            "type": "number",
+            "description": "Lo que sigue perdido: lo dado por perdido menos lo recuperado"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La tienda a la que se limitan las cifras (la del administrador); null si son de todas"
+          }
+        },
+        "required": [
+          "overdue",
+          "lost",
+          "store"
         ]
       },
       "CreateSaleRequest": {

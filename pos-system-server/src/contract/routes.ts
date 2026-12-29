@@ -6,6 +6,7 @@ import { createAuditLogRoutes } from '../audit/audit-logs.route.js';
 import { createBusinessConfigRoutes } from '../business-config/business-config.route.js';
 import { createCatalogWriteRoutes } from '../catalogs/catalog-writes.route.js';
 import { createCatalogRoutes } from '../catalogs/catalogs.route.js';
+import { createCreditWarningRoutes } from '../customers/credit-warning.route.js';
 import { createCustomerRoutes } from '../customers/customers.route.js';
 import { createDashboardRoutes } from '../dashboard/dashboard.route.js';
 import { createExpenseRoutes } from '../expenses/expenses.route.js';
@@ -111,6 +112,7 @@ export const createV1Routes = (deps: V1Dependencies): ApiRoute[] => {
   ...createLoanRoutes(deps.actors, { storage: deps.imageStorage, receiptUrl }),
   ...createBusinessConfigRoutes(deps.actors),
   ...createCustomerRoutes(deps.actors),
+  ...createCreditWarningRoutes(deps.actors),
   ...createShiftRoutes(deps.actors),
   ...createShiftMovementRoutes(deps.actors),
   ...createShiftHistoryRoutes(deps.actors),

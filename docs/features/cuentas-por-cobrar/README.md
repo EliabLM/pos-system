@@ -210,6 +210,15 @@ Si el cliente paga después, quien cobra registra un abono normal: lo pagado cue
 - **Pruebas:** `pos-system-server/src/accounts-receivable/recovered-payments.db.test.ts` contra Postgres (pagar una parte y todo, propietario y administrador, tope, fecha, arqueo y Entradas y salidas, corregir y borrar el recuperado y uno de antes de la marca, deshacer después de un abono, dos abonos a la vez, reintento con la misma clave, administrador de otra tienda, otra organización y lo mismo con un saldo inicial), `write-off.test.ts` de la web y el P0 `e2e/write-off-p0.spec.ts`.
 - **Falta:** la app (#918).
 
+## Avisar al volver a fiarle a quien quedó mal (#915, spec #894)
+
+Al escoger el cliente en una venta a crédito, la web dice si tiene algo vencido o perdido. Solo avisa: nunca bloquea la venta ni su envío a aprobación.
+
+- **API:** `GET /api/v1/customers/{id}/credit-warning` (`@pos/core/customer-credit-warning`), cualquier miembro, responde `{ overdue, lost, store }`. `overdue` sale del mismo cálculo de Cuentas por cobrar (`accountsReceivableOf`, ventas y saldos iniciales, sin lo perdido) y `lost` es lo que sigue perdido (`stillLost` de `@pos/core/write-off-figures`: lo perdido menos lo recuperado, con ventas y saldos iniciales, sin las ventas anuladas). Nunca hay una suma propia. El administrador recibe solo lo de su tienda y `store` con su nombre; el propietario, todas y `store` en `null`. 404 si el cliente no es del negocio, y no escribe nada (sin `Idempotency-Key`).
+- **Web:** en Nueva venta, con el estado Pendiente y un cliente escogido, aparece bajo el cliente: «Debe $ 120.000 vencidos y tiene $ 80.000 perdidos.» (si solo hay uno, solo ese; el administrador ve «en Tienda Centro») con «Puedes seguir con la venta.» y «Ver cuenta», que abre la cuenta en otra pestaña para no perder el carrito. Si el administrador va a enviar la venta a aprobación dice «Puedes enviarla a aprobación igual.». No sale en una venta pagada ni con el cliente al día. Si la consulta falla dice «No se pudo revisar si debe algo. Puedes vender igual.» y la venta sigue. Cada cliente que se escoge vuelve a consultar.
+- **Pruebas:** `pos-system-server/src/customers/credit-warning.db.test.ts` contra Postgres (el ejemplo de Luis, saldos iniciales, recuperado, deshacer, anular, propietario y administrador de dos tiendas, otra organización), `credit-warning.test.ts` de la web y el P0 `e2e/credit-warning-p0.spec.ts`.
+- **Falta:** la app (#919) y el aviso del asistente al preparar una venta a crédito (#916).
+
 ### Pendiente en otros tickets del spec #893
 
 El Aviso de vencimientos ya suma los saldos iniciales (#902) y su botón abre esta pantalla. El asistente ya consulta (#906, abajo); el abono repartido de la app es #908, los saldos iniciales en la app son #909 y WhatsApp, el Excel y la tarjeta de Inicio en la app son #910.
