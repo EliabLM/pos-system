@@ -64,7 +64,7 @@ export const useCreateSale = () =>
 
 export const useCreditWarning = (customerId: string | null, enabled: boolean) =>
   useQuery({
-    queryKey: ['credit-warning', customerId],
+    queryKey: ['accounts-receivable', 'credit-warning', customerId],
     queryFn: () =>
       unwrap(api.GET('/api/v1/customers/{id}/credit-warning', { params: { path: { id: customerId ?? '' } } })),
     enabled: customerId !== null && enabled,

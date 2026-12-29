@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, useColors } from '@/ui/theme';
 import { CREDIT_WARNING_ERROR, creditWarningOf, creditWarningState, creditWarningText } from './credit-warning';
@@ -24,6 +25,10 @@ export function CreditWarningNotice({
     isError: query.isError,
     data: query.data,
   });
+  const spoken = state === 'warning' && query.data ? creditWarningText(query.data, forApproval).title : null;
+  useEffect(() => {
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
   if (state === 'none' || !customerId) return null;
 
   if (state === 'checking') {
