@@ -19,6 +19,7 @@ import { Card, Screen } from '@/ui/screen';
 import { useColors } from '@/ui/theme';
 import { addOne, changeQuantity, checkPayments, totalOf, type Cart, type SaleMode } from './cart';
 import { Choice, Choices, PaymentFields, Stepper } from './controls';
+import { CreditWarningNotice } from './credit-warning-notice';
 import { CustomerPicker, ProductPicker } from './pickers';
 import { StockApprovalModal } from './stock-approval-modal';
 import { styles } from './styles';
@@ -266,6 +267,7 @@ function SaleForm() {
         ) : (
           <CustomerPicker required={mode === 'CREDIT'} disabled={locked} onSelect={(customer) => edit(() => setBuyer(customer))} />
         )}
+        <CreditWarningNotice customerId={buyer?.id ?? null} credit={mode === 'CREDIT'} forApproval={short} />
       </Card>
 
       <Card>
