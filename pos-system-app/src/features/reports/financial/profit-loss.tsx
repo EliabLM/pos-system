@@ -126,7 +126,7 @@ function Content({ data: { summary, data }, query }: { data: ProfitLossReport; q
         <Footnote text={lost.note} />
         <Link
           label="Ver saldos perdidos"
-          onPress={() => router.push({ pathname: '/accounts-receivable', params: { filtro: 'perdidos' } })}
+          onPress={() => router.push({ pathname: '/accounts-receivable', params: { filtro: 'perdidos', ...(query.storeId ? { storeId: query.storeId } : {}) } })}
         />
         {summary.loanInterest > 0 && (
           <Footnote text="Solo restan los intereses y otros cobros de tus préstamos. Recibir un préstamo no sube la ganancia y devolver el capital no la baja." />

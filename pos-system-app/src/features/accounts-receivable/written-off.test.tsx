@@ -137,6 +137,15 @@ describe('el filtro Perdidos de Cuentas por cobrar', () => {
     expect(screen.queryByLabelText(/^Total por cobrar: /)).toBeNull();
   });
 
+  it('con la tienda del reporte en el enlace, abre la lista de esa tienda', async () => {
+    await signIn(ME.user.email, PASSWORD);
+    await renderRouter('./src/app', { initialUrl: '/accounts-receivable?filtro=perdidos&storeId=s-Norte' });
+
+    expect(await screen.findByRole('button', { name: 'Tienda: Tienda Norte. Cambiar' })).toBeTruthy();
+    await waitFor(() => expect(api.writtenOffQueries.some((query) => query.get('storeId') === 's-Norte')).toBe(true));
+    expect(api.writtenOffQueries.every((query) => query.get('storeId') === 's-Norte')).toBe(true);
+  });
+
   it('sin el parámetro arranca en Todos', async () => {
     await openList();
 
@@ -390,6 +399,26 @@ describe('un saldo inicial perdido', () => {
     expect(await screen.findByText('Abono recibido: $\u00a020.000 recuperados. Siguen perdidos $\u00a0100.000.')).toBeTruthy();
     expect(api.openingPaymentRequests).toHaveLength(1);
     expect(await screen.findByText(/recuperado \$\s?20\.000, siguen perdidos \$\s?100\.000/)).toBeTruthy();
+  });
+
+  it('si otra persona abona con la hoja abierta y la API rechaza por exceso, la hoja muestra el tope nuevo', async () => {
+    api.openingBalances.set('ob-9', lostAna());
+    await openOpening();
+    await press('Recibir abono');
+    expect(await screen.findByText(/^Hasta \$\s?120\.000$/)).toBeTruthy();
+    api.openingBalances.set(
+      'ob-9',
+      lostAna({
+        writeOff: { ...lostAna().writeOff, lost: 120_000, recovered: 50_000, stillLost: 70_000 } as CustomerOpeningBalance['writeOff'],
+      }),
+    );
+    await fireEvent.changeText(await screen.findByLabelText('Monto que entregó'), '100000');
+
+    await press(/^Recibir \$\s?100\.000$/);
+
+    expect(await screen.findByText(/Faltan \$\s?70\.000, perdidos desde el 15 dic/)).toBeTruthy();
+    expect(await screen.findByText(/^Faltan \$\s?70\.000\. Escribe \$\s?70\.000 o menos\.$/)).toBeTruthy();
+    expect(api.openingPaymentRequests).toHaveLength(1);
   });
 
   it('si se corta la respuesta del abono, reintentar manda la misma clave y no cobra dos veces', async () => {

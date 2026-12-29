@@ -8,6 +8,7 @@ import { StoreSelector, type StoreChoice } from '@/features/home/store-selector'
 import { useSettled } from '@/features/products/use-products';
 import { purchaseMoney } from '@/features/purchases/purchase-payments';
 import { useExcelExport } from '@/features/reports/use-excel-export';
+import { useStores } from '@/features/sales/use-sales';
 import { api, useKnownRole } from '@/features/session/app-session';
 import { failureOf } from '@/features/shift/failure';
 import { Button } from '@/ui/button';
@@ -51,9 +52,11 @@ type LostItem = NonNullable<ReturnType<typeof useWrittenOff>['data']>['rows'][nu
 export function AccountsReceivableScreen() {
   const colors = useColors();
   const owner = useKnownRole() === 'OWNER';
-  const [store, setStore] = useState<StoreChoice | null>(null);
+  const { filtro, storeId: askedStore } = useLocalSearchParams<{ filtro?: string; storeId?: string }>();
+  const [store, setStore] = useState<StoreChoice | null>(askedStore ? { id: askedStore, name: '' } : null);
   const [typed, setTyped] = useState('');
-  const { filtro } = useLocalSearchParams<{ filtro?: string }>();
+  const stores = useStores(store !== null && store.name === '');
+  const chosen = store && !store.name ? { id: store.id, name: stores.data?.find((one) => one.id === store.id)?.name ?? 'Tienda elegida' } : store;
   const [filter, setFilter] = useState<ReceivableFilter>(filtro === 'perdidos' ? 'LOST' : 'ALL');
   const search = useSettled(typed.trim());
   const storeId = owner ? (store?.id ?? null) : null;
@@ -205,7 +208,7 @@ export function AccountsReceivableScreen() {
             />
             {owner && (
               <View style={styles.storeLine}>
-                <StoreSelector selected={store} onSelect={setStore} />
+                <StoreSelector selected={chosen} onSelect={setStore} />
               </View>
             )}
             <View style={styles.chips}>

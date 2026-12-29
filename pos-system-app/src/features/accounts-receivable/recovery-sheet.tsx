@@ -132,7 +132,9 @@ function RecoveryForm({
       if (/turno/i.test(error.message) && 'status' in error && error.status === 409) {
         write.forget();
         setNoShift(true);
+        return;
       }
+      if ('status' in error && error.status === 422) void reread();
     },
   };
 

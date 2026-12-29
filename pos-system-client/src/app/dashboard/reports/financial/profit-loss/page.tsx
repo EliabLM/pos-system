@@ -290,7 +290,7 @@ export default function ProfitLossReportPage(): React.ReactElement {
                   </div>
                 )}
 
-                <LostBalancesLine summary={reportData.summary} />
+                <LostBalancesLine summary={reportData.summary} storeId={storeId} />
 
                 <div className="flex items-center justify-between py-3 bg-blue-50 dark:bg-blue-950 px-3 rounded-md">
                   <span className="font-semibold text-blue-900 dark:text-blue-100">
