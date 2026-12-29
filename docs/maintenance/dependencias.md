@@ -124,3 +124,14 @@ el aviso. Prisma sigue en 7.10.1.
 `entities` sube a 9.0.0, que parse5 8 trae. Solo lo usan las pruebas de
 `jsdom`, no la ejecución del POS. Se quita cuando `jsdom` pida una versión sin
 el aviso.
+
+### `css-select` (#933)
+
+`react-native-svg` 15.16.0 pide `css-select` ^5.1.0, que arrastra `domutils` 3.2.2 y
+`css-what` 6.2.2. [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf)
+y GHSA-67qx-9g9r-35qr (altos) piden `domutils` 4.1.0 o posterior, y tres avisos
+moderados de `css-what` piden 8.1.0. Subir solo esos dos no sirve: `css-select` 5.2.2
+falla con `domutils` 4 (`adapter.isTag is not a function`). Se fija `css-select`
+7.0.0, que ya trae `domutils` 4.1.2 y `css-what` 8.1.0. La app solo usa su export
+por defecto con su propio adaptador, y sigue igual. Se quita cuando
+`react-native-svg` pida `css-select` 7 o posterior.
