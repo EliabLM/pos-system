@@ -1,0 +1,7 @@
+Consulta: SELECT w.reason, w.marked_at IS NOT NULL AS marcada, w.undone_at IS NOT NULL AS deshecha FROM receivable_write_offs w
+
+                     reason                     | marcada | deshecha 
+------------------------------------------------+---------+----------
+ Se fue de la ciudad y no contesta el teléfono. | t       | t
+(1 row)
+
