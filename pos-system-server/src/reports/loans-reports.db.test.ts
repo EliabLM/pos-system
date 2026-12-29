@@ -231,12 +231,15 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
         grossProfit: 40_000,
         operatingExpenses: 10_000,
         loanInterest: 400_000,
+        writtenOff: 0,
+        recovered: 0,
+        lostBalances: 0,
         netProfit: -370_000,
         netMargin: -370,
       });
       expect(res.body.data).toEqual([
-        { period: '2026-11-02', revenue: 100_000, cogs: 60_000, grossProfit: 40_000, operatingExpenses: 10_000, loanInterest: 200_000, netProfit: -170_000 },
-        { period: '2026-11-09', revenue: 0, cogs: 0, grossProfit: 0, operatingExpenses: 0, loanInterest: 200_000, netProfit: -200_000 },
+        { period: '2026-11-02', revenue: 100_000, cogs: 60_000, grossProfit: 40_000, operatingExpenses: 10_000, loanInterest: 200_000, lostBalances: 0, netProfit: -170_000 },
+        { period: '2026-11-09', revenue: 0, cogs: 0, grossProfit: 0, operatingExpenses: 0, loanInterest: 200_000, lostBalances: 0, netProfit: -200_000 },
       ]);
     });
 
@@ -244,8 +247,8 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
       const descuento = await get('profit-loss', { from: '2026-11-05', to: '2026-11-05' });
       const pago = await get('profit-loss', { from: '2026-11-10', to: '2026-11-10' });
 
-      expect(descuento.body.summary).toMatchObject({ loanInterest: 200_000, netProfit: -200_000 });
-      expect(pago.body.summary).toMatchObject({ loanInterest: 200_000, netProfit: -200_000 });
+      expect(descuento.body.summary).toMatchObject({ loanInterest: 200_000, lostBalances: 0, netProfit: -200_000 });
+      expect(pago.body.summary).toMatchObject({ loanInterest: 200_000, lostBalances: 0, netProfit: -200_000 });
     });
 
     it('con la tienda no entran los préstamos', async () => {
@@ -289,8 +292,8 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
       const header = rows.find((row) => row[0] === 'Período')!;
       const total = rows.find((row) => row[0] === 'Total')!;
 
-      expect(header.slice(-3)).toEqual(['Gastos de operación', 'Intereses y otros cobros', 'Ganancia Neta']);
-      expect(total.slice(-3)).toEqual([10_000, 400_000, -370_000]);
+      expect(header.slice(-4)).toEqual(['Gastos de operación', 'Intereses y otros cobros', 'Saldos perdidos', 'Ganancia Neta']);
+      expect(total.slice(-4)).toEqual([10_000, 400_000, 0, -370_000]);
     });
   });
 
@@ -311,8 +314,8 @@ describe('préstamos en los reportes financieros (#833)', { timeout: 30_000 }, (
       const loanDay = await get('profit-loss', { from: '2026-12-01', to: '2026-12-03' });
       const entryDay = await get('profit-loss', { from: '2026-12-04', to: '2026-12-06' });
 
-      expect(loanDay.body.summary).toMatchObject({ loanInterest: 100_000, netProfit: -100_000 });
-      expect(entryDay.body.summary).toMatchObject({ loanInterest: 0, netProfit: 0 });
+      expect(loanDay.body.summary).toMatchObject({ loanInterest: 100_000, lostBalances: 0, netProfit: -100_000 });
+      expect(entryDay.body.summary).toMatchObject({ loanInterest: 0, lostBalances: 0, netProfit: 0 });
     });
   });
 

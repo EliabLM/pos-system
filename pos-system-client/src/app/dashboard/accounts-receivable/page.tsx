@@ -1,7 +1,12 @@
 "use client"
 
+import { Suspense } from "react"
 import AccountsReceivableScreen from "./features/accounts-receivable-screen"
 
 export default function AccountsReceivablePage() {
-  return <AccountsReceivableScreen />
+  return (
+    <Suspense>
+      <AccountsReceivableScreen />
+    </Suspense>
+  )
 }

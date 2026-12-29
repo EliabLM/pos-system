@@ -254,7 +254,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
   return sheet('financial.profit_loss', 'financialProfitLoss', {
     sheetName: 'Estado de Resultados',
     fileSlug: 'estado-resultados',
-    formats: { ingresos: 'cop', costo: 'cop', ganancia_bruta: 'cop', gastos_operacion: 'cop', intereses_prestamos: 'cop', ganancia_neta: 'cop' },
+    formats: { ingresos: 'cop', costo: 'cop', ganancia_bruta: 'cop', gastos_operacion: 'cop', intereses_prestamos: 'cop', saldos_perdidos: 'cop', ganancia_neta: 'cop' },
     rows: [
       ...report.data.map((row) => ({
         periodo: row.period,
@@ -263,6 +263,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         ganancia_bruta: row.grossProfit,
         gastos_operacion: row.operatingExpenses,
         intereses_prestamos: row.loanInterest,
+        saldos_perdidos: row.lostBalances,
         ganancia_neta: row.netProfit,
       })),
       {
@@ -272,6 +273,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         ganancia_bruta: summary.grossProfit,
         gastos_operacion: summary.operatingExpenses,
         intereses_prestamos: summary.loanInterest,
+        saldos_perdidos: summary.lostBalances,
         ganancia_neta: summary.netProfit,
       },
       ...summary.expensesByCategory.map((category) => ({
@@ -281,6 +283,7 @@ export async function financialProfitLoss({ tx, actor }: SheetContext, range: Re
         ganancia_bruta: null,
         gastos_operacion: category.amount,
         intereses_prestamos: null,
+        saldos_perdidos: null,
         ganancia_neta: null,
       })),
     ],

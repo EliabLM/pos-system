@@ -23,6 +23,10 @@ export interface ReceivableRowView {
 
 export type ReceivableFilter = 'ALL' | 'OVERDUE' | 'LOST';
 
+const FILTER_OF_QUERY: Record<string, ReceivableFilter> = { perdidos: 'LOST', vencidos: 'OVERDUE' };
+
+export const filterFromQuery = (value: string | null): ReceivableFilter => (value ? (FILTER_OF_QUERY[value] ?? 'ALL') : 'ALL');
+
 export const customerName = ({ customer }: { customer: ReceivableCustomerView | null }): string =>
   customer ? `${customer.firstName} ${customer.lastName}`.trim() : WITHOUT_CUSTOMER;
 

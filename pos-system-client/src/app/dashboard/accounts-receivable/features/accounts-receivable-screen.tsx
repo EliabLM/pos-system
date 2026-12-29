@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   IconAlertTriangle,
   IconBuildingStore,
@@ -48,6 +48,7 @@ import {
   dueText,
   errorTextOf,
   excelScopeNote,
+  filterFromQuery,
   footerText,
   overdueHint,
   screenStateOf,
@@ -175,7 +176,8 @@ export default function AccountsReceivableScreen() {
   const isOwner = useStore((state) => state.user?.role) === 'OWNER'
   const [storeId, setStoreId] = useState<string>(ALL_STORES)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<ReceivableFilter>('ALL')
+  const searchParams = useSearchParams()
+  const [filter, setFilter] = useState<ReceivableFilter>(() => filterFromQuery(searchParams.get('filtro')))
   const [noting, setNoting] = useState(false)
   const [undoing, setUndoing] = useState<WrittenOffRowView | null>(null)
   const [openSaleId, setOpenSaleId] = useState<string | null>(null)

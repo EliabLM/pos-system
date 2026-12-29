@@ -86,7 +86,16 @@ const profitLossReport = component(
       loanInterest: cop(
         'Intereses y otros cobros de préstamos: la parte de intereses de cada pago, por la fecha del pago, más lo descontado al desembolsar, en la fecha del préstamo. Con `storeId` es 0. El capital que se recibe o se devuelve no cuenta',
       ),
-      netProfit: cop('Ganancia neta: ganancia bruta menos gastos de operación y menos intereses y otros cobros'),
+      writtenOff: cop(
+        'Dados por perdidos: lo que faltaba de cada venta a crédito el día en que se dio por perdido. Los saldos iniciales y las ventas anuladas no cuentan. Con `storeId`, solo los de esa tienda',
+      ),
+      recovered: cop(
+        'Recuperados: cada abono a un saldo perdido, el día en que se registró, y lo que seguía perdido al deshacer la marca, el día en que se deshizo',
+      ),
+      lostBalances: cop('Saldos perdidos: recuperados menos dados por perdidos. Negativo resta de la ganancia neta; positivo suma'),
+      netProfit: cop(
+        'Ganancia neta: ganancia bruta menos gastos de operación, menos intereses y otros cobros, más saldos perdidos (que pueden restar)',
+      ),
       netMargin: pct('Ganancia neta sobre lo vendido'),
     }),
     data: z
@@ -98,10 +107,11 @@ const profitLossReport = component(
           grossProfit: cop('Ganancia bruta'),
           operatingExpenses: cop('Gastos de operación'),
           loanInterest: cop('Intereses y otros cobros de préstamos'),
+          lostBalances: cop('Saldos perdidos: recuperados menos dados por perdidos'),
           netProfit: cop('Ganancia neta'),
         }),
       )
-      .describe(`${GROUPING}. Solo los periodos con ventas, gastos o intereses, del más antiguo al más reciente`),
+      .describe(`${GROUPING}. Solo los periodos con ventas, gastos, intereses o saldos perdidos, del más antiguo al más reciente`),
   }),
   'Pérdidas y ganancias: totales del rango y una fila por periodo',
 );
