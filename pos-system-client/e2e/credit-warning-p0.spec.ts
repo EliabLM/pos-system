@@ -51,9 +51,9 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
     (await call('POST', '/customers', { firstName, lastName: 'Aviso', document: `7${tag}${digit}`, documentType: 'CC' }, true)) as { id: string };
   const luis = await newCustomer(`Luis${tag}`, 1);
   const alDia = await newCustomer(`Alda${tag}`, 2);
-  const product = (await call('POST', '/products', { name: `Zinc aviso ${tag}`, costPrice: 1000, salePrice: 10_000, currentStock: 500 })) as {
-    id: string;
-  };
+  const found = (await call('GET', '/products?search=Producto%20E')) as { data: { id: string; name: string }[] };
+  const product = found.data.find((item) => item.name === 'Producto E');
+  if (!product) throw new Error('La semilla no tiene Producto E');
   const sell = async (customerId: string, quantity: number, paid: number, dueDate: string) =>
     (await call(
       'POST',
@@ -69,12 +69,12 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
       },
       true,
     )) as { id: string };
-  await sell(luis.id, 20, 80_000, '2026-01-20');
-  const lost = await sell(luis.id, 20, 120_000, '2026-01-20');
+  await sell(luis.id, 10, 0, '2026-01-20');
+  const lost = await sell(luis.id, 10, 40_000, '2026-01-20');
   await call('POST', `/sales/${lost.id}/write-off`, { reason: 'Se fue de la ciudad' }, true);
-  await sell(alDia.id, 20, 0, '2099-01-20');
+  await sell(alDia.id, 1, 0, '2099-01-20');
 
-  await fillSale(page, `Zinc aviso ${tag}`);
+  await fillSale(page, `Producto E`);
   await pickCustomer(page, `Luis${tag}`);
   await expect(page.getByTestId('credit-warning')).toHaveCount(0);
 
@@ -124,7 +124,7 @@ test('P0 aviso al fiar: dice lo vencido y lo perdido, no bloquea y el administra
   expect(adminView.overdue + adminView.lost).toBeGreaterThan(0);
   expect(adminView.overdue).toBeLessThanOrEqual(120_000);
   expect(adminView.lost).toBeLessThanOrEqual(80_000);
-  await fillSale(page, `Zinc aviso ${tag}`, false);
+  await fillSale(page, `Producto E`, false);
   await pickCustomer(page, `Luis${tag}`);
   await creditSale(page);
   const adminNotice = page.getByTestId('credit-warning');
